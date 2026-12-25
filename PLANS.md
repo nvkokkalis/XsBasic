@@ -1,0 +1,115 @@
+# XsBasic living implementation plan
+
+The milestone contract is [GOALS.md](GOALS.md). This document is the living work sequence. Refine, split or reorder steps as evidence warrants, record decisions and blockers, and keep the next action current. Each independently testable step ends with a local Git commit after its tests pass, including relevant progress and documentation updates.
+
+## Current status and next action
+
+As of 2026-12-26, the core and console projects compile with zero warnings and errors when the installed X# user imports are located explicitly. The sandbox redirects the MSBuild user extensions path, causing the default build to miss XSharp.BeforeCommon.Props and fail with MSB4057. The following commands were verified:
+
+```powershell
+$xsImports = Join-Path $env:USERPROFILE 'AppData/Local/Microsoft/MSBuild'
+dotnet build src/XsBasic.Core/XsBasic.Core.xsproj --no-restore "-p:MSBuildUserExtensionsPath=$xsImports"
+dotnet build src/XsBasic.Cli/XsBasic.Cli.xsproj "-p:MSBuildUserExtensionsPath=$xsImports"
+```
+
+The solution contains no project entries, the test project targets net47 and contains template tests without configured dependencies, and the CLI remains a template. BasicValue, BasicLexer, BasicVariables and BasicParser compile but have no behavioral verification.
+
+**Next action:** Complete Phase 0 project and test integration.
+
+## Implementation phases
+
+### Phase 0 — Build and test foundation
+
+- [ ] Resolve the X# imports for repeatable builds; document the portable invocation and retain the Core compiler settings.
+- [ ] Populate the solution with the three X# projects. The installed X# project type GUID is {AA6C8D78-22FF-423A-9C7C-5F2393824E04}.
+- [ ] Target net10.0 in the test project, reference Core, configure xUnit and the test SDK, and supply the X# Start stub with GenerateProgramFile disabled.
+- [ ] Replace template tests with real smoke tests and establish solution build and test commands.
+
+Acceptance: actual Core, CLI and test projects build and the smoke tests pass.
+
+### Phase 1 — Runnable interpreter foundation
+
+- [ ] Split the combined core file into cohesive lexer, parsing, values, program, execution and session components; preserve or improve behavior with tests.
+- [ ] Introduce typed tokens with source positions, a GW-BASIC keyword inventory, numbered program storage and line/token execution addresses.
+- [ ] Establish shared statement dispatch, structured BASIC errors and a per-session runtime.
+- [ ] Implement direct PRINT and expressions, line editing/storage, LIST, NEW, RUN, END and SYSTEM.
+- [ ] Supply terminal and in-memory test adapters and initial ASCII LOAD, SAVE ,A and CLI file execution.
+
+Acceptance: direct arithmetic and a numbered ASCII program execute through the same engine, with deferred syntax errors in unreachable lines.
+
+### Phase 2 — Values, expressions and functions
+
+- [ ] Complete literal syntax (decimal, exponent, type suffixes, hex and octal), keyword recognition, comments and DATA tokenization.
+- [ ] Implement GW-BASIC operator precedence, 16-bit logical operations, type promotion, default types and conversions.
+- [ ] Replace provisional .NET floating arithmetic with exact MBF single and double precision operations and formatting.
+- [ ] Complete scalar values, byte strings, string and numeric built-ins, MBF packing/unpacking and deterministic RND/RANDOMIZE behavior.
+
+Acceptance: reference cases for precision, overflow, conversions, comparisons, strings and random sequences pass.
+
+### Phase 3 — Program execution and data
+
+- [ ] Complete LET, IF/THEN/ELSE, GOTO, GOSUB/RETURN, ON GOTO/GOSUB, FOR/NEXT, WHILE/WEND.
+- [ ] Implement DIM, OPTION BASE, ERASE, SWAP, DEF type declarations, DEF FN, DATA/READ/RESTORE and COMMON.
+- [ ] Complete CLEAR, STOP/CONT, TRON/TROFF, AUTO, DELETE, EDIT, LIST and RENUM.
+- [ ] Implement GW-BASIC error codes, diagnostics, ERROR, ON ERROR, ERR, ERL and RESUME.
+
+Acceptance: nested control flow, subroutine returns within lines, array bounds, error recovery and editor operations match reference cases.
+
+### Phase 4 — Text terminal and input
+
+- [ ] Model the text screen, cursor, pages, attributes, width and scroll region independently of the console renderer.
+- [ ] Implement PRINT spacing, separators, TAB/SPC, PRINT USING, WRITE, CLS, LOCATE, COLOR, SCREEN 0, POS, CSRLIN, VIEW PRINT and text PCOPY.
+- [ ] Complete INPUT, LINE INPUT, INPUT$, INKEY$, KEY macros and editor behavior, including interruption and continuation.
+
+Acceptance: deterministic screen and keyboard fixtures verify text display and interactive program behavior.
+
+### Phase 5 — Program files, data files and DOS services
+
+- [ ] Complete ASCII LOAD, SAVE ,A, MERGE, CHAIN and RUN filename, CP437/CRLF/DOS EOF handling and program state transitions.
+- [ ] Implement sequential/append/random OPEN, CLOSE, RESET, PRINT#, WRITE#, INPUT#, LINE INPUT#, INPUT$, EOF, LOC, LOF, WIDTH, GET/PUT, FIELD, LSET/RSET and file locking.
+- [ ] Verify MBF and integer data interchange; implement DOS paths, directory operations, FILES, NAME, KILL, ENVIRON, SHELL service and related errors.
+
+Acceptance: reference file operations and round trips produce compatible data bytes and diagnostics.
+
+### Phase 6 — Devices, sound and events
+
+- [ ] Implement clock and timer services, DATE$, TIME$, TIMER, printer and serial device operations, sound and standard non-graphics peripheral behavior.
+- [ ] Implement event registration, scheduling and trapping for applicable timer, keyboard, communications, sound and peripheral events.
+- [ ] Support documented device availability and error behavior through testable host services.
+
+Acceptance: deterministic device and clock fixtures verify observable outputs, timing and trap control flow.
+
+### Phase 7 — Memory compatibility
+
+- [ ] Model BASIC memory allocation, limits, FRE, CLEAR, variable addresses and DEF SEG.
+- [ ] Implement relevant guest PEEK/POKE, VARPTR/VARPTR$, BLOAD/BSAVE, INP/OUT/WAIT and standard non-graphics port behavior.
+- [ ] Recognize deferred machine-code and hardware-specific commands and record their scope precisely.
+
+Acceptance: verified memory layouts, byte operations and device behavior for the selected compatibility target.
+
+### Phase 8 — Compatibility closure
+
+- [ ] Audit every entry in the [compatibility checklist](docs/roadmap.md) against the original manual and PC-BASIC reference, including syntax variants and errors.
+- [ ] Run regression programs, compare transcripts, screen state, errors and output files against reference behavior; use authentic GW-BASIC 3.23 for ambiguous cases when available.
+- [ ] Resolve all remaining in-scope discrepancies, review structural quality, and verify the full milestone acceptance criteria.
+
+## Architecture improvement throughout
+
+Keep the language core independent of host I/O. Use cohesive components with explicit responsibilities, typed data, central keyword and error handling, and isolated arithmetic, file, terminal and device services. Prefer straightforward code and meaningful abstractions. Review duplication, coupling, testability and component boundaries after each substantial feature group. Refactor under regression tests and update [architecture](docs/architecture.md) as necessary.
+
+## Step completion and commits
+
+For each independently testable implementation step:
+
+1. Select or refine the relevant task.
+2. Implement it and improve relevant structure.
+3. Build actual affected projects and run relevant automated and runtime checks.
+4. Review the diff, fix discovered defects and update this plan, compatibility evidence and architecture as applicable.
+5. Stage the changes attributable to the step and create a descriptive local Git commit.
+
+Keep failing or incomplete steps open with the observed blocker and next action. Record completed work and verification commands below.
+
+## Progress and decisions
+
+- 2026-12-26 — Verified Core and CLI compilation with explicit MSBuild user extensions path; behavioral testing and solution/test integration remain open.
+- Milestone scope, deferred features and exit criteria are defined in GOALS.md.

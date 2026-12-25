@@ -1,44 +1,30 @@
-﻿# Roadmap and compatibility status
+# Compatibility coverage
 
-## Foundation
+[GOALS.md](../GOALS.md) defines scope. [PLANS.md](../PLANS.md) is the implementation roadmap. This checklist tracks language behavior; mark items verified only with reference evidence and passing tests. Current baseline: preliminary lexer, scalar values, variables and expression parser compile; behavioral verification is pending.
 
-- Resolve the X# MSBuild integration failure (MSB4057, missing CreateManifestResourceNames target).
-- Populate the solution with the X# projects. The previous dotnet sln add attempt reported an unknown project type.
-- Align the test template with .NET 10, configure xUnit dependencies and replace template tests.
-- Verify the preliminary lexer, expression parser and typed variable storage. Console execution is still a template.
+| Feature family | Required coverage | Status |
+|---|---|---|
+| Lexing | Keywords, identifiers, literals, comments, DATA, colon boundaries, line numbers and limits | Scaffolded |
+| Expressions | Precedence, types, comparisons, logical operations, MBF, exact formatting | Scaffolded |
+| Variables | LET, DEFINT/DEFSNG/DEFDBL/DEFSTR, DIM, OPTION BASE, ERASE, SWAP, COMMON | Planned |
+| String functions | ASC, CHR$, LEN, LEFT$, RIGHT$, MID$, INSTR, SPACE$, STRING$, STR$, VAL | Planned |
+| Numeric functions | ABS, ATN, CDBL, CINT, COS, CSNG, EXP, FIX, HEX$, INT, LOG, OCT$, SGN, SIN, SQR, TAN, RND, RANDOMIZE | Planned |
+| Numeric data | CVI, CVS, CVD, MKI$, MKS$, MKD$ | Planned |
+| Data and functions | DATA, READ, RESTORE, DEF FN, FN | Planned |
+| Execution | IF/THEN/ELSE, GOTO, GOSUB, RETURN, ON jumps, FOR/NEXT, WHILE/WEND, STOP, CONT, END | Planned |
+| Errors | ERROR, ON ERROR, ERR, ERL, RESUME, ERDEV, ERDEV$, EXTERR | Planned |
+| Editing | AUTO, DELETE, EDIT, LIST, LLIST, NEW, RUN, CLEAR, RENUM, TRON/TROFF, SYSTEM | Planned |
+| Text output | PRINT, ?, PRINT USING, WRITE, TAB, SPC, CLS, COLOR, LOCATE, WIDTH, SCREEN 0, SCREEN function, POS, CSRLIN, VIEW PRINT, text PCOPY | Planned |
+| Input | INPUT, LINE INPUT, INPUT$, INKEY$, KEY macros and events | Planned |
+| ASCII program files | LOAD, SAVE ,A, MERGE, CHAIN, RUN filename | Planned |
+| Data files | OPEN, CLOSE, RESET, EOF, LOC, LOF, FIELD, LSET, RSET, MID$ statement, GET/PUT, INPUT#, LINE INPUT#, PRINT#, WRITE#, LOCK, UNLOCK | Planned |
+| DOS services | FILES, CHDIR, MKDIR, RMDIR, NAME, KILL, ENVIRON, ENVIRON$, SHELL service | Planned |
+| Clock and events | DATE$, TIME$, TIMER, ON TIMER, ON KEY, ON COM, ON PLAY, ON PEN, ON STRIG, event switches | Planned |
+| Devices | LPRINT, LLIST, LPOS, COM, PEN, STICK, STRIG, MOTOR, IOCTL, IOCTL$, device-specific WIDTH/GET/PUT | Planned; classify device-dependent variants |
+| Sound | BEEP, SOUND, PLAY, PLAY function and events | Planned |
+| Memory | FRE, DEF SEG, VARPTR, VARPTR$, PEEK, POKE, BLOAD, BSAVE, INP, OUT, WAIT | Planned |
+| Machine code | CALL, CALLS, DEF USR, USR | Deferred per GOALS.md |
+| Graphics | Graphical SCREEN/COLOR, CIRCLE, DRAW, LINE, PAINT, PALETTE, POINT, PMAP, PSET/PRESET, graphical GET/PUT, VIEW, WINDOW | Deferred per GOALS.md |
+| Binary program files | Tokenized and protected LOAD/SAVE variants | Deferred per GOALS.md |
 
-## First milestone
-
-All items below are planned and require compatibility verification.
-
-| Stage | Features |
-|---|---|
-| Direct commands | PRINT, ?, arithmetic expressions |
-| Program editing | Numbered lines, replacement, deletion, LIST, NEW, RUN |
-| Variables | LET, implicit assignment, %, !, #, $, CLEAR |
-| Control flow | GOTO, IF...THEN...ELSE, FOR...NEXT, GOSUB, RETURN, END, STOP |
-| Input | INPUT, REM, apostrophe comments |
-| Files | LOAD, SAVE "file",A, RUN "file", CLI file execution |
-| Console | SYSTEM, cancellation using Ctrl+C |
-
-Acceptance program:
-
-```basic
-10 FOR I%=1 TO 5
-20 PRINT I%;I%*I%
-30 NEXT I%
-40 END
-RUN
-```
-
-Expected results are five rows containing 1 and 1, 2 and 4, 3 and 9, 4 and 16, 5 and 25, followed by Ok.
-
-## Later milestones
-
-1. Original tokenized BAS load/save.
-2. Arrays, DIM, DATA, READ, RESTORE and built-in functions.
-3. Exact MBF arithmetic and error handling.
-4. Advanced editing and file operations.
-5. Text-screen commands, graphics, sound and emulated devices.
-
-Use xUnit compatibility tests for precedence, conversions, line editing, control flow, errors and file round trips. Mark features verified only after the relevant tests pass.
+Inventory each statement/function form against the [reference index](references.md) during the relevant phase, including errors, configuration differences, original syntax and dialect-specific variants. Add test references and observed behavior as individual cases are verified. The table is a group-level starting inventory; verify completeness before milestone closure.

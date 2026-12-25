@@ -1,10 +1,10 @@
-﻿# XsBasic
+# XsBasic
 
-XsBasic is an X# implementation targeting GW-BASIC 3.23 compatibility. The first milestone is an interactive console supporting numbered programs, direct commands and plain-text BASIC files.
+XsBasic is an X# implementation targeting GW-BASIC 3.23 compatibility. The first milestone targets complete GW-BASIC 3.23 text-mode compatibility for ASCII-format BASIC programs, within the scope defined in GOALS.md.
 
 ## Development status
 
-Early scaffold. The lexer, expression parser and variable storage are preliminary and unverified. The console and test projects still contain template code. See [roadmap](docs/roadmap.md) for the remaining work and current build blockers.
+Early scaffold. The lexer, expression parser and variable storage are preliminary and unverified. The console and test projects still contain template code. Core and CLI compilation were verified using the installed X# MSBuild imports. See [PLANS.md](PLANS.md) for current status and remaining work.
 
 ## Prerequisites and development
 
@@ -26,7 +26,9 @@ dotnet test tests/XsBasic.Tests/XsBasic.Tests.xsproj
 
 ## Documentation
 
+- [Milestone goals](GOALS.md)
+- [Living implementation plan](PLANS.md)
 - [Architecture](docs/architecture.md)
-- [Roadmap and compatibility status](docs/roadmap.md)
+- [Compatibility checklist](docs/roadmap.md)
 - [Historical references and offline lookup](docs/references.md)
 - [Development guidance for agents](AGENTS.md)

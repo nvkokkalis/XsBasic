@@ -1,4 +1,4 @@
-﻿# Interpreter architecture
+# Interpreter architecture
 
 The target design separates the reusable XsBasic.Core library from console hosting and compatibility tests.
 
@@ -18,8 +18,8 @@ The target design separates the reusable XsBasic.Core library from console hosti
 
 The interpreter tokenizes a line upon entry and evaluates statement syntax when reached during execution. Numbered lines are inserted, replaced or deleted in a sorted program store. Direct commands use the same execution engine. A program counter identifies the line and token position, permitting branches, nested loops and return to a statement within a line.
 
-BASIC values use typed storage and centralized operations. Initially use .NET numeric storage with BASIC-specific conversions and boolean results; exact Microsoft Binary Format arithmetic follows in a later milestone. Use invariant numeric parsing and CP437 for legacy plain-text files with DOS line endings. A separate program codec will support binary tokenized files later.
+BASIC values use typed storage and centralized operations. Initially use .NET numeric storage with BASIC-specific conversions and boolean results; exact Microsoft Binary Format arithmetic is required before milestone 1 completion. Use invariant numeric parsing and CP437 for legacy plain-text files with DOS line endings. A separate program codec will support binary tokenized files later.
 
 The console adapter supplies keyboard and screen operations. In-memory terminal implementations support deterministic tests. Cancellation is checked between statements to interrupt running programs.
 
-The current core scaffold contains preliminary BasicValue, BasicLexer, BasicVariables and BasicParser classes. Remaining components are planned.
+The current core scaffold contains preliminary BasicValue, BasicLexer, BasicVariables and BasicParser classes. Remaining components are planned. See [GOALS.md](../GOALS.md) and [PLANS.md](../PLANS.md) for scope and sequence. Expand the terminal abstraction into a virtual text screen and editor, and isolate clock, device, memory, sound and DOS filesystem behavior behind testable host services as their features are implemented.

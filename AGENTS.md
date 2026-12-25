@@ -1,8 +1,8 @@
-﻿# XsBasic agent guidance
+# XsBasic agent guidance
 
 ## Goal and references
 
-Target GW-BASIC 3.23 behavior, starting with the interactive text console. Read the [architecture](docs/architecture.md), [roadmap](docs/roadmap.md) and [reference index](docs/references.md). Consult the original Microsoft assembly and manuals in the Git-ignored legacy directory when investigating semantics. PC-BASIC documentation describes compatibility behavior and differences. Record the evidence for subtle quirks in regression tests.
+Target GW-BASIC 3.23 behavior, starting with the interactive text console. Read [GOALS.md](GOALS.md), [PLANS.md](PLANS.md), the [architecture](docs/architecture.md), [compatibility checklist](docs/roadmap.md) and [reference index](docs/references.md). Consult the original Microsoft assembly and manuals in the Git-ignored legacy directory when investigating semantics. PC-BASIC documentation describes compatibility behavior and differences. Record the evidence for subtle quirks in regression tests.
 
 ## X# development
 
@@ -15,4 +15,12 @@ Target GW-BASIC 3.23 behavior, starting with the interactive text console. Read 
 
 ## Verification
 
-Build the actual X# projects, run xUnit compatibility tests and verify console behavior. Track confirmed behavior and known differences in the roadmap. The current scaffold has unresolved MSBuild and solution integration issues. Document precise failures and distinguish compilation from runtime verification.
+Build the actual X# projects, run xUnit compatibility tests and verify console behavior. Track confirmed behavior and known differences in the roadmap. Consult PLANS.md for current build and test status. Document precise failures and distinguish compilation from runtime verification.
+
+## Goals, plans and implementation steps
+
+- GOALS.md defines the milestone contract and acceptance scope. Update it when the user changes the intended goal.
+- PLANS.md is the living implementation sequence. Read it before work, assess actual repository state, select the relevant task and refine or reorder tasks as findings warrant.
+- Maintain implementation progress, blockers, verification evidence and the next actionable task. Update the compatibility checklist and architecture when relevant.
+- Treat clean structure and incremental refactoring as ongoing work. Preserve tested behavior while improving cohesion, readability and testability.
+- Once an independently testable implementation step is complete, build and test it, review the diff, update the plan and related documentation, stage the step's changes and create a descriptive local Git commit. Keep unfinished or failing steps open.

@@ -4,16 +4,17 @@ XsBasic is an X# implementation targeting GW-BASIC 3.23 compatibility. The first
 
 ## Development status
 
-Early scaffold. The lexer, expression parser and variable storage are preliminary and unverified. The console and test projects still contain template code. Core and CLI compilation were verified using the installed X# MSBuild imports. See [PLANS.md](PLANS.md) for current status and remaining work.
+Early scaffold. The lexer, expression parser and variable storage are preliminary and unverified. The console remains a template; xUnit smoke tests now pass. Core and CLI compilation were verified using the installed X# MSBuild imports. See [PLANS.md](PLANS.md) for current status and remaining work.
 
 ## Prerequisites and development
 
-Use X# 3.1, the .NET 10 SDK and the Core dialect. Once project integration is complete, build and run with:
+Use X# 3.1, the .NET 10 SDK and the Core dialect. Build and test with the installed X# imports:
 
 ```powershell
-dotnet build src/XsBasic.Core/XsBasic.Core.xsproj
+$xsImports = Join-Path $env:USERPROFILE 'AppData/Local/Microsoft/MSBuild'
+dotnet build XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 -p:UseSharedCompilation=false
 dotnet run --project src/XsBasic.Cli/XsBasic.Cli.xsproj
-dotnet test tests/XsBasic.Tests/XsBasic.Tests.xsproj
+dotnet test XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 --no-build --no-restore
 ```
 
 ## Project layout

@@ -1,12 +1,15 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Library</OutputType>
-    <Name>XUnitTestClassLibrary</Name>
-    <Dialect>Core</Dialect>
-    <Allowdot>True</Allowdot>
-    <NamedArgs>True</NamedArgs>
-    <TargetFramework>net47</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>XsBasic.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <GenerateProgramFile>false</GenerateProgramFile>
   </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\XsBasic.Core\XsBasic.Core.xsproj" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.2" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" PrivateAssets="all" />
+  </ItemGroup>
 </Project>

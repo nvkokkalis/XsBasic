@@ -1,20 +1,30 @@
-﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{827E0CD3-B72D-47B6-A68D-7590B98EB39B}"
+Project("{AA6C8D78-22FF-423A-9C7C-5F2393824E04}") = "XsBasic.Core", "src\XsBasic.Core\XsBasic.Core.xsproj", "{2BE20E14-3CAB-4A07-89DC-1813B838FD8C}"
+EndProject
+Project("{AA6C8D78-22FF-423A-9C7C-5F2393824E04}") = "XsBasic.Cli", "src\XsBasic.Cli\XsBasic.Cli.xsproj", "{C40D27B1-61DD-48CC-8CC5-A172B5B8E015}"
+EndProject
+Project("{AA6C8D78-22FF-423A-9C7C-5F2393824E04}") = "XsBasic.Tests", "tests\XsBasic.Tests\XsBasic.Tests.xsproj", "{49B8A96D-23E3-4DF9-8EF7-CB27A97032F5}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
-		Debug|x64 = Debug|x64
-		Debug|x86 = Debug|x86
 		Release|Any CPU = Release|Any CPU
-		Release|x64 = Release|x64
-		Release|x86 = Release|x86
 	EndGlobalSection
-	GlobalSection(SolutionProperties) = preSolution
-		HideSolutionNode = FALSE
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{2BE20E14-3CAB-4A07-89DC-1813B838FD8C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2BE20E14-3CAB-4A07-89DC-1813B838FD8C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2BE20E14-3CAB-4A07-89DC-1813B838FD8C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2BE20E14-3CAB-4A07-89DC-1813B838FD8C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C40D27B1-61DD-48CC-8CC5-A172B5B8E015}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C40D27B1-61DD-48CC-8CC5-A172B5B8E015}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C40D27B1-61DD-48CC-8CC5-A172B5B8E015}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C40D27B1-61DD-48CC-8CC5-A172B5B8E015}.Release|Any CPU.Build.0 = Release|Any CPU
+		{49B8A96D-23E3-4DF9-8EF7-CB27A97032F5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{49B8A96D-23E3-4DF9-8EF7-CB27A97032F5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{49B8A96D-23E3-4DF9-8EF7-CB27A97032F5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{49B8A96D-23E3-4DF9-8EF7-CB27A97032F5}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

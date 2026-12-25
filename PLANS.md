@@ -4,26 +4,26 @@ The milestone contract is [GOALS.md](GOALS.md). This document is the living work
 
 ## Current status and next action
 
-As of 2026-12-26, the core and console projects compile with zero warnings and errors when the installed X# user imports are located explicitly. The sandbox redirects the MSBuild user extensions path, causing the default build to miss XSharp.BeforeCommon.Props and fail with MSB4057. The following commands were verified:
+The three X# projects are registered in the solution and target .NET 10. The sandbox redirects the MSBuild user extensions path; use the installed X# imports and serial compilation to avoid compiler-server contention:
 
 ```powershell
 $xsImports = Join-Path $env:USERPROFILE 'AppData/Local/Microsoft/MSBuild'
-dotnet build src/XsBasic.Core/XsBasic.Core.xsproj --no-restore "-p:MSBuildUserExtensionsPath=$xsImports"
-dotnet build src/XsBasic.Cli/XsBasic.Cli.xsproj "-p:MSBuildUserExtensionsPath=$xsImports"
+dotnet build XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 -p:UseSharedCompilation=false
+dotnet test XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 --no-build --no-restore
 ```
 
-The solution contains no project entries, the test project targets net47 and contains template tests without configured dependencies, and the CLI remains a template. BasicValue, BasicLexer, BasicVariables and BasicParser compile but have no behavioral verification.
+Phase 0 passed with zero warnings/errors and three smoke tests. Core behavior remains preliminary; the console is still a template.
 
-**Next action:** Complete Phase 0 project and test integration.
+**Next action:** Implement the Phase 1 runnable interpreter foundation.
 
 ## Implementation phases
 
 ### Phase 0 — Build and test foundation
 
-- [ ] Resolve the X# imports for repeatable builds; document the portable invocation and retain the Core compiler settings.
-- [ ] Populate the solution with the three X# projects. The installed X# project type GUID is {AA6C8D78-22FF-423A-9C7C-5F2393824E04}.
-- [ ] Target net10.0 in the test project, reference Core, configure xUnit and the test SDK, and supply the X# Start stub with GenerateProgramFile disabled.
-- [ ] Replace template tests with real smoke tests and establish solution build and test commands.
+- [x] Resolve the X# imports for repeatable builds; document the portable invocation and retain the Core compiler settings.
+- [x] Populate the solution with the three X# projects. The installed X# project type GUID is {AA6C8D78-22FF-423A-9C7C-5F2393824E04}.
+- [x] Target net10.0 in the test project, reference Core, configure xUnit and the test SDK, and supply the X# Start stub with GenerateProgramFile disabled.
+- [x] Replace template tests with real smoke tests and establish solution build and test commands.
 
 Acceptance: actual Core, CLI and test projects build and the smoke tests pass.
 
@@ -113,3 +113,4 @@ Keep failing or incomplete steps open with the observed blocker and next action.
 
 - 2026-12-26 — Verified Core and CLI compilation with explicit MSBuild user extensions path; behavioral testing and solution/test integration remain open.
 - Milestone scope, deferred features and exit criteria are defined in GOALS.md.
+- 2026-12-26 — Completed Phase 0: solution build and xUnit smoke tests (3 passed); inspected GWMAIN.ASM LINGET, RUN, GOSUB, GOTO and LET, and the local reference definitions and operator precedence for the next implementation steps.

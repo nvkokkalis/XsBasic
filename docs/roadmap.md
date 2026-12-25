@@ -1,6 +1,6 @@
 # Compatibility coverage
 
-[GOALS.md](../GOALS.md) defines scope. [PLANS.md](../PLANS.md) is the implementation roadmap. This checklist tracks language behavior; mark items verified only with reference evidence and passing tests. Current baseline: preliminary lexer, scalar values, variables and expression parser compile; behavioral verification is pending.
+[GOALS.md](../GOALS.md) defines scope. [PLANS.md](../PLANS.md) is the implementation roadmap. This checklist tracks language behavior; mark items verified only with reference evidence and passing tests. Current baseline: runnable direct and ASCII program slice, eight tests pass. Coverage remains partial.
 
 | Feature family | Required coverage | Status |
 |---|---|---|
@@ -11,12 +11,12 @@
 | Numeric functions | ABS, ATN, CDBL, CINT, COS, CSNG, EXP, FIX, HEX$, INT, LOG, OCT$, SGN, SIN, SQR, TAN, RND, RANDOMIZE | Planned |
 | Numeric data | CVI, CVS, CVD, MKI$, MKS$, MKD$ | Planned |
 | Data and functions | DATA, READ, RESTORE, DEF FN, FN | Planned |
-| Execution | IF/THEN/ELSE, GOTO, GOSUB, RETURN, ON jumps, FOR/NEXT, WHILE/WEND, STOP, CONT, END | Planned |
+| Execution | IF/THEN/ELSE, GOTO, GOSUB, RETURN, ON jumps, FOR/NEXT, WHILE/WEND, STOP, CONT, END | Initial GOTO/GOSUB/RETURN/END tested; remaining forms planned |
 | Errors | ERROR, ON ERROR, ERR, ERL, RESUME, ERDEV, ERDEV$, EXTERR | Planned |
-| Editing | AUTO, DELETE, EDIT, LIST, LLIST, NEW, RUN, CLEAR, RENUM, TRON/TROFF, SYSTEM | Planned |
+| Editing | AUTO, DELETE, EDIT, LIST, LLIST, NEW, RUN, CLEAR, RENUM, TRON/TROFF, SYSTEM | Initial numbered-line editing, LIST/NEW/RUN/CLEAR/SYSTEM implemented; partial tests |
 | Text output | PRINT, ?, PRINT USING, WRITE, TAB, SPC, CLS, COLOR, LOCATE, WIDTH, SCREEN 0, SCREEN function, POS, CSRLIN, VIEW PRINT, text PCOPY | Planned |
 | Input | INPUT, LINE INPUT, INPUT$, INKEY$, KEY macros and events | Planned |
-| ASCII program files | LOAD, SAVE ,A, MERGE, CHAIN, RUN filename | Planned |
+| ASCII program files | LOAD, SAVE ,A, MERGE, CHAIN, RUN filename | Initial ASCII round trip tested; remaining forms planned |
 | Data files | OPEN, CLOSE, RESET, EOF, LOC, LOF, FIELD, LSET, RSET, MID$ statement, GET/PUT, INPUT#, LINE INPUT#, PRINT#, WRITE#, LOCK, UNLOCK | Planned |
 | DOS services | FILES, CHDIR, MKDIR, RMDIR, NAME, KILL, ENVIRON, ENVIRON$, SHELL service | Planned |
 | Clock and events | DATE$, TIME$, TIMER, ON TIMER, ON KEY, ON COM, ON PLAY, ON PEN, ON STRIG, event switches | Planned |

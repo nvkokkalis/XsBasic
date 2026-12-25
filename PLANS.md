@@ -12,9 +12,9 @@ dotnet build XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 -p:UseSh
 dotnet test XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 --no-build --no-restore
 ```
 
-Phase 0 passed with zero warnings/errors and three smoke tests. Core behavior remains preliminary; the console is still a template.
+Phase 0 passed. The first interpreter slice is runnable in direct and program modes; eight tests pass. Numeric semantics, lexer and comprehensive command coverage remain preliminary.
 
-**Next action:** Implement the Phase 1 runnable interpreter foundation.
+**Next action:** Complete typed tokenization and keyword handling using GWMAIN.ASM CRUNCH and the language reference; continue structured diagnostics and terminal abstraction.
 
 ## Implementation phases
 
@@ -32,7 +32,7 @@ Acceptance: actual Core, CLI and test projects build and the smoke tests pass.
 - [ ] Split the combined core file into cohesive lexer, parsing, values, program, execution and session components; preserve or improve behavior with tests.
 - [ ] Introduce typed tokens with source positions, a GW-BASIC keyword inventory, numbered program storage and line/token execution addresses.
 - [ ] Establish shared statement dispatch, structured BASIC errors and a per-session runtime.
-- [ ] Implement direct PRINT and expressions, line editing/storage, LIST, NEW, RUN, END and SYSTEM.
+- [x] Implement the initial direct PRINT and expressions, line editing/storage, LIST, NEW, RUN, END and SYSTEM.
 - [ ] Supply terminal and in-memory test adapters and initial ASCII LOAD, SAVE ,A and CLI file execution.
 
 Acceptance: direct arithmetic and a numbered ASCII program execute through the same engine, with deferred syntax errors in unreachable lines.
@@ -114,3 +114,4 @@ Keep failing or incomplete steps open with the observed blocker and next action.
 - 2026-12-26 — Verified Core and CLI compilation with explicit MSBuild user extensions path; behavioral testing and solution/test integration remain open.
 - Milestone scope, deferred features and exit criteria are defined in GOALS.md.
 - 2026-12-26 — Completed Phase 0: solution build and xUnit smoke tests (3 passed); inspected GWMAIN.ASM LINGET, RUN, GOSUB, GOTO and LET, and the local reference definitions and operator precedence for the next implementation steps.
+- 2026-12-26 — First runnable slice: split the original core classes, added session execution and sorted program storage, ASCII codec, CLI and tests (8 passed). Consulted GWMAIN.ASM LINGET/RUN/GOTO/GOSUB/RETURN/LET, BIMISC.ASM RUNC/CLEARC and GIO86.ASM PRINT; the reference LIST/RUN/PRINT/SYSTEM sections informed tests for state reset, subroutine return, deferred errors and ASCII round trip. Full syntax, text formatting and structured errors remain open.

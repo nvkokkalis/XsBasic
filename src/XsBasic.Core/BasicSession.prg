@@ -129,7 +129,7 @@ PUBLIC CLASS BasicSession
         THROW InvalidOperationException{"Undefined line number"}
     END METHOD
 
-    PRIVATE METHOD Execute(tokens AS List<STRING>, start AS INT, cancellation AS CancellationToken) AS VOID
+    PRIVATE METHOD Execute(tokens AS List<BasicToken>, start AS INT, cancellation AS CancellationToken) AS VOID
         VAR parser := BasicParser{tokens,_variables,start}
         DO WHILE parser:Position < tokens:Count .AND. !_stopped .AND. _jump < 0 .AND. !ExitRequested
             cancellation.ThrowIfCancellationRequested()
@@ -240,8 +240,9 @@ PUBLIC CLASS BasicSession
     END METHOD
 
     PRIVATE METHOD AssignValue(parser AS BasicParser) AS VOID
+        VAR kind := parser:PeekKind()
         VAR name := parser:Take()
-        IF !Char.IsLetter(name[0])
+        IF kind != BasicTokenKind.Identifier
             THROW InvalidOperationException{"Syntax error"}
         ENDIF
         parser:Require("=")

@@ -12,9 +12,9 @@ dotnet build XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 -p:UseSh
 dotnet test XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 --no-build --no-restore
 ```
 
-Phase 0 passed. The first interpreter slice is runnable in direct and program modes; eight tests pass. Numeric semantics, lexer and comprehensive command coverage remain preliminary.
+Phase 0 passed. The first interpreter slice is runnable in direct and program modes; 22 tests pass. Numeric semantics, lexer and comprehensive command coverage remain preliminary.
 
-**Next action:** Complete typed tokenization and keyword handling using GWMAIN.ASM CRUNCH and the language reference; continue structured diagnostics and terminal abstraction.
+**Next action:** Expand control flow with IF/THEN/ELSE, FOR/NEXT, and structured runtime state, while continuing exact numeric and terminal compatibility.
 
 ## Implementation phases
 
@@ -30,7 +30,7 @@ Acceptance: actual Core, CLI and test projects build and the smoke tests pass.
 ### Phase 1 — Runnable interpreter foundation
 
 - [ ] Split the combined core file into cohesive lexer, parsing, values, program, execution and session components; preserve or improve behavior with tests.
-- [ ] Introduce typed tokens with source positions, a GW-BASIC keyword inventory, numbered program storage and line/token execution addresses.
+- [x] Introduce typed tokens with source positions, a GW-BASIC keyword inventory, numbered program storage and line/token execution addresses.
 - [ ] Establish shared statement dispatch, structured BASIC errors and a per-session runtime.
 - [x] Implement the initial direct PRINT and expressions, line editing/storage, LIST, NEW, RUN, END and SYSTEM.
 - [ ] Supply terminal and in-memory test adapters and initial ASCII LOAD, SAVE ,A and CLI file execution.
@@ -115,3 +115,4 @@ Keep failing or incomplete steps open with the observed blocker and next action.
 - Milestone scope, deferred features and exit criteria are defined in GOALS.md.
 - 2026-12-26 — Completed Phase 0: solution build and xUnit smoke tests (3 passed); inspected GWMAIN.ASM LINGET, RUN, GOSUB, GOTO and LET, and the local reference definitions and operator precedence for the next implementation steps.
 - 2026-12-26 — First runnable slice: split the original core classes, added session execution and sorted program storage, ASCII codec, CLI and tests (8 passed). Consulted GWMAIN.ASM LINGET/RUN/GOTO/GOSUB/RETURN/LET, BIMISC.ASM RUNC/CLEARC and GIO86.ASM PRINT; the reference LIST/RUN/PRINT/SYSTEM sections informed tests for state reset, subroutine return, deferred errors and ASCII round trip. Full syntax, text formatting and structured errors remain open.
+- 2026-12-26 — Typed token and arithmetic increment (22 tests passed). Manually inspected GWMAIN.ASM CRUNCH/NOTRES, GWLIST.ASM TSTANM, GWDATA.ASM OPTAB, GWEVAL.ASM DOMIN/NOTER and the local reference literals, variables, conversions, keyword tokens and operators. Typed tokens retain source positions and distinguish DATA/comment text. Corrected logical/relational precedence, operator aliases, integer rounding/promotion, hex/octal constants and string length errors. Exact MBF, decimal whitespace quirks, numeric formatting and full syntax remain open.

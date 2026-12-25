@@ -24,6 +24,6 @@ PUBLIC CLASS ExpressionTests
     PUBLIC METHOD StringColonRemainsInLiteral() AS VOID
         VAR tokens := BasicLexer.Tokenize(e"PRINT \"A:B\"")
         Assert.Equal(2, tokens:Count)
-        Assert.Equal(e"\"A:B\"", tokens[1])
+        Assert.Equal(e"\"A:B\"", tokens[1]:Text)
     END METHOD
 END CLASS

@@ -5,22 +5,25 @@ USING System.Text.RegularExpressions
 NAMESPACE XsBasic.Core
 
 PUBLIC CLASS BasicParser
-    PUBLIC PROPERTY Tokens AS List<STRING> AUTO GET
+    PUBLIC PROPERTY Tokens AS List<BasicToken> AUTO GET
     PUBLIC PROPERTY Position AS INT AUTO GET SET
     PRIVATE INITONLY vars AS BasicVariables
-    PUBLIC CONSTRUCTOR(tokens AS List<STRING>, vars AS BasicVariables, position AS INT)
+    PUBLIC CONSTRUCTOR(tokens AS List<BasicToken>, vars AS BasicVariables, position AS INT)
         SELF:Tokens := tokens
         SELF:vars := vars
         SELF:Position := position
     END CONSTRUCTOR
     PUBLIC METHOD Peek() AS STRING
-        RETURN IIF(Position < Tokens:Count, Tokens[Position]:ToUpperInvariant(), "")
+        RETURN IIF(Position < Tokens:Count, Tokens[Position]:Text:ToUpperInvariant(), "")
+    END METHOD
+    PUBLIC METHOD PeekKind() AS BasicTokenKind
+        RETURN IIF(Position < Tokens:Count,Tokens[Position]:Kind,BasicTokenKind.Unknown)
     END METHOD
     PUBLIC METHOD Take() AS STRING
         IF Position >= Tokens:Count
             THROW InvalidOperationException{"Missing operand"}
         ENDIF
-        VAR s := Tokens[Position]
+        VAR s := Tokens[Position]:Text
         Position++
         RETURN s
     END METHOD
@@ -38,51 +41,57 @@ PUBLIC CLASS BasicParser
     END METHOD
     PRIVATE STATIC METHOD Precedence(op AS STRING) AS INT
         SWITCH op
-        CASE "OR"
-        CASE "XOR"
-        CASE "EQV"
         CASE "IMP"
             RETURN 1
-        CASE "AND"
+        CASE "EQV"
             RETURN 2
+        CASE "XOR"
+            RETURN 3
+        CASE "OR"
+            RETURN 4
+        CASE "AND"
+            RETURN 5
         CASE "="
         CASE "<>"
+        CASE "><"
         CASE "<"
         CASE ">"
         CASE "<="
+        CASE "=<"
         CASE ">="
-            RETURN 4
+        CASE "=>"
+            RETURN 7
         CASE "+"
         CASE "-"
-            RETURN 5
+            RETURN 8
         CASE "MOD"
-            RETURN 6
+            RETURN 9
         CASE "\"
-            RETURN 7
+            RETURN 10
         CASE "*"
         CASE "/"
-            RETURN 8
+            RETURN 11
         CASE "^"
-            RETURN 10
+            RETURN 13
         END SWITCH
         RETURN 0
     END METHOD
     PUBLIC METHOD Expression(minimum AS INT) AS BasicValue
         LOCAL left AS BasicValue
+        VAR kind := PeekKind()
         VAR s := Take()
         IF s == "("
             left := Expression(1)
             Require(")")
         ELSEIF s == "+" .OR. s == "-"
-            VAR n := Expression(9):Numeric()
-            left := BasicValue{IIF(s == "-", -n,n), '!'}
-        ELSEIF s:Equals("NOT",StringComparison.OrdinalIgnoreCase)
-            left := BasicValue{~(INT)Expression(3):Numeric(), '%'}
-        ELSEIF s:StartsWith(e"\"")
+            left := BasicArithmetic.Unary(s,Expression(12))
+        ELSEIF s == "NOT"
+            left := BasicArithmetic.Unary(s,Expression(6))
+        ELSEIF kind == BasicTokenKind.StringLiteral
             left := BasicValue{s:Substring(1):TrimEnd('"')}
-        ELSEIF Double.TryParse(s:TrimEnd('!','#','%'):Replace('D','E'):Replace('d','e'), NumberStyles.Float, CultureInfo.InvariantCulture, OUT VAR parsed)
-            left := BasicValue{parsed, IIF(s:EndsWith("#"), '#', '!')}
-        ELSEIF Char.IsLetter(s[0])
+        ELSEIF kind == BasicTokenKind.NumberLiteral
+            left := BasicArithmetic.ParseLiteral(s)
+        ELSEIF kind == BasicTokenKind.Identifier
             left := vars:GetValue(s)
         ELSE
             THROW InvalidOperationException{"Syntax error"}
@@ -90,67 +99,8 @@ PUBLIC CLASS BasicParser
         DO WHILE Precedence(Peek()) >= minimum
             VAR op := Take():ToUpperInvariant()
             VAR right := Expression(Precedence(op)+1)
-            left := ApplyOperator(left,op,right)
+            left := BasicArithmetic.Binary(left,op,right)
         ENDDO
         RETURN left
-    END METHOD
-    PRIVATE STATIC METHOD ApplyOperator(a AS BasicValue, op AS STRING, b AS BasicValue) AS BasicValue
-        IF a:Kind == '$' .AND. b:Kind == '$'
-            IF op == "+"
-                RETURN BasicValue{a:Text+b:Text}
-            ENDIF
-            VAR comparison := String.CompareOrdinal(a:Text,b:Text)
-            RETURN BasicValue{IIF(Compare(comparison,op),-1,0),'%'}
-        ENDIF
-        VAR x := a:Numeric()
-        VAR y := b:Numeric()
-        LOCAL n AS REAL8
-        SWITCH op
-        CASE "+"
-            n := x+y
-        CASE "-"
-            n := x-y
-        CASE "*"
-            n := x*y
-        CASE "/"
-        CASE "\"
-        CASE "MOD"
-            IF y == 0
-                THROW InvalidOperationException{"Division by zero"}
-            ENDIF
-            n := IIF(op == "/",x/y,IIF(op == "\",Math.Truncate(x/y),x%y))
-        CASE "^"
-            n := Math.Pow(x,y)
-        CASE "AND"
-            n := (INT)x & (INT)y
-        CASE "OR"
-            n := (INT)x | (INT)y
-        CASE "XOR"
-            n := (INT)x ~ (INT)y
-        CASE "EQV"
-            n := ~((INT)x ~ (INT)y)
-        CASE "IMP"
-            n := (~(INT)x) | (INT)y
-        OTHERWISE
-            RETURN BasicValue{IIF(Compare(x:CompareTo(y),op),-1,0),'%'}
-        END SWITCH
-        RETURN BasicValue{n,IIF(a:Kind == '#' .OR. b:Kind == '#','#','!')}
-    END METHOD
-    PRIVATE STATIC METHOD Compare(c AS INT, op AS STRING) AS LOGIC
-        SWITCH op
-        CASE "="
-            RETURN c == 0
-        CASE "<>"
-            RETURN c != 0
-        CASE "<"
-            RETURN c < 0
-        CASE ">"
-            RETURN c > 0
-        CASE "<="
-            RETURN c <= 0
-        CASE ">="
-            RETURN c >= 0
-        END SWITCH
-        THROW InvalidOperationException{"Type mismatch"}
     END METHOD
 END CLASS

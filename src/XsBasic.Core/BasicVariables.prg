@@ -10,7 +10,9 @@ PUBLIC CLASS BasicVariables
         IF name:Length == 0
             THROW InvalidOperationException{"Syntax error"}
         ENDIF
-        RETURN IIF("$%!#":Contains(name[name:Length-1]), name, name+"!")
+        VAR suffix := IIF("$%!#":Contains(name[name:Length-1]),name[name:Length-1],'!')
+        VAR bare := name:TrimEnd('$','%','!','#')
+        RETURN bare:Substring(0,Math.Min(40,bare:Length))+suffix:ToString()
     END METHOD
     PUBLIC METHOD GetValue(name AS STRING) AS BasicValue
         VAR k := Key(name)
@@ -32,16 +34,7 @@ PUBLIC CLASS BasicVariables
             values[k] := v
             RETURN
         ENDIF
-        VAR n := v:Numeric()
-        IF kind == '%'
-            n := Math.Round(n, MidpointRounding.AwayFromZero)
-            IF n < -32768 .OR. n > 32767
-                THROW InvalidOperationException{"Overflow"}
-            ENDIF
-        ELSEIF kind == '!'
-            n := (REAL4)n
-        ENDIF
-        values[k] := BasicValue{n,kind}
+        values[k] := BasicArithmetic.NumberValue(v:Numeric(),kind)
     END METHOD
     PUBLIC METHOD Clear() AS VOID
         values:Clear()

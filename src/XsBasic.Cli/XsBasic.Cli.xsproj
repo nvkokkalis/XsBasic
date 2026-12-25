@@ -1,0 +1,11 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\XsBasic.Core\XsBasic.Core.xsproj" />
+  </ItemGroup>
+  <PropertyGroup>
+    <Name>ConsoleApplication</Name>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>XsBasic.Cli</RootNamespace>
+  </PropertyGroup>
+</Project>

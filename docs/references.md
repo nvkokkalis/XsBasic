@@ -1,0 +1,35 @@
+﻿# Historical references
+
+The complete local reference collection belongs in the Git-ignored legacy directory.
+
+| Reference | Local destination | Upstream |
+|---|---|---|
+| Microsoft GW-BASIC (1983), MIT license, edf82c2ebf6bfe099c2054e0ae125c3efe5769c4 | legacy/gw-basic/ | [Pinned archive](https://github.com/microsoft/GW-BASIC/archive/edf82c2ebf6bfe099c2054e0ae125c3efe5769c4.zip) |
+| Microsoft GW-BASIC User's Guide and Reference (1989) | legacy/references/GW-BASIC-1989.pdf | [Historical PDF](https://bitsavers.trailing-edge.com/pdf/microsoft/gw-basic/Microsoft_GW-BASIC_Users_Guide_and_Reference_1989.pdf) |
+| PC-BASIC 2.0.7 documentation, CC BY-SA 4.0 | legacy/references/PC-BASIC_documentation.html | [Offline HTML](https://robhagemans.github.io/pcbasic/doc/2.0/PC-BASIC_documentation.html) |
+| PC-BASIC 2.0.7 documentation, CC BY-SA 4.0 | legacy/references/PC-BASIC_documentation.pdf | [Offline PDF](https://robhagemans.github.io/pcbasic/doc/2.0/PC-BASIC_documentation.pdf) |
+
+The Microsoft source predates the 3.23 target. Use the later original manual and PC-BASIC reference to cross-check language behavior. Preserve upstream license and attribution information.
+
+Useful starting points in the assembly include GWMAIN.ASM, GWEVAL.ASM, GWLIST.ASM, MATH1.ASM, MATH2.ASM, DSKCOM.ASM and SCNEDT.ASM.
+
+Search the ignored reference tree explicitly:
+
+```powershell
+rg --no-ignore -n -g '*.ASM' 'GOSUB|RETURN' legacy/gw-basic
+rg --no-ignore -n 'GOSUB' legacy/references/PC-BASIC_documentation.html
+```
+
+Download the pinned archive and extract its contents into legacy/gw-basic. Save the manuals at the listed destinations. The references are independent of project builds.
+
+## Download verification
+
+Verified on 2026-12-25. The source archive was extracted successfully, expected assembly files and license are present, both PDFs have PDF signatures and the HTML contains the language reference.
+
+| Download | SHA-256 |
+|---|---|
+| gw-basic.zip | `31cbff31429d77de008e1d45b1c061402e2f0058ebadeb0242698b8785d0b5c0` |
+| GW-BASIC-1989.pdf | `2dd70c69db4c47a831d55675f97effd21dec79e56b784be2289bf830b7aa8ac2` |
+| PC-BASIC_documentation.html | `fc0eb6da1a5821b7a084ca92b35164a7c11f3f1be846c8b98e068821616b0450` |
+| PC-BASIC_documentation.pdf | `0a1bf1ae8a8ecd183ad059fb664178690de8800606ad8362a6edc809a3361881` |
+

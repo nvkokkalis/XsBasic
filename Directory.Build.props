@@ -1,0 +1,5 @@
+<Project>
+<PropertyGroup>
+<Dialect>Core</Dialect><AZ>true</AZ><AllowDot>true</AllowDot><ModernSyntax>true</ModernSyntax><NamedArgs>true</NamedArgs><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><EnforceOverride>true</EnforceOverride>
+</PropertyGroup>
+</Project>

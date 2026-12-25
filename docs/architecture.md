@@ -1,0 +1,25 @@
+﻿# Interpreter architecture
+
+The target design separates the reusable XsBasic.Core library from console hosting and compatibility tests.
+
+## Components
+
+| Component | Responsibility |
+|---|---|
+| BasicLexer | Tokenize keywords, identifiers, literals, operators and comments |
+| BasicParser | Parse expressions and statement syntax using GW-BASIC precedence |
+| BasicProgram | Maintain sorted numbered lines with source and tokens |
+| BasicValue | Represent integer, single, double and string values |
+| BasicVariables | Resolve names, defaults, suffixes and conversions |
+| BasicInterpreter | Dispatch statements and maintain control flow |
+| BasicSession | Own program and execution state, accept direct commands and numbered lines |
+| IBasicTerminal | Abstract text input and output |
+| BasicProgramCodec | Read and write program files |
+
+The interpreter tokenizes a line upon entry and evaluates statement syntax when reached during execution. Numbered lines are inserted, replaced or deleted in a sorted program store. Direct commands use the same execution engine. A program counter identifies the line and token position, permitting branches, nested loops and return to a statement within a line.
+
+BASIC values use typed storage and centralized operations. Initially use .NET numeric storage with BASIC-specific conversions and boolean results; exact Microsoft Binary Format arithmetic follows in a later milestone. Use invariant numeric parsing and CP437 for legacy plain-text files with DOS line endings. A separate program codec will support binary tokenized files later.
+
+The console adapter supplies keyboard and screen operations. In-memory terminal implementations support deterministic tests. Cancellation is checked between statements to interrupt running programs.
+
+The current core scaffold contains preliminary BasicValue, BasicLexer, BasicVariables and BasicParser classes. Remaining components are planned.

@@ -1,16 +1,16 @@
 # Compatibility coverage
 
-[GOALS.md](../GOALS.md) defines scope. [PLANS.md](../PLANS.md) is the implementation roadmap. This checklist tracks language behavior; mark items verified only with reference evidence and passing tests. Current baseline: runnable direct and ASCII program slice, 28 tests pass. Coverage remains partial.
+[GOALS.md](../GOALS.md) defines scope. [PLANS.md](../PLANS.md) is the implementation roadmap. This checklist tracks language behavior; mark items verified only with reference evidence and passing tests. Current baseline: runnable direct and ASCII program slice, 33 tests pass. Coverage remains partial.
 
 | Feature family | Required coverage | Status |
 |---|---|---|
 | Lexing | Keywords, identifiers, literals, comments, DATA, colon boundaries, line numbers and limits | Partial implementation and reference tests |
 | Expressions | Precedence, types, comparisons, logical operations, MBF, exact formatting | Partial implementation and reference tests |
-| Variables | LET, DEFINT/DEFSNG/DEFDBL/DEFSTR, DIM, OPTION BASE, ERASE, SWAP, COMMON | Planned |
+| Variables | LET, DEFINT/DEFSNG/DEFDBL/DEFSTR, DIM, OPTION BASE, ERASE, SWAP, COMMON | Initial defaults, arrays, ERASE/SWAP tested; COMMON pending |
 | String functions | ASC, CHR$, LEN, LEFT$, RIGHT$, MID$, INSTR, SPACE$, STRING$, STR$, VAL | Planned |
 | Numeric functions | ABS, ATN, CDBL, CINT, COS, CSNG, EXP, FIX, HEX$, INT, LOG, OCT$, SGN, SIN, SQR, TAN, RND, RANDOMIZE | Planned |
 | Numeric data | CVI, CVS, CVD, MKI$, MKS$, MKD$ | Planned |
-| Data and functions | DATA, READ, RESTORE, DEF FN, FN | Planned |
+| Data and functions | DATA, READ, RESTORE, DEF FN, FN | Initial DATA/READ/RESTORE tested; DEF FN pending |
 | Execution | IF/THEN/ELSE, GOTO, GOSUB, RETURN, ON jumps, FOR/NEXT, WHILE/WEND, STOP, CONT, END | Initial IF, GOTO/GOSUB/RETURN, ON jumps, FOR/NEXT, WHILE/WEND, STOP/CONT and END tested; full edge behavior pending |
 | Errors | ERROR, ON ERROR, ERR, ERL, RESUME, ERDEV, ERDEV$, EXTERR | Planned |
 | Editing | AUTO, DELETE, EDIT, LIST, LLIST, NEW, RUN, CLEAR, RENUM, TRON/TROFF, SYSTEM | Initial numbered-line editing, LIST/NEW/RUN/CLEAR/SYSTEM implemented; partial tests |

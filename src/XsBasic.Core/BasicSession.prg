@@ -11,6 +11,7 @@ PUBLIC PARTIAL CLASS BasicSession
     PRIVATE INITONLY _output AS TextWriter
     PRIVATE _direct := List<BasicToken>{} AS List<BasicToken>
     PRIVATE _column AS INT
+    PRIVATE _dataIndex AS INT
     PRIVATE _stopped AS LOGIC
     PRIVATE _lineNumber := -1 AS INT
     PRIVATE _destination AS BasicAddress?
@@ -68,6 +69,7 @@ PUBLIC PARTIAL CLASS BasicSession
 
     PRIVATE METHOD ClearExecution() AS VOID
         _variables:Clear()
+        _dataIndex := 0
         _returns:Clear()
         _forLoops:Clear()
         _whileLoops:Clear()
@@ -162,6 +164,43 @@ PUBLIC PARTIAL CLASS BasicSession
             CASE "LET"
                 parser:Take()
                 AssignValue(parser)
+            CASE "DEFINT"
+            CASE "DEFSTR"
+            CASE "DEFSNG"
+            CASE "DEFDBL"
+                parser:Take()
+                DefineTypes(parser,keyword)
+            CASE "DIM"
+                parser:Take()
+                REPEAT
+                    _variables:Dimension(parser:ReadReference())
+                UNTIL !parser:Match(",")
+            CASE "OPTION"
+                parser:Take()
+                parser:Require("BASE")
+                VAR baseText := parser:Take()
+                IF baseText != "0" .AND. baseText != "1"
+                    THROW InvalidOperationException{"Syntax error"}
+                ENDIF
+                _variables:OptionBase(Int32.Parse(baseText,CultureInfo.InvariantCulture))
+            CASE "ERASE"
+                parser:Take()
+                REPEAT
+                    _variables:Erase(ReadVariableName(parser))
+                UNTIL !parser:Match(",")
+            CASE "SWAP"
+                parser:Take()
+                VAR left := parser:ReadReference()
+                parser:Require(",")
+                VAR right := parser:ReadReference()
+                RequireEnd(parser)
+                _variables:Swap(left,right)
+            CASE "READ"
+                parser:Take()
+                ReadData(parser)
+            CASE "RESTORE"
+                parser:Take()
+                RestoreData(parser)
             CASE "IF"
                 parser:Take()
                 Conditional(parser)
@@ -295,11 +334,11 @@ PUBLIC PARTIAL CLASS BasicSession
     END METHOD
 
     PRIVATE METHOD AssignValue(parser AS BasicParser) AS VOID
-        VAR name := ReadVariableName(parser)
+        VAR reference := parser:ReadReference()
         parser:Require("=")
         VAR result := parser:Expression(1)
         RequireEnd(parser)
-        _variables:SetValue(name,result)
+        _variables:SetValue(reference,result)
     END METHOD
 
     PRIVATE METHOD PrintValues(parser AS BasicParser) AS VOID

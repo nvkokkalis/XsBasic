@@ -39,6 +39,25 @@ PUBLIC CLASS BasicParser
             THROW InvalidOperationException{"Syntax error"}
         ENDIF
     END METHOD
+    PUBLIC METHOD ReadReference() AS BasicVariableReference
+        IF PeekKind() != BasicTokenKind.Identifier
+            THROW InvalidOperationException{"Syntax error"}
+        ENDIF
+        RETURN ReferenceAfterName(Take())
+    END METHOD
+
+    PRIVATE METHOD ReferenceAfterName(name AS STRING) AS BasicVariableReference
+        VAR indices := List<INT>{}
+        IF Match("(") .OR. Match("[")
+            REPEAT
+                indices:Add(BasicArithmetic.IntegerValue(Expression(1):Numeric()))
+            UNTIL !Match(",")
+            IF !Match(")")
+                Require("]")
+            ENDIF
+        ENDIF
+        RETURN BasicVariableReference{name,indices:ToArray()}
+    END METHOD
     PRIVATE STATIC METHOD Precedence(op AS STRING) AS INT
         SWITCH op
         CASE "IMP"
@@ -92,7 +111,7 @@ PUBLIC CLASS BasicParser
         ELSEIF kind == BasicTokenKind.NumberLiteral
             left := BasicArithmetic.ParseLiteral(s)
         ELSEIF kind == BasicTokenKind.Identifier
-            left := vars:GetValue(s)
+            left := vars:GetValue(ReferenceAfterName(s))
         ELSE
             THROW InvalidOperationException{"Syntax error"}
         ENDIF

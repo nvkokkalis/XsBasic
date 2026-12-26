@@ -28,6 +28,9 @@ PUBLIC CLASS BasicValue
     END CONSTRUCTOR
 
     PUBLIC CONSTRUCTOR(s AS STRING)
+        IF s:Length > 255
+            THROW InvalidOperationException{"String too long"}
+        ENDIF
         SELF:Kind := '$'
         SELF:Text := s
     END CONSTRUCTOR
@@ -46,11 +49,20 @@ PUBLIC CLASS BasicValue
         RETURN IIF(Floating != NULL,Floating:ConvertPrecision(precision),BasicMbf.FromDouble(Number,precision))
     END METHOD
 
-    PUBLIC METHOD Format() AS STRING
-        IF Kind == '$'
-            RETURN Text
+    PUBLIC METHOD StringValue() AS STRING
+        IF Kind != '$'
+            THROW InvalidOperationException{"Type mismatch"}
         ENDIF
-        VAR formatText := IIF(Kind == '!',"G7",IIF(Kind == '#',"G16","G"))
-        RETURN IIF(Number >= 0," ","")+Number:ToString(formatText,CultureInfo.InvariantCulture)+" "
+        RETURN Text
+    END METHOD
+
+    PUBLIC METHOD NumberText() AS STRING
+        Numeric()
+        VAR digits := IIF(Floating != NULL,Floating:FormatGeneral(),Number:ToString("G",CultureInfo.InvariantCulture))
+        RETURN IIF(Number >= 0," ","")+digits
+    END METHOD
+
+    PUBLIC METHOD Format() AS STRING
+        RETURN IIF(Kind == '$',Text,NumberText()+" ")
     END METHOD
 END CLASS

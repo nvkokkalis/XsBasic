@@ -180,6 +180,78 @@ PUBLIC SEALED CLASS BasicMbf
         RETURN (INT)magnitude
     END METHOD
 
+    PUBLIC METHOD Integral(floorValue AS LOGIC) AS BasicMbf
+        IF Scale >= 0
+            RETURN SELF
+        ENDIF
+        VAR denominator := BigInteger.One << -Scale
+        VAR whole := BigInteger.DivRem(Mantissa,denominator,OUT VAR remainder)
+        IF floorValue .AND. Mantissa.Sign < 0 .AND. !remainder.IsZero
+            whole--
+        ENDIF
+        RETURN FromRational(whole,BigInteger.One,0,Precision)
+    END METHOD
+
+    // Free-format output follows the seven/sixteen digit budget of
+    // MATH1.ASM FOFMT. Use the exact mantissa for decimal extraction.
+    PUBLIC METHOD FormatGeneral() AS STRING
+        IF Mantissa.IsZero
+            RETURN "0"
+        ENDIF
+        VAR numerator := BigInteger.Abs(Mantissa)
+        VAR denominator := BigInteger.One
+        IF Scale >= 0
+            numerator := numerator << Scale
+        ELSE
+            denominator := denominator << -Scale
+        ENDIF
+        VAR exponent := (INT)Math.Floor(Math.Log10(Math.Abs(AsDouble())))
+        DO WHILE ComparePowerOfTen(numerator,denominator,exponent) < 0
+            exponent--
+        ENDDO
+        DO WHILE ComparePowerOfTen(numerator,denominator,exponent+1) >= 0
+            exponent++
+        ENDDO
+        VAR digitBudget := IIF(Precision == 24,7,16)
+        VAR shift := digitBudget-1-exponent
+        IF shift >= 0
+            numerator *= BigInteger.Pow(10,shift)
+        ELSE
+            denominator *= BigInteger.Pow(10,-shift)
+        ENDIF
+        VAR rounded := BigInteger.DivRem(numerator,denominator,OUT VAR remainder)
+        IF remainder*2 >= denominator
+            rounded++
+        ENDIF
+        IF rounded >= BigInteger.Pow(10,digitBudget)
+            rounded /= 10
+            exponent++
+        ENDIF
+        VAR digits := rounded:ToString(CultureInfo.InvariantCulture):TrimEnd('0')
+        VAR sign := IIF(Mantissa.Sign < 0,"-","")
+        IF exponent >= digitBudget .OR. (exponent < 0 .AND. digits:Length-1-exponent > digitBudget)
+            VAR mantissaText := digits:Substring(0,1)
+            IF digits:Length > 1
+                mantissaText += "."+digits:Substring(1)
+            ENDIF
+            RETURN sign+mantissaText+IIF(Precision == 24,"E","D")+IIF(exponent < 0,"-","+")+Math.Abs(exponent):ToString("00",CultureInfo.InvariantCulture)
+        ENDIF
+        VAR decimalPoint := exponent+1
+        IF decimalPoint <= 0
+            RETURN sign+"."+String{'0',-decimalPoint}+digits
+        ENDIF
+        IF decimalPoint >= digits:Length
+            RETURN sign+digits+String{'0',decimalPoint-digits:Length}
+        ENDIF
+        RETURN sign+digits:Substring(0,decimalPoint)+"."+digits:Substring(decimalPoint)
+    END METHOD
+
+    PRIVATE STATIC METHOD ComparePowerOfTen(numerator AS BigInteger, denominator AS BigInteger, power AS INT) AS INT
+        IF power >= 0
+            RETURN numerator.CompareTo(denominator*BigInteger.Pow(10,power))
+        ENDIF
+        RETURN (numerator*BigInteger.Pow(10,-power)).CompareTo(denominator)
+    END METHOD
     PUBLIC METHOD CompareTo(other AS BasicMbf) AS INT
         VAR common := Math.Min(Scale,other:Scale)
         RETURN (Mantissa << (Scale-common)).CompareTo(other:Mantissa << (other:Scale-common))

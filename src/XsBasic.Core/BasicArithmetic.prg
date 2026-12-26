@@ -83,7 +83,7 @@ PUBLIC STATIC CLASS BasicArithmetic
                 ENDIF
                 RETURN BasicValue{a:Text+b:Text}
             ENDIF
-            RETURN BasicValue{IIF(Compare(String.CompareOrdinal(a:Text,b:Text),op),-1,0),'%'}
+            RETURN BasicValue{IIF(Compare(BasicText.Compare(a:Text,b:Text),op),-1,0),'%'}
         ENDIF
         VAR x := a:Numeric()
         VAR y := b:Numeric()

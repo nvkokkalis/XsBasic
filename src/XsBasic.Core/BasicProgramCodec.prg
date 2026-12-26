@@ -4,18 +4,13 @@ USING System.Text
 NAMESPACE XsBasic.Core
 
 PUBLIC STATIC CLASS BasicProgramCodec
-    PRIVATE STATIC METHOD DosEncoding() AS Encoding
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance)
-        RETURN Encoding.GetEncoding(437, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback)
-    END METHOD
-
     PUBLIC STATIC METHOD Load(path AS STRING) AS BasicProgram
         VAR bytes := File.ReadAllBytes(path)
         IF bytes:Length > 0 .AND. (bytes[0] == 255 .OR. bytes[0] == 254)
             THROW InvalidOperationException{"Unsupported program file format"}
         ENDIF
         VAR program := BasicProgram{}
-        VAR source := DosEncoding():GetString(bytes)
+        VAR source := BasicText.Decode(bytes)
         VAR eof := source:IndexOf((CHAR)26)
         IF eof >= 0
             source := source:Substring(0,eof)
@@ -39,6 +34,6 @@ PUBLIC STATIC CLASS BasicProgramCodec
             contents:Append(entry:Number):Append(' '):Append(entry:Source):Append(e"\r\n")
         NEXT
         contents:Append((CHAR)26)
-        File.WriteAllBytes(path,DosEncoding():GetBytes(contents:ToString()))
+        File.WriteAllBytes(path,BasicText.Encode(contents:ToString()))
     END METHOD
 END CLASS

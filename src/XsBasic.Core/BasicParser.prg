@@ -112,6 +112,8 @@ PUBLIC CLASS BasicParser
             left := BasicArithmetic.ParseLiteral(s)
         ELSEIF kind == BasicTokenKind.Identifier
             left := vars:GetValue(ReferenceAfterName(s))
+        ELSEIF kind == BasicTokenKind.Keyword .AND. BasicFunctions.Contains(s)
+            left := BasicFunctions.Evaluate(s,SELF)
         ELSE
             THROW InvalidOperationException{"Syntax error"}
         ENDIF

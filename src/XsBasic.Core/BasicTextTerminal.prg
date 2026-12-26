@@ -23,6 +23,7 @@ PUBLIC SEALED CLASS BasicTextTerminal
     PRIVATE INITONLY _output AS TextWriter
     PRIVATE _pages AS BasicTextPage[]
     PRIVATE _colorburst AS INT
+    PRIVATE _lastWasCr AS LOGIC
     PUBLIC PROPERTY ActivePage AS INT AUTO GET PRIVATE SET
     PUBLIC PROPERTY VisiblePage AS INT AUTO GET PRIVATE SET
     PUBLIC PROPERTY PageCount AS INT
@@ -85,30 +86,75 @@ PUBLIC SEALED CLASS BasicTextTerminal
     PUBLIC METHOD WriteText(text AS STRING) AS VOID
         _output:Write(text)
         FOREACH character AS CHAR IN text
+            VAR followsCr := _lastWasCr
+            _lastWasCr := character == (CHAR)13
             SWITCH (INT)character
             CASE 13
+                // GIOSCN SCNOL1 maps CR to CR/LF and consumes a following LF.
                 _column := 0
-            CASE 10
                 AdvanceRow()
-            CASE 8
-                _column := Math.Max(0,_column-1)
-            CASE 7
-                NOP
-            OTHERWISE
-                IF _column == Width
+            CASE 10
+                IF !followsCr
                     _column := 0
                     AdvanceRow()
                 ENDIF
-                VAR index := (_row-1)*Width+_column
-                CurrentPage:Cells[index] := character
-                CurrentPage:Attributes[index] := AttributeByte
-                _column++
+            CASE 8
+                IF _column > 0
+                    _column--
+                    VAR index := (_row-1)*Width+_column
+                    CurrentPage:Cells[index] := ' '
+                    CurrentPage:Attributes[index] := AttributeByte
+                ENDIF
+            CASE 9
+                VAR count := 8-(_column%8)
+                FOR VAR index := 1 UPTO count
+                    PutCharacter(' ')
+                NEXT
+            CASE 11
+                _row := TopRow
+                _column := 0
+            CASE 12
+                Clear(2)
+            CASE 28
+                IF _column < Width-1
+                    _column++
+                ELSEIF _row < BottomRow
+                    _row++
+                    _column := 0
+                ENDIF
+            CASE 29
+                IF _column > 0
+                    _column--
+                ELSEIF _row > TopRow
+                    _row--
+                    _column := Width-1
+                ENDIF
+            CASE 30
+                _row := Math.Max(TopRow,_row-1)
+            CASE 31
+                _row := Math.Min(BottomRow,_row+1)
+            CASE 7
+                NOP
+            OTHERWISE
+                PutCharacter(character)
             END SWITCH
         NEXT
     END METHOD
 
+    PRIVATE METHOD PutCharacter(character AS CHAR) AS VOID
+        IF _column == Width
+            _column := 0
+            AdvanceRow()
+        ENDIF
+        VAR index := (_row-1)*Width+_column
+        CurrentPage:Cells[index] := character
+        CurrentPage:Attributes[index] := AttributeByte
+        _column++
+    END METHOD
+
     PUBLIC METHOD NewLine() AS VOID
         _output:WriteLine()
+        _lastWasCr := FALSE
         _column := 0
         AdvanceRow()
     END METHOD

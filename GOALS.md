@@ -15,7 +15,7 @@ Deliver an X# 3.1 Core, .NET 10 interpreter for ASCII, tokenized and protected B
 
 ### Current baseline
 
-At commit 9474f1a, the solution builds with zero warnings/errors and 85 tests pass. The audit found 172 standard reserved-word tokens, initial handlers for 43 of 118 in-scope statement reference entries and 40 of 66 function entries. 75 statement entries and 26 function entries are missing. Initial handlers also need syntax and behavior verification. See the [coverage inventory](docs/roadmap.md).
+The solution builds with zero warnings/errors and 87 tests pass. The audit found 172 standard reserved-word tokens, initial handlers for 45 of 118 in-scope statement reference entries and 40 of 66 function entries. 73 statement entries and 26 function entries are missing. Initial handlers also need syntax and behavior verification. See the [coverage inventory](docs/roadmap.md).
 
 ### Immediate objective
 

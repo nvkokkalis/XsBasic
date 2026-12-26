@@ -71,4 +71,21 @@ PUBLIC CLASS TerminalTests
         Assert.Equal(0,terminal:ActivePage)
         Assert.Equal(2,terminal:VisiblePage)
     END METHOD
+    [Fact];
+    PUBLIC METHOD ScreenControlsFollowOriginalOutputFilter() AS VOID
+        // GIOSCN SCNOL1 and SCNDRV CTLDSP; PRINT control-character table.
+        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null}
+        VAR session := BasicSession{terminal}
+        Assert.True(session:SubmitLine(e"PRINT \"AB\";CHR$(8);",CancellationToken.None))
+        Assert.Equal(32,terminal:ScreenValue(1,2,FALSE))
+        Assert.Equal(2,terminal:CursorColumn)
+        Assert.True(session:SubmitLine("PRINT CHR$(9);",CancellationToken.None))
+        Assert.Equal(9,terminal:CursorColumn)
+        Assert.True(session:SubmitLine("PRINT CHR$(13);CHR$(10);",CancellationToken.None))
+        Assert.Equal(2,terminal:CursorRow)
+        Assert.Equal(1,terminal:CursorColumn)
+        Assert.True(session:SubmitLine("PRINT CHR$(12);",CancellationToken.None))
+        Assert.Equal(32,terminal:ScreenValue(1,1,FALSE))
+        Assert.Equal(1,terminal:CursorRow)
+    END METHOD
 END CLASS

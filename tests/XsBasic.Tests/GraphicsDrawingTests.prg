@@ -116,4 +116,60 @@ PUBLIC CLASS GraphicsDrawingTests
         Assert.Equal(0,Pixel(clipped,91,85))
         Assert.True(session:SubmitLine("IF POINT(0)<>100 OR POINT(1)<>85 THEN ERROR 5",CancellationToken.None))
     END METHOD
+
+    [Fact];
+    PUBLIC METHOD CircleUsesTheOriginalDoubledCoordinateOctants() AS VOID
+        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null}
+        VAR session := BasicSession{terminal}
+        // ADVGRP CIRCLP: doubled radius, plot even Y and reflect CPLOT8.
+        Assert.True(session:SubmitLine("SCREEN 7:KEY OFF:CIRCLE (100,100),4,3,,,1",CancellationToken.None))
+        VAR frame := (BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot()
+        VAR rows := <STRING>{"...###...",".##...##.",".#.....#.","#.......#","#.......#","#.......#",".#.....#.",".##...##.","...###..."}
+        FOR VAR y := 0 UPTO 8
+            FOR VAR x := 0 UPTO 8
+                Assert.Equal(IIF(rows[y][x] == '#',3,0),Pixel(frame,96+x,96+y))
+            NEXT
+        NEXT
+        Assert.True(session:SubmitLine("IF POINT(0)<>100 OR POINT(1)<>100 THEN ERROR 5",CancellationToken.None))
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD EllipseAspectAndWindowRadiusUseModeGeometry() AS VOID
+        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null}
+        VAR session := BasicSession{terminal}
+        Assert.True(session:SubmitLine("SCREEN 1:KEY OFF:CIRCLE (80,80),6,2:CIRCLE (120,80),6,3,,,2",CancellationToken.None))
+        VAR frame := (BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot()
+        Assert.Equal(2,Pixel(frame,86,80))
+        Assert.Equal(2,Pixel(frame,80,75))
+        Assert.Equal(0,Pixel(frame,80,74))
+        Assert.Equal(3,Pixel(frame,123,80))
+        Assert.Equal(3,Pixel(frame,120,74))
+        Assert.Equal(0,Pixel(frame,124,80))
+        Assert.True(session:SubmitLine("VIEW SCREEN (10,20)-(110,120):WINDOW SCREEN (0,0)-(10,10):CIRCLE (5,5),1,1,,,1",CancellationToken.None))
+        VAR mapped := (BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot()
+        Assert.Equal(1,Pixel(mapped,70,70))
+        Assert.Equal(1,Pixel(mapped,60,60))
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD CircleArcsWrapAndNegativeAnglesDrawRadii() AS VOID
+        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null}
+        VAR session := BasicSession{terminal}
+        Assert.True(session:SubmitLine("SCREEN 7:KEY OFF:CIRCLE (100,100),4,5,-.0001,-1.570796,1",CancellationToken.None))
+        VAR frame := (BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot()
+        Assert.Equal(5,Pixel(frame,104,100))
+        Assert.Equal(5,Pixel(frame,100,96))
+        Assert.Equal(5,Pixel(frame,101,100))
+        Assert.Equal(5,Pixel(frame,100,99))
+        Assert.Equal(5,Pixel(frame,100,100))
+        Assert.Equal(0,Pixel(frame,96,100))
+        Assert.Equal(0,Pixel(frame,100,104))
+        Assert.True(session:SubmitLine("CIRCLE STEP(20,0),4,6,4.712389,1.570796,1",CancellationToken.None))
+        VAR wrapped := (BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot()
+        Assert.Equal(6,Pixel(wrapped,120,96))
+        Assert.Equal(6,Pixel(wrapped,124,100))
+        Assert.Equal(6,Pixel(wrapped,120,104))
+        Assert.Equal(0,Pixel(wrapped,116,100))
+        Assert.False(session:SubmitLine("CIRCLE (140,100),4,3,7",CancellationToken.None))
+    END METHOD
 END CLASS

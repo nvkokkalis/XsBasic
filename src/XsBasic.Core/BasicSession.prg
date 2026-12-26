@@ -240,6 +240,7 @@ PUBLIC PARTIAL CLASS BasicSession
             CASE "PSET"
             CASE "PRESET"
             CASE "WINDOW"
+            CASE "CIRCLE"
                 parser:Take()
                 ExecuteGraphicsCommand(parser,keyword,cancellation)
             CASE "INPUT"

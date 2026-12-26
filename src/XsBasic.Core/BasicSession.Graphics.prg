@@ -35,7 +35,31 @@ PUBLIC PARTIAL CLASS BasicSession
                 RequireEnd(parser)
                 graphics:SetWindow(x0,y0,x1,y1,screenCoordinates)
             ENDIF
+        CASE "CIRCLE"
+            VAR center := ReadGraphicsPoint(parser,graphics:CurrentPoint)
+            parser:Require(",")
+            VAR radius := parser:Expression(1)
+            VAR arguments := ReadDrawingArguments(parser,4)
+            VAR attribute := IIF(arguments[0] == NULL,_terminal:Foreground,BasicArithmetic.IntegerValue(arguments[0]))
+            graphics:Circle(center,radius,attribute,arguments[1],arguments[2],arguments[3],cancellation)
         END SWITCH
+    END METHOD
+
+    PRIVATE STATIC METHOD ReadDrawingArguments(parser AS BasicParser, count AS INT) AS BasicValue[]
+        VAR arguments := BasicValue[]{count}
+        FOR VAR index := 0 UPTO count-1
+            IF !parser:Match(",")
+                EXIT
+            ENDIF
+            IF AtEnd(parser)
+                THROW BasicRuntimeException{22}
+            ENDIF
+            IF parser:Peek() != ","
+                arguments[index] := parser:Expression(1)
+            ENDIF
+        NEXT
+        RequireEnd(parser)
+        RETURN arguments
     END METHOD
 
     PRIVATE METHOD ReadGraphicsPoint(parser AS BasicParser, basePoint AS BasicPixelPoint) AS BasicPixelPoint

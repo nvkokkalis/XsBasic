@@ -28,6 +28,9 @@ PUBLIC PARTIAL CLASS BasicSession
         _resumeNext := NULL
         _trappedError := NULL
         ReportError(ex:Message)
+        IF ex:Code == 2 .AND. _lineNumber >= 0
+            RequestErrorEdit()
+        ENDIF
     END METHOD
 
     PRIVATE STATIC METHOD FileError(ex AS IOException) AS BasicRuntimeException

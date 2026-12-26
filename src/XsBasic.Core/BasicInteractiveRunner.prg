@@ -42,13 +42,13 @@ PUBLIC SEALED CLASS BasicInteractiveRunner
             END TRY
         ENDIF
         IF !cancellation:IsCancellationRequested .AND. !_session:ExitRequested
-            ShowPrompt()
+            FinishCommand(FALSE,TRUE)
         ENDIF
 
         DO WHILE !cancellation:IsCancellationRequested .AND. !_session:ExitRequested
             VAR operation := BeginOperation(cancellation)
             TRY
-                VAR line := _terminal:ReadLine(operation:Token)
+                VAR line := _terminal:ReadCommandLine(operation:Token)
                 IF line == NULL
                     RETURN
                 ENDIF
@@ -59,8 +59,8 @@ PUBLIC SEALED CLASS BasicInteractiveRunner
                 ENDIF
                 VAR numbered := BasicProgram.IsNumberedLine(line)
                 VAR succeeded := _session:SubmitLine(line,operation:Token)
-                IF !cancellation:IsCancellationRequested .AND. !_session:ExitRequested .AND. (!numbered .OR. !succeeded)
-                    ShowPrompt()
+                IF !cancellation:IsCancellationRequested .AND. !_session:ExitRequested
+                    FinishCommand(numbered,succeeded)
                 ENDIF
             CATCH AS OperationCanceledException
                 IF !cancellation:IsCancellationRequested
@@ -70,6 +70,18 @@ PUBLIC SEALED CLASS BasicInteractiveRunner
                 EndOperation(operation)
             END TRY
         ENDDO
+    END METHOD
+
+    PRIVATE METHOD FinishCommand(numbered AS LOGIC, succeeded AS LOGIC) AS VOID
+        VAR request := _session:TakeEditRequest()
+        IF request != NULL
+            IF request:AfterError
+                ShowPrompt()
+            ENDIF
+            _terminal:ShowEditLine(request:Text,request:CursorOffset)
+        ELSEIF !numbered .OR. !succeeded
+            ShowPrompt()
+        ENDIF
     END METHOD
 
     PRIVATE METHOD ShowPrompt() AS VOID

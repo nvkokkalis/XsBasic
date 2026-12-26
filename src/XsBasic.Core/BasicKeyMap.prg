@@ -56,6 +56,7 @@ PUBLIC STATIC CLASS BasicKeyMap
             CASE 0xDB // Ctrl+[
                 RETURN BasicKeyStroke{27,physical,modifiers,0}
             CASE 0xDC // Ctrl+backslash
+            CASE 0xBF // Ctrl+slash, editor right alias
                 RETURN BasicKeyStroke{28,physical,modifiers,0}
             CASE 0xDD // Ctrl+]
                 RETURN BasicKeyStroke{29,physical,modifiers,0}

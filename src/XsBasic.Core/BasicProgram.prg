@@ -18,6 +18,7 @@ END CLASS
 PUBLIC CLASS BasicProgram
     PRIVATE CONST NumberedLinePattern := "^\s*([0-9]+)(.*)$" AS STRING
     PRIVATE INITONLY _lines := SortedDictionary<INT,BasicProgramLine>{} AS SortedDictionary<INT,BasicProgramLine>
+    PUBLIC PROPERTY LastLineNumber AS INT AUTO GET INTERNAL SET
 
     PUBLIC PROPERTY Lines AS IEnumerable<BasicProgramLine>
         GET
@@ -42,7 +43,7 @@ PUBLIC CLASS BasicProgram
     END METHOD
 
     PUBLIC METHOD TryEdit(source AS STRING) AS LOGIC
-        VAR matched := Regex.Match(source,NumberedLinePattern)
+        VAR matched := Regex.Match(source,NumberedLinePattern,RegexOptions.Singleline)
         IF !matched:Success
             RETURN FALSE
         ENDIF
@@ -57,14 +58,16 @@ PUBLIC CLASS BasicProgram
         ELSE
             _lines[number] := BasicProgramLine{number,body}
         ENDIF
+        LastLineNumber := number
         RETURN TRUE
     END METHOD
 
     INTERNAL STATIC METHOD IsNumberedLine(source AS STRING) AS LOGIC
-        RETURN Regex.IsMatch(source,NumberedLinePattern)
+        RETURN Regex.IsMatch(source,NumberedLinePattern,RegexOptions.Singleline)
     END METHOD
 
     PUBLIC METHOD Clear() AS VOID
         _lines:Clear()
+        LastLineNumber := 0
     END METHOD
 END CLASS

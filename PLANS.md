@@ -12,9 +12,9 @@ dotnet build XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 -p:UseSh
 dotnet test XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 --no-build --no-restore
 ```
 
-Phase 0 passed. The renderer and native desktop snapshot plan is complete. Both hosts execute the initial interpreter slice in direct and program modes. 107 tests pass, including 105 Core and 2 Windows Forms presentation tests. Debug and Release verification use the installed X# compiler. The online NuGet vulnerability-data request failed in the restricted environment with NU1900. Local verification restored the cached packages with `-p:NuGetAudit=false` and built with `--no-restore`.
+Phase 0 passed. The renderer and native desktop snapshot plan is complete. Both hosts execute the initial interpreter slice in direct and program modes. 116 tests pass, including 114 Core and 2 Windows Forms presentation tests. Debug and Release verification use the installed X# compiler. The online NuGet vulnerability-data request failed in the restricted environment with NU1900. Local verification restored the cached packages with `-p:NuGetAudit=false` and built with `--no-restore`.
 
-**Next action:** Implement logical screen-line editing and program-line EDIT, followed by KEY macros, remaining text-screen behavior and output formatting. Complete the default EGA text terminal before the graphics phase.
+**Next action:** Implement KEY macro definitions, expansion and the function-key status row, followed by remaining text-screen behavior and output formatting. Complete the default EGA text terminal before the graphics phase.
 
 ## Implementation phases
 
@@ -32,6 +32,7 @@ Phase 0 passed. The renderer and native desktop snapshot plan is complete. Both 
 - [x] Create XsBasic.Desktop (.NET 10 Windows Forms, X#), double-buffered native raster presentation, aspect-fit nearest-neighbor scaling, interpreter worker and cancellable keyboard queue. Retain the CLI and stream fixtures.
 - [x] Implement basic command and INPUT entry, printable CP437 keys, Enter, backspace, prompt and input echo, Ctrl+Break, initial CONT and worker shutdown. Verify actual native window behavior and synthetic indexed-pixel presentation.
 - [x] Add shared raw keyboard reads, standard e-ASCII extended-key translation, keyboard `INKEY$` and `INPUT$(n)`, desktop pause/resume and cancellation through nested expressions. Preserve stream input and CLI execution.
+- [x] Add logical-line terminators and reflow, full-screen command editing, prompt-bounded program input, `EDIT line`/`EDIT .`, syntax-error editing, and LF preservation in DOS ASCII files.
 - [ ] Finish exact SCREEN 0, PCOPY, cursor, attributes, control characters, width, VIEW PRINT, screen queries and adapter-dependent terminal behavior.
 - [ ] Shared output formatter for PRINT, PRINT USING, WRITE, LPRINT/LLIST/LPOS and file output.
 - [ ] Complete INPUT/LINE INPUT, INPUT$, INKEY$, KEY macros/definitions, extended keys, logical screen-line editing, echo, prompts, exact interruption/CONT and adapter blink timing.
@@ -45,7 +46,7 @@ Phase 0 passed. The renderer and native desktop snapshot plan is complete. Both 
 ### Phase 3 — Program formats and editing
 
 - [ ] Token catalog and exact numeric payloads, canonical detokenization, ASCII/FF tokenized/FE protected codecs, links and terminators, protection restrictions. Inspect IBMRES, GWLIST, DSKCOM and GIODSK PROSAV/PROLOD.
-- [ ] LOAD/RUN including ,R, SAVE default/,A/,P, MERGE, AUTO, DELETE, EDIT, LIST ranges, RENUM line-reference rewriting, TRON/TROFF. Complete file-preservation transitions with Phase 6.
+- [ ] LOAD/RUN including ,R, SAVE default/,A/,P, MERGE, AUTO, DELETE, remaining LIST/EDIT edge behavior, RENUM line-reference rewriting, TRON/TROFF. Complete file-preservation transitions with Phase 6.
 
 ### Phase 4 — Advanced graphics and guest storage
 
@@ -114,3 +115,4 @@ Keep failing or incomplete steps open with the observed blocker and next action.
 - 2026-12-26 — Live snapshots and interactive input increment (99 tests passed, CLI transcript smoke test passed). BasicDisplayPublisher coalesces screen mutations at 30 Hz and publishes on input, geometry changes and command completion. BasicKeyboardQueue and BasicInteractiveRunner support CP437 line entry, backspace across wraps, prompts, break cancellation and initial CONT after interrupted stored execution. Consulted GWMAIN.ASM READY/MAIN, GIOKYB.ASM CNTCCN and BIMISC.ASM ENDCON. The Windows Forms presentation, logical screen-line editing and remaining keyboard functions remain open.
 - 2026-12-26 — Native renderer and snapshots plan completed (101 tests passed). XsBasic.Desktop consumes immutable frames on its UI thread, reuses an ARGB buffer and bitmap, and paints the raster with its border at the display aspect ratio. Independent initial text/cursor blink intervals are 500/250 ms. The Windows Forms presentation tests cover text blink, cursor, synthetic indexed palettes, nearest-neighbor sampling, resizing, palette changes and raster-size changes. Native process smoke tests executed an ASCII BAS, selected two text pages, switched WIDTH 80 to 40, resized the window, accepted typed input/backspace, interrupted WHILE/WEND, executed SYSTEM and closed while waiting for command input, waiting for program INPUT or running a loop. The CLI direct and ASCII-file smoke tests also passed. Exact editor operations, adapter timing and BASIC graphics commands remain in the subsequent implementation tasks.
 - 2026-12-26 — Raw keyboard increment (107 tests passed, zero build warnings/errors). Inspected GIOKYB.ASM CHSNS/INKEY/INCHRI/CNTCCN and the reference e-ASCII, INKEY$ and INPUT$ entries. Added a shared key-source contract, physical scan/e-ASCII distinction, queued and stream-backed reads, desktop pause and cancellation through DEF FN expressions. Tests cover no-echo fixed input, invalid counts, EOF, continuation after break and modifier translation. A redirected CLI BASIC program read and printed three bytes. Function-key macro expansion, logical screen editing and file-number INPUT$ remain open.
+- 2026-12-26 — Logical screen editor increment (116 tests passed). Inspected SCNDRV.ASM LINTTB/SCNRDL/SCNMRK/BAKSPC/LTRUNC, SCNEDT.ASM INLRET/EDIT/ERREDT and GWMAIN.ASM LF handling, plus the reference special keys and EDIT sections. Text pages preserve logical-line terminators and extents through scrolling and PCOPY. The editor supports navigation, insertion/deletion, word movement, explicit LF, editing displayed lines, prompt-bounded input and the 255-byte limit. Implemented EDIT and last-line references, initial automatic syntax-error editing, and logical LF round trips in DOS ASCII programs. KEY macros and additional terminal edge cases remain open.

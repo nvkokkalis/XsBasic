@@ -15,16 +15,15 @@ PUBLIC STATIC CLASS BasicProgramCodec
         IF eof >= 0
             source := source:Substring(0,eof)
         ENDIF
-        USING VAR reader := StringReader{source}
-        DO WHILE TRUE
-            VAR line := reader:ReadLine()
-            IF line == NULL
-                EXIT
-            ENDIF
+        // DOS ASCII files terminate stored lines with CR/LF. A bare LF can
+        // also be part of a logical screen line entered with Ctrl+Enter.
+        VAR separator := IIF(source:Contains((CHAR)13),(CHAR)13,(CHAR)10)
+        FOREACH part AS STRING IN source:Split(separator)
+            VAR line := IIF(separator == (CHAR)13 .AND. part:StartsWith((CHAR)10),part:Substring(1),part)
             IF !String.IsNullOrWhiteSpace(line) .AND. !program:TryEdit(line)
                 THROW BasicRuntimeException{"Direct statement in file"}
             ENDIF
-        ENDDO
+        NEXT
         RETURN program
     END METHOD
 

@@ -11,6 +11,8 @@ PUBLIC PARTIAL CLASS BasicSession
     PRIVATE INITONLY _terminal AS BasicTextTerminal
     PRIVATE INITONLY _runtime AS BasicRuntime
     PRIVATE _currentStatement AS BasicAddress?
+    PRIVATE _currentParser AS BasicParser?
+    PRIVATE _pendingEdit AS BasicEditRequest?
     PRIVATE _errorHandlerLine AS INT
     PRIVATE _handlingError AS LOGIC
     PRIVATE _resumeAddress AS BasicAddress?
@@ -42,6 +44,7 @@ PUBLIC PARTIAL CLASS BasicSession
 
     PUBLIC METHOD SubmitLine(source AS STRING, cancellation AS CancellationToken) AS LOGIC
         TRY
+            _pendingEdit := NULL
             cancellation.ThrowIfCancellationRequested()
             IF _program:TryEdit(source)
                 _continuation := NULL
@@ -59,6 +62,7 @@ PUBLIC PARTIAL CLASS BasicSession
         FINALLY
             _lineNumber := -1
             _currentStatement := NULL
+            _currentParser := NULL
             _terminal:PublishSnapshot(TRUE)
         END TRY
         RETURN FALSE
@@ -66,6 +70,7 @@ PUBLIC PARTIAL CLASS BasicSession
 
     PUBLIC METHOD RunFile(filename AS STRING, cancellation AS CancellationToken) AS LOGIC
         TRY
+            _pendingEdit := NULL
             cancellation.ThrowIfCancellationRequested()
             _program := BasicProgramCodec.Load(filename)
             ClearExecution()
@@ -83,6 +88,7 @@ PUBLIC PARTIAL CLASS BasicSession
         FINALLY
             _lineNumber := -1
             _currentStatement := NULL
+            _currentParser := NULL
             _terminal:PublishSnapshot(TRUE)
         END TRY
         RETURN FALSE
@@ -185,6 +191,7 @@ PUBLIC PARTIAL CLASS BasicSession
 
     PRIVATE METHOD Execute(tokens AS List<BasicToken>, start AS INT, nextItemsToSkip AS INT, cancellation AS CancellationToken) AS VOID
         VAR parser := BasicParser{tokens,_runtime,start,cancellation}
+        _currentParser := parser
         DO WHILE parser:Position < tokens:Count .AND. !_stopped .AND. _destination == NULL .AND. !ExitRequested
             IF parser:Match(":")
                 LOOP
@@ -355,6 +362,13 @@ PUBLIC PARTIAL CLASS BasicSession
                 ListProgram(parser,cancellation)
                 _stopped := TRUE
                 RETURN
+            CASE "EDIT"
+                parser:Take()
+                VAR target := ReadListingLineNumber(parser)
+                RequireEnd(parser)
+                RequestEdit(target,0,FALSE)
+                _stopped := TRUE
+                RETURN
             CASE "NEW"
                 parser:Take()
                 RequireEnd(parser)
@@ -482,20 +496,20 @@ PUBLIC PARTIAL CLASS BasicSession
         LOCAL high := 65529 AS INT
         IF !AtEnd(parser)
             IF !parser:Match("-")
-                low := ReadLineNumber(parser)
+                low := ReadListingLineNumber(parser)
                 IF !parser:Match("-")
                     high := low
                 ELSEIF !AtEnd(parser)
-                    high := ReadLineNumber(parser)
+                    high := ReadListingLineNumber(parser)
                 ENDIF
             ELSEIF !AtEnd(parser)
-                high := ReadLineNumber(parser)
+                high := ReadListingLineNumber(parser)
             ENDIF
         ENDIF
         FOREACH entry AS BasicProgramLine IN _program:Lines
             cancellation.ThrowIfCancellationRequested()
             IF entry:Number >= low .AND. entry:Number <= high
-                WriteText(entry:Number:ToString(CultureInfo.InvariantCulture)+" "+entry:Source)
+                WriteText(ListedLine(entry))
                 NewLine()
             ENDIF
         NEXT

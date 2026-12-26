@@ -1,11 +1,45 @@
 USING System
+USING System.Collections.Generic
 NAMESPACE XsBasic.Core
+
+INTERNAL ENUM BasicLineTerminator
+    EndOfLine
+    Wrap
+    LineFeed
+END ENUM
+
+INTERNAL SEALED CLASS BasicLogicalLine
+    PUBLIC PROPERTY FirstRow AS INT AUTO GET SET
+    PUBLIC PROPERTY LastRow AS INT AUTO GET SET
+    PUBLIC PROPERTY CursorOffset AS INT AUTO GET SET
+    PUBLIC PROPERTY Bytes AS List<BYTE> AUTO GET := List<BYTE>{}
+    PUBLIC PROPERTY Attributes AS List<BYTE> AUTO GET := List<BYTE>{}
+
+    PUBLIC CONSTRUCTOR(firstRow AS INT)
+        SELF:FirstRow := firstRow
+        SELF:LastRow := firstRow
+    END CONSTRUCTOR
+END CLASS
+
+INTERNAL SEALED CLASS BasicLineLayoutRow
+    PUBLIC PROPERTY Offset AS INT AUTO GET
+    PUBLIC PROPERTY Count AS INT AUTO GET
+    PUBLIC PROPERTY Terminator AS BasicLineTerminator AUTO GET
+
+    PUBLIC CONSTRUCTOR(offset AS INT, count AS INT, terminator AS BasicLineTerminator)
+        SELF:Offset := offset
+        SELF:Count := count
+        SELF:Terminator := terminator
+    END CONSTRUCTOR
+END CLASS
 
 // Text-mode state is independent of the host's terminal size and output stream.
 // Each text page owns its cells and saved cursor position.
 INTERNAL SEALED CLASS BasicTextPage
     PUBLIC PROPERTY Cells AS BYTE[] AUTO GET
     PUBLIC PROPERTY Attributes AS BYTE[] AUTO GET
+    PUBLIC PROPERTY Lengths AS INT[] AUTO GET := INT[]{25}
+    PUBLIC PROPERTY Terminators AS BasicLineTerminator[] AUTO GET := BasicLineTerminator[]{25}
     PUBLIC PROPERTY Row AS INT AUTO GET SET := 1
     PUBLIC PROPERTY Column AS INT AUTO GET SET
 
@@ -17,10 +51,11 @@ INTERNAL SEALED CLASS BasicTextPage
     END CONSTRUCTOR
 END CLASS
 
-INTERNAL SEALED CLASS BasicVideoState
+INTERNAL SEALED PARTIAL CLASS BasicVideoState
     PRIVATE _mode := BasicDisplayMode.EgaText(80) AS BasicDisplayMode
     PUBLIC PROPERTY Revision AS INT64 AUTO GET PRIVATE SET
     PRIVATE _editorActive AS LOGIC
+    PRIVATE _insertMode AS LOGIC
     PRIVATE _pages AS BasicTextPage[]
     PRIVATE _colorburst AS INT
     PRIVATE _lastWasCr AS LOGIC
@@ -100,15 +135,18 @@ INTERNAL SEALED CLASS BasicVideoState
             SWITCH (INT)character
             CASE 13
                 // GIOSCN SCNOL1 maps CR to CR/LF and consumes a following LF.
+                CurrentPage:Terminators[_row-1] := BasicLineTerminator.EndOfLine
                 _column := 0
                 AdvanceRow()
             CASE 10
                 IF !followsCr
+                    CurrentPage:Lengths[_row-1] := Math.Max(CurrentPage:Lengths[_row-1],_column)
+                    CurrentPage:Terminators[_row-1] := BasicLineTerminator.LineFeed
                     _column := 0
                     AdvanceRow()
                 ENDIF
             CASE 8
-                ErasePreviousCharacter(FALSE)
+                ErasePreviousCharacter()
             CASE 9
                 VAR count := 8-(_column%8)
                 FOR VAR index := 1 UPTO count
@@ -148,6 +186,7 @@ INTERNAL SEALED CLASS BasicVideoState
 
     PRIVATE METHOD PutCharacter(character AS BYTE) AS VOID
         IF _column == Width
+            CurrentPage:Terminators[_row-1] := BasicLineTerminator.Wrap
             _column := 0
             AdvanceRow()
         ENDIF
@@ -155,30 +194,26 @@ INTERNAL SEALED CLASS BasicVideoState
         CurrentPage:Cells[index] := character
         CurrentPage:Attributes[index] := AttributeByte
         _column++
+        CurrentPage:Lengths[_row-1] := Math.Max(CurrentPage:Lengths[_row-1],_column)
     END METHOD
 
-    PRIVATE METHOD ErasePreviousCharacter(allowPreviousRow AS LOGIC) AS VOID
+    PRIVATE METHOD ErasePreviousCharacter() AS VOID
         IF _column > 0
             _column--
-        ELSEIF allowPreviousRow .AND. _row > TopRow
-            _row--
-            _column := Width-1
         ELSE
             RETURN
         ENDIF
         VAR index := (_row-1)*Width+_column
         CurrentPage:Cells[index] := (BYTE)32
         CurrentPage:Attributes[index] := AttributeByte
-    END METHOD
-
-    PUBLIC METHOD EraseInputCharacter() AS VOID
-        ErasePreviousCharacter(TRUE)
-        _lastWasCr := FALSE
-        Revision++
+        IF _column+1 == CurrentPage:Lengths[_row-1]
+            CurrentPage:Lengths[_row-1] := _column
+        ENDIF
     END METHOD
 
     PUBLIC METHOD NewLine() AS VOID
         _lastWasCr := FALSE
+        CurrentPage:Terminators[_row-1] := BasicLineTerminator.EndOfLine
         _column := 0
         AdvanceRow()
         Revision++
@@ -186,11 +221,7 @@ INTERNAL SEALED CLASS BasicVideoState
 
     PRIVATE METHOD AdvanceRow() AS VOID
         IF _row == BottomRow
-            VAR start := (TopRow-1)*Width
-            VAR count := (BottomRow-TopRow)*Width
-            Array.Copy(CurrentPage:Cells,start+Width,CurrentPage:Cells,start,count)
-            Array.Copy(CurrentPage:Attributes,start+Width,CurrentPage:Attributes,start,count)
-            BlankRows(BottomRow,BottomRow)
+            ScrollRowsUp(TopRow,BottomRow,1)
         ELSE
             _row := Math.Min(25,_row+1)
         ENDIF
@@ -201,6 +232,23 @@ INTERNAL SEALED CLASS BasicVideoState
         VAR count := (last-first+1)*Width
         Array.Fill(CurrentPage:Cells,(BYTE)32,start,count)
         Array.Fill(CurrentPage:Attributes,AttributeByte,start,count)
+        Array.Clear(CurrentPage:Lengths,first-1,last-first+1)
+        Array.Fill(CurrentPage:Terminators,BasicLineTerminator.EndOfLine,first-1,last-first+1)
+    END METHOD
+
+    PRIVATE METHOD ScrollRowsUp(first AS INT, last AS INT, count AS INT) AS VOID
+        VAR movable := last-first+1-count
+        IF movable > 0
+            CopyRows(first+count,first,movable)
+        ENDIF
+        BlankRows(last-count+1,last)
+    END METHOD
+
+    PRIVATE METHOD CopyRows(source AS INT, destination AS INT, count AS INT) AS VOID
+        Array.Copy(CurrentPage:Cells,(source-1)*Width,CurrentPage:Cells,(destination-1)*Width,count*Width)
+        Array.Copy(CurrentPage:Attributes,(source-1)*Width,CurrentPage:Attributes,(destination-1)*Width,count*Width)
+        Array.Copy(CurrentPage:Lengths,source-1,CurrentPage:Lengths,destination-1,count)
+        Array.Copy(CurrentPage:Terminators,source-1,CurrentPage:Terminators,destination-1,count)
     END METHOD
 
     PUBLIC METHOD Clear(mode AS INT) AS VOID
@@ -274,6 +322,8 @@ INTERNAL SEALED CLASS BasicVideoState
         ValidatePage(destination)
         Array.Copy(_pages[source]:Cells,_pages[destination]:Cells,Width*25)
         Array.Copy(_pages[source]:Attributes,_pages[destination]:Attributes,Width*25)
+        Array.Copy(_pages[source]:Lengths,_pages[destination]:Lengths,25)
+        Array.Copy(_pages[source]:Terminators,_pages[destination]:Terminators,25)
         Revision++
     END METHOD
 
@@ -317,13 +367,14 @@ INTERNAL SEALED CLASS BasicVideoState
     PUBLIC METHOD SetEditorActive(active AS LOGIC) AS VOID
         IF _editorActive != active
             _editorActive := active
+            _insertMode := FALSE
             Revision++
         ENDIF
     END METHOD
 
     PUBLIC METHOD CaptureSnapshot() AS BasicTextSnapshot
         VAR shown := _pages[VisiblePage]
-        VAR firstScanline := IIF(_editorActive,_mode:CellHeight-2,CursorStart)
+        VAR firstScanline := IIF(_editorActive,IIF(_insertMode,_mode:CellHeight/2,_mode:CellHeight-2),CursorStart)
         VAR lastScanline := IIF(_editorActive,_mode:CellHeight-1,CursorEnd)
         RETURN BasicTextSnapshot{Revision,_mode,ActivePage,VisiblePage,shown:Cells,shown:Attributes,shown:Row-1,Math.Min(shown:Column,Width-1),CursorVisible .OR. _editorActive,firstScanline,lastScanline,Border}
     END METHOD

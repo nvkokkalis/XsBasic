@@ -20,7 +20,7 @@ PUBLIC PARTIAL CLASS BasicSession
         DO WHILE TRUE
             cancellation.ThrowIfCancellationRequested()
             WriteText(prompt+IIF(question,"? ",""))
-            VAR line := _terminal:ReadLine(cancellation)
+            VAR line := _terminal:ReadLine(cancellation,suppressNewline)
             cancellation.ThrowIfCancellationRequested()
             IF line == NULL
                 THROW BasicRuntimeException{62}

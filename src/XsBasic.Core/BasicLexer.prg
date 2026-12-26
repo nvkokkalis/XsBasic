@@ -4,7 +4,7 @@ USING System.Text.RegularExpressions
 NAMESPACE XsBasic.Core
 
 PUBLIC STATIC CLASS BasicLexer
-    PRIVATE STATIC INITONLY Pattern := Regex{e"\\G(?:(?<space>[ \\t]+)|(?<str>\"[^\"\\r\\n\\x00\\x1a]*\"?)|(?<go>GO[ \\t]+(?:TO|SUB)(?![A-Za-z0-9.]))|(?<radix>&(?:H[0-9A-F]*|O?[0-7]*))|(?<num>(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]*)(?:[ED][+-]?[0-9]+)?[!#%]?)|(?<word>[A-Z][A-Z0-9.]*[$%!#]?)|(?<rel><>|><|<=|=<|>=|=>)|(?<other>.))",RegexOptions.IgnoreCase | RegexOptions.CultureInvariant} AS Regex
+    PRIVATE STATIC INITONLY Pattern := Regex{e"\\G(?:(?<space>[ \\t\\n]+)|(?<str>\"[^\"\\r\\x00\\x1a]*\"?)|(?<go>GO[ \\t\\n]+(?:TO|SUB)(?![A-Za-z0-9.]))|(?<radix>&(?:H[0-9A-F]*|O?[0-7]*))|(?<num>(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]*)(?:[ED][+-]?[0-9]+)?[!#%]?)|(?<word>[A-Z][A-Z0-9.]*[$%!#]?)|(?<rel><>|><|<=|=<|>=|=>)|(?<other>.))",RegexOptions.IgnoreCase | RegexOptions.CultureInvariant} AS Regex
 
     PUBLIC STATIC METHOD Tokenize(source AS STRING) AS List<BasicToken>
         VAR result := List<BasicToken>{}

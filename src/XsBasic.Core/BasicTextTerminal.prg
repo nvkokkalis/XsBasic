@@ -1,5 +1,4 @@
 USING System
-USING System.Collections.Generic
 USING System.IO
 USING System.Threading
 NAMESPACE XsBasic.Core
@@ -58,50 +57,24 @@ PUBLIC SEALED CLASS BasicTextTerminal
     END METHOD
 
     PUBLIC METHOD ReadLine(cancellation AS CancellationToken) AS STRING?
+        RETURN ReadLine(cancellation,FALSE)
+    END METHOD
+
+    PUBLIC METHOD ReadLine(cancellation AS CancellationToken, suppressNewline AS LOGIC) AS STRING?
         _output:Flush()
         cancellation.ThrowIfCancellationRequested()
         IF _streamInput != NULL
             PublishSnapshot(TRUE)
             RETURN _streamInput:ReadLine(cancellation)
         ENDIF
-        _video:SetEditorActive(TRUE)
-        PublishSnapshot(TRUE)
-        TRY
-            RETURN ReadKeyboardLine(cancellation)
-        FINALLY
-            _video:SetEditorActive(FALSE)
-            PublishSnapshot(TRUE)
-        END TRY
+        RETURN BasicScreenEditor{_video,_keyboard,_publisher}:ReadLine(FALSE,suppressNewline,cancellation)
     END METHOD
 
-    PRIVATE METHOD ReadKeyboardLine(cancellation AS CancellationToken) AS STRING?
-        VAR entered := List<BYTE>{}
-        DO WHILE TRUE
-            VAR key := _keyboard:Read(cancellation)
-            IF key == NULL
-                RETURN NULL
-            ENDIF
-            IF key:IsExtended
-                LOOP
-            ENDIF
-            VAR code := key:CharacterCode
-            SWITCH (INT)code
-            CASE 13
-                RETURN BasicText.Decode(entered:ToArray())
-            CASE 8
-                IF entered:Count > 0
-                    entered:RemoveAt(entered:Count-1)
-                    _video:EraseInputCharacter()
-                    PublishSnapshot(TRUE)
-                ENDIF
-            OTHERWISE
-                IF code >= 32 .AND. entered:Count < 255
-                    entered:Add(code)
-                    _video:WriteBytes(<BYTE>{code})
-                    PublishSnapshot(TRUE)
-                ENDIF
-            END SWITCH
-        ENDDO
+    PUBLIC METHOD ReadCommandLine(cancellation AS CancellationToken) AS STRING?
+        IF _streamInput != NULL
+            RETURN ReadLine(cancellation)
+        ENDIF
+        RETURN BasicScreenEditor{_video,_keyboard,_publisher}:ReadLine(TRUE,FALSE,cancellation)
     END METHOD
 
     INTERNAL METHOD EndCommandInput() AS VOID
@@ -111,6 +84,19 @@ PUBLIC SEALED CLASS BasicTextTerminal
             // The console has already echoed Enter. Advance the virtual screen.
             _video:NewLine()
             PublishSnapshot(FALSE)
+        ENDIF
+    END METHOD
+
+    INTERNAL METHOD ShowEditLine(text AS STRING, cursorOffset AS INT) AS VOID
+        IF Column != 0
+            NewLine()
+        ENDIF
+        WriteText(text)
+        IF _streamInput == NULL
+            _video:PositionInLine(_video:ReadLogicalLine(),cursorOffset)
+            PublishSnapshot(TRUE)
+        ELSE
+            NewLine()
         ENDIF
     END METHOD
 

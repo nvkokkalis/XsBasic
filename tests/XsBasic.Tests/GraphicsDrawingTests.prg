@@ -172,4 +172,88 @@ PUBLIC CLASS GraphicsDrawingTests
         Assert.Equal(0,Pixel(wrapped,116,100))
         Assert.False(session:SubmitLine("CIRCLE (140,100),4,3,7",CancellationToken.None))
     END METHOD
+
+    [Fact];
+    PUBLIC METHOD PaintFillsOnlyTheConnectedNonBoundaryPixels() AS VOID
+        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null}
+        VAR session := BasicSession{terminal}
+        // ADVGRP PAINT scans spans and queues neighbors above and below.
+        Assert.True(session:SubmitLine("SCREEN 7:KEY OFF:LINE (40,40)-(46,46),2,B:PAINT (42,42),3,2",CancellationToken.None))
+        VAR frame := (BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot()
+        FOR VAR y := 39 UPTO 47
+            FOR VAR x := 39 UPTO 47
+                VAR expected := 0
+                IF x >= 40 .AND. x <= 46 .AND. y >= 40 .AND. y <= 46
+                    expected := IIF(x == 40 .OR. x == 46 .OR. y == 40 .OR. y == 46,2,3)
+                ENDIF
+                Assert.Equal(expected,Pixel(frame,x,y))
+            NEXT
+        NEXT
+        Assert.True(session:SubmitLine("PAINT (40,40),4,2:IF POINT(0)<>40 OR POINT(1)<>40 THEN ERROR 5",CancellationToken.None))
+        Assert.Equal(2,Pixel((BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot(),40,40))
+        Assert.True(session:SubmitLine("VIEW SCREEN (60,60)-(65,65):PAINT (62,62),5",CancellationToken.None))
+        VAR clipped := (BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot()
+        Assert.Equal(5,Pixel(clipped,60,60))
+        Assert.Equal(5,Pixel(clipped,65,65))
+        Assert.Equal(0,Pixel(clipped,59,60))
+        Assert.Equal(0,Pixel(clipped,65,66))
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD PaintPackedCgaTilesAreAnchoredToTheScreen() AS VOID
+        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null}
+        VAR session := BasicSession{terminal}
+        Assert.True(session:SubmitLine("SCREEN 1:KEY OFF:LINE (40,40)-(47,45),3,B:PAINT (45,42),CHR$(&H6C),3",CancellationToken.None))
+        VAR frame := (BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot()
+        VAR pattern := <INT>{1,2,3,0}
+        FOR VAR y := 41 UPTO 44
+            FOR VAR x := 41 UPTO 46
+                Assert.Equal(pattern[x%4],Pixel(frame,x,y))
+            NEXT
+        NEXT
+        Assert.Equal(3,Pixel(frame,40,42))
+        Assert.Equal(0,Pixel(frame,48,42))
+        Assert.True(session:SubmitLine("SCREEN 2:KEY OFF:LINE (40,40)-(50,44),1,B:PAINT (42,42),CHR$(&HAA),1",CancellationToken.None))
+        VAR monochrome := (BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot()
+        FOR VAR x := 41 UPTO 49
+            Assert.Equal(IIF(x%2 == 0,1,0),Pixel(monochrome,x,42))
+        NEXT
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD PaintEgaTilesDecodeSeparatePlanesAndPartialRows() AS VOID
+        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null}
+        VAR session := BasicSession{terminal}
+        Assert.True(session:SubmitLine("SCREEN 7:KEY OFF:LINE (39,40)-(48,44),15,B:PAINT (42,42),CHR$(&HAA)+CHR$(&HCC)+CHR$(&HF0),15",CancellationToken.None))
+        VAR frame := (BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot()
+        VAR paletteIndices := <INT>{7,6,5,4,3,2,1,0}
+        FOR VAR x := 40 UPTO 47
+            Assert.Equal(paletteIndices[x%8],Pixel(frame,x,42))
+        NEXT
+        VAR mono := BasicTextTerminal{TextReader.Null,TextWriter.Null,BasicVideoProfile.EgaMono}
+        VAR monoSession := BasicSession{mono}
+        Assert.True(monoSession:SubmitLine("SCREEN 10:KEY OFF:LINE (39,40)-(48,44),3,B:PAINT (42,42),CHR$(&HAA)+CHR$(&HCC),3",CancellationToken.None))
+        VAR monoFrame := (BasicIndexedSnapshot)mono:CaptureDisplaySnapshot()
+        VAR monoIndices := <INT>{3,2,1,0}
+        FOR VAR x := 40 UPTO 47
+            Assert.Equal(monoIndices[x%4],Pixel(monoFrame,x,42))
+        NEXT
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD PaintBackgroundPatternControlsExistingTileBoundaries() AS VOID
+        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null}
+        VAR session := BasicSession{terminal}
+        Assert.True(session:SubmitLine("SCREEN 2:KEY OFF:LINE (39,39)-(48,46),1,B:T$=CHR$(0)+CHR$(&HAA)+CHR$(&H55):PAINT (42,42),T$,1",CancellationToken.None))
+        VAR initial := (BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot()
+        Assert.Equal(0,Pixel(initial,42,43))
+        Assert.True(session:SubmitLine("PAINT (42,42),T$,1,CHR$(0)",CancellationToken.None))
+        VAR painted := (BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot()
+        Assert.Equal(1,Pixel(painted,42,43))
+        Assert.Equal(0,Pixel(painted,43,43))
+        Assert.Equal(0,Pixel(painted,42,44))
+        Assert.Equal(1,Pixel(painted,43,44))
+        Assert.False(session:SubmitLine("PAINT (42,42),CHR$(0),1,CHR$(0)",CancellationToken.None))
+        Assert.False(session:SubmitLine("PAINT (42,42),T$,1,0",CancellationToken.None))
+    END METHOD
 END CLASS

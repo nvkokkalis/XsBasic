@@ -42,6 +42,11 @@ PUBLIC PARTIAL CLASS BasicSession
             VAR arguments := ReadDrawingArguments(parser,4)
             VAR attribute := IIF(arguments[0] == NULL,_terminal:Foreground,BasicArithmetic.IntegerValue(arguments[0]))
             graphics:Circle(center,radius,attribute,arguments[1],arguments[2],arguments[3],cancellation)
+        CASE "PAINT"
+            VAR seed := ReadGraphicsPoint(parser,graphics:CurrentPoint)
+            VAR arguments := ReadDrawingArguments(parser,3)
+            VAR border := IIF(arguments[1] == NULL,Int32.MinValue,BasicArithmetic.IntegerValue(arguments[1]))
+            graphics:Paint(seed,arguments[0],border,arguments[2],cancellation)
         END SWITCH
     END METHOD
 

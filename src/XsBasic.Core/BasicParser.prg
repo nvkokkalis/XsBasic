@@ -50,7 +50,7 @@ PUBLIC CLASS BasicParser
         VAR indices := List<INT>{}
         IF Match("(") .OR. Match("[")
             REPEAT
-                indices:Add(BasicArithmetic.IntegerValue(Expression(1):Numeric()))
+                indices:Add(BasicArithmetic.IntegerValue(Expression(1)))
             UNTIL !Match(",")
             IF !Match(")")
                 Require("]")

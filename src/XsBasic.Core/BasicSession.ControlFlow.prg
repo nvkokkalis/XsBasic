@@ -29,7 +29,7 @@ PUBLIC PARTIAL CLASS BasicSession
     END METHOD
 
     PRIVATE METHOD CalculatedJump(parser AS BasicParser) AS VOID
-        VAR selector := BasicArithmetic.IntegerValue(parser:Expression(1):Numeric())
+        VAR selector := BasicArithmetic.IntegerValue(parser:Expression(1))
         IF selector < 0 .OR. selector > 255
             THROW InvalidOperationException{"Illegal function call"}
         ENDIF
@@ -112,12 +112,12 @@ PUBLIC PARTIAL CLASS BasicSession
             THROW InvalidOperationException{"Type mismatch"}
         ENDIF
         parser:Require("=")
-        VAR initial := BasicArithmetic.NumberValue(parser:Expression(1):Numeric(),kind)
+        VAR initial := BasicArithmetic.NumberValue(parser:Expression(1),kind)
         parser:Require("TO")
-        VAR limit := BasicArithmetic.NumberValue(parser:Expression(1):Numeric(),kind)
+        VAR limit := BasicArithmetic.NumberValue(parser:Expression(1),kind)
         VAR increment := BasicArithmetic.NumberValue(1,kind)
         IF parser:Match("STEP")
-            increment := BasicArithmetic.NumberValue(parser:Expression(1):Numeric(),kind)
+            increment := BasicArithmetic.NumberValue(parser:Expression(1),kind)
         ENDIF
         RequireEnd(parser)
         _variables:SetValue(name,initial)

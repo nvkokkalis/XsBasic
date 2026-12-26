@@ -72,7 +72,7 @@ PUBLIC CLASS BasicVariables
             ENDIF
             converted := value
         ELSE
-            converted := BasicArithmetic.NumberValue(value:Numeric(),kind)
+            converted := BasicArithmetic.NumberValue(value,kind)
         ENDIF
         IF reference:Indices:Length > 0
             ResolveArray(k,reference:Indices:Length):SetValue(reference:Indices,converted)

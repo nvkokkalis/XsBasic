@@ -1,0 +1,201 @@
+USING System
+USING System.Globalization
+USING System.Numerics
+NAMESPACE XsBasic.Core
+
+// MBF stores a normalized signed mantissa and an eight-bit exponent.
+// The exact value is Mantissa * 2^Scale. Precision includes the implicit bit.
+PUBLIC SEALED CLASS BasicMbf
+    PUBLIC PROPERTY Mantissa AS BigInteger AUTO GET
+    PUBLIC PROPERTY Scale AS INT AUTO GET
+    PUBLIC PROPERTY Precision AS INT AUTO GET
+
+    PRIVATE CONSTRUCTOR(mantissa AS BigInteger, scale AS INT, precision AS INT)
+        SELF:Mantissa := mantissa
+        SELF:Scale := scale
+        SELF:Precision := precision
+    END CONSTRUCTOR
+
+    PUBLIC STATIC METHOD FromRational(numerator AS BigInteger, denominator AS BigInteger, scale AS INT, precision AS INT) AS BasicMbf
+        IF denominator.IsZero
+            THROW InvalidOperationException{"Division by zero"}
+        ENDIF
+        IF numerator.IsZero
+            RETURN BasicMbf{BigInteger.Zero,0,precision}
+        ENDIF
+        VAR sign := numerator.Sign*denominator.Sign
+        VAR top := BigInteger.Abs(numerator)
+        VAR bottom := BigInteger.Abs(denominator)
+        VAR power := (INT)(top.GetBitLength()-bottom.GetBitLength())
+        IF power >= 0
+            IF top < (bottom << power)
+                power--
+            ENDIF
+        ELSEIF (top << -power) < bottom
+            power--
+        ENDIF
+        VAR exponent := power+scale
+        IF exponent < -128
+            RETURN BasicMbf{BigInteger.Zero,0,precision}
+        ENDIF
+        IF exponent > 126
+            THROW InvalidOperationException{"Overflow"}
+        ENDIF
+        VAR shift := precision-1-power
+        IF shift >= 0
+            top := top << shift
+        ELSE
+            bottom := bottom << -shift
+        ENDIF
+        VAR rounded := BigInteger.DivRem(top,bottom,OUT VAR remainder)
+        VAR twice := remainder*2
+        // MATH2.ASM $ROUND/$ROUNS: round halfway cases to even.
+        IF twice > bottom .OR. (twice == bottom .AND. !rounded.IsEven)
+            rounded++
+        ENDIF
+        IF rounded >= (BigInteger.One << precision)
+            rounded := rounded >> 1
+            exponent++
+            IF exponent > 126
+                THROW InvalidOperationException{"Overflow"}
+            ENDIF
+        ENDIF
+        RETURN BasicMbf{rounded*sign,exponent-(precision-1),precision}
+    END METHOD
+
+    PUBLIC STATIC METHOD FromDouble(value AS REAL8, precision AS INT) AS BasicMbf
+        IF !Double.IsFinite(value)
+            THROW InvalidOperationException{"Overflow"}
+        ENDIF
+        IF value == 0
+            RETURN BasicMbf{BigInteger.Zero,0,precision}
+        ENDIF
+        VAR exponent := Math.ILogB(Math.Abs(value))
+        VAR integerMantissa := BigInteger{Math.ScaleB(value,52-exponent)}
+        RETURN FromRational(integerMantissa,BigInteger.One,exponent-52,precision)
+    END METHOD
+
+    PUBLIC STATIC METHOD FromDecimal(source AS STRING, precision AS INT) AS BasicMbf
+        VAR text := source:ToUpperInvariant():Replace('D','E')
+        LOCAL exponent := 0 AS INT
+        VAR marker := text:IndexOf('E')
+        IF marker >= 0
+            IF !Int32.TryParse(text:Substring(marker+1),NumberStyles.Integer,CultureInfo.InvariantCulture,OUT exponent)
+                THROW InvalidOperationException{"Syntax error"}
+            ENDIF
+            text := text:Substring(0,marker)
+        ENDIF
+        VAR dot := text:IndexOf('.')
+        IF dot >= 0
+            exponent -= text:Length-dot-1
+            text := text:Remove(dot,1)
+        ENDIF
+        IF text == "" .OR. text == "+" .OR. text == "-"
+            text := "0"
+        ENDIF
+        IF !BigInteger.TryParse(text,NumberStyles.Integer,CultureInfo.InvariantCulture,OUT VAR mantissa)
+            THROW InvalidOperationException{"Syntax error"}
+        ENDIF
+        IF mantissa.IsZero .OR. exponent < -1000
+            RETURN BasicMbf{BigInteger.Zero,0,precision}
+        ENDIF
+        IF exponent > 1000
+            THROW InvalidOperationException{"Overflow"}
+        ENDIF
+        IF exponent >= 0
+            RETURN FromRational(mantissa*BigInteger.Pow(10,exponent),BigInteger.One,0,precision)
+        ENDIF
+        RETURN FromRational(mantissa,BigInteger.Pow(10,-exponent),0,precision)
+    END METHOD
+
+    PUBLIC STATIC METHOD FromBytes(bytes AS BYTE[]) AS BasicMbf
+        IF bytes:Length != 4 .AND. bytes:Length != 8
+            THROW ArgumentException{"MBF requires four or eight bytes"}
+        ENDIF
+        VAR precision := (bytes:Length-1)*8
+        VAR exponent := (INT)bytes[bytes:Length-1]
+        IF exponent == 0
+            RETURN BasicMbf{BigInteger.Zero,0,precision}
+        ENDIF
+        LOCAL fraction := BigInteger.Zero AS BigInteger
+        FOR VAR index := bytes:Length-2 DOWNTO 0
+            VAR part := (INT)bytes[index]
+            IF index == bytes:Length-2
+                part := part & 127
+            ENDIF
+            fraction := (fraction << 8)+part
+        NEXT
+        VAR sign := IIF((bytes[bytes:Length-2] & 128) != 0,-1,1)
+        VAR mantissa := (fraction+(BigInteger.One << (precision-1)))*sign
+        RETURN BasicMbf{mantissa,exponent-128-precision,precision}
+    END METHOD
+
+    PUBLIC METHOD ToBytes() AS BYTE[]
+        VAR bytes := BYTE[]{Precision/8+1}
+        IF Mantissa.IsZero
+            RETURN bytes
+        ENDIF
+        VAR fraction := BigInteger.Abs(Mantissa)-(BigInteger.One << (Precision-1))
+        FOR VAR index := 0 UPTO bytes:Length-2
+            bytes[index] := (BYTE)(fraction & 255)
+            fraction := fraction >> 8
+        NEXT
+        IF Mantissa.Sign < 0
+            bytes[bytes:Length-2] := (BYTE)(bytes[bytes:Length-2] | 128)
+        ENDIF
+        bytes[bytes:Length-1] := (BYTE)(Scale+Precision+128)
+        RETURN bytes
+    END METHOD
+
+    PUBLIC METHOD AsDouble() AS REAL8
+        RETURN Math.ScaleB((REAL8)Mantissa,Scale)
+    END METHOD
+
+    PUBLIC METHOD ConvertPrecision(precision AS INT) AS BasicMbf
+        IF precision == SELF:Precision
+            RETURN SELF
+        ENDIF
+        RETURN FromRational(Mantissa,BigInteger.One,Scale,precision)
+    END METHOD
+
+    PUBLIC METHOD Negate() AS BasicMbf
+        RETURN BasicMbf{-Mantissa,Scale,Precision}
+    END METHOD
+
+    PUBLIC METHOD RoundInteger() AS INT
+        VAR magnitude := BigInteger.Abs(Mantissa)
+        IF Scale >= 0
+            magnitude := magnitude << Scale
+        ELSE
+            VAR denominator := BigInteger.One << -Scale
+            magnitude := BigInteger.DivRem(magnitude,denominator,OUT VAR remainder)
+            IF remainder*2 >= denominator
+                magnitude++
+            ENDIF
+        ENDIF
+        magnitude *= Mantissa.Sign
+        IF magnitude < -32768 .OR. magnitude > 32767
+            THROW InvalidOperationException{"Overflow"}
+        ENDIF
+        RETURN (INT)magnitude
+    END METHOD
+
+    PUBLIC METHOD CompareTo(other AS BasicMbf) AS INT
+        VAR common := Math.Min(Scale,other:Scale)
+        RETURN (Mantissa << (Scale-common)).CompareTo(other:Mantissa << (other:Scale-common))
+    END METHOD
+
+    PUBLIC METHOD Add(other AS BasicMbf) AS BasicMbf
+        VAR common := Math.Min(Scale,other:Scale)
+        VAR sum := (Mantissa << (Scale-common))+(other:Mantissa << (other:Scale-common))
+        RETURN FromRational(sum,BigInteger.One,common,Precision)
+    END METHOD
+
+    PUBLIC METHOD Multiply(other AS BasicMbf) AS BasicMbf
+        RETURN FromRational(Mantissa*other:Mantissa,BigInteger.One,Scale+other:Scale,Precision)
+    END METHOD
+
+    PUBLIC METHOD Divide(other AS BasicMbf) AS BasicMbf
+        RETURN FromRational(Mantissa,other:Mantissa,Scale-other:Scale,Precision)
+    END METHOD
+END CLASS

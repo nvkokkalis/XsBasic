@@ -1,4 +1,4 @@
-﻿# Historical references
+# Historical references
 
 The complete local reference collection belongs in the Git-ignored legacy directory.
 
@@ -33,3 +33,4 @@ Verified on 2026-12-25. The source archive was extracted successfully, expected 
 | PC-BASIC_documentation.html | `fc0eb6da1a5821b7a084ca92b35164a7c11f3f1be846c8b98e068821616b0450` |
 | PC-BASIC_documentation.pdf | `0a1bf1ae8a8ecd183ad059fb664178690de8800606ad8362a6edc809a3361881` |
 
+The bundled EGA 8×14 CP437 font comes from the licensed Oldschool PC bitmap arrays in PC Face. Its pinned source and checksum are recorded in [the font notice](../src/XsBasic.Core/Resources/Fonts/README.md).

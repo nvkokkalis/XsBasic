@@ -12,9 +12,9 @@ dotnet build XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 -p:UseSh
 dotnet test XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 --no-build --no-restore
 ```
 
-Phase 0 passed. The first interpreter slice is runnable in direct and program modes; 89 tests pass. Numeric semantics, lexer and comprehensive command coverage remain preliminary.
+Phase 0 passed. The first interpreter slice is runnable in direct and program modes; 93 tests pass. Numeric semantics, lexer and comprehensive command coverage remain preliminary.
 
-**Next action:** Build the native desktop terminal and keyboard editor, and complete profile-specific text page behavior.
+**Next action:** Publish live snapshots and connect the native desktop terminal with basic cancellable keyboard input.
 
 ## Implementation phases
 
@@ -105,3 +105,4 @@ Keep failing or incomplete steps open with the observed blocker and next action.
 - 2026-12-26 — Screen control increment (89 tests passed). Inspected GIOSCN.ASM SCNOL1 and SCNDRV.ASM CTLDSP/LCARET/LFEED plus the PRINT control-character table. Implemented CR/LF filtering, backspace erasure, tab stops, home, form feed and basic cursor movement. Logical line terminators, detailed boundary behavior and speaker integration remain open.
 - 2026-12-26 — Console WRITE increment (89 tests passed). Used the local WRITE reference syntax and output rules to implement comma/semicolon-separated expressions, quoted strings, unpadded numbers and blank WRITE. File WRITE#, shared formatting and screen snapshots remain open.
 - 2026-12-26 — Immutable text snapshot increment (89 tests passed). Character cells now store CP437 bytes; page objects own physical cursor state. CaptureSnapshot copies the visible page and clamps the displayed cursor as in SCNDRV.ASM SCNPOS. Pixel snapshots, publication and native presentation remain open.
+- 2026-12-26 — Video state and rasterizer increment (93 tests passed). Extracted the terminal's mutable screen state, added common text/indexed snapshots with revision, mode and palette metadata, and bundled licensed CP437 EGA glyph masks. The pure rasterizer covers color, glyph orientation, blink, cursor and indexed palettes in regression tests. Live frame publication and the desktop host remain open.

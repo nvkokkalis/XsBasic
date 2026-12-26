@@ -2,31 +2,38 @@ USING System
 USING System.Collections.Immutable
 NAMESPACE XsBasic.Core
 
-PUBLIC SEALED CLASS BasicTextSnapshot
-    PUBLIC PROPERTY Columns AS INT AUTO GET
-    PUBLIC PROPERTY Rows AS INT AUTO GET := 25
-    PUBLIC PROPERTY ActivePage AS INT AUTO GET
-    PUBLIC PROPERTY VisiblePage AS INT AUTO GET
+PUBLIC SEALED CLASS BasicTextSnapshot INHERIT BasicDisplaySnapshot
+    PUBLIC PROPERTY Columns AS INT => Mode:Columns
+    PUBLIC PROPERTY Rows AS INT => Mode:Rows
     PUBLIC PROPERTY Characters AS ImmutableArray<BYTE> AUTO GET
     PUBLIC PROPERTY Attributes AS ImmutableArray<BYTE> AUTO GET
+    PUBLIC PROPERTY Font AS BasicBitmapFont AUTO GET
     PUBLIC PROPERTY CursorRow AS INT AUTO GET
     PUBLIC PROPERTY CursorColumn AS INT AUTO GET
     PUBLIC PROPERTY CursorVisible AS LOGIC AUTO GET
     PUBLIC PROPERTY CursorStart AS INT AUTO GET
     PUBLIC PROPERTY CursorEnd AS INT AUTO GET
-    PUBLIC PROPERTY Border AS INT AUTO GET
-
-    INTERNAL CONSTRUCTOR(columns AS INT, active AS INT, visible AS INT, characters AS BYTE[], attributes AS BYTE[], row AS INT, column AS INT, cursorVisible AS LOGIC, cursorStart AS INT, cursorEnd AS INT, border AS INT)
-        SELF:Columns := columns
-        SELF:ActivePage := active
-        SELF:VisiblePage := visible
+    INTERNAL CONSTRUCTOR(revision AS INT64, mode AS BasicDisplayMode, active AS INT, visible AS INT, characters AS BYTE[], attributes AS BYTE[], row AS INT, column AS INT, cursorVisible AS LOGIC, cursorStart AS INT, cursorEnd AS INT, border AS INT)
+        SUPER(revision,mode,active,visible,BasicVideoPalette.Ega,border)
         SELF:Characters := ImmutableArray.CreateRange<BYTE>(characters)
         SELF:Attributes := ImmutableArray.CreateRange<BYTE>(attributes)
+        SELF:Font := BasicBitmapFont.Ega8x14
         SELF:CursorRow := row
         SELF:CursorColumn := column
         SELF:CursorVisible := cursorVisible
         SELF:CursorStart := cursorStart
         SELF:CursorEnd := cursorEnd
-        SELF:Border := border
     END CONSTRUCTOR
+
+    PUBLIC METHOD ForegroundColor(attribute AS BYTE) AS INT
+        RETURN Palette[(INT)attribute & 15]
+    END METHOD
+
+    PUBLIC METHOD BackgroundColor(attribute AS BYTE) AS INT
+        RETURN Palette[((INT)attribute >> 4) & 7]
+    END METHOD
+
+    PUBLIC METHOD Blinks(attribute AS BYTE) AS LOGIC
+        RETURN ((INT)attribute & 128) != 0
+    END METHOD
 END CLASS

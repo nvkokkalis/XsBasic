@@ -32,7 +32,7 @@ INTERNAL SEALED CLASS BasicScreenEditor
         Publish()
         TRY
             DO WHILE TRUE
-                VAR key := _keyboard:Read(cancellation)
+                VAR key := _keyboard:ReadEditorKey(cancellation)
                 IF key == NULL
                     RETURN NULL
                 ENDIF
@@ -68,6 +68,8 @@ INTERNAL SEALED CLASS BasicScreenEditor
                 CASE 18 // Insert
                     _insert := !_insert
                     _video:SetInsertMode(_insert)
+                CASE 20 // Function-key label bank
+                    _video:AdvanceKeyLabels()
                 CASE 28 // Right
                     Move(line,0,1)
                 CASE 29 // Left

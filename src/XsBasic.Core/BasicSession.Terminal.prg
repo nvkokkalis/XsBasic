@@ -1,6 +1,26 @@
+USING System.Threading
 NAMESPACE XsBasic.Core
 
 PUBLIC PARTIAL CLASS BasicSession
+    PRIVATE METHOD ExecuteKeyCommand(parser AS BasicParser, cancellation AS CancellationToken) AS VOID
+        IF parser:Match("ON")
+            RequireEnd(parser)
+            _terminal:SetKeyDisplay(TRUE)
+        ELSEIF parser:Match("OFF")
+            RequireEnd(parser)
+            _terminal:SetKeyDisplay(FALSE)
+        ELSEIF parser:Match("LIST")
+            RequireEnd(parser)
+            _terminal:ListKeys(cancellation)
+        ELSE
+            VAR number := ReadInteger(parser)
+            parser:Require(",")
+            VAR definition := parser:Expression(1):StringValue()
+            RequireEnd(parser)
+            _terminal:DefineKey(number,definition)
+        ENDIF
+    END METHOD
+
     PRIVATE METHOD ExecuteTextCommand(parser AS BasicParser, keyword AS STRING) AS VOID
         SWITCH keyword
         CASE "SCREEN"

@@ -15,7 +15,7 @@ Deliver an X# 3.1 Core, .NET 10 interpreter for ASCII, tokenized and protected B
 
 ### Current baseline
 
-The solution builds with zero warnings/errors and 116 tests pass (114 Core and 2 desktop presentation tests). The native Windows Forms terminal, immutable text and indexed-pixel snapshots, video rasterizer, live publication, keyboard `INPUT$` and `INKEY$`, logical screen-line editing and `EDIT` are implemented and tested. Native window smoke tests verified ASCII program execution, page selection, width changes, resizing, input, break, SYSTEM and shutdown. The audit found 172 standard reserved-word tokens, initial handlers for 47 of 118 in-scope statement reference entries and 42 of 66 function entries. 71 statement entries and 24 function entries are missing. Initial handlers also need syntax and behavior verification. See the [coverage inventory](docs/roadmap.md).
+The solution builds with zero warnings/errors and 121 tests pass (119 Core and 2 desktop presentation tests). The native Windows Forms terminal, immutable text and indexed-pixel snapshots, video rasterizer, live publication, keyboard `INPUT$` and `INKEY$`, logical screen-line editing, `EDIT` and function-key macros are implemented and tested. Native window smoke tests verified ASCII program execution, page selection, width changes, resizing, input, break, SYSTEM and shutdown. The audit found 172 standard reserved-word tokens, initial handlers for 49 of 118 in-scope statement reference entries and 42 of 66 function entries. 69 statement entries and 24 function entries are missing. Initial handlers also need syntax and behavior verification. See the [coverage inventory](docs/roadmap.md).
 
 ### Immediate objective
 

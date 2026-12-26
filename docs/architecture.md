@@ -20,6 +20,7 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 | BasicKeyboardQueue | Transfer CP437 keystrokes to the interpreter with cancellable reads |
 | BasicKeyboardDevice / IBasicKeySource | Share logical keystrokes between raw input functions and the line editor |
 | BasicKeyMap | Translate host keys and modifiers into IBM scan codes and e-ASCII values |
+| BasicFunctionKeys | Store session-owned soft-key definitions and provide status-label and editor shortcut mappings |
 | BasicScreenEditor | Edit logical screen lines using page-owned cells, terminators and cursor positions |
 | BasicInteractiveRunner | Share the command prompt, session lifecycle and break handling between hosts |
 | BasicDisplayControl (Desktop) | Own the reusable GDI bitmap and present frames at the display aspect ratio |

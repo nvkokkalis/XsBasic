@@ -7,7 +7,7 @@ NAMESPACE XsBasic.Core
 PUBLIC SEALED CLASS BasicTextTerminal
     PRIVATE INITONLY _streamInput AS BasicStreamKeySource?
     PRIVATE INITONLY _output AS TextWriter
-    PRIVATE INITONLY _video := BasicVideoState{} AS BasicVideoState
+    PRIVATE INITONLY _video AS BasicVideoState
     PRIVATE INITONLY _keyboard AS BasicKeyboardDevice
     PRIVATE INITONLY _publisher AS BasicDisplayPublisher?
 
@@ -27,6 +27,7 @@ PUBLIC SEALED CLASS BasicTextTerminal
     PUBLIC PROPERTY CursorColumn AS INT => _video:CursorColumn
     PUBLIC PROPERTY CursorRow AS INT => _video:CursorRow
     PUBLIC PROPERTY Colorburst AS INT => _video:Colorburst
+    PUBLIC PROPERTY KeyDisplayVisible AS LOGIC => _video:KeyDisplayVisible
 
     PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter)
         SELF(BasicStreamKeySource{input},output,NULL,NULL)
@@ -48,6 +49,7 @@ PUBLIC SEALED CLASS BasicTextTerminal
         _streamInput := streamInput
         _output := output
         _keyboard := BasicKeyboardDevice{keyboard ?? streamInput}
+        _video := BasicVideoState{_keyboard:FunctionKeys}
         _publisher := publisher
         PublishSnapshot(TRUE)
     END CONSTRUCTOR
@@ -119,6 +121,34 @@ PUBLIC SEALED CLASS BasicTextTerminal
         _output:Flush()
         PublishSnapshot(TRUE)
         RETURN _keyboard:ReadFixed(count,cancellation)
+    END METHOD
+
+    PUBLIC METHOD DefineKey(number AS INT, definition AS STRING) AS VOID
+        _keyboard:FunctionKeys:Define(number,definition)
+        IF KeyDisplayVisible
+            _video:RefreshKeyLabels()
+            PublishSnapshot(TRUE)
+        ENDIF
+    END METHOD
+
+    PUBLIC METHOD SetKeyDisplay(visible AS LOGIC) AS VOID
+        _video:SetKeyDisplay(visible)
+        PublishSnapshot(TRUE)
+    END METHOD
+
+    PUBLIC METHOD ListKeys(cancellation AS CancellationToken) AS VOID
+        FOR VAR number := 1 UPTO 10
+            cancellation.ThrowIfCancellationRequested()
+            WriteText("F"+number:ToString(System.Globalization.CultureInfo.InvariantCulture)+" ")
+            VAR definition := _keyboard:FunctionKeys:GetDefinition(number)
+            VAR glyphs := BYTE[]{definition:Length}
+            FOR VAR index := 0 UPTO definition:Length-1
+                glyphs[index] := BasicFunctionKeys.ListGlyph(definition[index])
+            NEXT
+            _output:Write(BasicText.Decode(glyphs))
+            _video:WriteGlyphBytes(glyphs)
+            NewLine()
+        NEXT
     END METHOD
 
     PUBLIC METHOD WriteText(text AS STRING) AS VOID

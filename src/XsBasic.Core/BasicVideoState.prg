@@ -56,6 +56,9 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
     PUBLIC PROPERTY Revision AS INT64 AUTO GET PRIVATE SET
     PRIVATE _editorActive AS LOGIC
     PRIVATE _insertMode AS LOGIC
+    PRIVATE INITONLY _functionKeys AS BasicFunctionKeys
+    PRIVATE _keyLabelBank AS INT
+    PUBLIC PROPERTY KeyDisplayVisible AS LOGIC AUTO GET PRIVATE SET := TRUE
     PRIVATE _pages AS BasicTextPage[]
     PRIVATE _colorburst AS INT
     PRIVATE _lastWasCr AS LOGIC
@@ -97,7 +100,8 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
     PUBLIC PROPERTY CursorStart AS INT AUTO GET PRIVATE SET := 6
     PUBLIC PROPERTY CursorEnd AS INT AUTO GET PRIVATE SET := 7
 
-    PUBLIC CONSTRUCTOR()
+    PUBLIC CONSTRUCTOR(functionKeys AS BasicFunctionKeys)
+        _functionKeys := functionKeys
         ResetPages()
     END CONSTRUCTOR
 
@@ -184,6 +188,16 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         Revision++
     END METHOD
 
+    PUBLIC METHOD WriteGlyphBytes(bytes AS BYTE[]) AS VOID
+        _lastWasCr := FALSE
+        FOREACH character AS BYTE IN bytes
+            PutCharacter(character)
+        NEXT
+        IF bytes:Length > 0
+            Revision++
+        ENDIF
+    END METHOD
+
     PRIVATE METHOD PutCharacter(character AS BYTE) AS VOID
         IF _column == Width
             CurrentPage:Terminators[_row-1] := BasicLineTerminator.Wrap
@@ -261,6 +275,9 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         BlankRows(IIF(mode == 0,1,TopRow),IIF(mode == 0,25,BottomRow))
         _row := TopRow
         _column := 0
+        IF mode == 0 .AND. KeyDisplayVisible
+            DrawKeyLabels()
+        ENDIF
         Revision++
     END METHOD
 
@@ -286,6 +303,10 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         VisiblePage := 0
         _row := TopRow
         _column := 0
+        _keyLabelBank := 0
+        IF KeyDisplayVisible
+            DrawKeyLabels()
+        ENDIF
     END METHOD
 
     PUBLIC PROPERTY Colorburst AS INT
@@ -308,6 +329,9 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         ActivePage := active
         VisiblePage := visible
         _colorburst := colorburst
+        IF KeyDisplayVisible
+            DrawKeyLabels()
+        ENDIF
         Revision++
     END METHOD
 
@@ -350,6 +374,9 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         Foreground := fore
         Background := back%8
         Border := borderColor
+        IF KeyDisplayVisible
+            DrawKeyLabels()
+        ENDIF
         Revision++
     END METHOD
 

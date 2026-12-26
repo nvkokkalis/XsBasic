@@ -205,6 +205,9 @@ PUBLIC PARTIAL CLASS BasicSession
             CASE "WRITE"
                 parser:Take()
                 WriteValues(parser)
+            CASE "KEY"
+                parser:Take()
+                ExecuteKeyCommand(parser,cancellation)
             CASE "PRINT"
                 parser:Take()
                 PrintValues(parser)

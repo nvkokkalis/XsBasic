@@ -3,7 +3,7 @@ USING System.Threading
 USING XsBasic.Core
 
 FUNCTION Start(args AS STRING[]) AS INT
-    VAR session := BasicSession{Console.Out}
+    VAR session := BasicSession{Console.In,Console.Out}
     IF args:Length > 0
         RETURN IIF(session:RunFile(args[0],CancellationToken.None),0,1)
     ENDIF

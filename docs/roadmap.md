@@ -1,6 +1,6 @@
 # Compatibility coverage
 
-[GOALS.md](../GOALS.md) defines scope. [PLANS.md](../PLANS.md) is the implementation roadmap. This checklist tracks language behavior; mark items verified only with reference evidence and passing tests. Current baseline: runnable direct and ASCII program slice, 70 tests pass. Coverage remains partial.
+[GOALS.md](../GOALS.md) defines scope. [PLANS.md](../PLANS.md) is the implementation roadmap. This checklist tracks language behavior; mark items verified only with reference evidence and passing tests. Current baseline: runnable direct and ASCII program slice, 75 tests pass. Coverage remains partial.
 
 | Feature family | Required coverage | Status |
 |---|---|---|
@@ -8,9 +8,9 @@
 | Expressions | Precedence, types, comparisons, logical operations, MBF, exact formatting | MBF storage/core operations, precedence and initial free formatting tested; edge rounding pending |
 | Variables | LET, DEFINT/DEFSNG/DEFDBL/DEFSTR, DIM, OPTION BASE, ERASE, SWAP, COMMON | Initial defaults, arrays, ERASE/SWAP tested; COMMON pending |
 | String functions | ASC, CHR$, LEN, LEFT$, RIGHT$, MID$, INSTR, SPACE$, STRING$, STR$, VAL | Initial implementation and tests |
-| Numeric functions | ABS, ATN, CDBL, CINT, COS, CSNG, EXP, FIX, HEX$, INT, LOG, OCT$, SGN, SIN, SQR, TAN, RND, RANDOMIZE | Core functions implemented/tested; RND and exact math algorithms pending |
+| Numeric functions | ABS, ATN, CDBL, CINT, COS, CSNG, EXP, FIX, HEX$, INT, LOG, OCT$, SGN, SIN, SQR, TAN, RND, RANDOMIZE | Core functions and RND sequence tested; RANDOMIZE edge cases and exact math algorithms pending |
 | Numeric data | CVI, CVS, CVD, MKI$, MKS$, MKD$ | Implemented and tested with MBF byte fixtures |
-| Data and functions | DATA, READ, RESTORE, DEF FN, FN | Initial DATA/READ/RESTORE tested; DEF FN pending |
+| Data and functions | DATA, READ, RESTORE, DEF FN, FN | DATA/READ/RESTORE and DEF FN initial behavior tested |
 | Execution | IF/THEN/ELSE, GOTO, GOSUB, RETURN, ON jumps, FOR/NEXT, WHILE/WEND, STOP, CONT, END | Initial IF, GOTO/GOSUB/RETURN, ON jumps, FOR/NEXT, WHILE/WEND, STOP/CONT and END tested; full edge behavior pending |
 | Errors | ERROR, ON ERROR, ERR, ERL, RESUME, ERDEV, ERDEV$, EXTERR | Initial numbered errors/trap/resume tested; device errors and saturation pending |
 | Editing | AUTO, DELETE, EDIT, LIST, LLIST, NEW, RUN, CLEAR, RENUM, TRON/TROFF, SYSTEM | Initial numbered-line editing, LIST/NEW/RUN/CLEAR/SYSTEM implemented; partial tests |

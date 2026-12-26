@@ -34,13 +34,3 @@ PUBLIC SEALED CLASS BasicRuntimeException INHERIT InvalidOperationException
         SELF:Code := code
     END CONSTRUCTOR
 END CLASS
-
-PUBLIC SEALED CLASS BasicRuntime
-    PUBLIC PROPERTY Variables AS BasicVariables AUTO GET
-    PUBLIC PROPERTY ErrorCode AS INT AUTO GET INTERNAL SET
-    PUBLIC PROPERTY ErrorLine AS INT AUTO GET INTERNAL SET
-
-    PUBLIC CONSTRUCTOR(variables AS BasicVariables)
-        SELF:Variables := variables
-    END CONSTRUCTOR
-END CLASS

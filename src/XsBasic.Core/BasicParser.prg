@@ -9,11 +9,17 @@ PUBLIC CLASS BasicParser
     PUBLIC PROPERTY Position AS INT AUTO GET SET
     PRIVATE INITONLY vars AS BasicVariables
     PRIVATE INITONLY _runtime AS BasicRuntime
+    PRIVATE INITONLY _parameters AS IReadOnlyDictionary<STRING,BasicValue>?
     PUBLIC CONSTRUCTOR(tokens AS List<BasicToken>, vars AS BasicVariables, position AS INT)
         SELF(tokens,BasicRuntime{vars},position)
     END CONSTRUCTOR
 
     PUBLIC CONSTRUCTOR(tokens AS List<BasicToken>, runtime AS BasicRuntime, position AS INT)
+        SELF(tokens,runtime,position,NULL)
+    END CONSTRUCTOR
+
+    PUBLIC CONSTRUCTOR(tokens AS List<BasicToken>, runtime AS BasicRuntime, position AS INT, parameters AS IReadOnlyDictionary<STRING,BasicValue>?)
+        SELF:_parameters := parameters
         SELF:Tokens := tokens
         SELF:_runtime := runtime
         SELF:vars := runtime:Variables
@@ -63,6 +69,20 @@ PUBLIC CLASS BasicParser
             ENDIF
         ENDIF
         RETURN BasicVariableReference{name,indices:ToArray()}
+    END METHOD
+    PRIVATE METHOD UserFunction() AS BasicValue
+        IF PeekKind() != BasicTokenKind.Identifier
+            THROW BasicRuntimeException{2}
+        ENDIF
+        VAR name := Take()
+        VAR arguments := List<BasicValue>{}
+        IF Match("(")
+            REPEAT
+                arguments:Add(Expression(1))
+            UNTIL !Match(",")
+            Require(")")
+        ENDIF
+        RETURN _runtime:InvokeFunction(name,arguments)
     END METHOD
     PRIVATE STATIC METHOD Precedence(op AS STRING) AS INT
         SWITCH op
@@ -117,7 +137,21 @@ PUBLIC CLASS BasicParser
         ELSEIF kind == BasicTokenKind.NumberLiteral
             left := BasicArithmetic.ParseLiteral(s)
         ELSEIF kind == BasicTokenKind.Identifier
-            left := vars:GetValue(ReferenceAfterName(s))
+            VAR reference := ReferenceAfterName(s)
+            IF _parameters != NULL .AND. reference:Indices:Length == 0 .AND. _parameters:TryGetValue(vars:Key(reference:Name),OUT VAR parameterValue)
+                left := parameterValue
+            ELSE
+                left := vars:GetValue(reference)
+            ENDIF
+        ELSEIF s == "RND"
+            LOCAL argument := BasicValue{1,'%'} AS BasicValue
+            IF Match("(")
+                argument := Expression(1)
+                Require(")")
+            ENDIF
+            left := _runtime:Random:NextValue(argument)
+        ELSEIF s == "FN"
+            left := UserFunction()
         ELSEIF s == "ERR"
             left := BasicValue{_runtime:ErrorCode,'%'}
         ELSEIF s == "ERL"

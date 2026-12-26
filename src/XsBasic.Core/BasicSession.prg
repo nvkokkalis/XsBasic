@@ -9,6 +9,7 @@ PUBLIC PARTIAL CLASS BasicSession
     PRIVATE _program := BasicProgram{} AS BasicProgram
     PRIVATE INITONLY _variables := BasicVariables{} AS BasicVariables
     PRIVATE INITONLY _output AS TextWriter
+    PRIVATE INITONLY _input AS TextReader
     PRIVATE INITONLY _runtime AS BasicRuntime
     PRIVATE _currentStatement AS BasicAddress?
     PRIVATE _errorHandlerLine AS INT
@@ -29,6 +30,11 @@ PUBLIC PARTIAL CLASS BasicSession
     PUBLIC PROPERTY ExitRequested AS LOGIC AUTO GET PRIVATE SET
 
     PUBLIC CONSTRUCTOR(output AS TextWriter)
+        SELF(TextReader.Null,output)
+    END CONSTRUCTOR
+
+    PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter)
+        _input := input
         _output := output
         _runtime := BasicRuntime{_variables}
     END CONSTRUCTOR
@@ -77,6 +83,7 @@ PUBLIC PARTIAL CLASS BasicSession
 
     PRIVATE METHOD ClearExecution() AS VOID
         _variables:Clear()
+        _runtime:ClearLanguageState()
         _dataIndex := 0
         _returns:Clear()
         _forLoops:Clear()
@@ -189,6 +196,12 @@ PUBLIC PARTIAL CLASS BasicSession
             CASE "LET"
                 parser:Take()
                 AssignValue(parser)
+            CASE "DEF"
+                parser:Take()
+                DefineFunction(parser)
+            CASE "RANDOMIZE"
+                parser:Take()
+                Randomize(parser,cancellation)
             CASE "DEFINT"
             CASE "DEFSTR"
             CASE "DEFSNG"

@@ -81,6 +81,7 @@ PUBLIC PARTIAL CLASS BasicSession
             cancellation.ThrowIfCancellationRequested()
             _program := BasicProgramCodec.Load(filename)
             ClearExecution()
+            _terminal:Graphics:ResetMode()
             VAR first := _program:Following(-1)
             IF first != NULL
                 ExecuteFrom(BasicAddress{first:Number,0},cancellation)
@@ -235,14 +236,22 @@ PUBLIC PARTIAL CLASS BasicSession
             CASE "WIDTH"
             CASE "VIEW"
                 parser:Take()
-                ExecuteTextCommand(parser,keyword)
+                ExecuteTextCommand(parser,keyword,cancellation)
+            CASE "PSET"
+            CASE "PRESET"
+            CASE "WINDOW"
+                parser:Take()
+                ExecuteGraphicsCommand(parser,keyword,cancellation)
             CASE "INPUT"
                 parser:Take()
                 ReadConsoleInput(parser,FALSE,cancellation)
             CASE "LINE"
                 parser:Take()
-                parser:Require("INPUT")
-                ReadConsoleInput(parser,TRUE,cancellation)
+                IF parser:Match("INPUT")
+                    ReadConsoleInput(parser,TRUE,cancellation)
+                ELSE
+                    ExecuteGraphicsLine(parser,cancellation)
+                ENDIF
             CASE "REM"
             CASE "'"
             CASE "ELSE"
@@ -313,6 +322,7 @@ PUBLIC PARTIAL CLASS BasicSession
                     ENDIF
                 ENDIF
                 ClearExecution()
+                _terminal:Graphics:ResetMode()
                 IF first < 0
                     VAR line := _program:Following(-1)
                     IF line == NULL

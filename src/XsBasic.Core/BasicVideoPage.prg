@@ -81,6 +81,10 @@ INTERNAL SEALED CLASS BasicVideoPage
             Array.Fill(Cells,(BYTE)32,start,count)
             Array.Fill(Attributes,attribute,start,count)
         ENDIF
+        ResetLogicalRows(first,last)
+    END METHOD
+
+    PUBLIC METHOD ResetLogicalRows(first AS INT, last AS INT) AS VOID
         Array.Clear(Lengths,first-1,last-first+1)
         Array.Fill(Terminators,BasicLineTerminator.EndOfLine,first-1,last-first+1)
     END METHOD

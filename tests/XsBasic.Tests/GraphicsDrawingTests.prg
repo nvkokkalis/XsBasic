@@ -1,0 +1,119 @@
+USING System
+USING System.IO
+USING System.Threading
+USING Xunit
+USING XsBasic.Core
+NAMESPACE XsBasic.Tests
+
+PUBLIC CLASS GraphicsDrawingTests
+    PRIVATE STATIC METHOD Pixel(frame AS BasicIndexedSnapshot, x AS INT, y AS INT) AS INT
+        RETURN frame:Pixels[y*frame:Mode:PixelWidth+x]
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD PointAndStepPreserveGraphicsAccumulator() AS VOID
+        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null}
+        VAR session := BasicSession{terminal}
+        Assert.True(session:SubmitLine("IF POINT(0)<>0 THEN ERROR 5",CancellationToken.None))
+        Assert.True(session:SubmitLine("SCREEN 1:KEY OFF:PSET (40.5,50.5),2",CancellationToken.None))
+        Assert.True(session:SubmitLine("IF POINT(41,51)<>2 OR POINT(0)<>41 OR POINT(1)<>51 THEN ERROR 5",CancellationToken.None))
+        Assert.True(session:SubmitLine("IF POINT(90,90)<>0 OR POINT(-1,0)<>-1 THEN ERROR 5",CancellationToken.None))
+        Assert.True(session:SubmitLine("PSET STEP(2,-3),255:PRESET (41,51)",CancellationToken.None))
+        VAR frame := (BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot()
+        Assert.Equal(0,Pixel(frame,41,51))
+        Assert.Equal(3,Pixel(frame,43,48))
+        Assert.True(session:SubmitLine("IF POINT(0)<>41 OR POINT(1)<>51 THEN ERROR 5",CancellationToken.None))
+        Assert.True(session:SubmitLine("SCREEN 0:IF POINT(0)<>41 THEN ERROR 5",CancellationToken.None))
+        Assert.False(session:SubmitLine("PSET (1,1)",CancellationToken.None))
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD ViewFillBorderClippingAndClsUseTheSameViewport() AS VOID
+        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null}
+        VAR session := BasicSession{terminal}
+        Assert.True(session:SubmitLine("SCREEN 7:KEY OFF:VIEW (10,20)-(20,30),1,2",CancellationToken.None))
+        Assert.True(session:SubmitLine("IF POINT(0)<>5 OR POINT(1)<>5 THEN ERROR 5",CancellationToken.None))
+        Assert.True(session:SubmitLine("PSET (0,0),3:PSET STEP(1,2),4:PSET (-1,0),5",CancellationToken.None))
+        VAR frame := (BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot()
+        Assert.Equal(3,Pixel(frame,10,20))
+        Assert.Equal(4,Pixel(frame,11,22))
+        Assert.Equal(1,Pixel(frame,20,30))
+        Assert.Equal(2,Pixel(frame,9,20))
+        Assert.Equal(2,Pixel(frame,21,31))
+        Assert.Equal(0,Pixel(frame,8,20))
+        Assert.True(session:SubmitLine("IF POINT(-1,0)<>-1 THEN ERROR 5",CancellationToken.None))
+        Assert.True(session:SubmitLine("CLS 1",CancellationToken.None))
+        VAR cleared := (BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot()
+        Assert.Equal(0,Pixel(cleared,10,20))
+        Assert.Equal(0,Pixel(cleared,20,30))
+        Assert.Equal(2,Pixel(cleared,9,20))
+        Assert.True(session:SubmitLine("VIEW SCREEN (10,20)-(20,30):PSET (15,25),7:VIEW",CancellationToken.None))
+        Assert.Equal(7,Pixel((BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot(),15,25))
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD WindowMapsCartesianAndScreenCoordinates() AS VOID
+        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null}
+        VAR session := BasicSession{terminal}
+        Assert.True(session:SubmitLine("SCREEN 7:KEY OFF:VIEW (10,20)-(110,120):WINDOW (0,0)-(10,10)",CancellationToken.None))
+        Assert.True(session:SubmitLine("PSET (0,0),2:PSET (10,10),3",CancellationToken.None))
+        VAR frame := (BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot()
+        Assert.Equal(2,Pixel(frame,10,120))
+        Assert.Equal(3,Pixel(frame,110,20))
+        Assert.True(session:SubmitLine("IF PMAP(5,0)<>50 OR PMAP(5,1)<>50 OR PMAP(50,2)<>5 OR PMAP(50,3)<>5 THEN ERROR 5",CancellationToken.None))
+        Assert.True(session:SubmitLine("IF POINT(0)<>100 OR POINT(1)<>0 OR POINT(2)<>10 OR POINT(3)<>10 THEN ERROR 5",CancellationToken.None))
+        Assert.True(session:SubmitLine("WINDOW SCREEN (0,0)-(10,10):PSET (5,5),4:PSET STEP(.5,1),6",CancellationToken.None))
+        VAR screenFrame := (BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot()
+        Assert.Equal(4,Pixel(screenFrame,60,70))
+        Assert.Equal(6,Pixel(screenFrame,65,80))
+        Assert.True(session:SubmitLine("WINDOW:PSET (1,1),9",CancellationToken.None))
+        Assert.Equal(9,Pixel((BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot(),11,21))
+        Assert.False(session:SubmitLine("WINDOW (1,1)-(1,2)",CancellationToken.None))
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD LineUsesOriginalIntegerTieRuleAndStyleBits() AS VOID
+        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null}
+        VAR session := BasicSession{terminal}
+        // GENGRP DOGRPH and GWSTS LINLP3 advance the minor axis on >=.
+        Assert.True(session:SubmitLine("SCREEN 7:KEY OFF:LINE (10,10)-(14,12),3",CancellationToken.None))
+        VAR frame := (BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot()
+        Assert.Equal(3,Pixel(frame,10,10))
+        Assert.Equal(3,Pixel(frame,11,11))
+        Assert.Equal(3,Pixel(frame,12,11))
+        Assert.Equal(3,Pixel(frame,13,12))
+        Assert.Equal(3,Pixel(frame,14,12))
+        Assert.Equal(0,Pixel(frame,11,10))
+        Assert.True(session:SubmitLine("LINE (30,40)-(36,40),4,,&HAAAA:LINE -STEP(0,2),5",CancellationToken.None))
+        VAR styled := (BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot()
+        FOR VAR x := 30 UPTO 35
+            Assert.Equal(IIF(x%2 == 0,4,0),Pixel(styled,x,40))
+        NEXT
+        Assert.Equal(5,Pixel(styled,36,40))
+        Assert.Equal(5,Pixel(styled,36,42))
+        Assert.True(session:SubmitLine("IF POINT(0)<>36 OR POINT(1)<>42 THEN ERROR 5",CancellationToken.None))
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD LineBoxesAndViewportClipWithoutChangingLastPoint() AS VOID
+        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null}
+        VAR session := BasicSession{terminal}
+        Assert.True(session:SubmitLine("SCREEN 8:KEY OFF:LINE (50,50)-(54,54),2,B:LINE (60,60)-(62,62),5,BF",CancellationToken.None))
+        VAR frame := (BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot()
+        Assert.Equal(2,Pixel(frame,50,52))
+        Assert.Equal(2,Pixel(frame,52,54))
+        Assert.Equal(0,Pixel(frame,52,52))
+        FOR VAR y := 60 UPTO 62
+            FOR VAR x := 60 UPTO 62
+                Assert.Equal(5,Pixel(frame,x,y))
+            NEXT
+        NEXT
+        Assert.True(session:SubmitLine("VIEW SCREEN (80,80)-(90,90):LINE (70,85)-(100,85),6",CancellationToken.None))
+        VAR clipped := (BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot()
+        Assert.Equal(0,Pixel(clipped,79,85))
+        Assert.Equal(6,Pixel(clipped,80,85))
+        Assert.Equal(6,Pixel(clipped,90,85))
+        Assert.Equal(0,Pixel(clipped,91,85))
+        Assert.True(session:SubmitLine("IF POINT(0)<>100 OR POINT(1)<>85 THEN ERROR 5",CancellationToken.None))
+    END METHOD
+END CLASS

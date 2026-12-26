@@ -36,6 +36,8 @@ END CLASS
 INTERNAL SEALED PARTIAL CLASS BasicVideoState
     PRIVATE _mode AS BasicDisplayMode
     PUBLIC PROPERTY Mode AS BasicDisplayMode => _mode
+    PUBLIC PROPERTY Graphics AS BasicGraphicsState AUTO GET
+    PUBLIC PROPERTY ActivePixels AS BYTE[] => CurrentPage:Pixels
     PUBLIC PROPERTY Revision AS INT64 AUTO GET PRIVATE SET
     PRIVATE _editorActive AS LOGIC
     PRIVATE _insertMode AS LOGIC
@@ -89,6 +91,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         _functionKeys := functionKeys
         _mode := profile:GetMode(0,80)
         _palette := BasicPaletteState{_mode,_colorburst}
+        Graphics := BasicGraphicsState{SELF}
         ResetPages(0,0)
     END CONSTRUCTOR
 
@@ -272,15 +275,29 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         IF mode == 1 .AND. !_mode:IsGraphics
             RETURN
         ENDIF
-        VAR whole := mode == 0 .OR. mode == 1
-        BlankRows(IIF(whole,1,TopRow),IIF(whole,25,BottomRow))
+        VAR redrawKeys := mode == 0
+        IF mode == 1
+            Graphics:ClearViewport()
+            VAR viewport := Graphics:Viewport
+            IF viewport:Width == _mode:PixelWidth
+                VAR first := (viewport:Top+_mode:CellHeight-1)/_mode:CellHeight+1
+                VAR last := (viewport:Bottom+1)/_mode:CellHeight
+                IF first <= last
+                    CurrentPage:ResetLogicalRows(first,last)
+                ENDIF
+            ENDIF
+            redrawKeys := viewport:Bottom >= 24*_mode:CellHeight
+        ELSE
+            BlankRows(IIF(mode == 0,1,TopRow),IIF(mode == 0,25,BottomRow))
+            Graphics:ResetDrawing()
+        ENDIF
         IF mode == 2 .AND. TopRow > 1
             CurrentPage:Terminators[TopRow-2] := BasicLineTerminator.EndOfLine
         ENDIF
         _lastWasCr := FALSE
         _row := TopRow
         _column := 0
-        IF whole .AND. KeyDisplayVisible
+        IF redrawKeys .AND. KeyDisplayVisible
             DrawKeyLabels()
         ENDIF
         Revision++
@@ -319,6 +336,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         ENDIF
         _mode := selected
         _colorburst := colorburst
+        Graphics:ResetMode()
         TopRow := 1
         BottomRow := 24
         _lastWasCr := FALSE
@@ -374,6 +392,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
             _palette:SetColorburst(colorburst)
             IF _mode:IsGraphics
                 Background := _palette:BackgroundColorNumber
+                Graphics:ResetMode()
             ENDIF
         ENDIF
         ActivePage := active
@@ -464,6 +483,10 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         IF _mode:IsGraphics
             Background := _palette:BackgroundColorNumber
         ENDIF
+        Revision++
+    END METHOD
+
+    PUBLIC METHOD MarkChanged() AS VOID
         Revision++
     END METHOD
 

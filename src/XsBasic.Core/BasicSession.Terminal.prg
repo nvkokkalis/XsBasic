@@ -22,7 +22,7 @@ PUBLIC PARTIAL CLASS BasicSession
         ENDIF
     END METHOD
 
-    PRIVATE METHOD ExecuteTextCommand(parser AS BasicParser, keyword AS STRING) AS VOID
+    PRIVATE METHOD ExecuteTextCommand(parser AS BasicParser, keyword AS STRING, cancellation AS CancellationToken) AS VOID
         SWITCH keyword
         CASE "SCREEN"
             VAR args := OptionalScreenArguments(parser,<INT>{_terminal:Mode:ScreenMode,_terminal:Colorburst,Int32.MinValue,Int32.MinValue},TRUE,FALSE)
@@ -60,7 +60,10 @@ PUBLIC PARTIAL CLASS BasicSession
         CASE "WIDTH"
             ExecuteWidth(parser)
         CASE "VIEW"
-            parser:Require("PRINT")
+            IF !parser:Match("PRINT")
+                ExecuteGraphicsView(parser,cancellation)
+                RETURN
+            ENDIF
             LOCAL first := 1 AS INT
             LOCAL last := 24 AS INT
             IF !AtEnd(parser)

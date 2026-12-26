@@ -42,6 +42,7 @@ PUBLIC SEALED CLASS BasicRuntime
         _functions:Clear()
         _active:Clear()
         Random:Reset()
+        Terminal:Graphics:ResetDrawing()
     END METHOD
 
     PUBLIC METHOD DefineFunction(name AS STRING, parameters AS STRING[], body AS List<BasicToken>) AS VOID

@@ -17,6 +17,7 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 | BasicVideoState | Own page selection, screen geometry, cursor, colors and mutation revisions |
 | BasicVideoPage | Store text cells or indexed pixels plus per-page cursor and logical-line metadata |
 | BasicPaletteState | Map stored attributes to mode-specific hardware colors and blink phases |
+| BasicGraphicsState | Own viewport, logical-window transforms, graphics position and shared indexed-raster drawing |
 | BasicDisplaySnapshot | Immutable text or indexed-pixel frame data |
 | BasicFrameRenderer | Convert snapshots to native-size ARGB rasters |
 | BasicDisplayPublisher | Atomically publish immutable frames, coalescing screen mutations at 30 Hz |

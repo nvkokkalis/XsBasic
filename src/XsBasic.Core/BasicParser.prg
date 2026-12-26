@@ -176,6 +176,24 @@ PUBLIC CLASS BasicParser
             left := FixedInput()
         ELSEIF s == "SCREEN"
             left := ScreenQuery()
+        ELSEIF s == "POINT"
+            Require("(")
+            VAR argument := Expression(1)
+            IF Match(",")
+                VAR vertical := Expression(1)
+                Require(")")
+                left := BasicValue{_runtime:Terminal:Graphics:Point(argument,vertical),'%'}
+            ELSE
+                Require(")")
+                left := _runtime:Terminal:Graphics:CurrentCoordinate(BasicArithmetic.IntegerValue(argument))
+            ENDIF
+        ELSEIF s == "PMAP"
+            Require("(")
+            VAR coordinate := Expression(1)
+            Require(",")
+            VAR selector := BasicArithmetic.IntegerValue(Expression(1))
+            Require(")")
+            left := _runtime:Terminal:Graphics:MapCoordinate(coordinate,selector)
         ELSEIF s == "RND"
             LOCAL argument := BasicValue{1,'%'} AS BasicValue
             IF Match("(")

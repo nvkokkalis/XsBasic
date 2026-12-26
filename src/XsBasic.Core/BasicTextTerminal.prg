@@ -14,6 +14,7 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
     PRIVATE _printerEcho AS LOGIC
 
     PUBLIC PROPERTY Mode AS BasicDisplayMode => _video:Mode
+    INTERNAL PROPERTY Graphics AS BasicGraphicsState => _video:Graphics
     PUBLIC PROPERTY ActivePage AS INT => _video:ActivePage
     PUBLIC PROPERTY VisiblePage AS INT => _video:VisiblePage
     PUBLIC PROPERTY PageCount AS INT => _video:PageCount
@@ -78,8 +79,13 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
         _keyboard := BasicKeyboardDevice{keyboard ?? streamInput}
         _video := BasicVideoState{_keyboard:FunctionKeys,profile}
         _publisher := publisher
+        Graphics:ProgressHandler := SELF:PublishGraphics
         PublishSnapshot(TRUE)
     END CONSTRUCTOR
+
+    PRIVATE METHOD PublishGraphics() AS VOID
+        PublishSnapshot(FALSE)
+    END METHOD
 
     PUBLIC METHOD ReadLine() AS STRING?
         RETURN ReadLine(CancellationToken.None)

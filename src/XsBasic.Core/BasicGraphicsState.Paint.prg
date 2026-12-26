@@ -28,6 +28,7 @@ INTERNAL SEALED PARTIAL CLASS BasicGraphicsState
     PUBLIC METHOD PaintSolid(seed AS BasicPixelPoint, fillColor AS INT, border AS INT, cancellation AS CancellationToken) AS VOID
         fillColor := AttributeValue(fillColor)
         border := AttributeValue(border)
+        _drawColor := fillColor
         PaintRegion(seed,fillColor,border,NULL,NULL,cancellation)
     END METHOD
 

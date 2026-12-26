@@ -242,6 +242,7 @@ PUBLIC PARTIAL CLASS BasicSession
             CASE "WINDOW"
             CASE "CIRCLE"
             CASE "PAINT"
+            CASE "DRAW"
                 parser:Take()
                 ExecuteGraphicsCommand(parser,keyword,cancellation)
             CASE "INPUT"

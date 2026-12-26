@@ -49,6 +49,7 @@ INTERNAL SEALED PARTIAL CLASS BasicGraphicsState
         VAR pixelRadius := CircleRadius(radius,scaleX)
         VAR pointCount := (INT)Math.Round(pixelRadius*Math.Sqrt(0.5),MidpointRounding.AwayFromZero)
         VAR arc := BasicCircleArc{pointCount,startAngle,endAngle}
+        _drawColor := attribute
         _current := center
 
         // CIRCLP walks a circle at double resolution, plotting every even Y.

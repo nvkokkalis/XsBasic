@@ -47,6 +47,10 @@ PUBLIC PARTIAL CLASS BasicSession
             VAR arguments := ReadDrawingArguments(parser,3)
             VAR border := IIF(arguments[1] == NULL,Int32.MinValue,BasicArithmetic.IntegerValue(arguments[1]))
             graphics:Paint(seed,arguments[0],border,arguments[2],cancellation)
+        CASE "DRAW"
+            VAR source := parser:Expression(1):StringValue()
+            RequireEnd(parser)
+            graphics:Draw(source,_runtime,cancellation)
         END SWITCH
     END METHOD
 

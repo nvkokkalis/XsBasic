@@ -1,6 +1,6 @@
 # Compatibility coverage
 
-[GOALS.md](../GOALS.md) defines scope. [PLANS.md](../PLANS.md) is the implementation roadmap. Mark language behavior verified with reference evidence and passing tests. The default EGA terminal implementation increment runs through the CLI and native Windows Forms host, and 165 tests pass after adding adapter profiles, indexed graphics pages, drawing and PAINT. Coverage of the overall milestone remains partial.
+[GOALS.md](../GOALS.md) defines scope. [PLANS.md](../PLANS.md) is the implementation roadmap. Mark language behavior verified with reference evidence and passing tests. The default EGA terminal implementation increment runs through the CLI and native Windows Forms host, and 169 tests pass after adding adapter profiles, indexed graphics pages, drawing, PAINT and DRAW. Coverage of the overall milestone remains partial.
 
 | Feature family | Required coverage | Status |
 |---|---|---|
@@ -24,18 +24,18 @@
 | Sound | BEEP, SOUND, PLAY, PLAY function and events | Planned |
 | Memory | FRE, DEF SEG, VARPTR, VARPTR$, PEEK, POKE, BLOAD, BSAVE, INP, OUT, WAIT | Planned |
 | Machine code | CALL, CALLS, DEF USR, USR | Deferred per GOALS.md |
-| Graphics | Graphical SCREEN/COLOR, CIRCLE, DRAW, LINE, PAINT, PALETTE, POINT, PMAP, PSET/PRESET, graphical GET/PUT, VIEW, WINDOW | All standard graphics modes have indexed page state, graphical text, palette changes, cursor snapshots, scrolling, WIDTH, CLS, PCOPY and SCREEN queries. PSET/PRESET/POINT, LINE, VIEW/WINDOW/PMAP and viewport clearing have reference-based pixel tests. CIRCLE has exact integer-octant, aspect and wrapped/radial arc fixtures. PAINT has solid, packed CGA and planar EGA tile, clipping and background-pattern fixtures. DRAW and sprite transfers pending. |
+| Graphics | Graphical SCREEN/COLOR, CIRCLE, DRAW, LINE, PAINT, PALETTE, POINT, PMAP, PSET/PRESET, graphical GET/PUT, VIEW, WINDOW | All standard graphics modes have indexed page state, graphical text, palette changes, cursor snapshots, scrolling, WIDTH, CLS, PCOPY and SCREEN queries. PSET/PRESET/POINT, LINE, VIEW/WINDOW/PMAP and viewport clearing have reference-based pixel tests. CIRCLE has exact integer-octant, aspect and wrapped/radial arc fixtures. PAINT has solid, packed CGA and planar EGA tile, clipping and background-pattern fixtures. DRAW movement, prefixes, scale, rotation, paint and variable/nested-string macros tested. Guest pointer substitutions and sprite transfers pending. |
 | Binary program files | Tokenized and protected LOAD/SAVE variants | In scope, missing |
 
 Inventory each statement/function form against the [reference index](references.md) during the relevant phase, including errors, configuration differences, original syntax and dialect-specific variants. Add test references and observed behavior as individual cases are verified. The table is a group-level starting inventory; verify completeness before milestone closure.
 ## 2026-12-26 detailed audit
 
-Compared the PC-BASIC reference's 124 statement and 67 function headings with IBMRES.ASM and current dispatch. Excluding four OEM-only statement entries and two machine-code statement entries, initial handlers cover 62 of 118 entries after the paint increment. The remaining 56 entries are missing. Excluding USR, 46 of 66 function entries have handlers and 20 are missing. The 172 standard word-token names match the reference inventory. Existing handlers still require form-level verification.
+Compared the PC-BASIC reference's 124 statement and 67 function headings with IBMRES.ASM and current dispatch. Excluding four OEM-only statement entries and two machine-code statement entries, initial handlers cover 63 of 118 entries after the DRAW increment. The remaining 55 entries are missing. Excluding USR, 46 of 66 function entries have handlers and 20 are missing. The 172 standard word-token names match the reference inventory. Existing handlers still require form-level verification.
 
 | Missing group | Statement entries or variants | Function entries |
 |---|---|---|
 | Terminal | KEY event definition/event switch and remaining file/device WIDTH forms | |
-| Graphics | DRAW, PALETTE USING, graphical GET/PUT | |
+| Graphics | PALETTE USING, graphical GET/PUT | |
 | Program editing | AUTO, CHAIN, COMMON, DELETE, MERGE, RENUM, TRON/TROFF | |
 | Data files | OPEN, CLOSE, RESET, FIELD, LSET, RSET, MID$ statement, file GET/PUT, INPUT#, LINE INPUT#, LOCK, UNLOCK | EOF, LOC, LOF |
 | DOS | FILES, CHDIR, MKDIR, RMDIR, NAME, KILL, ENVIRON, SHELL | ENVIRON$, ERDEV, ERDEV$, EXTERR |

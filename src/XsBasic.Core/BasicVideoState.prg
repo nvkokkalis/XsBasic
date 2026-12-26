@@ -465,6 +465,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
             ENDIF
             IF fore != Int32.MinValue
                 Foreground := fore
+                Graphics:SetDrawingColor(fore)
             ENDIF
         END SWITCH
         Revision++

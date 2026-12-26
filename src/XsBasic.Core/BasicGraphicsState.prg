@@ -88,6 +88,13 @@ INTERNAL SEALED PARTIAL CLASS BasicGraphicsState
     END METHOD
 
     PUBLIC METHOD ResetDrawing() AS VOID
+        _drawScale := 4
+        _drawAngle := 0
+        _drawColor := _video:Foreground
+        CenterPosition()
+    END METHOD
+
+    PRIVATE METHOD CenterPosition() AS VOID
         IF Mode:IsGraphics
             _current := BasicPixelPoint{_viewport:Left+_viewport:Width/2,_viewport:Top+_viewport:Height/2}
         ENDIF
@@ -97,7 +104,7 @@ INTERNAL SEALED PARTIAL CLASS BasicGraphicsState
         RequireGraphics()
         _viewport := BasicPixelBounds{0,0,Mode:PixelWidth-1,Mode:PixelHeight-1}
         _relativeView := FALSE
-        ResetDrawing()
+        CenterPosition()
     END METHOD
 
     PUBLIC METHOD SetView(first AS BasicPixelPoint, last AS BasicPixelPoint, screenCoordinates AS LOGIC, fill AS INT, border AS INT, cancellation AS CancellationToken) AS VOID
@@ -124,7 +131,7 @@ INTERNAL SEALED PARTIAL CLASS BasicGraphicsState
         ENDIF
         _viewport := selected
         _relativeView := !screenCoordinates
-        ResetDrawing()
+        CenterPosition()
         Changed()
     END METHOD
 
@@ -252,6 +259,7 @@ INTERNAL SEALED PARTIAL CLASS BasicGraphicsState
 
     PUBLIC METHOD Plot(location AS BasicPixelPoint, attribute AS INT) AS VOID
         attribute := AttributeValue(attribute)
+        _drawColor := attribute
         _current := location
         SetPixel(location:X,location:Y,attribute)
         Changed()

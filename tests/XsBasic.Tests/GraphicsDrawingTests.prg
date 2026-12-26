@@ -256,4 +256,75 @@ PUBLIC CLASS GraphicsDrawingTests
         Assert.False(session:SubmitLine("PAINT (42,42),CHR$(0),1,CHR$(0)",CancellationToken.None))
         Assert.False(session:SubmitLine("PAINT (42,42),T$,1,0",CancellationToken.None))
     END METHOD
+
+    [Fact];
+    PUBLIC METHOD DrawMacroMovementAndPrefixesShareTheGraphicsPosition() AS VOID
+        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null}
+        VAR session := BasicSession{terminal}
+        // ADVGRP DRWABS/DSTPOS: B suppresses plotting and N suppresses movement.
+        Assert.True(session:SubmitLine(e"SCREEN 7:KEY OFF:DRAW \"BM40,40 C4 R5 D3 L5 U3\"",CancellationToken.None))
+        Assert.True(session:SubmitLine("IF POINT(0)<>40 OR POINT(1)<>40 THEN ERROR 5",CancellationToken.None))
+        VAR box := (BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot()
+        Assert.Equal(4,Pixel(box,42,40))
+        Assert.Equal(4,Pixel(box,45,42))
+        Assert.Equal(4,Pixel(box,42,43))
+        Assert.Equal(0,Pixel(box,42,41))
+        Assert.True(session:SubmitLine(e"DRAW \"NR2 BR10 R\"",CancellationToken.None))
+        VAR moved := (BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot()
+        Assert.Equal(0,Pixel(moved,48,40))
+        Assert.Equal(4,Pixel(moved,50,40))
+        Assert.Equal(4,Pixel(moved,51,40))
+        Assert.True(session:SubmitLine("IF POINT(0)<>51 OR POINT(1)<>40 THEN ERROR 5",CancellationToken.None))
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD DrawScaleRotationAndResetsUsePhysicalPixelAspect() AS VOID
+        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null}
+        VAR session := BasicSession{terminal}
+        Assert.True(session:SubmitLine(e"SCREEN 7:KEY OFF:DRAW \"BM100,100 S8 A1 R6\"",CancellationToken.None))
+        Assert.True(session:SubmitLine("IF POINT(0)<>100 OR POINT(1)<>90 THEN ERROR 5",CancellationToken.None))
+        Assert.True(session:SubmitLine(e"DRAW \"TA45 S4 BM120,100 R12\"",CancellationToken.None))
+        Assert.True(session:SubmitLine("IF POINT(0)<>128 OR POINT(1)<>93 THEN ERROR 5",CancellationToken.None))
+        Assert.True(session:SubmitLine(e"DRAW \"TA; S2 R3\"",CancellationToken.None))
+        Assert.True(session:SubmitLine("IF POINT(0)<>129 OR POINT(1)<>93 THEN ERROR 5",CancellationToken.None))
+        Assert.True(session:SubmitLine(e"DRAW \"L3\":CLS:DRAW \"R2\"",CancellationToken.None))
+        Assert.True(session:SubmitLine("IF POINT(0)<>162 OR POINT(1)<>100 THEN ERROR 5",CancellationToken.None))
+        VAR frame := (BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot()
+        Assert.Equal(15,Pixel(frame,162,100))
+        Assert.Equal(0,Pixel(frame,129,93))
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD DrawMacroVariablesAndNestedStringsUseBasicResolution() AS VOID
+        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null}
+        VAR session := BasicSession{terminal}
+        // MACLNG SCNVAR/VARGET/MCLXEQ support terminated variable references.
+        Assert.True(session:SubmitLine(e"SCREEN 7:KEY OFF:DIM A%(2):A%(1)=4:PX=60:PY=60:D$=\"R=A%(1);D2\":DRAW \"BM=PX;,=PY; C2 XD$; L4 U2\"",CancellationToken.None))
+        VAR frame := (BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot()
+        Assert.Equal(2,Pixel(frame,62,60))
+        Assert.Equal(2,Pixel(frame,64,61))
+        Assert.Equal(2,Pixel(frame,62,62))
+        Assert.Equal(0,Pixel(frame,62,61))
+        Assert.True(session:SubmitLine("IF POINT(0)<>60 OR POINT(1)<>60 THEN ERROR 5",CancellationToken.None))
+        Assert.True(session:SubmitLine(e"DIM M$(1):M$(0)=\"R2\":DRAW \"XM$(0);\"",CancellationToken.None))
+        Assert.True(session:SubmitLine("IF POINT(0)<>62 THEN ERROR 5",CancellationToken.None))
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD DrawPaintAndMalformedMacrosHaveDefinedBehavior() AS VOID
+        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null}
+        VAR session := BasicSession{terminal}
+        Assert.True(session:SubmitLine(e"SCREEN 7:KEY OFF:DRAW \"BM100,100 C3 R5D5L5U5 BM102,102 P4,3\"",CancellationToken.None))
+        VAR frame := (BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot()
+        Assert.Equal(3,Pixel(frame,100,102))
+        Assert.Equal(4,Pixel(frame,102,102))
+        Assert.Equal(4,Pixel(frame,104,104))
+        Assert.Equal(0,Pixel(frame,106,102))
+        Assert.False(session:SubmitLine(e"DRAW \"S0\"",CancellationToken.None))
+        Assert.False(session:SubmitLine(e"DRAW \"TA361\"",CancellationToken.None))
+        Assert.False(session:SubmitLine(e"DRAW \"U=A\"",CancellationToken.None))
+        Assert.False(session:SubmitLine(e"Q$=\"XQ$;\":DRAW Q$",CancellationToken.None))
+        Assert.True(session:SubmitLine("SCREEN 0",CancellationToken.None))
+        Assert.False(session:SubmitLine(e"DRAW \"R1\"",CancellationToken.None))
+    END METHOD
 END CLASS

@@ -11,6 +11,7 @@ END ENUM
 INTERNAL SEALED PARTIAL CLASS BasicGraphicsState
     PUBLIC METHOD Line(first AS BasicPixelPoint, last AS BasicPixelPoint, attribute AS INT, shape AS BasicLineShape, style AS INT, cancellation AS CancellationToken) AS VOID
         attribute := AttributeValue(attribute)
+        _drawColor := attribute
         _current := last
         // SCALXY bounds off-screen endpoints to one pixel beyond the raster.
         // Keep the original accumulator for the next STEP/POINT operation.

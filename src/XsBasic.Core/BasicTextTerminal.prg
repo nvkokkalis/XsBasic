@@ -6,10 +6,10 @@ NAMESPACE XsBasic.Core
 
 // Stream I/O and BASIC terminal operations share the session's video state.
 PUBLIC SEALED CLASS BasicTextTerminal
-    PRIVATE INITONLY _input AS TextReader
+    PRIVATE INITONLY _streamInput AS BasicStreamKeySource?
     PRIVATE INITONLY _output AS TextWriter
     PRIVATE INITONLY _video := BasicVideoState{} AS BasicVideoState
-    PRIVATE INITONLY _keyboard AS BasicKeyboardQueue?
+    PRIVATE INITONLY _keyboard AS BasicKeyboardDevice
     PRIVATE INITONLY _publisher AS BasicDisplayPublisher?
 
     PUBLIC PROPERTY ActivePage AS INT => _video:ActivePage
@@ -30,21 +30,25 @@ PUBLIC SEALED CLASS BasicTextTerminal
     PUBLIC PROPERTY Colorburst AS INT => _video:Colorburst
 
     PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter)
-        SELF(input,output,NULL,NULL)
+        SELF(BasicStreamKeySource{input},output,NULL,NULL)
     END CONSTRUCTOR
 
     PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter, publisher AS BasicDisplayPublisher)
-        SELF(input,output,NULL,publisher)
+        SELF(BasicStreamKeySource{input},output,NULL,publisher)
     END CONSTRUCTOR
 
-    PUBLIC CONSTRUCTOR(keyboard AS BasicKeyboardQueue, output AS TextWriter, publisher AS BasicDisplayPublisher)
-        SELF(TextReader.Null,output,keyboard,publisher)
+    PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter, keyboard AS IBasicKeySource)
+        SELF(BasicStreamKeySource{input},output,keyboard,NULL)
     END CONSTRUCTOR
 
-    PRIVATE CONSTRUCTOR(input AS TextReader, output AS TextWriter, keyboard AS BasicKeyboardQueue?, publisher AS BasicDisplayPublisher?)
-        _input := input
+    PUBLIC CONSTRUCTOR(keyboard AS IBasicKeySource, output AS TextWriter, publisher AS BasicDisplayPublisher)
+        SELF(NULL,output,keyboard,publisher)
+    END CONSTRUCTOR
+
+    PRIVATE CONSTRUCTOR(streamInput AS BasicStreamKeySource?, output AS TextWriter, keyboard AS IBasicKeySource?, publisher AS BasicDisplayPublisher?)
+        _streamInput := streamInput
         _output := output
-        _keyboard := keyboard
+        _keyboard := BasicKeyboardDevice{keyboard ?? streamInput}
         _publisher := publisher
         PublishSnapshot(TRUE)
     END CONSTRUCTOR
@@ -56,26 +60,29 @@ PUBLIC SEALED CLASS BasicTextTerminal
     PUBLIC METHOD ReadLine(cancellation AS CancellationToken) AS STRING?
         _output:Flush()
         cancellation.ThrowIfCancellationRequested()
-        IF _keyboard == NULL
+        IF _streamInput != NULL
             PublishSnapshot(TRUE)
-            RETURN _input:ReadLineAsync(cancellation):GetAwaiter():GetResult()
+            RETURN _streamInput:ReadLine(cancellation)
         ENDIF
         _video:SetEditorActive(TRUE)
         PublishSnapshot(TRUE)
         TRY
-            RETURN ReadKeyboardLine(_keyboard,cancellation)
+            RETURN ReadKeyboardLine(cancellation)
         FINALLY
             _video:SetEditorActive(FALSE)
             PublishSnapshot(TRUE)
         END TRY
     END METHOD
 
-    PRIVATE METHOD ReadKeyboardLine(keyboard AS BasicKeyboardQueue, cancellation AS CancellationToken) AS STRING?
+    PRIVATE METHOD ReadKeyboardLine(cancellation AS CancellationToken) AS STRING?
         VAR entered := List<BYTE>{}
         DO WHILE TRUE
-            VAR key := keyboard:Read(cancellation)
+            VAR key := _keyboard:Read(cancellation)
             IF key == NULL
                 RETURN NULL
+            ENDIF
+            IF key:IsExtended
+                LOOP
             ENDIF
             VAR code := key:CharacterCode
             SWITCH (INT)code
@@ -98,7 +105,7 @@ PUBLIC SEALED CLASS BasicTextTerminal
     END METHOD
 
     INTERNAL METHOD EndCommandInput() AS VOID
-        IF _keyboard != NULL
+        IF _streamInput == NULL
             NewLine()
         ELSE
             // The console has already echoed Enter. Advance the virtual screen.
@@ -108,9 +115,24 @@ PUBLIC SEALED CLASS BasicTextTerminal
     END METHOD
 
     INTERNAL METHOD DiscardPendingKeys() AS VOID
-        IF _keyboard != NULL
-            _keyboard:DiscardPending()
+        _keyboard:DiscardPending()
+    END METHOD
+
+    INTERNAL METHOD WaitUntilReady(cancellation AS CancellationToken) AS VOID
+        _keyboard:WaitUntilReady(cancellation)
+    END METHOD
+
+    PUBLIC METHOD Inkey(cancellation AS CancellationToken) AS STRING
+        RETURN _keyboard:Inkey(cancellation)
+    END METHOD
+
+    PUBLIC METHOD ReadFixed(count AS INT, cancellation AS CancellationToken) AS STRING
+        IF count < 1 .OR. count > 255
+            THROW BasicRuntimeException{5}
         ENDIF
+        _output:Flush()
+        PublishSnapshot(TRUE)
+        RETURN _keyboard:ReadFixed(count,cancellation)
     END METHOD
 
     PUBLIC METHOD WriteText(text AS STRING) AS VOID

@@ -2,6 +2,7 @@ USING System
 USING System.Collections.Generic
 USING System.Globalization
 USING System.Text.RegularExpressions
+USING System.Threading
 NAMESPACE XsBasic.Core
 
 PUBLIC CLASS BasicParser
@@ -10,20 +11,30 @@ PUBLIC CLASS BasicParser
     PRIVATE INITONLY vars AS BasicVariables
     PRIVATE INITONLY _runtime AS BasicRuntime
     PRIVATE INITONLY _parameters AS IReadOnlyDictionary<STRING,BasicValue>?
+    PRIVATE INITONLY _cancellation AS CancellationToken
     PUBLIC CONSTRUCTOR(tokens AS List<BasicToken>, vars AS BasicVariables, position AS INT)
         SELF(tokens,BasicRuntime{vars},position)
     END CONSTRUCTOR
 
     PUBLIC CONSTRUCTOR(tokens AS List<BasicToken>, runtime AS BasicRuntime, position AS INT)
-        SELF(tokens,runtime,position,NULL)
+        SELF(tokens,runtime,position,NULL,CancellationToken.None)
+    END CONSTRUCTOR
+
+    PUBLIC CONSTRUCTOR(tokens AS List<BasicToken>, runtime AS BasicRuntime, position AS INT, cancellation AS CancellationToken)
+        SELF(tokens,runtime,position,NULL,cancellation)
     END CONSTRUCTOR
 
     PUBLIC CONSTRUCTOR(tokens AS List<BasicToken>, runtime AS BasicRuntime, position AS INT, parameters AS IReadOnlyDictionary<STRING,BasicValue>?)
+        SELF(tokens,runtime,position,parameters,CancellationToken.None)
+    END CONSTRUCTOR
+
+    PUBLIC CONSTRUCTOR(tokens AS List<BasicToken>, runtime AS BasicRuntime, position AS INT, parameters AS IReadOnlyDictionary<STRING,BasicValue>?, cancellation AS CancellationToken)
         SELF:_parameters := parameters
         SELF:Tokens := tokens
         SELF:_runtime := runtime
         SELF:vars := runtime:Variables
         SELF:Position := position
+        _cancellation := cancellation
     END CONSTRUCTOR
     PUBLIC METHOD Peek() AS STRING
         RETURN IIF(Position < Tokens:Count, Tokens[Position]:Text:ToUpperInvariant(), "")
@@ -82,7 +93,7 @@ PUBLIC CLASS BasicParser
             UNTIL !Match(",")
             Require(")")
         ENDIF
-        RETURN _runtime:InvokeFunction(name,arguments)
+        RETURN _runtime:InvokeFunction(name,arguments,_cancellation)
     END METHOD
     PRIVATE STATIC METHOD Precedence(op AS STRING) AS INT
         SWITCH op
@@ -150,6 +161,10 @@ PUBLIC CLASS BasicParser
             left := BasicValue{_runtime:Terminal:CursorColumn,'!'}
         ELSEIF s == "CSRLIN"
             left := BasicValue{_runtime:Terminal:CursorRow,'%'}
+        ELSEIF s == "INKEY$"
+            left := BasicValue{_runtime:Terminal:Inkey(_cancellation)}
+        ELSEIF s == "INPUT$" .OR. (s == "INPUT" .AND. Match("$"))
+            left := FixedInput()
         ELSEIF s == "SCREEN"
             Require("(")
             VAR row := BasicArithmetic.IntegerValue(Expression(1))
@@ -189,5 +204,24 @@ PUBLIC CLASS BasicParser
             left := BasicArithmetic.Binary(left,op,right)
         ENDDO
         RETURN left
+    END METHOD
+
+    PRIVATE METHOD FixedInput() AS BasicValue
+        Require("(")
+        VAR count := BasicArithmetic.IntegerValue(Expression(1))
+        IF count < 1 .OR. count > 255
+            THROW BasicRuntimeException{5}
+        ENDIF
+        IF Match(",")
+            Match("#")
+            VAR fileNumber := BasicArithmetic.IntegerValue(Expression(1))
+            Require(")")
+            IF fileNumber < 0
+                THROW BasicRuntimeException{5}
+            ENDIF
+            THROW BasicRuntimeException{52}
+        ENDIF
+        Require(")")
+        RETURN BasicValue{_runtime:Terminal:ReadFixed(count,_cancellation)}
     END METHOD
 END CLASS

@@ -1,6 +1,7 @@
 USING System
 USING System.Collections.Generic
 USING System.IO
+USING System.Threading
 NAMESPACE XsBasic.Core
 
 INTERNAL SEALED CLASS BasicUserFunction
@@ -42,6 +43,10 @@ PUBLIC SEALED CLASS BasicRuntime
     END METHOD
 
     PUBLIC METHOD InvokeFunction(name AS STRING, arguments AS List<BasicValue>) AS BasicValue
+        RETURN InvokeFunction(name,arguments,CancellationToken.None)
+    END METHOD
+
+    PUBLIC METHOD InvokeFunction(name AS STRING, arguments AS List<BasicValue>, cancellation AS CancellationToken) AS BasicValue
         VAR key := Variables:Key(name)
         IF !_functions:TryGetValue(key,OUT VAR definition)
             THROW BasicRuntimeException{18}
@@ -58,7 +63,7 @@ PUBLIC SEALED CLASS BasicRuntime
                 VAR parameter := Variables:Key(definition:Parameters[index])
                 bindings[parameter] := Coerce(arguments[index],parameter[parameter:Length-1])
             NEXT
-            VAR parser := BasicParser{definition:Body,SELF,0,bindings}
+            VAR parser := BasicParser{definition:Body,SELF,0,bindings,cancellation}
             VAR value := parser:Expression(1)
             IF parser:Peek() != ""
                 THROW BasicRuntimeException{2}

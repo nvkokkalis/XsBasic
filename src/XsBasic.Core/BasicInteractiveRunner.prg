@@ -18,8 +18,8 @@ PUBLIC SEALED CLASS BasicInteractiveRunner
     PUBLIC METHOD RequestBreak() AS VOID
         Monitor.Enter(_gate)
         TRY
-            _terminal:DiscardPendingKeys()
             _operation?:Cancel()
+            _terminal:DiscardPendingKeys()
         FINALLY
             Monitor.Exit(_gate)
         END TRY

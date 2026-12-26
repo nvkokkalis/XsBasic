@@ -18,6 +18,8 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 | BasicFrameRenderer | Convert snapshots to native-size ARGB rasters |
 | BasicDisplayPublisher | Atomically publish immutable frames, coalescing screen mutations at 30 Hz |
 | BasicKeyboardQueue | Transfer CP437 keystrokes to the interpreter with cancellable reads |
+| BasicKeyboardDevice / IBasicKeySource | Share logical keystrokes between raw input functions and the line editor |
+| BasicKeyMap | Translate host keys and modifiers into IBM scan codes and e-ASCII values |
 | BasicInteractiveRunner | Share the command prompt, session lifecycle and break handling between hosts |
 | BasicDisplayControl (Desktop) | Own the reusable GDI bitmap and present frames at the display aspect ratio |
 | BasicDesktopForm (Desktop) | Own the interpreter worker, input events, UI refresh timer and shutdown lifecycle |

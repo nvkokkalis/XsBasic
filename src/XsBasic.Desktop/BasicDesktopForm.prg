@@ -20,6 +20,8 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form
     PRIVATE _worker AS Task?
     PRIVATE _shutdownRequested AS LOGIC
     PRIVATE _disposing AS LOGIC
+    PRIVATE _lastScanCode AS BYTE
+    PRIVATE _lastModifiers AS BYTE
     PUBLIC PROPERTY ExitCode AS INT AUTO GET PRIVATE SET
 
     PUBLIC CONSTRUCTOR(filename AS STRING?)
@@ -69,18 +71,20 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form
     PROTECTED OVERRIDE METHOD ProcessCmdKey(msg REF Message, keyData AS Keys) AS LOGIC
         VAR code := keyData & Keys.KeyCode
         VAR controlPressed := (keyData & Keys.Control) != Keys.None
-        IF code == Keys.Cancel .OR. (controlPressed .AND. (code == Keys.C .OR. code == Keys.Pause))
+        IF code == Keys.Cancel .OR. (controlPressed .AND. (code == Keys.C .OR. code == Keys.Pause .OR. code == Keys.Scroll))
             _runner:RequestBreak()
             RETURN TRUE
         ENDIF
-        IF !controlPressed .AND. (keyData & Keys.Alt) == Keys.None
-            IF code == Keys.Enter
-                _keyboard:PostCharacter(13)
-                RETURN TRUE
-            ELSEIF code == Keys.Back
-                _keyboard:PostCharacter(8)
-                RETURN TRUE
-            ENDIF
+        IF code == Keys.Pause .OR. (controlPressed .AND. (code == Keys.NumLock .OR. code == Keys.S))
+            _keyboard:Pause()
+            RETURN TRUE
+        ENDIF
+        _lastModifiers := (BYTE)(IIF((keyData & Keys.Shift) != Keys.None,1,0) | IIF(controlPressed,4,0) | IIF((keyData & Keys.Alt) != Keys.None,8,0))
+        _lastScanCode := (BYTE)((msg:LParam:ToInt64() >> 16) & 255)
+        VAR translated := BasicKeyMap.FromKey((INT)code,(CHAR)0,_lastModifiers,_lastScanCode)
+        IF translated != NULL
+            _keyboard:Post(translated)
+            RETURN TRUE
         ENDIF
         RETURN SUPER:ProcessCmdKey(REF msg,keyData)
     END METHOD
@@ -90,20 +94,11 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form
         IF e:Handled
             RETURN
         ENDIF
-        VAR character := e:KeyChar
-        IF character == (CHAR)8 .OR. character == (CHAR)13
-            _keyboard:PostCharacter((BYTE)character)
-            e:Handled := TRUE
-        ELSEIF character >= (CHAR)32 .AND. character != (CHAR)127
-            TRY
-                VAR bytes := BasicText.Encode(character:ToString())
-                _keyboard:PostCharacter(bytes[0])
-            CATCH AS BasicRuntimeException
-                // A character outside CP437 has no corresponding keystroke.
-                NOP
-            END TRY
-            e:Handled := TRUE
+        VAR translated := BasicKeyMap.CharacterKey(e:KeyChar,_lastScanCode,_lastModifiers)
+        IF translated != NULL
+            _keyboard:Post(translated)
         ENDIF
+        e:Handled := TRUE
     END METHOD
 
     PROTECTED OVERRIDE METHOD OnFormClosing(e AS FormClosingEventArgs) AS VOID

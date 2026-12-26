@@ -7,27 +7,50 @@ PUBLIC SEALED CLASS BasicKeyStroke
     PUBLIC PROPERTY CharacterCode AS BYTE AUTO GET
     PUBLIC PROPERTY ScanCode AS BYTE AUTO GET
     PUBLIC PROPERTY Modifiers AS BYTE AUTO GET
+    PUBLIC PROPERTY ExtendedCode AS BYTE AUTO GET
+    PUBLIC PROPERTY IsExtended AS LOGIC => ExtendedCode != 0
 
     PUBLIC CONSTRUCTOR(characterCode AS BYTE)
-        SELF(characterCode,0,0)
+        SELF(characterCode,0,0,0)
     END CONSTRUCTOR
 
     PUBLIC CONSTRUCTOR(characterCode AS BYTE, scanCode AS BYTE, modifiers AS BYTE)
+        SELF(characterCode,scanCode,modifiers,IIF(characterCode == 0,scanCode,(BYTE)0))
+    END CONSTRUCTOR
+
+    PUBLIC CONSTRUCTOR(characterCode AS BYTE, scanCode AS BYTE, modifiers AS BYTE, extendedCode AS BYTE)
         SELF:CharacterCode := characterCode
         SELF:ScanCode := scanCode
         SELF:Modifiers := modifiers
+        SELF:ExtendedCode := extendedCode
     END CONSTRUCTOR
 END CLASS
 
+PUBLIC INTERFACE IBasicKeySource
+    METHOD TryRead() AS BasicKeyStroke?
+    METHOD Read(cancellation AS CancellationToken) AS BasicKeyStroke?
+    METHOD DiscardPending() AS VOID
+    METHOD WaitUntilReady(cancellation AS CancellationToken) AS VOID
+END INTERFACE
+
 // A host posts keys without waiting. The interpreter is the sole consumer.
-PUBLIC SEALED CLASS BasicKeyboardQueue IMPLEMENTS IDisposable
+PUBLIC SEALED CLASS BasicKeyboardQueue IMPLEMENTS IBasicKeySource, IDisposable
     PRIVATE INITONLY _keys := BlockingCollection<BasicKeyStroke>{} AS BlockingCollection<BasicKeyStroke>
+    PRIVATE INITONLY _ready := ManualResetEventSlim{TRUE} AS ManualResetEventSlim
+    PRIVATE INITONLY _gate := OBJECT{} AS OBJECT
 
     PUBLIC METHOD Post(key AS BasicKeyStroke) AS LOGIC
+        Monitor.Enter(_gate)
         TRY
+            IF !_ready:IsSet
+                _ready:Set()
+                RETURN TRUE
+            ENDIF
             RETURN _keys:TryAdd(key)
         CATCH AS InvalidOperationException
             RETURN FALSE
+        FINALLY
+            Monitor.Exit(_gate)
         END TRY
     END METHOD
 
@@ -35,25 +58,63 @@ PUBLIC SEALED CLASS BasicKeyboardQueue IMPLEMENTS IDisposable
         RETURN Post(BasicKeyStroke{characterCode})
     END METHOD
 
+    PUBLIC METHOD TryRead() AS BasicKeyStroke?
+        IF _ready:IsSet .AND. _keys:TryTake(OUT VAR key)
+            RETURN key
+        ENDIF
+        RETURN NULL
+    END METHOD
+
     PUBLIC METHOD Read(cancellation AS CancellationToken) AS BasicKeyStroke?
         TRY
-            RETURN _keys:Take(cancellation)
+            WaitUntilReady(cancellation)
+            VAR key := _keys:Take(cancellation)
+            WaitUntilReady(cancellation)
+            RETURN key
         CATCH AS InvalidOperationException
             RETURN NULL
         END TRY
     END METHOD
 
+    PUBLIC METHOD Pause() AS VOID
+        Monitor.Enter(_gate)
+        TRY
+            IF !_keys:IsAddingCompleted
+                _ready:Reset()
+            ENDIF
+        FINALLY
+            Monitor.Exit(_gate)
+        END TRY
+    END METHOD
+
+    PUBLIC METHOD WaitUntilReady(cancellation AS CancellationToken) AS VOID
+        _ready:Wait(cancellation)
+    END METHOD
+
     PUBLIC METHOD DiscardPending() AS VOID
-        DO WHILE _keys:TryTake(OUT NULL)
-            NOP
-        ENDDO
+        Monitor.Enter(_gate)
+        TRY
+            DO WHILE _keys:TryTake(OUT NULL)
+                NOP
+            ENDDO
+            _ready:Set()
+        FINALLY
+            Monitor.Exit(_gate)
+        END TRY
     END METHOD
 
     PUBLIC METHOD Complete() AS VOID
-        _keys:CompleteAdding()
+        Monitor.Enter(_gate)
+        TRY
+            _keys:CompleteAdding()
+            _ready:Set()
+        FINALLY
+            Monitor.Exit(_gate)
+        END TRY
     END METHOD
 
     PUBLIC METHOD Dispose() AS VOID
         _keys:Dispose()
+        _ready:Dispose()
     END METHOD
 END CLASS

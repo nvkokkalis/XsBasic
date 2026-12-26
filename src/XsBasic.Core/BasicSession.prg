@@ -163,7 +163,7 @@ PUBLIC PARTIAL CLASS BasicSession
             _lineNumber := address:LineNumber
             _destination := NULL
             _currentStatement := address
-            cancellation.ThrowIfCancellationRequested()
+            _terminal:WaitUntilReady(cancellation)
             TRY
                 Execute(TokensAt(address),address:TokenIndex,address:NextItemsToSkip,cancellation)
             CATCH ex AS BasicRuntimeException
@@ -184,7 +184,7 @@ PUBLIC PARTIAL CLASS BasicSession
     END METHOD
 
     PRIVATE METHOD Execute(tokens AS List<BasicToken>, start AS INT, nextItemsToSkip AS INT, cancellation AS CancellationToken) AS VOID
-        VAR parser := BasicParser{tokens,_runtime,start}
+        VAR parser := BasicParser{tokens,_runtime,start,cancellation}
         DO WHILE parser:Position < tokens:Count .AND. !_stopped .AND. _destination == NULL .AND. !ExitRequested
             IF parser:Match(":")
                 LOOP
@@ -192,7 +192,7 @@ PUBLIC PARTIAL CLASS BasicSession
             VAR statementStart := parser:Position
             _currentStatement := BasicAddress{_lineNumber,statementStart,nextItemsToSkip}
             _terminal:PublishSnapshot(FALSE)
-            cancellation.ThrowIfCancellationRequested()
+            _terminal:WaitUntilReady(cancellation)
             VAR keyword := parser:Peek()
             SWITCH keyword
             CASE "WRITE"

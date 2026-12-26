@@ -1,6 +1,6 @@
 # Compatibility coverage
 
-[GOALS.md](../GOALS.md) defines scope. [PLANS.md](../PLANS.md) is the implementation roadmap. Mark language behavior verified with reference evidence and passing tests. The direct/ASCII program slice runs through the CLI and native Windows Forms terminal, and 101 tests pass. Coverage remains partial.
+[GOALS.md](../GOALS.md) defines scope. [PLANS.md](../PLANS.md) is the implementation roadmap. Mark language behavior verified with reference evidence and passing tests. The direct/ASCII program slice runs through the CLI and native Windows Forms terminal, and 107 tests pass. Coverage remains partial.
 
 | Feature family | Required coverage | Status |
 |---|---|---|
@@ -15,7 +15,7 @@
 | Errors | ERROR, ON ERROR, ERR, ERL, RESUME, ERDEV, ERDEV$, EXTERR | Initial numbered errors/trap/resume tested; device errors and saturation pending |
 | Editing | AUTO, DELETE, EDIT, LIST, LLIST, NEW, RUN, CLEAR, RENUM, TRON/TROFF, SYSTEM | Initial numbered-line editing, LIST/NEW/RUN/CLEAR/SYSTEM implemented; partial tests |
 | Text output | PRINT, ?, PRINT USING, WRITE, TAB, SPC, CLS, COLOR, LOCATE, WIDTH, SCREEN 0, SCREEN function, POS, CSRLIN, VIEW PRINT, text PCOPY | PRINT comma zones, TAB/SPC, numeric comma spacing and console WRITE tested against GIO86.ASM. Four-page EGA screen, screen queries, initial control characters, immutable text/indexed snapshots and native bitmap presentation tested. Other adapter profiles, exact screen semantics and remaining formatting pending. |
-| Input | INPUT, LINE INPUT, INPUT$, INKEY$, KEY macros and events | Initial INPUT and LINE INPUT prompts, retry and assignment tested. Native CP437 input, wrapped backspace, prompt publication, break, initial CONT and shutdown tested. Logical screen-line editor, macros and remaining functions pending. |
+| Input | INPUT, LINE INPUT, INPUT$, INKEY$, KEY macros and events | Initial INPUT and LINE INPUT prompts, retry and assignment tested. Keyboard INKEY$ and INPUT$, extended e-ASCII, native CP437 input, pause, break and CONT tested. Logical screen-line editor, macro expansion, file INPUT$ and event traps pending. |
 | ASCII program files | LOAD, SAVE ,A, MERGE, CHAIN, RUN filename | Initial ASCII round trip tested; remaining forms planned |
 | Data files | OPEN, CLOSE, RESET, EOF, LOC, LOF, FIELD, LSET, RSET, MID$ statement, GET/PUT, INPUT#, LINE INPUT#, PRINT#, WRITE#, LOCK, UNLOCK | Planned |
 | DOS services | FILES, CHDIR, MKDIR, RMDIR, NAME, KILL, ENVIRON, ENVIRON$, SHELL service | Planned |
@@ -30,11 +30,11 @@
 Inventory each statement/function form against the [reference index](references.md) during the relevant phase, including errors, configuration differences, original syntax and dialect-specific variants. Add test references and observed behavior as individual cases are verified. The table is a group-level starting inventory; verify completeness before milestone closure.
 ## 2026-12-26 detailed audit
 
-Compared the PC-BASIC reference's 124 statement and 67 function headings with IBMRES.ASM and current dispatch. Excluding four OEM-only statement entries and two machine-code statement entries, initial handlers cover 46 of 118 entries after the SCREEN 0, PCOPY and WRITE increments. The remaining 72 entries are missing. Excluding USR, 40 of 66 function entries have handlers and 26 are missing. The 172 standard word-token names match the reference inventory. Existing handlers still require form-level verification.
+Compared the PC-BASIC reference's 124 statement and 67 function headings with IBMRES.ASM and current dispatch. Excluding four OEM-only statement entries and two machine-code statement entries, initial handlers cover 46 of 118 entries after the SCREEN 0, PCOPY and WRITE increments. The remaining 72 entries are missing. Excluding USR, 42 of 66 function entries have handlers and 24 are missing after the raw keyboard increment. The 172 standard word-token names match the reference inventory. Existing handlers still require form-level verification.
 
 | Missing group | Statement entries or variants | Function entries |
 |---|---|---|
-| Terminal | KEY list/macro/event definition/event switch, LPRINT, LLIST, LCOPY, device WIDTH; PRINT USING | INKEY$, INPUT$, LPOS |
+| Terminal | KEY list/macro/event definition/event switch, LPRINT, LLIST, LCOPY, device WIDTH; PRINT USING | LPOS |
 | Graphics | CIRCLE, DRAW, LINE, PAINT, PALETTE, PALETTE USING, PSET/PRESET, graphical COLOR (1 and 7–9), graphical GET/PUT, VIEW, WINDOW | POINT (coordinate and pixel), PMAP |
 | Program editing | AUTO, CHAIN, COMMON, DELETE, EDIT, MERGE, RENUM, TRON/TROFF | |
 | Data files | OPEN, CLOSE, RESET, FIELD, LSET, RSET, MID$ statement, file GET/PUT, INPUT#, LINE INPUT#, LOCK, UNLOCK | EOF, LOC, LOF |

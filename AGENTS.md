@@ -2,7 +2,7 @@
 
 ## Goal and references
 
-Target GW-BASIC 3.23 behavior, starting with the interactive text console. Read [GOALS.md](GOALS.md), [PLANS.md](PLANS.md), the [architecture](docs/architecture.md), [compatibility checklist](docs/roadmap.md) and [reference index](docs/references.md). Consult the original Microsoft assembly and manuals in the Git-ignored legacy directory when investigating semantics. PC-BASIC documentation describes compatibility behavior and differences. Record the evidence for subtle quirks in regression tests.
+Target GW-BASIC 3.23 behavior, including the native Windows text/graphics terminal and all three BASIC program formats. Read [GOALS.md](GOALS.md), [PLANS.md](PLANS.md), the [architecture](docs/architecture.md), [compatibility checklist](docs/roadmap.md) and [reference index](docs/references.md). Consult the original Microsoft assembly and manuals in the Git-ignored legacy directory when investigating semantics. PC-BASIC documentation describes compatibility behavior and differences. Record the evidence for subtle quirks in regression tests.
 
 ## X# development
 

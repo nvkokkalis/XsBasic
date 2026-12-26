@@ -24,7 +24,22 @@
 | Sound | BEEP, SOUND, PLAY, PLAY function and events | Planned |
 | Memory | FRE, DEF SEG, VARPTR, VARPTR$, PEEK, POKE, BLOAD, BSAVE, INP, OUT, WAIT | Planned |
 | Machine code | CALL, CALLS, DEF USR, USR | Deferred per GOALS.md |
-| Graphics | Graphical SCREEN/COLOR, CIRCLE, DRAW, LINE, PAINT, PALETTE, POINT, PMAP, PSET/PRESET, graphical GET/PUT, VIEW, WINDOW | Deferred per GOALS.md |
-| Binary program files | Tokenized and protected LOAD/SAVE variants | Deferred per GOALS.md |
+| Graphics | Graphical SCREEN/COLOR, CIRCLE, DRAW, LINE, PAINT, PALETTE, POINT, PMAP, PSET/PRESET, graphical GET/PUT, VIEW, WINDOW | In scope, missing |
+| Binary program files | Tokenized and protected LOAD/SAVE variants | In scope, missing |
 
 Inventory each statement/function form against the [reference index](references.md) during the relevant phase, including errors, configuration differences, original syntax and dialect-specific variants. Add test references and observed behavior as individual cases are verified. The table is a group-level starting inventory; verify completeness before milestone closure.
+## 2026-12-26 detailed audit
+
+Compared the PC-BASIC reference's 124 statement and 67 function headings with IBMRES.ASM and current dispatch. Excluding four OEM-only statement entries and two machine-code statement entries, 43 of 118 have initial handlers and 75 are missing. Excluding USR, 40 of 66 function entries have handlers and 26 are missing. The 172 standard word-token names match the reference inventory. Existing handlers still require form-level verification.
+
+| Missing group | Statement entries or variants | Function entries |
+|---|---|---|
+| Terminal | SCREEN, PCOPY, KEY list/macro/event definition/event switch, WRITE, LPRINT, LLIST, LCOPY, device WIDTH; PRINT USING | INKEY$, INPUT$, LPOS |
+| Graphics | CIRCLE, DRAW, LINE, PAINT, PALETTE, PALETTE USING, PSET/PRESET, graphical COLOR (1 and 7–9), graphical GET/PUT, VIEW, WINDOW | POINT (coordinate and pixel), PMAP |
+| Program editing | AUTO, CHAIN, COMMON, DELETE, EDIT, MERGE, RENUM, TRON/TROFF | |
+| Data files | OPEN, CLOSE, RESET, FIELD, LSET, RSET, MID$ statement, file GET/PUT, INPUT#, LINE INPUT#, LOCK, UNLOCK | EOF, LOC, LOF |
+| DOS | FILES, CHDIR, MKDIR, RMDIR, NAME, KILL, ENVIRON, SHELL | ENVIRON$, ERDEV, ERDEV$, EXTERR |
+| Devices/events | BEEP, SOUND, PLAY statement/event switch, COM, IOCTL, MOTOR, PEN, STRIG switches, DATE$, TIME$, TIMER, ON event, communications GET/PUT | DATE$, TIME$, TIMER, PLAY, PEN, STICK, STRIG, IOCTL$ |
+| Memory | DEF SEG, POKE, BLOAD, BSAVE, OUT, WAIT | FRE, PEEK, INP, VARPTR, VARPTR$ |
+
+Protected and tokenized forms of LOAD/SAVE/RUN are now in scope. CALL/CALLS, DEF USR and USR machine execution remain deferred. NOISE, TERM, BEEP ON/OFF and SOUND ON/OFF are OEM-specific. Track each form with reference and test evidence as it is implemented.

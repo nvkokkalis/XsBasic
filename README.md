@@ -1,10 +1,10 @@
 # XsBasic
 
-XsBasic is an X# implementation targeting GW-BASIC 3.23 compatibility. The first milestone targets complete GW-BASIC 3.23 text-mode compatibility for ASCII-format BASIC programs, within the scope defined in GOALS.md.
+XsBasic is an X# implementation targeting GW-BASIC 3.23 compatibility. The first milestone targets complete standard GW-BASIC 3.23 language, text/graphics and ASCII, tokenized and protected BASIC program compatibility, within the scope defined in GOALS.md.
 
 ## Development status
 
-Early runnable interpreter. Direct arithmetic, numbered lines, basic assignment, branches/subroutines, FOR/NEXT, WHILE/WEND and conditional execution, arrays and DATA/READ/RESTORE, LIST/NEW/RUN and ASCII program load/save have initial implementation and 75 tests pass. Full numeric and language compatibility remain in progress. See [PLANS.md](PLANS.md) for current status and remaining work.
+Early runnable interpreter. Direct arithmetic, numbered lines, basic assignment, branches/subroutines, FOR/NEXT, WHILE/WEND and conditional execution, arrays and DATA/READ/RESTORE, LIST/NEW/RUN and ASCII program load/save have initial implementation and 85 tests pass. Full numeric and language compatibility remain in progress. See [PLANS.md](PLANS.md) for current status and remaining work.
 
 ## Prerequisites and development
 

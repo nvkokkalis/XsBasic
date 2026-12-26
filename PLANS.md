@@ -14,84 +14,60 @@ dotnet test XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 --no-buil
 
 Phase 0 passed. The first interpreter slice is runnable in direct and program modes; 85 tests pass. Numeric semantics, lexer and comprehensive command coverage remain preliminary.
 
-**Next action:** Complete the virtual terminal renderer, screen pages and SCREEN 0/PCOPY, INPUT$/INKEY$ and remaining INPUT/LINE INPUT behavior, remaining PRINT formatting, and remaining program editing commands.
+**Next action:** Complete text pages, SCREEN 0 and PCOPY, then the native desktop terminal and keyboard editor.
 
 ## Implementation phases
 
-### Phase 0 — Build and test foundation
+### Phase 0 — Foundation and coverage audit
 
-- [x] Resolve the X# imports for repeatable builds; document the portable invocation and retain the Core compiler settings.
-- [x] Populate the solution with the three X# projects. The installed X# project type GUID is {AA6C8D78-22FF-423A-9C7C-5F2393824E04}.
-- [x] Target net10.0 in the test project, reference Core, configure xUnit and the test SDK, and supply the X# Start stub with GenerateProgramFile disabled.
-- [x] Replace template tests with real smoke tests and establish solution build and test commands.
+- [x] Build the Core, CLI and xUnit projects, establish typed tokens, runtime, ASCII codec and basic execution.
+- [x] Audit the local reference headings and original dispatch tables. See docs/roadmap.md for the missing entries.
+- [x] Expand milestone scope to standard graphics and all three BAS formats.
 
-Acceptance: actual Core, CLI and test projects build and the smoke tests pass.
+### Phase 1 — Text terminal and desktop host
 
-### Phase 1 — Runnable interpreter foundation
+- [ ] Shared virtual video state, active/visible pages, SCREEN 0, PCOPY, cursor, attributes, control characters, width, VIEW PRINT and exact screen queries.
+- [ ] Shared output formatter for PRINT, PRINT USING, WRITE, LPRINT/LLIST/LPOS and file output.
+- [ ] Create XsBasic.Desktop (.NET 10 Windows Forms, X#), immutable snapshots, interpreter worker and cancellable keyboard queue. Retain CLI and stream fixtures.
+- [ ] INPUT/LINE INPUT, INPUT$, INKEY$, KEY macros/definitions, logical screen-line editor, echo, prompts, interruption and CONT.
 
-- [x] Split the combined core file into cohesive lexer, parsing, values, program, execution and session components; preserve or improve behavior with tests.
-- [x] Introduce typed tokens with source positions, a GW-BASIC keyword inventory, numbered program storage and line/token execution addresses.
-- [x] Establish shared statement dispatch, structured BASIC errors and a per-session runtime.
-- [x] Implement the initial direct PRINT and expressions, line editing/storage, LIST, NEW, RUN, END and SYSTEM.
-- [ ] Supply terminal and in-memory test adapters and initial ASCII LOAD, SAVE ,A and CLI file execution.
+### Phase 2 — Graphics
 
-Acceptance: direct arithmetic and a numbered ASCII program execute through the same engine, with deferred syntax errors in unreachable lines.
+- [ ] MDA/CGA/EGA color and monochrome profiles, default EGA 256 KiB, modes 0, 1, 2, 7, 8, 9, 10. Indexed pixel buffers, palettes, active/visible pages and mode transitions, graphical text and cursor behavior.
+- [ ] PSET/PRESET/POINT; LINE/STEP/boxes/style masks; VIEW/WINDOW/PMAP; CIRCLE/arcs/aspect; PAINT flood/tile; DRAW macros. Clip and rasterize with reference-compatible algorithms; render nearest-neighbor and correct aspect.
+- [ ] COLOR, PALETTE, CLS, WIDTH, PCOPY and SCREEN queries in graphics modes. Verify exact pixels, palette and cursor state.
 
-### Phase 2 — Values, expressions and functions
+### Phase 3 — Program formats and editing
 
-- [ ] Complete literal syntax (decimal, exponent, type suffixes, hex and octal), keyword recognition, comments and DATA tokenization.
-- [ ] Implement GW-BASIC operator precedence, 16-bit logical operations, type promotion, default types and conversions.
-- [ ] Replace provisional .NET floating arithmetic with exact MBF single and double precision operations and formatting.
-- [ ] Complete scalar values, byte strings, string and numeric built-ins, MBF packing/unpacking and deterministic RND/RANDOMIZE behavior.
+- [ ] Token catalog and exact numeric payloads, canonical detokenization, ASCII/FF tokenized/FE protected codecs, links and terminators, protection restrictions. Inspect IBMRES, GWLIST, DSKCOM and GIODSK PROSAV/PROLOD.
+- [ ] LOAD/RUN including ,R, SAVE default/,A/,P, MERGE, AUTO, DELETE, EDIT, LIST ranges, RENUM line-reference rewriting, TRON/TROFF. Complete file-preservation transitions with Phase 6.
 
-Acceptance: reference cases for precision, overflow, conversions, comparisons, strings and random sequences pass.
+### Phase 4 — Advanced graphics and guest storage
 
-### Phase 3 — Program execution and data
+- [ ] Contiguous numeric arrays preserving raw bytes, typed values, original ordering, graphics GET/PUT headers and per-mode packing, PSET/PRESET/AND/OR/XOR, PALETTE USING and VARPTR$ macro substitutions.
+- [ ] Guest program/variable/string memory, CLEAR limits, FRE, VARPTR/VARPTR$, DEF SEG, PEEK/POKE, BLOAD/BSAVE, mapped display memory and video INP/OUT/WAIT.
+- [ ] Verify sprite programs and memory-visible rendering against GENGRP/ADVGRP and later reference behavior.
 
-- [ ] Complete LET, IF/THEN/ELSE, GOTO, GOSUB/RETURN, ON GOTO/GOSUB, FOR/NEXT, WHILE/WEND.
-- [ ] Implement DIM, OPTION BASE, ERASE, SWAP, DEF type declarations, DEF FN, DATA/READ/RESTORE and COMMON.
-- [ ] Complete CLEAR, STOP/CONT, TRON/TROFF, AUTO, DELETE, EDIT, LIST and RENUM.
-- [ ] Implement GW-BASIC error codes, diagnostics, ERROR, ON ERROR, ERR, ERL and RESUME.
+### Phase 5 — Complete language semantics
 
-Acceptance: nested control flow, subroutine returns within lines, array bounds, error recovery and editor operations match reference cases.
+- [ ] Lexical edge cases, line limits, literals, types, exact MBF rounding/math/formatting, string functions, random seeds, arrays, DEF FN, DATA cursor and READ.
+- [ ] Shared execution stack, every control-flow variant, CLEAR, STOP/CONT, numbered errors, ERR/ERL, ON ERROR, RESUME, overflow saturation, direct-mode and deferred syntax behavior.
 
-### Phase 4 — Text terminal and input
+### Phase 6 — Files and DOS
 
-- [ ] Model the text screen, cursor, pages, attributes, width and scroll region independently of the console renderer.
-- [ ] Implement PRINT spacing, separators, TAB/SPC, PRINT USING, WRITE, CLS, LOCATE, COLOR, SCREEN 0, POS, CSRLIN, VIEW PRINT and text PCOPY.
-- [ ] Complete INPUT, LINE INPUT, INPUT$, INKEY$, KEY macros and editor behavior, including interruption and continuation.
+- [ ] OPEN/CLOSE/RESET, sequential/append/random, EOF/LOC/LOF, WIDTH, PRINT#/WRITE#/INPUT#/LINE INPUT#/INPUT$, FIELD aliases, LSET/RSET/MID$ assignment, GET/PUT records, locks.
+- [ ] CHAIN/COMMON, all program transitions and file-preservation flags.
+- [ ] DOS paths/drives, FILES/NAME/KILL/CHDIR/MKDIR/RMDIR, ENVIRON/ENVIRON$, SHELL service, ERDEV/ERDEV$/EXTERR.
 
-Acceptance: deterministic screen and keyboard fixtures verify text display and interactive program behavior.
+### Phase 7 — Devices and events
 
-### Phase 5 — Program files, data files and DOS services
-
-- [ ] Complete ASCII LOAD, SAVE ,A, MERGE, CHAIN and RUN filename, CP437/CRLF/DOS EOF handling and program state transitions.
-- [ ] Implement sequential/append/random OPEN, CLOSE, RESET, PRINT#, WRITE#, INPUT#, LINE INPUT#, INPUT$, EOF, LOC, LOF, WIDTH, GET/PUT, FIELD, LSET/RSET and file locking.
-- [ ] Verify MBF and integer data interchange; implement DOS paths, directory operations, FILES, NAME, KILL, ENVIRON, SHELL service and related errors.
-
-Acceptance: reference file operations and round trips produce compatible data bytes and diagnostics.
-
-### Phase 6 — Devices, sound and events
-
-- [ ] Implement clock and timer services, DATE$, TIME$, TIMER, printer and serial device operations, sound and standard non-graphics peripheral behavior.
-- [ ] Implement event registration, scheduling and trapping for applicable timer, keyboard, communications, sound and peripheral events.
-- [ ] Support documented device availability and error behavior through testable host services.
-
-Acceptance: deterministic device and clock fixtures verify observable outputs, timing and trap control flow.
-
-### Phase 7 — Memory compatibility
-
-- [ ] Model BASIC memory allocation, limits, FRE, CLEAR, variable addresses and DEF SEG.
-- [ ] Implement relevant guest PEEK/POKE, VARPTR/VARPTR$, BLOAD/BSAVE, INP/OUT/WAIT and standard non-graphics port behavior.
-- [ ] Recognize deferred machine-code and hardware-specific commands and record their scope precisely.
-
-Acceptance: verified memory layouts, byte operations and device behavior for the selected compatibility target.
+- [ ] DATE$/TIME$/TIMER, printer/LCOPY, COM/communications GET/PUT, IOCTL/IOCTL$, MOTOR, PEN/STICK/STRIG, BEEP/SOUND/PLAY.
+- [ ] ON KEY/COM/TIMER/PLAY/PEN/STRIG, event switches, priorities, handler return and ports. Injectable clock, input and device services.
 
 ### Phase 8 — Compatibility closure
 
-- [ ] Audit every entry in the [compatibility checklist](docs/roadmap.md) against the original manual and PC-BASIC reference, including syntax variants and errors.
-- [ ] Run regression programs, compare transcripts, screen state, errors and output files against reference behavior; use authentic GW-BASIC 3.23 for ambiguous cases when available.
-- [ ] Resolve all remaining in-scope discrepancies, review structural quality, and verify the full milestone acceptance criteria.
+- [ ] Verify every reference entry and syntax form, successful and error cases, complete programs via CLI and desktop, text/pixel snapshots, numeric results and file bytes.
+- [ ] Resolve all in-scope differences, review architecture and deferred features. Use later manual and authentic 3.23 differential fixtures for ambiguities as available (no reference executable is currently present).
 
 ## Architecture improvement throughout
 

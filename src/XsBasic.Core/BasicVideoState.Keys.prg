@@ -6,6 +6,10 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
     PUBLIC METHOD SetKeyDisplay(visible AS LOGIC) AS VOID
         IF visible != KeyDisplayVisible
             KeyDisplayVisible := visible
+            IF visible .AND. _row == 25
+                _row := BottomRow
+                _column := 0
+            ENDIF
             RefreshKeyLabels()
         ENDIF
     END METHOD

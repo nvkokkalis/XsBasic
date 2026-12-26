@@ -21,6 +21,7 @@ INTERNAL SEALED CLASS BasicScreenEditor
     PUBLIC METHOD ReadLine(commandInput AS LOGIC, suppressNewline AS LOGIC, cancellation AS CancellationToken) AS STRING?
         _command := commandInput
         _inputStart := 0
+        _video:PrepareEditor()
         IF !commandInput
             VAR line := _video:ReadLogicalLine()
             _inputStart := line:CursorOffset
@@ -86,6 +87,14 @@ INTERNAL SEALED CLASS BasicScreenEditor
                     ResetInsert()
                 CASE 23 // Delete the next word.
                     DeleteAt(line,offset,NextWord(line,offset)-offset)
+                CASE 26 // Ctrl+Z, erase to end of the window.
+                    Truncate(line,offset)
+                    _video:ReplaceLogicalLine(line,Math.Min(offset,line:Bytes:Count))
+                    IF commandInput
+                        _video:EraseFollowingRows()
+                    ENDIF
+                CASE 7
+                    _video:RingBell()
                 CASE 9 // Eight-column tab stops.
                     VAR target := offset+8-(_video:Column%8)
                     IF target > line:Bytes:Count .AND. target <= MaximumLength()

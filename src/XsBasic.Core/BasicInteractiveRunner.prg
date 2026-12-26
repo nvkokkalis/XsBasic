@@ -86,6 +86,7 @@ PUBLIC SEALED CLASS BasicInteractiveRunner
 
     PRIVATE METHOD ShowPrompt() AS VOID
         // GWMAIN READY calls CRDONZ before the Ok message.
+        _terminal:PrepareCommandPrompt()
         IF _terminal:Column != 0
             _terminal:NewLine()
         ENDIF

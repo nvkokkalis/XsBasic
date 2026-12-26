@@ -166,20 +166,7 @@ PUBLIC CLASS BasicParser
         ELSEIF s == "INPUT$" .OR. (s == "INPUT" .AND. Match("$"))
             left := FixedInput()
         ELSEIF s == "SCREEN"
-            Require("(")
-            VAR row := BasicArithmetic.IntegerValue(Expression(1))
-            Require(",")
-            VAR column := BasicArithmetic.IntegerValue(Expression(1))
-            LOCAL attribute := FALSE AS LOGIC
-            IF Match(",")
-                VAR flag := BasicArithmetic.IntegerValue(Expression(1))
-                IF flag < 0 .OR. flag > 255
-                    THROW BasicRuntimeException{5}
-                ENDIF
-                attribute := flag != 0
-            ENDIF
-            Require(")")
-            left := BasicValue{_runtime:Terminal:ScreenValue(row,column,attribute),'%'}
+            left := ScreenQuery()
         ELSEIF s == "RND"
             LOCAL argument := BasicValue{1,'%'} AS BasicValue
             IF Match("(")
@@ -204,6 +191,31 @@ PUBLIC CLASS BasicParser
             left := BasicArithmetic.Binary(left,op,right)
         ENDDO
         RETURN left
+    END METHOD
+
+    PRIVATE METHOD ScreenQuery() AS BasicValue
+        TRY
+            Require("(")
+            VAR row := BasicArithmetic.IntegerValue(Expression(1))
+            Require(",")
+            VAR column := BasicArithmetic.IntegerValue(Expression(1))
+            LOCAL attribute := FALSE AS LOGIC
+            IF Match(",")
+                VAR flag := BasicArithmetic.IntegerValue(Expression(1))
+                IF flag < 0 .OR. flag > 255
+                    THROW BasicRuntimeException{5}
+                ENDIF
+                attribute := flag != 0
+            ENDIF
+            Require(")")
+            RETURN BasicValue{_runtime:Terminal:QueryScreenValue(row,column,attribute),'%'}
+        CATCH ex AS BasicRuntimeException
+            // GWSTS SCRENF routes malformed parameter lists to FCERR.
+            IF ex:Code == 2 .OR. ex:Code == 22
+                THROW BasicRuntimeException{5}
+            ENDIF
+            THROW
+        END TRY
     END METHOD
 
     PRIVATE METHOD FixedInput() AS BasicValue

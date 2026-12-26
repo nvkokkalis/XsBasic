@@ -99,6 +99,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
     PUBLIC PROPERTY CursorVisible AS LOGIC AUTO GET PRIVATE SET
     PUBLIC PROPERTY CursorStart AS INT AUTO GET PRIVATE SET := 6
     PUBLIC PROPERTY CursorEnd AS INT AUTO GET PRIVATE SET := 7
+    PUBLIC PROPERTY BellHandler AS Action? AUTO GET SET
 
     PUBLIC CONSTRUCTOR(functionKeys AS BasicFunctionKeys)
         _functionKeys := functionKeys
@@ -152,10 +153,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
             CASE 8
                 ErasePreviousCharacter()
             CASE 9
-                VAR count := 8-(_column%8)
-                FOR VAR index := 1 UPTO count
-                    PutCharacter((BYTE)32)
-                NEXT
+                AdvanceTab()
             CASE 11
                 _row := TopRow
                 _column := 0
@@ -180,7 +178,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
             CASE 31
                 _row := Math.Min(BottomRow,_row+1)
             CASE 7
-                NOP
+                RingBell()
             OTHERWISE
                 PutCharacter(character)
             END SWITCH
@@ -200,6 +198,9 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
 
     PRIVATE METHOD PutCharacter(character AS BYTE) AS VOID
         IF _column == Width
+            IF _row > BottomRow
+                RETURN
+            ENDIF
             CurrentPage:Terminators[_row-1] := BasicLineTerminator.Wrap
             _column := 0
             AdvanceRow()
@@ -214,6 +215,9 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
     PRIVATE METHOD ErasePreviousCharacter() AS VOID
         IF _column > 0
             _column--
+        ELSEIF _row > TopRow .AND. CurrentPage:Terminators[_row-2] == BasicLineTerminator.Wrap
+            _row--
+            _column := Width-1
         ELSE
             RETURN
         ENDIF
@@ -222,7 +226,24 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         CurrentPage:Attributes[index] := AttributeByte
         IF _column+1 == CurrentPage:Lengths[_row-1]
             CurrentPage:Lengths[_row-1] := _column
+            IF CurrentPage:Terminators[_row-1] == BasicLineTerminator.Wrap .AND. CurrentPage:Lengths[_row] == 0
+                CurrentPage:Terminators[_row-1] := BasicLineTerminator.EndOfLine
+            ENDIF
         ENDIF
+    END METHOD
+
+    PRIVATE METHOD AdvanceTab() AS VOID
+        VAR target := (_column/8+1)*8
+        IF target < Width
+            _column := target
+        ELSEIF _row < BottomRow
+            _row++
+            _column := 0
+        ENDIF
+    END METHOD
+
+    PUBLIC METHOD RingBell() AS VOID
+        BellHandler?:Invoke()
     END METHOD
 
     PUBLIC METHOD NewLine() AS VOID
@@ -273,6 +294,10 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
             RETURN
         ENDIF
         BlankRows(IIF(mode == 0,1,TopRow),IIF(mode == 0,25,BottomRow))
+        IF mode == 2 .AND. TopRow > 1
+            CurrentPage:Terminators[TopRow-2] := BasicLineTerminator.EndOfLine
+        ENDIF
+        _lastWasCr := FALSE
         _row := TopRow
         _column := 0
         IF mode == 0 .AND. KeyDisplayVisible
@@ -287,6 +312,9 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         ENDIF
         IF columns != Width
             _mode := BasicDisplayMode.EgaText(columns)
+            TopRow := 1
+            BottomRow := 24
+            _lastWasCr := FALSE
             ResetPages()
             Revision++
         ENDIF
@@ -329,6 +357,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         ActivePage := active
         VisiblePage := visible
         _colorburst := colorburst
+        _lastWasCr := FALSE
         IF KeyDisplayVisible
             DrawKeyLabels()
         ENDIF
@@ -356,7 +385,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
     END METHOD
 
     PUBLIC METHOD Locate(row AS INT, column AS INT, visible AS INT, cursorStart AS INT, cursorEnd AS INT) AS VOID
-        IF row < TopRow .OR. row > BottomRow .OR. column < 1 .OR. column > Width .OR. visible < 0 .OR. visible > 1 .OR. cursorStart < 0 .OR. cursorStart > 31 .OR. cursorEnd < 0 .OR. cursorEnd > 31
+        IF !IsAccessibleRow(row) .OR. column < 1 .OR. column > Width .OR. visible < 0 .OR. visible > 1 .OR. cursorStart < 0 .OR. cursorStart > 31 .OR. cursorEnd < 0 .OR. cursorEnd > 31
             THROW BasicRuntimeException{5}
         ENDIF
         _row := row
@@ -364,6 +393,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         CursorVisible := visible != 0
         SELF:CursorStart := cursorStart
         SELF:CursorEnd := cursorEnd
+        _lastWasCr := FALSE
         Revision++
     END METHOD
 
@@ -374,9 +404,6 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         Foreground := fore
         Background := back%8
         Border := borderColor
-        IF KeyDisplayVisible
-            DrawKeyLabels()
-        ENDIF
         Revision++
     END METHOD
 
@@ -388,6 +415,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         BottomRow := last
         _row := first
         _column := 0
+        _lastWasCr := FALSE
         Revision++
     END METHOD
 
@@ -408,6 +436,18 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
 
     PUBLIC METHOD ScreenValue(row AS INT, column AS INT, attribute AS LOGIC) AS INT
         RETURN ReadPageValue(ActivePage,row,column,attribute)
+    END METHOD
+
+    PUBLIC METHOD QueryScreenValue(row AS INT, column AS INT, attribute AS LOGIC) AS INT
+        IF !IsAccessibleRow(row)
+            THROW BasicRuntimeException{5}
+        ENDIF
+        RETURN ScreenValue(row,column,attribute)
+    END METHOD
+
+    PRIVATE METHOD IsAccessibleRow(row AS INT) AS LOGIC
+        // Row 25 is available for status output with KEY OFF, but never scrolls.
+        RETURN (row >= TopRow .AND. row <= BottomRow) .OR. (row == 25 .AND. !KeyDisplayVisible .AND. TopRow == 1 .AND. BottomRow == 24)
     END METHOD
 
     PRIVATE METHOD ReadPageValue(pageNumber AS INT, row AS INT, column AS INT, attribute AS LOGIC) AS INT

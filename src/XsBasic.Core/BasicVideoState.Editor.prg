@@ -158,6 +158,22 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         Revision++
     END METHOD
 
+    PUBLIC METHOD PrepareEditor() AS VOID
+        IF _row < TopRow .OR. _row > BottomRow
+            _row := Math.Clamp(_row,TopRow,BottomRow)
+            _column := 0
+            Revision++
+        ENDIF
+    END METHOD
+
+    PUBLIC METHOD EraseFollowingRows() AS VOID
+        IF _row < BottomRow
+            BlankRows(_row+1,BottomRow)
+            CurrentPage:Terminators[_row-1] := BasicLineTerminator.EndOfLine
+            Revision++
+        ENDIF
+    END METHOD
+
     PUBLIC METHOD FinishEditorLine(logicalLine AS BasicLogicalLine) AS VOID
         PositionInLine(logicalLine,logicalLine:Bytes:Count)
     END METHOD

@@ -27,7 +27,9 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form
     PUBLIC CONSTRUCTOR(filename AS STRING?)
         SUPER()
         _filename := filename
-        _runner := BasicInteractiveRunner{BasicTextTerminal{_keyboard,TextWriter.Null,_publisher}}
+        VAR terminal := BasicTextTerminal{_keyboard,TextWriter.Null,_publisher}
+        terminal:BellHandler := { => System.Media.SystemSounds.Beep.Play() }
+        _runner := BasicInteractiveRunner{terminal}
         SELF:Text := "XsBasic"
         SELF:BackColor := Color.Black
         SELF:ClientSize := Size{800,600}

@@ -28,6 +28,14 @@ PUBLIC SEALED CLASS BasicTextTerminal
     PUBLIC PROPERTY CursorRow AS INT => _video:CursorRow
     PUBLIC PROPERTY Colorburst AS INT => _video:Colorburst
     PUBLIC PROPERTY KeyDisplayVisible AS LOGIC => _video:KeyDisplayVisible
+    PUBLIC PROPERTY BellHandler AS Action?
+        GET
+            RETURN _video:BellHandler
+        END GET
+        SET
+            _video:BellHandler := VALUE
+        END SET
+    END PROPERTY
 
     PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter)
         SELF(BasicStreamKeySource{input},output,NULL,NULL)
@@ -87,6 +95,10 @@ PUBLIC SEALED CLASS BasicTextTerminal
             _video:NewLine()
             PublishSnapshot(FALSE)
         ENDIF
+    END METHOD
+
+    INTERNAL METHOD PrepareCommandPrompt() AS VOID
+        _video:PrepareEditor()
     END METHOD
 
     INTERNAL METHOD ShowEditLine(text AS STRING, cursorOffset AS INT) AS VOID
@@ -205,6 +217,10 @@ PUBLIC SEALED CLASS BasicTextTerminal
 
     PUBLIC METHOD ScreenValue(row AS INT, column AS INT, attribute AS LOGIC) AS INT
         RETURN _video:ScreenValue(row,column,attribute)
+    END METHOD
+
+    INTERNAL METHOD QueryScreenValue(row AS INT, column AS INT, attribute AS LOGIC) AS INT
+        RETURN _video:QueryScreenValue(row,column,attribute)
     END METHOD
 
     PUBLIC METHOD CaptureSnapshot() AS BasicTextSnapshot

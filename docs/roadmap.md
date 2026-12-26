@@ -1,6 +1,6 @@
 # Compatibility coverage
 
-[GOALS.md](../GOALS.md) defines scope. [PLANS.md](../PLANS.md) is the implementation roadmap. Mark language behavior verified with reference evidence and passing tests. The direct/ASCII program slice runs through the CLI and native Windows Forms terminal, and 121 tests pass. Coverage remains partial.
+[GOALS.md](../GOALS.md) defines scope. [PLANS.md](../PLANS.md) is the implementation roadmap. Mark language behavior verified with reference evidence and passing tests. The direct/ASCII program slice runs through the CLI and native Windows Forms terminal, and 127 tests pass. Coverage remains partial.
 
 | Feature family | Required coverage | Status |
 |---|---|---|
@@ -14,7 +14,7 @@
 | Execution | IF/THEN/ELSE, GOTO, GOSUB, RETURN, ON jumps, FOR/NEXT, WHILE/WEND, STOP, CONT, END | Initial IF, GOTO/GOSUB/RETURN, ON jumps, FOR/NEXT, WHILE/WEND, STOP/CONT and END tested; full edge behavior pending |
 | Errors | ERROR, ON ERROR, ERR, ERL, RESUME, ERDEV, ERDEV$, EXTERR | Initial numbered errors/trap/resume tested; device errors and saturation pending |
 | Editing | AUTO, DELETE, EDIT, LIST, LLIST, NEW, RUN, CLEAR, RENUM, TRON/TROFF, SYSTEM | Numbered-line editing, LIST/NEW/RUN/CLEAR/SYSTEM and EDIT with last-line reference and initial error editing tested. Other commands and exact listing syntax pending. |
-| Text output | PRINT, ?, PRINT USING, WRITE, TAB, SPC, CLS, COLOR, LOCATE, WIDTH, SCREEN 0, SCREEN function, POS, CSRLIN, VIEW PRINT, text PCOPY | PRINT comma zones, TAB/SPC, numeric comma spacing and console WRITE tested against GIO86.ASM. Four-page EGA screen, screen queries, initial control characters, immutable text/indexed snapshots and native bitmap presentation tested. Other adapter profiles, exact screen semantics and remaining formatting pending. |
+| Text output | PRINT, ?, PRINT USING, WRITE, TAB, SPC, CLS, COLOR, LOCATE, WIDTH, SCREEN 0, SCREEN function, POS, CSRLIN, VIEW PRINT, text PCOPY | PRINT comma zones, TAB/SPC, numeric comma spacing and console WRITE tested against GIO86.ASM. Four-page EGA screen, screen queries, page/colorburst transitions, reserved row, control characters, immutable text/indexed snapshots and native bitmap presentation tested. Other adapter profiles, programmable palettes and remaining formatting pending. |
 | Input | INPUT, LINE INPUT, INPUT$, INKEY$, KEY macros and events | Initial INPUT and LINE INPUT prompts, retry and assignment tested. Keyboard INKEY$ and INPUT$, extended e-ASCII, native logical-line editing, prompt protection, pause, break, CONT and KEY macro expansion/labels tested. Remaining editor edge cases, file INPUT$ and event traps pending. |
 | ASCII program files | LOAD, SAVE ,A, MERGE, CHAIN, RUN filename | Initial ASCII round trip tested; remaining forms planned |
 | Data files | OPEN, CLOSE, RESET, EOF, LOC, LOF, FIELD, LSET, RSET, MID$ statement, GET/PUT, INPUT#, LINE INPUT#, PRINT#, WRITE#, LOCK, UNLOCK | Planned |

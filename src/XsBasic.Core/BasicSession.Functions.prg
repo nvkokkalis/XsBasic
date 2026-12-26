@@ -35,7 +35,7 @@ PUBLIC PARTIAL CLASS BasicSession
         DO WHILE TRUE
             cancellation.ThrowIfCancellationRequested()
             WriteText("Random number seed (-32768 to 32767)? ")
-            VAR line := _input:ReadLine()
+            VAR line := _terminal:ReadLine()
             NewLine()
             IF line == NULL
                 THROW BasicRuntimeException{62}

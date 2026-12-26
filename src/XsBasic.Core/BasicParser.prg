@@ -143,6 +143,28 @@ PUBLIC CLASS BasicParser
             ELSE
                 left := vars:GetValue(reference)
             ENDIF
+        ELSEIF s == "POS"
+            Require("(")
+            Expression(1)
+            Require(")")
+            left := BasicValue{_runtime:Terminal:CursorColumn,'!'}
+        ELSEIF s == "CSRLIN"
+            left := BasicValue{_runtime:Terminal:CursorRow,'%'}
+        ELSEIF s == "SCREEN"
+            Require("(")
+            VAR row := BasicArithmetic.IntegerValue(Expression(1))
+            Require(",")
+            VAR column := BasicArithmetic.IntegerValue(Expression(1))
+            LOCAL attribute := FALSE AS LOGIC
+            IF Match(",")
+                VAR flag := BasicArithmetic.IntegerValue(Expression(1))
+                IF flag < 0 .OR. flag > 255
+                    THROW BasicRuntimeException{5}
+                ENDIF
+                attribute := flag != 0
+            ENDIF
+            Require(")")
+            left := BasicValue{_runtime:Terminal:ScreenValue(row,column,attribute),'%'}
         ELSEIF s == "RND"
             LOCAL argument := BasicValue{1,'%'} AS BasicValue
             IF Match("(")

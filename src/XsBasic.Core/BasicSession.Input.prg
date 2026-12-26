@@ -20,7 +20,7 @@ PUBLIC PARTIAL CLASS BasicSession
         DO WHILE TRUE
             cancellation.ThrowIfCancellationRequested()
             WriteText(prompt+IIF(question,"? ",""))
-            VAR line := _input:ReadLine()
+            VAR line := _terminal:ReadLine()
             IF line == NULL
                 THROW BasicRuntimeException{62}
             ENDIF
@@ -52,7 +52,7 @@ PUBLIC PARTIAL CLASS BasicSession
                     THROW BasicRuntimeException{2}
                 ENDIF
             CATCH AS BasicRuntimeException
-                IF _column != 0
+                IF _terminal:Column != 0
                     NewLine()
                 ENDIF
                 WriteText("?Redo from start")

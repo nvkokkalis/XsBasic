@@ -8,8 +8,7 @@ NAMESPACE XsBasic.Core
 PUBLIC PARTIAL CLASS BasicSession
     PRIVATE _program := BasicProgram{} AS BasicProgram
     PRIVATE INITONLY _variables := BasicVariables{} AS BasicVariables
-    PRIVATE INITONLY _output AS TextWriter
-    PRIVATE INITONLY _input AS TextReader
+    PRIVATE INITONLY _terminal AS BasicTextTerminal
     PRIVATE INITONLY _runtime AS BasicRuntime
     PRIVATE _currentStatement AS BasicAddress?
     PRIVATE _errorHandlerLine AS INT
@@ -18,7 +17,6 @@ PUBLIC PARTIAL CLASS BasicSession
     PRIVATE _resumeNext AS BasicAddress?
     PRIVATE _trappedError AS BasicRuntimeException?
     PRIVATE _direct := List<BasicToken>{} AS List<BasicToken>
-    PRIVATE _column AS INT
     PRIVATE _dataIndex AS INT
     PRIVATE _stopped AS LOGIC
     PRIVATE _lineNumber := -1 AS INT
@@ -34,9 +32,12 @@ PUBLIC PARTIAL CLASS BasicSession
     END CONSTRUCTOR
 
     PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter)
-        _input := input
-        _output := output
-        _runtime := BasicRuntime{_variables}
+        SELF(BasicTextTerminal{input,output})
+    END CONSTRUCTOR
+
+    PUBLIC CONSTRUCTOR(terminal AS BasicTextTerminal)
+        _terminal := terminal
+        _runtime := BasicRuntime{_variables,terminal}
     END CONSTRUCTOR
 
     PUBLIC METHOD SubmitLine(source AS STRING, cancellation AS CancellationToken) AS LOGIC
@@ -93,7 +94,7 @@ PUBLIC PARTIAL CLASS BasicSession
     END METHOD
 
     PRIVATE METHOD ReportError(message AS STRING) AS VOID
-        IF _column != 0
+        IF _terminal:Column != 0
             NewLine()
         ENDIF
         WriteText(message)
@@ -104,13 +105,11 @@ PUBLIC PARTIAL CLASS BasicSession
     END METHOD
 
     PRIVATE METHOD WriteText(s AS STRING) AS VOID
-        _output:Write(s)
-        _column += s:Length
+        _terminal:WriteText(s)
     END METHOD
 
     PRIVATE METHOD NewLine() AS VOID
-        _output:WriteLine()
-        _column := 0
+        _terminal:NewLine()
     END METHOD
 
     PRIVATE METHOD TokensAt(address AS BasicAddress) AS List<BasicToken>
@@ -184,6 +183,13 @@ PUBLIC PARTIAL CLASS BasicSession
             CASE "PRINT"
                 parser:Take()
                 PrintValues(parser)
+            CASE "CLS"
+            CASE "LOCATE"
+            CASE "COLOR"
+            CASE "WIDTH"
+            CASE "VIEW"
+                parser:Take()
+                ExecuteTextCommand(parser,keyword)
             CASE "INPUT"
                 parser:Take()
                 ReadConsoleInput(parser,FALSE,cancellation)
@@ -409,11 +415,11 @@ PUBLIC PARTIAL CLASS BasicSession
             IF parser:Match(";")
                 trailing := TRUE
             ELSEIF parser:Match(",")
-                VAR nextZone := _column + 14 - (_column % 14)
-                IF nextZone >= 70
+                VAR nextZone := _terminal:Column + 14 - (_terminal:Column % 14)
+                IF nextZone >= (_terminal:Width/14)*14
                     NewLine()
                 ELSE
-                    WriteText(String{' ',nextZone-_column})
+                    WriteText(String{' ',nextZone-_terminal:Column})
                 ENDIF
                 trailing := TRUE
             ELSEIF parser:Peek() == "TAB" .OR. parser:Peek() == "SPC"
@@ -422,13 +428,13 @@ PUBLIC PARTIAL CLASS BasicSession
                 VAR count := Math.Max(0,BasicArithmetic.IntegerValue(parser:Expression(1)))
                 parser:Require(")")
                 IF isTab
-                    VAR target := Math.Max(0,count-1) % 80
-                    IF target < _column
+                    VAR target := Math.Max(0,count-1) % _terminal:Width
+                    IF target < _terminal:Column
                         NewLine()
                     ENDIF
-                    count := target-_column
+                    count := target-_terminal:Column
                 ELSE
-                    count := count % 80
+                    count := count % _terminal:Width
                 ENDIF
                 WriteText(String{' ',count})
                 trailing := TRUE
@@ -436,10 +442,10 @@ PUBLIC PARTIAL CLASS BasicSession
                 VAR value := parser:Expression(1)
                 VAR formatted := value:Format()
                 // GIO86 PRINT omits the final numeric blank immediately before a comma zone.
-                IF value:Kind != '$' .AND. parser:Peek() == "," .AND. (_column+formatted:Length)%14 == 0 .AND. _column+formatted:Length < 70
+                IF value:Kind != '$' .AND. parser:Peek() == "," .AND. (_terminal:Column+formatted:Length)%14 == 0 .AND. _terminal:Column+formatted:Length < (_terminal:Width/14)*14
                     formatted := formatted:Substring(0,formatted:Length-1)
                 ENDIF
-                IF _column > 0 .AND. _column+formatted:Length > 80
+                IF _terminal:Column > 0 .AND. _terminal:Column+formatted:Length > _terminal:Width
                     NewLine()
                 ENDIF
                 WriteText(formatted)

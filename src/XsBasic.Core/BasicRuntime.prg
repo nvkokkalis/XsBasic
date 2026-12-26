@@ -1,5 +1,6 @@
 USING System
 USING System.Collections.Generic
+USING System.IO
 NAMESPACE XsBasic.Core
 
 INTERNAL SEALED CLASS BasicUserFunction
@@ -14,6 +15,7 @@ END CLASS
 
 PUBLIC SEALED CLASS BasicRuntime
     PUBLIC PROPERTY Variables AS BasicVariables AUTO GET
+    PUBLIC PROPERTY Terminal AS BasicTextTerminal AUTO GET
     PUBLIC PROPERTY ErrorCode AS INT AUTO GET INTERNAL SET
     PUBLIC PROPERTY ErrorLine AS INT AUTO GET INTERNAL SET
     PUBLIC PROPERTY Random AS BasicRandom AUTO GET := BasicRandom{}
@@ -21,7 +23,12 @@ PUBLIC SEALED CLASS BasicRuntime
     PRIVATE INITONLY _active := HashSet<STRING>{StringComparer.OrdinalIgnoreCase} AS HashSet<STRING>
 
     PUBLIC CONSTRUCTOR(variables AS BasicVariables)
+        SELF(variables,BasicTextTerminal{TextReader.Null,TextWriter.Null})
+    END CONSTRUCTOR
+
+    PUBLIC CONSTRUCTOR(variables AS BasicVariables, terminal AS BasicTextTerminal)
         SELF:Variables := variables
+        SELF:Terminal := terminal
     END CONSTRUCTOR
 
     PUBLIC METHOD ClearLanguageState() AS VOID

@@ -12,9 +12,9 @@ dotnet build XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 -p:UseSh
 dotnet test XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 --no-build --no-restore
 ```
 
-Phase 0 passed. The first interpreter slice is runnable in direct and program modes; 82 tests pass. Numeric semantics, lexer and comprehensive command coverage remain preliminary.
+Phase 0 passed. The first interpreter slice is runnable in direct and program modes; 85 tests pass. Numeric semantics, lexer and comprehensive command coverage remain preliminary.
 
-**Next action:** Implement a testable text terminal, screen/cursor commands, INPUT$/INKEY$ and remaining INPUT/LINE INPUT behavior, remaining PRINT formatting, and remaining program editing commands.
+**Next action:** Complete the virtual terminal renderer, screen pages and SCREEN 0/PCOPY, INPUT$/INKEY$ and remaining INPUT/LINE INPUT behavior, remaining PRINT formatting, and remaining program editing commands.
 
 ## Implementation phases
 
@@ -124,3 +124,4 @@ Keep failing or incomplete steps open with the observed blocker and next action.
 - 2026-12-26 — User-functions and random increment (75 tests passed). Inspected GWEVAL.ASM DEF/FNDOER parameter-block mechanics, MATH2.ASM RND, MATH1.ASM RNDA/RNDC/RNDMN2, GWDATA.ASM RNDCOP and GWMAIN.ASM RANDOM/STRNDS, plus the 3.23 reference RND/RANDOMIZE/DEF FN. Implemented separate parameter scopes, typed return conversion, recursion error, 24-bit LCG and default/negative seed fixtures. Integer RANDOMIZE follows the 1983 source high-word update; the 3.23 floating seed XOR rule is implemented from the reference and needs authentic differential verification.
 - 2026-12-26 — PRINT spacing increment (78 tests passed). Inspected GIO86.ASM PRINT/COMPRT/TABER and the reference PRINT separator table. Added comma zone wrapping, TAB/SPC width modulo and numeric trailing blank suppression before a comma zone. The virtual screen, variable width and full formatting remain open.
 - 2026-12-26 — Console INPUT and LINE INPUT increment (82 tests passed). Inspected GWMAIN.ASM INPUT/QTINP/VARLOP/SCNVAL/RDOINP and the reference INPUT and LINE INPUT entries. Added prompts, retry on invalid fields, validation before assignment, sequential subscript evaluation, whole-line strings and suppression of the output newline. Keyboard echo, exact editor behavior, interruption and numeric literal edge cases remain open.
+- 2026-12-26 — Virtual text terminal increment (85 tests passed). Inspected GWSTS.ASM CLS/LOCATE/GTLINE/SCRENF and GIOSCN.ASM POS/SCNGPS, plus reference COLOR, WIDTH, VIEW PRINT and SCREEN. BasicTextTerminal owns character cells, attributes, cursor, 40/80-column width and scrolling region; session and parser share its state. Added tests for cursor/attribute queries, region scrolling, delayed wrap and width-dependent PRINT zones. Host rendering, multiple pages, SCREEN 0/PCOPY, keyboard echo and control-character edge cases remain open.

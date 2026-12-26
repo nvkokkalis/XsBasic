@@ -88,4 +88,24 @@ PUBLIC CLASS TerminalTests
         Assert.Equal(32,terminal:ScreenValue(1,1,FALSE))
         Assert.Equal(1,terminal:CursorRow)
     END METHOD
+    [Fact];
+    PUBLIC METHOD SnapshotPreservesVisiblePageAndPhysicalCursor() AS VOID
+        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null}
+        VAR session := BasicSession{terminal}
+        Assert.True(session:SubmitLine("WIDTH 40:PRINT STRING$(40,65);",CancellationToken.None))
+        VAR first := terminal:CaptureSnapshot()
+        Assert.Equal(0,first:CursorRow)
+        Assert.Equal(39,first:CursorColumn)
+        Assert.Equal(1,terminal:CursorColumn)
+        Assert.True(session:SubmitLine(e"SCREEN 0,,1,0:PRINT \"B\";",CancellationToken.None))
+        VAR hiddenFrame := terminal:CaptureSnapshot()
+        Assert.Equal(1,hiddenFrame:ActivePage)
+        Assert.Equal(0,hiddenFrame:VisiblePage)
+        Assert.Equal((BYTE)65,hiddenFrame:Characters[0])
+        Assert.True(session:SubmitLine("PCOPY 1,0",CancellationToken.None))
+        Assert.Equal((BYTE)66,terminal:CaptureSnapshot():Characters[0])
+        Assert.Equal((BYTE)65,first:Characters[0])
+        Assert.True(session:SubmitLine("WIDTH 80",CancellationToken.None))
+        Assert.Equal(1000,first:Characters:Length)
+    END METHOD
 END CLASS

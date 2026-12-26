@@ -1,6 +1,6 @@
 # Compatibility coverage
 
-[GOALS.md](../GOALS.md) defines scope. [PLANS.md](../PLANS.md) is the implementation roadmap. This checklist tracks language behavior; mark items verified only with reference evidence and passing tests. Current baseline: runnable direct and ASCII program slice, 88 tests pass. Coverage remains partial.
+[GOALS.md](../GOALS.md) defines scope. [PLANS.md](../PLANS.md) is the implementation roadmap. This checklist tracks language behavior; mark items verified only with reference evidence and passing tests. Current baseline: runnable direct and ASCII program slice, 89 tests pass. Coverage remains partial.
 
 | Feature family | Required coverage | Status |
 |---|---|---|

@@ -5,15 +5,15 @@ NAMESPACE XsBasic.Core
 // Text-mode state is independent of the host's terminal size and output stream.
 // Each text page owns its cells and saved cursor position.
 INTERNAL SEALED CLASS BasicTextPage
-    PUBLIC PROPERTY Cells AS CHAR[] AUTO GET
+    PUBLIC PROPERTY Cells AS BYTE[] AUTO GET
     PUBLIC PROPERTY Attributes AS BYTE[] AUTO GET
     PUBLIC PROPERTY Row AS INT AUTO GET SET := 1
     PUBLIC PROPERTY Column AS INT AUTO GET SET
 
     PUBLIC CONSTRUCTOR(columns AS INT, attribute AS BYTE)
-        Cells := CHAR[]{columns*25}
+        Cells := BYTE[]{columns*25}
         Attributes := BYTE[]{columns*25}
-        Array.Fill(Cells,' ')
+        Array.Fill(Cells,(BYTE)32)
         Array.Fill(Attributes,attribute)
     END CONSTRUCTOR
 END CLASS
@@ -36,8 +36,22 @@ PUBLIC SEALED CLASS BasicTextTerminal
             RETURN _pages[ActivePage]
         END GET
     END PROPERTY
-    PRIVATE _row := 1 AS INT
-    PRIVATE _column AS INT
+    PRIVATE PROPERTY _row AS INT
+        GET
+            RETURN CurrentPage:Row
+        END GET
+        SET
+            CurrentPage:Row := VALUE
+        END SET
+    END PROPERTY
+    PRIVATE PROPERTY _column AS INT
+        GET
+            RETURN CurrentPage:Column
+        END GET
+        SET
+            CurrentPage:Column := VALUE
+        END SET
+    END PROPERTY
     PUBLIC PROPERTY Width AS INT AUTO GET PRIVATE SET := 80
     PUBLIC PROPERTY TopRow AS INT AUTO GET PRIVATE SET := 1
     PUBLIC PROPERTY BottomRow AS INT AUTO GET PRIVATE SET := 24
@@ -85,9 +99,9 @@ PUBLIC SEALED CLASS BasicTextTerminal
 
     PUBLIC METHOD WriteText(text AS STRING) AS VOID
         _output:Write(text)
-        FOREACH character AS CHAR IN text
+        FOREACH character AS BYTE IN BasicText.Encode(text)
             VAR followsCr := _lastWasCr
-            _lastWasCr := character == (CHAR)13
+            _lastWasCr := character == (BYTE)13
             SWITCH (INT)character
             CASE 13
                 // GIOSCN SCNOL1 maps CR to CR/LF and consumes a following LF.
@@ -102,13 +116,13 @@ PUBLIC SEALED CLASS BasicTextTerminal
                 IF _column > 0
                     _column--
                     VAR index := (_row-1)*Width+_column
-                    CurrentPage:Cells[index] := ' '
+                    CurrentPage:Cells[index] := (BYTE)32
                     CurrentPage:Attributes[index] := AttributeByte
                 ENDIF
             CASE 9
                 VAR count := 8-(_column%8)
                 FOR VAR index := 1 UPTO count
-                    PutCharacter(' ')
+                    PutCharacter((BYTE)32)
                 NEXT
             CASE 11
                 _row := TopRow
@@ -141,7 +155,7 @@ PUBLIC SEALED CLASS BasicTextTerminal
         NEXT
     END METHOD
 
-    PRIVATE METHOD PutCharacter(character AS CHAR) AS VOID
+    PRIVATE METHOD PutCharacter(character AS BYTE) AS VOID
         IF _column == Width
             _column := 0
             AdvanceRow()
@@ -174,7 +188,7 @@ PUBLIC SEALED CLASS BasicTextTerminal
     PRIVATE METHOD BlankRows(first AS INT, last AS INT) AS VOID
         VAR start := (first-1)*Width
         VAR count := (last-first+1)*Width
-        Array.Fill(CurrentPage:Cells,' ',start,count)
+        Array.Fill(CurrentPage:Cells,(BYTE)32,start,count)
         Array.Fill(CurrentPage:Attributes,AttributeByte,start,count)
     END METHOD
 
@@ -228,12 +242,8 @@ PUBLIC SEALED CLASS BasicTextTerminal
             Clear(0)
             _pages[active] := BasicTextPage{Width,AttributeByte}
         ENDIF
-        CurrentPage:Row := _row
-        CurrentPage:Column := _column
         ActivePage := active
         VisiblePage := visible
-        _row := CurrentPage:Row
-        _column := CurrentPage:Column
         _colorburst := colorburst
     END METHOD
 
@@ -284,6 +294,11 @@ PUBLIC SEALED CLASS BasicTextTerminal
         _column := 0
     END METHOD
 
+    PUBLIC METHOD CaptureSnapshot() AS BasicTextSnapshot
+        VAR shown := _pages[VisiblePage]
+        RETURN BasicTextSnapshot{Width,ActivePage,VisiblePage,shown:Cells,shown:Attributes,shown:Row-1,Math.Min(shown:Column,Width-1),CursorVisible,CursorStart,CursorEnd,Border}
+    END METHOD
+
     PUBLIC METHOD ScreenValue(row AS INT, column AS INT, attribute AS LOGIC) AS INT
         RETURN ReadPageValue(ActivePage,row,column,attribute)
     END METHOD
@@ -293,6 +308,6 @@ PUBLIC SEALED CLASS BasicTextTerminal
             THROW BasicRuntimeException{5}
         ENDIF
         VAR index := (row-1)*Width+column-1
-        RETURN IIF(attribute,(INT)_pages[pageNumber]:Attributes[index],(INT)BasicText.Encode(_pages[pageNumber]:Cells[index]:ToString())[0])
+        RETURN IIF(attribute,(INT)_pages[pageNumber]:Attributes[index],(INT)_pages[pageNumber]:Cells[index])
     END METHOD
 END CLASS

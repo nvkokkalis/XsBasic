@@ -22,14 +22,19 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form
     PRIVATE _disposing AS LOGIC
     PRIVATE _lastScanCode AS BYTE
     PRIVATE _lastModifiers AS BYTE
+    PRIVATE _printScreenHandled AS LOGIC
     PUBLIC PROPERTY ExitCode AS INT AUTO GET PRIVATE SET
 
     PUBLIC CONSTRUCTOR(filename AS STRING?)
+        SELF(filename,BasicPrinters{})
+    END CONSTRUCTOR
+
+    PUBLIC CONSTRUCTOR(filename AS STRING?, printers AS BasicPrinters)
         SUPER()
         _filename := filename
         VAR terminal := BasicTextTerminal{_keyboard,TextWriter.Null,_publisher}
         terminal:BellHandler := { => System.Media.SystemSounds.Beep.Play() }
-        _runner := BasicInteractiveRunner{terminal}
+        _runner := BasicInteractiveRunner{terminal,printers}
         SELF:Text := "XsBasic"
         SELF:BackColor := Color.Black
         SELF:ClientSize := Size{800,600}
@@ -73,6 +78,10 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form
     PROTECTED OVERRIDE METHOD ProcessCmdKey(msg REF Message, keyData AS Keys) AS LOGIC
         VAR code := keyData & Keys.KeyCode
         VAR controlPressed := (keyData & Keys.Control) != Keys.None
+        IF code == Keys.PrintScreen .AND. PostPrintScreen(keyData)
+            _printScreenHandled := TRUE
+            RETURN TRUE
+        ENDIF
         IF code == Keys.Cancel .OR. (controlPressed .AND. (code == Keys.C .OR. code == Keys.Pause .OR. code == Keys.Scroll))
             _runner:RequestBreak()
             RETURN TRUE
@@ -89,6 +98,25 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form
             RETURN TRUE
         ENDIF
         RETURN SUPER:ProcessCmdKey(REF msg,keyData)
+    END METHOD
+
+    PRIVATE METHOD PostPrintScreen(keyData AS Keys) AS LOGIC
+        IF (keyData & Keys.Control) != Keys.None
+            RETURN _keyboard:PostAction(BasicKeyboardAction.TogglePrinterEcho)
+        ELSEIF (keyData & Keys.Shift) != Keys.None
+            RETURN _keyboard:PostAction(BasicKeyboardAction.PrintScreen)
+        ENDIF
+        RETURN FALSE
+    END METHOD
+
+    PROTECTED OVERRIDE METHOD OnKeyUp(e AS KeyEventArgs) AS VOID
+        SUPER:OnKeyUp(e)
+        IF e:KeyCode == Keys.PrintScreen
+            IF !_printScreenHandled
+                PostPrintScreen(e:KeyData)
+            ENDIF
+            _printScreenHandled := FALSE
+        ENDIF
     END METHOD
 
     PROTECTED OVERRIDE METHOD OnKeyPress(e AS KeyPressEventArgs) AS VOID

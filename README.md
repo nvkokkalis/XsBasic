@@ -4,7 +4,7 @@ XsBasic is an X# implementation targeting GW-BASIC 3.23 compatibility. The first
 
 ## Development status
 
-Runnable interpreter with CLI and native Windows Forms hosts. Direct arithmetic, numbered lines, variables, arrays, control flow, DATA/READ/RESTORE, LIST/NEW/RUN and ASCII program load/save have initial implementations. The desktop displays SCREEN 0 pages using a CP437 bitmap font and accepts command and program input. The renderer also supports indexed-pixel snapshots for the upcoming graphics modes. All 101 tests pass. See [PLANS.md](PLANS.md) for current status and remaining compatibility work.
+Runnable interpreter with CLI and native Windows Forms hosts. Direct arithmetic, numbered lines, variables, arrays, control flow, DATA/READ/RESTORE, LIST/NEW/RUN and ASCII program load/save have initial implementations. The desktop supports the default EGA SCREEN 0 terminal, logical screen-line editing, `EDIT`, function-key macros, `INKEY$`, `INPUT$`, `PRINT USING` and virtual printer output. The renderer also supports indexed-pixel snapshots for the upcoming graphics modes. All 137 tests pass. See [PLANS.md](PLANS.md) for current status and remaining compatibility work.
 
 ## Prerequisites and development
 
@@ -25,14 +25,21 @@ After building the solution, open the desktop terminal or the CLI from the repos
 .\src\XsBasic.Cli\bin\Debug\net10.0\XsBasic.Cli.exe
 ```
 
-Enter BASIC commands or numbered program lines in the desktop window. Use Enter to submit, Backspace to correct the current input, Ctrl+Break or Ctrl+C to interrupt execution, and SYSTEM to exit. You can also pass an ASCII BAS path when launching either executable. The desktop runs it and returns to the interactive prompt when the program finishes. The CLI runs the file and exits with a success or error status.
+Enter BASIC commands or numbered program lines in the desktop window. Use arrow keys, Home, End, Insert, Delete and Backspace to edit logical screen lines. Enter submits the logical line under the cursor. `EDIT 100` edits a stored line, `KEY ON` displays the function-key shortcuts, and `KEY LIST` lists their definitions. Use Pause to suspend execution, Ctrl+Break or Ctrl+C to interrupt it, and SYSTEM to exit. You can also pass an ASCII BAS path when launching either executable. The desktop runs it and returns to the interactive prompt when the program finishes. The CLI runs the file and exits with a success or error status.
 
 ```powershell
 .\src\XsBasic.Desktop\bin\Debug\net10.0-windows\XsBasic.Desktop.exe .\program.bas
 .\src\XsBasic.Cli\bin\Debug\net10.0\XsBasic.Cli.exe .\program.bas
 ```
 
-The current desktop implements the initial 40- and 80-column EGA text display. Graphics commands, the full GW-BASIC screen editor, keyboard macros and the binary BAS formats remain part of the milestone.
+`LPRINT`, `LLIST` and `LPOS` use a virtual printer. Supply `--printer` to append the LPT1 CP437 output to an explicit spool file.
+
+```powershell
+.\src\XsBasic.Desktop\bin\Debug\net10.0-windows\XsBasic.Desktop.exe .\program.bas --printer .\output.prn
+.\src\XsBasic.Cli\bin\Debug\net10.0\XsBasic.Cli.exe .\program.bas --printer .\output.prn
+```
+
+The current desktop implements the 40- and 80-column EGA text display. Adapter-specific graphics modes, keyboard event traps, data files, binary BAS formats and remaining historical compatibility details are tracked in the plan.
 
 ## Project layout
 

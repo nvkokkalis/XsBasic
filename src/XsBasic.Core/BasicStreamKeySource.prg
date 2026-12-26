@@ -12,6 +12,7 @@ INTERNAL SEALED CLASS BasicStreamKeySource IMPLEMENTS IBasicKeySource
     PRIVATE INITONLY _immediate AS LOGIC
     PRIVATE _pending AS Task<INT>?
     PRIVATE _skipLineFeed AS LOGIC
+    PRIVATE _eof AS LOGIC
 
     PUBLIC CONSTRUCTOR(reader AS TextReader)
         _reader := reader
@@ -40,7 +41,9 @@ INTERNAL SEALED CLASS BasicStreamKeySource IMPLEMENTS IBasicKeySource
             CASE 10
                 RETURN BasicText.Decode(entered:ToArray())
             OTHERWISE
-                entered:Add(key:CharacterCode)
+                IF entered:Count < 255
+                    entered:Add(key:CharacterCode)
+                ENDIF
             END SWITCH
         ENDDO
     END METHOD
@@ -48,6 +51,9 @@ INTERNAL SEALED CLASS BasicStreamKeySource IMPLEMENTS IBasicKeySource
     PRIVATE METHOD ReadCharacter(waitForInput AS LOGIC, cancellation AS CancellationToken) AS INT
         DO WHILE TRUE
             cancellation.ThrowIfCancellationRequested()
+            IF _eof
+                RETURN -1
+            ENDIF
             LOCAL code AS INT
             IF _immediate
                 code := _reader:Read()
@@ -61,6 +67,9 @@ INTERNAL SEALED CLASS BasicStreamKeySource IMPLEMENTS IBasicKeySource
                 // Cancellation leaves the single pending read available to the next operation.
                 code := _pending:WaitAsync(cancellation):GetAwaiter():GetResult()
                 _pending := NULL
+            ENDIF
+            IF code < 0
+                _eof := TRUE
             ENDIF
             IF _skipLineFeed
                 _skipLineFeed := FALSE

@@ -38,8 +38,13 @@ PUBLIC PARTIAL CLASS BasicSession
     END CONSTRUCTOR
 
     PUBLIC CONSTRUCTOR(terminal AS BasicTextTerminal)
+        SELF(terminal,BasicPrinters{})
+    END CONSTRUCTOR
+
+    PUBLIC CONSTRUCTOR(terminal AS BasicTextTerminal, printers AS BasicPrinters)
         _terminal := terminal
-        _runtime := BasicRuntime{_variables,terminal}
+        _runtime := BasicRuntime{_variables,terminal,printers}
+        _terminal:AttachPrinters(printers)
     END CONSTRUCTOR
 
     PUBLIC METHOD SubmitLine(source AS STRING, cancellation AS CancellationToken) AS LOGIC
@@ -52,6 +57,7 @@ PUBLIC PARTIAL CLASS BasicSession
             ENDIF
             _direct := BasicLexer.Tokenize(source)
             ExecuteFrom(BasicAddress{-1,0},cancellation)
+            _runtime:Printers:FinishReady()
             RETURN TRUE
         CATCH ex AS BasicRuntimeException
             FinishUnhandledError(ex)
@@ -65,6 +71,7 @@ PUBLIC PARTIAL CLASS BasicSession
             _currentParser := NULL
             _terminal:PublishSnapshot(TRUE)
         END TRY
+        FinishPrinterAfterError()
         RETURN FALSE
     END METHOD
 
@@ -78,6 +85,7 @@ PUBLIC PARTIAL CLASS BasicSession
             IF first != NULL
                 ExecuteFrom(BasicAddress{first:Number,0},cancellation)
             ENDIF
+            _runtime:Printers:FinishReady()
             RETURN TRUE
         CATCH ex AS BasicRuntimeException
             FinishUnhandledError(ex)
@@ -91,6 +99,7 @@ PUBLIC PARTIAL CLASS BasicSession
             _currentParser := NULL
             _terminal:PublishSnapshot(TRUE)
         END TRY
+        FinishPrinterAfterError()
         RETURN FALSE
     END METHOD
 
@@ -204,13 +213,19 @@ PUBLIC PARTIAL CLASS BasicSession
             SWITCH keyword
             CASE "WRITE"
                 parser:Take()
-                WriteValues(parser)
+                BasicOutputFormatter.Write(parser,_terminal)
             CASE "KEY"
                 parser:Take()
                 ExecuteKeyCommand(parser,cancellation)
             CASE "PRINT"
                 parser:Take()
-                PrintValues(parser)
+                BasicOutputFormatter.Print(parser,_terminal)
+            CASE "LPRINT"
+                parser:Take()
+                BasicOutputFormatter.Print(parser,_runtime:Printers:GetPort(1))
+            CASE "LCOPY"
+                parser:Take()
+                ExecuteLcopy(parser)
             CASE "SCREEN"
             CASE "PCOPY"
             CASE "CLS"
@@ -361,8 +376,11 @@ PUBLIC PARTIAL CLASS BasicSession
                 parser:Take()
                 EndWhile(parser,statementStart)
             CASE "LIST"
+            CASE "LLIST"
                 parser:Take()
-                ListProgram(parser,cancellation)
+                LOCAL device AS IBasicOutputDevice
+                device := IIF(keyword == "LLIST",(IBasicOutputDevice)_runtime:Printers:GetPort(1),(IBasicOutputDevice)_terminal)
+                ListProgram(parser,device,cancellation)
                 _stopped := TRUE
                 RETURN
             CASE "EDIT"
@@ -446,78 +464,6 @@ PUBLIC PARTIAL CLASS BasicSession
         _variables:SetValue(reference,result)
     END METHOD
 
-    PRIVATE METHOD PrintValues(parser AS BasicParser) AS VOID
-        LOCAL trailing := FALSE AS LOGIC
-        DO WHILE !AtEnd(parser)
-            IF parser:Match(";")
-                trailing := TRUE
-            ELSEIF parser:Match(",")
-                VAR nextZone := _terminal:Column + 14 - (_terminal:Column % 14)
-                IF nextZone >= (_terminal:Width/14)*14
-                    NewLine()
-                ELSE
-                    WriteText(String{' ',nextZone-_terminal:Column})
-                ENDIF
-                trailing := TRUE
-            ELSEIF parser:Peek() == "TAB" .OR. parser:Peek() == "SPC"
-                VAR isTab := parser:Take() == "TAB"
-                parser:Require("(")
-                VAR count := Math.Max(0,BasicArithmetic.IntegerValue(parser:Expression(1)))
-                parser:Require(")")
-                IF isTab
-                    VAR target := Math.Max(0,count-1) % _terminal:Width
-                    IF target < _terminal:Column
-                        NewLine()
-                    ENDIF
-                    count := target-_terminal:Column
-                ELSE
-                    count := count % _terminal:Width
-                ENDIF
-                WriteText(String{' ',count})
-                trailing := TRUE
-            ELSE
-                VAR value := parser:Expression(1)
-                VAR formatted := value:Format()
-                // GIO86 PRINT omits the final numeric blank immediately before a comma zone.
-                IF value:Kind != '$' .AND. parser:Peek() == "," .AND. (_terminal:Column+formatted:Length)%14 == 0 .AND. _terminal:Column+formatted:Length < (_terminal:Width/14)*14
-                    formatted := formatted:Substring(0,formatted:Length-1)
-                ENDIF
-                IF _terminal:Column > 0 .AND. _terminal:Column+formatted:Length > _terminal:Width
-                    NewLine()
-                ENDIF
-                WriteText(formatted)
-                trailing := FALSE
-            ENDIF
-        ENDDO
-        IF !trailing
-            NewLine()
-        ENDIF
-    END METHOD
-
-    PRIVATE METHOD ListProgram(parser AS BasicParser, cancellation AS CancellationToken) AS VOID
-        LOCAL low := 0 AS INT
-        LOCAL high := 65529 AS INT
-        IF !AtEnd(parser)
-            IF !parser:Match("-")
-                low := ReadListingLineNumber(parser)
-                IF !parser:Match("-")
-                    high := low
-                ELSEIF !AtEnd(parser)
-                    high := ReadListingLineNumber(parser)
-                ENDIF
-            ELSEIF !AtEnd(parser)
-                high := ReadListingLineNumber(parser)
-            ENDIF
-        ENDIF
-        FOREACH entry AS BasicProgramLine IN _program:Lines
-            cancellation.ThrowIfCancellationRequested()
-            IF entry:Number >= low .AND. entry:Number <= high
-                WriteText(ListedLine(entry))
-                NewLine()
-            ENDIF
-        NEXT
-    END METHOD
-
     PRIVATE STATIC METHOD ReadLineNumber(parser AS BasicParser) AS INT
         IF !Int32.TryParse(parser:Take(), NumberStyles.None, CultureInfo.InvariantCulture, OUT VAR number) .OR. number > 65529
             THROW BasicRuntimeException{"Syntax error"}
@@ -526,8 +472,7 @@ PUBLIC PARTIAL CLASS BasicSession
     END METHOD
 
     PRIVATE STATIC METHOD AtEnd(parser AS BasicParser) AS LOGIC
-        VAR text := parser:Peek()
-        RETURN text == "" .OR. text == ":" .OR. text == "ELSE"
+        RETURN parser:AtStatementEnd()
     END METHOD
 
     PRIVATE STATIC METHOD RequireEnd(parser AS BasicParser) AS VOID

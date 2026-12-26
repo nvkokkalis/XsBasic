@@ -12,9 +12,9 @@ dotnet build XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 -p:UseSh
 dotnet test XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 --no-build --no-restore
 ```
 
-Phase 0 passed. The renderer and native desktop snapshot plan is complete. Both hosts execute the initial interpreter slice in direct and program modes. 127 tests pass, including 125 Core and 2 Windows Forms presentation tests. Debug and Release verification use the installed X# compiler. The online NuGet vulnerability-data request failed in the restricted environment with NU1900. Local verification restored the cached packages with `-p:NuGetAudit=false` and built with `--no-restore`.
+Phase 0 and the Phase 1 default EGA text-terminal implementation increment passed. Both hosts execute the initial interpreter slice in direct and program modes. 137 tests pass in Debug and Release, including 135 Core and 2 Windows Forms presentation tests. Both configurations build with zero warnings/errors using the installed X# compiler. Native desktop and CLI runtime smoke checks passed. The online NuGet vulnerability-data request failed in the restricted environment with NU1900. Local verification restored the cached packages with `-p:NuGetAudit=false` and built with `--no-restore`.
 
-**Next action:** Complete shared output formatting, PRINT USING and the virtual printer, then verify the combined default EGA text terminal through both hosts.
+**Next action:** Begin Phase 2 with shared MDA/CGA/EGA adapter and display-mode profiles, indexed graphics pages, active/visible page switching and palette state. Connect those pages to the existing snapshot publisher and renderer, then implement PSET/PRESET/POINT and the remaining graphics commands.
 
 ## Implementation phases
 
@@ -35,12 +35,12 @@ Phase 0 passed. The renderer and native desktop snapshot plan is complete. Both 
 - [x] Add logical-line terminators and reflow, full-screen command editing, prompt-bounded program input, `EDIT line`/`EDIT .`, syntax-error editing, and LF preservation in DOS ASCII files.
 - [x] Add F1–F10 macros, `KEY ON/OFF/LIST`, macro definitions, Alt editor shortcuts and the mode-dependent function-key label row. Event definitions and dispatch remain in Phase 7.
 - [x] Complete the default EGA SCREEN 0 terminal increment, including page/colorburst transitions, cursor and reserved-row behavior, width, VIEW PRINT, COLOR/CLS, query validation and control characters. Adapter profiles and hardware-dependent timing remain in Phase 2.
-- [ ] Shared output formatter for PRINT, PRINT USING, WRITE, LPRINT/LLIST/LPOS and file output.
-- [ ] Complete INPUT/LINE INPUT, INPUT$, INKEY$, KEY macros/definitions, extended keys, logical screen-line editing, echo, prompts, exact interruption/CONT and adapter blink timing.
+- [x] Shared output-device and formatter implementation for PRINT, PRINT USING, WRITE, LPRINT, LLIST, LPOS, LCOPY, printer/device WIDTH and virtual LPT1 spool. File-based output will use this interface in Phase 6.
+- [x] Verify the integrated default EGA desktop and CLI text-terminal increment, including INPUT/LINE INPUT, raw and extended keys, KEY macros, logical line editing, prompts, break and CONT. Further device/event forms and hardware timing are tracked in the appropriate later phases.
 
 ### Phase 2 — Graphics
 
-- [ ] MDA/CGA/EGA color and monochrome profiles, default EGA 256 KiB, modes 0, 1, 2, 7, 8, 9, 10. Indexed pixel buffers, palettes, active/visible pages and mode transitions, graphical text and cursor behavior.
+- [ ] MDA/CGA/EGA color and monochrome profiles, default EGA 256 KiB, modes 0, 1, 2, 7, 8, 9, 10. Indexed pixel buffers, programmable palettes, active/visible pages and mode transitions, adapter-specific fonts, graphical text and cursor behavior, hardware-dependent blink timing.
 - [ ] PSET/PRESET/POINT; LINE/STEP/boxes/style masks; VIEW/WINDOW/PMAP; CIRCLE/arcs/aspect; PAINT flood/tile; DRAW macros. Clip and rasterize with reference-compatible algorithms; render nearest-neighbor and correct aspect.
 - [ ] COLOR, PALETTE, CLS, WIDTH, PCOPY and SCREEN queries in graphics modes. Verify exact pixels, palette and cursor state.
 
@@ -57,19 +57,19 @@ Phase 0 passed. The renderer and native desktop snapshot plan is complete. Both 
 
 ### Phase 5 — Complete language semantics
 
-- [ ] Lexical edge cases, line limits, literals, types, exact MBF rounding/math/formatting, string functions, random seeds, arrays, DEF FN, DATA cursor and READ.
+- [ ] Lexical edge cases, line limits, literals, types, exact historical MBF rounding/math/formatting (including PRINT USING intermediate rounding), string functions, random seeds, arrays, DEF FN, DATA cursor and READ.
 - [ ] Shared execution stack, every control-flow variant, CLEAR, STOP/CONT, numbered errors, ERR/ERL, ON ERROR, RESUME, overflow saturation, direct-mode and deferred syntax behavior.
 
 ### Phase 6 — Files and DOS
 
-- [ ] OPEN/CLOSE/RESET, sequential/append/random, EOF/LOC/LOF, WIDTH, PRINT#/WRITE#/INPUT#/LINE INPUT#/INPUT$, FIELD aliases, LSET/RSET/MID$ assignment, GET/PUT records, locks.
+- [ ] OPEN/CLOSE/RESET, sequential/append/random, EOF/LOC/LOF, WIDTH, PRINT#/WRITE#/INPUT#/LINE INPUT#/INPUT$, FIELD aliases, LSET/RSET/MID$ assignment, GET/PUT records, locks. Reuse the shared keyboard/output-device interfaces and output formatter for applicable devices and files.
 - [ ] CHAIN/COMMON, all program transitions and file-preservation flags.
 - [ ] DOS paths/drives, FILES/NAME/KILL/CHDIR/MKDIR/RMDIR, ENVIRON/ENVIRON$, SHELL service, ERDEV/ERDEV$/EXTERR.
 
 ### Phase 7 — Devices and events
 
-- [ ] DATE$/TIME$/TIMER, printer/LCOPY, COM/communications GET/PUT, IOCTL/IOCTL$, MOTOR, PEN/STICK/STRIG, BEEP/SOUND/PLAY.
-- [ ] ON KEY/COM/TIMER/PLAY/PEN/STRIG, event switches, priorities, handler return and ports. Injectable clock, input and device services.
+- [ ] DATE$/TIME$/TIMER, remaining printer device behavior, COM/communications GET/PUT, IOCTL/IOCTL$, MOTOR, PEN/STICK/STRIG, BEEP/SOUND/PLAY.
+- [ ] KEY event definitions, ON KEY/COM/TIMER/PLAY/PEN/STRIG, event switches, priorities, handler return and ports. Injectable clock, input and device services.
 
 ### Phase 8 — Compatibility closure
 
@@ -119,3 +119,4 @@ Keep failing or incomplete steps open with the observed blocker and next action.
 - 2026-12-26 — Logical screen editor increment (116 tests passed). Inspected SCNDRV.ASM LINTTB/SCNRDL/SCNMRK/BAKSPC/LTRUNC, SCNEDT.ASM INLRET/EDIT/ERREDT and GWMAIN.ASM LF handling, plus the reference special keys and EDIT sections. Text pages preserve logical-line terminators and extents through scrolling and PCOPY. The editor supports navigation, insertion/deletion, word movement, explicit LF, editing displayed lines, prompt-bounded input and the 255-byte limit. Implemented EDIT and last-line references, initial automatic syntax-error editing, and logical LF round trips in DOS ASCII programs. KEY macros and additional terminal edge cases remain open.
 - 2026-12-26 — Function-key increment (121 tests passed). Inspected GWRAM.ASM STRTAB, GIOKYB.ASM CHSNS/GETFKY and GWSTS.ASM KEYS/KEYLST/KEYDSP, and the later reference macro defaults, KEY forms and Alt shortcuts. The per-session table stores up to 15 CP437 bytes, ending at NUL. The later reference's F6 carriage return and F9 trailing space are used where the 1983 table differs. Macro expansion feeds editor, INKEY$ and INPUT$ reads. The 40/80-column label row uses reverse-video previews and Ctrl+T selects the five-key bank at width 40. Event-specific KEY forms remain open.
 - 2026-12-26 — EGA text-state increment (127 tests passed). Inspected GWSTS.ASM LOCATE/SCRENF/SCREEN/GWWID/CLS, SCNDRV.ASM SCNSWI/LTAB/LFEED/CCLRSN and GIOSCN.ASM POS/SCNGPS, plus the 3.23 SCREEN, WIDTH, VIEW PRINT, KEY and control-character reference. Implemented the reserved row with KEY OFF, query and parameter errors, width/view resets, non-destructive tab movement, and host-injected bell handling. Verified old/new page clearing, unaffected other pages and existing attributes, and preserved the distinction between physical screen inspection and BASIC SCREEN queries. The other adapter profiles, programmable palettes and hardware blink cadence remain Phase 2 work.
+- 2026-12-26 — Output formatting, virtual printer and integrated text-terminal increment (137 tests passed in Debug and Release). Inspected BIPRTU.ASM PRINUS, MATH1.ASM PUFXE/FOTZS/PUFE, MATH2.ASM PUFOUT/PUI, GIO86.ASM COMPRT/TABER/CRIFEL/UPDPOS/FINLPT and GIOLPT.ASM LPTINI/LPTSOT/LPOS. Added shared screen/printer output devices, PRINT USING field parsing and exact-mantissa decimal extraction, LPRINT/LLIST/LPOS, the documented 3.23 LCOPY no-op, device widths and an explicit CP437 spool option. Verified string/numeric fields, format reuse, partial error output, printer CR/LF filtering and print-screen/echo actions. Native smoke tests exercised INPUT$, INKEY$ (Left e-ASCII 00 4B), insertion/deletion to enter 123, PRINT USING and spool bytes, EDIT to change OLD to NEW, an F1 macro, pause/resume, resizing/page selection and break/shutdown. A mixed-ending ASCII loader regression found by the native smoke was fixed and regression-tested, retaining CR-delimited logical LF in DOS EOF-terminated files. CLI redirected raw input, direct commands, program execution and spool output passed. The default EGA terminal increment is complete. Exact historical formatting/editor quirks require later differential verification, and file/event variants and other adapters remain in their documented phases.

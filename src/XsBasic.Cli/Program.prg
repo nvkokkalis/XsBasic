@@ -1,15 +1,28 @@
 USING System
+USING System.IO
 USING System.Threading
 USING XsBasic.Core
 USING XsBasic.Cli
 
 FUNCTION Start(args AS STRING[]) AS INT
-    VAR terminal := IIF(Console.IsInputRedirected,BasicTextTerminal{Console.In,Console.Out},BasicTextTerminal{Console.In,Console.Out,BasicConsoleKeySource{}})
-    IF args:Length > 0
-        VAR session := BasicSession{terminal}
-        RETURN IIF(session:RunFile(args[0],CancellationToken.None),0,1)
-    ENDIF
-    VAR runner := BasicInteractiveRunner{terminal}
-    runner:Run(NULL,CancellationToken.None)
-    RETURN 0
+    TRY
+        VAR options := BasicHostOptions{args}
+        USING VAR printerStream := options:OpenPrinterStream()
+        VAR printers := BasicPrinters{printerStream}
+        VAR terminal := IIF(Console.IsInputRedirected,BasicTextTerminal{Console.In,Console.Out},BasicTextTerminal{Console.In,Console.Out,BasicConsoleKeySource{}})
+        IF options:ProgramPath != NULL
+            VAR session := BasicSession{terminal,printers}
+            RETURN IIF(session:RunFile(options:ProgramPath,CancellationToken.None),0,1)
+        ENDIF
+        VAR runner := BasicInteractiveRunner{terminal,printers}
+        runner:Run(NULL,CancellationToken.None)
+        RETURN 0
+    CATCH ex AS ArgumentException
+        Console.Error:WriteLine(ex:Message)
+    CATCH ex AS IOException
+        Console.Error:WriteLine(ex:Message)
+    CATCH ex AS UnauthorizedAccessException
+        Console.Error:WriteLine(ex:Message)
+    END TRY
+    RETURN 1
 END FUNCTION

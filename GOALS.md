@@ -15,11 +15,11 @@ Deliver an X# 3.1 Core, .NET 10 interpreter for ASCII, tokenized and protected B
 
 ### Current baseline
 
-The solution builds with zero warnings/errors and 127 tests pass (125 Core and 2 desktop presentation tests). The native Windows Forms terminal, immutable text and indexed-pixel snapshots, video rasterizer, live publication, keyboard `INPUT$` and `INKEY$`, logical screen-line editing, `EDIT`, function-key macros and the default EGA text-screen commands are implemented and tested. Native window smoke tests verified ASCII program execution, page selection, width changes, resizing, input, break, SYSTEM and shutdown. The audit found 172 standard reserved-word tokens, initial handlers for 49 of 118 in-scope statement reference entries and 42 of 66 function entries. 69 statement entries and 24 function entries are missing. Initial handlers also need syntax and behavior verification. See the [coverage inventory](docs/roadmap.md).
+The solution builds with zero warnings/errors in Debug and Release, and 137 tests pass (135 Core and 2 desktop presentation tests). The native Windows Forms terminal, immutable text and indexed-pixel snapshots, video rasterizer, live publication, keyboard `INPUT$` and `INKEY$`, logical screen-line editing, `EDIT`, function-key macros, default EGA text-screen commands, `PRINT USING` and virtual printer output are implemented and tested. Native smoke tests verified ASCII programs, page/width changes, resizing, raw and edited input, function keys, program editing, formatted printer bytes, pause, break, SYSTEM and shutdown. The audit found 172 standard reserved-word tokens, initial handlers for 53 of 118 in-scope statement reference entries and 43 of 66 function entries. 65 statement entries and 23 function entries are missing. Initial handlers also need syntax and behavior verification. See the [coverage inventory](docs/roadmap.md).
 
 ### Immediate objective
 
-Complete terminal keyboard and logical-line editing, exact screen behavior and shared output formatting. Then connect graphics pages and drawing operations to the existing renderer, implement program formats/editor, guest storage and advanced graphics, remaining language semantics, data files/DOS and peripherals. Follow [PLANS.md](PLANS.md).
+The default EGA interactive text-terminal implementation increment is complete. Connect standard graphics modes, adapter profiles, indexed video pages, palettes and drawing operations to the existing renderer. Continue with program formats/editor, guest storage and advanced graphics, remaining language semantics, data files/DOS and peripherals. Follow [PLANS.md](PLANS.md).
 
 ### Compatibility boundaries
 

@@ -42,6 +42,10 @@ PUBLIC CLASS BasicParser
     PUBLIC METHOD PeekKind() AS BasicTokenKind
         RETURN IIF(Position < Tokens:Count,Tokens[Position]:Kind,BasicTokenKind.Unknown)
     END METHOD
+    PUBLIC METHOD AtStatementEnd() AS LOGIC
+        VAR token := Peek()
+        RETURN token == "" .OR. token == ":" .OR. token == "ELSE"
+    END METHOD
     PUBLIC METHOD Take() AS STRING
         IF Position >= Tokens:Count
             THROW BasicRuntimeException{"Missing operand"}
@@ -161,6 +165,11 @@ PUBLIC CLASS BasicParser
             left := BasicValue{_runtime:Terminal:CursorColumn,'!'}
         ELSEIF s == "CSRLIN"
             left := BasicValue{_runtime:Terminal:CursorRow,'%'}
+        ELSEIF s == "LPOS"
+            Require("(")
+            VAR printerNumber := BasicArithmetic.IntegerValue(Expression(1))
+            Require(")")
+            left := BasicValue{_runtime:Printers:GetPort(printerNumber):Position,'!'}
         ELSEIF s == "INKEY$"
             left := BasicValue{_runtime:Terminal:Inkey(_cancellation)}
         ELSEIF s == "INPUT$" .OR. (s == "INPUT" .AND. Match("$"))

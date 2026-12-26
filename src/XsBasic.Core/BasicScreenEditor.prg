@@ -8,14 +8,16 @@ INTERNAL SEALED CLASS BasicScreenEditor
     PRIVATE INITONLY _video AS BasicVideoState
     PRIVATE INITONLY _keyboard AS BasicKeyboardDevice
     PRIVATE INITONLY _publisher AS BasicDisplayPublisher?
+    PRIVATE INITONLY _echo AS Action<BYTE>
     PRIVATE _insert AS LOGIC
     PRIVATE _inputStart AS INT
     PRIVATE _command AS LOGIC
 
-    PUBLIC CONSTRUCTOR(video AS BasicVideoState, keyboard AS BasicKeyboardDevice, publisher AS BasicDisplayPublisher?)
+    PUBLIC CONSTRUCTOR(video AS BasicVideoState, keyboard AS BasicKeyboardDevice, publisher AS BasicDisplayPublisher?, echo AS Action<BYTE>)
         _video := video
         _keyboard := keyboard
         _publisher := publisher
+        _echo := echo
     END CONSTRUCTOR
 
     PUBLIC METHOD ReadLine(commandInput AS LOGIC, suppressNewline AS LOGIC, cancellation AS CancellationToken) AS STRING?
@@ -39,6 +41,9 @@ INTERNAL SEALED CLASS BasicScreenEditor
                 ENDIF
                 cancellation.ThrowIfCancellationRequested()
                 VAR code := EditorCode(key)
+                IF code >= 0 .AND. code != 13
+                    _echo((BYTE)code)
+                ENDIF
                 VAR line := _video:ReadLogicalLine()
                 VAR offset := Math.Max(_inputStart,line:CursorOffset)
                 SWITCH code

@@ -1,6 +1,7 @@
 USING System
 USING System.IO
 USING System.Text
+USING System.Text.RegularExpressions
 NAMESPACE XsBasic.Core
 
 PUBLIC STATIC CLASS BasicProgramCodec
@@ -15,16 +16,43 @@ PUBLIC STATIC CLASS BasicProgramCodec
         IF eof >= 0
             source := source:Substring(0,eof)
         ENDIF
-        // DOS ASCII files terminate stored lines with CR/LF. A bare LF can
-        // also be part of a logical screen line entered with Ctrl+Enter.
-        VAR separator := IIF(source:Contains((CHAR)13),(CHAR)13,(CHAR)10)
-        FOREACH part AS STRING IN source:Split(separator)
-            VAR line := IIF(separator == (CHAR)13 .AND. part:StartsWith((CHAR)10),part:Substring(1),part)
-            IF !String.IsNullOrWhiteSpace(line) .AND. !program:TryEdit(line)
-                THROW BasicRuntimeException{"Direct statement in file"}
-            ENDIF
-        NEXT
+        // DOS ASCII files use CR/LF between stored lines; a bare LF can be
+        // a Ctrl+Enter continuation. Modern LF and mixed-ending files are
+        // also accepted when their physical lines are independently numbered.
+        IF !source:Contains((CHAR)13) .OR. (eof < 0 .AND. IsNumberedPhysicalFile(source))
+            USING VAR reader := StringReader{source}
+            DO WHILE TRUE
+                VAR line := reader:ReadLine()
+                IF line == NULL
+                    EXIT
+                ENDIF
+                LoadLine(program,line)
+            ENDDO
+        ELSE
+            FOREACH part AS STRING IN source:Split((CHAR)13)
+                LoadLine(program,IIF(part:StartsWith((CHAR)10),part:Substring(1),part))
+            NEXT
+        ENDIF
         RETURN program
+    END METHOD
+
+    PRIVATE STATIC METHOD IsNumberedPhysicalFile(source AS STRING) AS LOGIC
+        USING VAR reader := StringReader{source}
+        DO WHILE TRUE
+            VAR line := reader:ReadLine()
+            IF line == NULL
+                RETURN TRUE
+            ENDIF
+            IF !String.IsNullOrWhiteSpace(line) .AND. !Regex.IsMatch(line,"^\s*[0-9]+\s*[A-Za-z?']")
+                RETURN FALSE
+            ENDIF
+        ENDDO
+    END METHOD
+
+    PRIVATE STATIC METHOD LoadLine(program AS BasicProgram, line AS STRING) AS VOID
+        IF !String.IsNullOrWhiteSpace(line) .AND. !program:TryEdit(line)
+            THROW BasicRuntimeException{"Direct statement in file"}
+        ENDIF
     END METHOD
 
     PUBLIC STATIC METHOD SaveAscii(program AS BasicProgram, path AS STRING) AS VOID

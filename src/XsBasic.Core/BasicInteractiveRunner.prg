@@ -1,4 +1,5 @@
 USING System
+USING System.IO
 USING System.Threading
 NAMESPACE XsBasic.Core
 
@@ -11,8 +12,12 @@ PUBLIC SEALED CLASS BasicInteractiveRunner
     PRIVATE _operation AS CancellationTokenSource?
 
     PUBLIC CONSTRUCTOR(terminal AS BasicTextTerminal)
+        SELF(terminal,BasicPrinters{})
+    END CONSTRUCTOR
+
+    PUBLIC CONSTRUCTOR(terminal AS BasicTextTerminal, printers AS BasicPrinters)
         _terminal := terminal
-        _session := BasicSession{terminal}
+        _session := BasicSession{terminal,printers}
     END CONSTRUCTOR
 
     PUBLIC METHOD RequestBreak() AS VOID
@@ -66,6 +71,13 @@ PUBLIC SEALED CLASS BasicInteractiveRunner
                 IF !cancellation:IsCancellationRequested
                     ShowPrompt()
                 ENDIF
+            CATCH AS IOException
+                IF _terminal:Column != 0
+                    _terminal:NewLine()
+                ENDIF
+                _terminal:WriteText(BasicErrors.MessageFor(57))
+                _terminal:NewLine()
+                ShowPrompt()
             FINALLY
                 EndOperation(operation)
             END TRY

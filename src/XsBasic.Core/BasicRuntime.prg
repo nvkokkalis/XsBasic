@@ -17,6 +17,7 @@ END CLASS
 PUBLIC SEALED CLASS BasicRuntime
     PUBLIC PROPERTY Variables AS BasicVariables AUTO GET
     PUBLIC PROPERTY Terminal AS BasicTextTerminal AUTO GET
+    PUBLIC PROPERTY Printers AS BasicPrinters AUTO GET
     PUBLIC PROPERTY ErrorCode AS INT AUTO GET INTERNAL SET
     PUBLIC PROPERTY ErrorLine AS INT AUTO GET INTERNAL SET
     PUBLIC PROPERTY Random AS BasicRandom AUTO GET := BasicRandom{}
@@ -28,8 +29,13 @@ PUBLIC SEALED CLASS BasicRuntime
     END CONSTRUCTOR
 
     PUBLIC CONSTRUCTOR(variables AS BasicVariables, terminal AS BasicTextTerminal)
+        SELF(variables,terminal,BasicPrinters{})
+    END CONSTRUCTOR
+
+    PUBLIC CONSTRUCTOR(variables AS BasicVariables, terminal AS BasicTextTerminal, printers AS BasicPrinters)
         SELF:Variables := variables
         SELF:Terminal := terminal
+        SELF:Printers := printers
     END CONSTRUCTOR
 
     PUBLIC METHOD ClearLanguageState() AS VOID

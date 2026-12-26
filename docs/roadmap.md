@@ -1,6 +1,6 @@
 # Compatibility coverage
 
-[GOALS.md](../GOALS.md) defines scope. [PLANS.md](../PLANS.md) is the implementation roadmap. Mark language behavior verified with reference evidence and passing tests. The direct/ASCII program slice runs through the CLI and native Windows Forms terminal, and 127 tests pass. Coverage remains partial.
+[GOALS.md](../GOALS.md) defines scope. [PLANS.md](../PLANS.md) is the implementation roadmap. Mark language behavior verified with reference evidence and passing tests. The default EGA terminal implementation increment runs through the CLI and native Windows Forms host, and 137 tests pass. Coverage of the overall milestone remains partial.
 
 | Feature family | Required coverage | Status |
 |---|---|---|
@@ -13,14 +13,14 @@
 | Data and functions | DATA, READ, RESTORE, DEF FN, FN | DATA/READ/RESTORE and DEF FN initial behavior tested |
 | Execution | IF/THEN/ELSE, GOTO, GOSUB, RETURN, ON jumps, FOR/NEXT, WHILE/WEND, STOP, CONT, END | Initial IF, GOTO/GOSUB/RETURN, ON jumps, FOR/NEXT, WHILE/WEND, STOP/CONT and END tested; full edge behavior pending |
 | Errors | ERROR, ON ERROR, ERR, ERL, RESUME, ERDEV, ERDEV$, EXTERR | Initial numbered errors/trap/resume tested; device errors and saturation pending |
-| Editing | AUTO, DELETE, EDIT, LIST, LLIST, NEW, RUN, CLEAR, RENUM, TRON/TROFF, SYSTEM | Numbered-line editing, LIST/NEW/RUN/CLEAR/SYSTEM and EDIT with last-line reference and initial error editing tested. Other commands and exact listing syntax pending. |
-| Text output | PRINT, ?, PRINT USING, WRITE, TAB, SPC, CLS, COLOR, LOCATE, WIDTH, SCREEN 0, SCREEN function, POS, CSRLIN, VIEW PRINT, text PCOPY | PRINT comma zones, TAB/SPC, numeric comma spacing and console WRITE tested against GIO86.ASM. Four-page EGA screen, screen queries, page/colorburst transitions, reserved row, control characters, immutable text/indexed snapshots and native bitmap presentation tested. Other adapter profiles, programmable palettes and remaining formatting pending. |
+| Editing | AUTO, DELETE, EDIT, LIST, LLIST, NEW, RUN, CLEAR, RENUM, TRON/TROFF, SYSTEM | Numbered-line editing, LIST/LLIST/NEW/RUN/CLEAR/SYSTEM and EDIT with last-line reference and initial error editing tested. Other commands and exact listing syntax pending. |
+| Text output | PRINT, ?, PRINT USING, WRITE, TAB, SPC, CLS, COLOR, LOCATE, WIDTH, SCREEN 0, SCREEN function, POS, CSRLIN, VIEW PRINT, text PCOPY | Shared formatting, PRINT USING string/numeric fields, comma zones, TAB/SPC and WRITE tested against the original output routines. Four-page EGA screen, screen queries, page/colorburst transitions, reserved row, control characters, immutable snapshots and native bitmap presentation tested. Other adapter profiles, programmable palettes and historical numeric edge rounding pending. |
 | Input | INPUT, LINE INPUT, INPUT$, INKEY$, KEY macros and events | Initial INPUT and LINE INPUT prompts, retry and assignment tested. Keyboard INKEY$ and INPUT$, extended e-ASCII, native logical-line editing, prompt protection, pause, break, CONT and KEY macro expansion/labels tested. Remaining editor edge cases, file INPUT$ and event traps pending. |
 | ASCII program files | LOAD, SAVE ,A, MERGE, CHAIN, RUN filename | Initial ASCII round trip tested; remaining forms planned |
 | Data files | OPEN, CLOSE, RESET, EOF, LOC, LOF, FIELD, LSET, RSET, MID$ statement, GET/PUT, INPUT#, LINE INPUT#, PRINT#, WRITE#, LOCK, UNLOCK | Planned |
 | DOS services | FILES, CHDIR, MKDIR, RMDIR, NAME, KILL, ENVIRON, ENVIRON$, SHELL service | Planned |
 | Clock and events | DATE$, TIME$, TIMER, ON TIMER, ON KEY, ON COM, ON PLAY, ON PEN, ON STRIG, event switches | Planned |
-| Devices | LPRINT, LLIST, LPOS, COM, PEN, STICK, STRIG, MOTOR, IOCTL, IOCTL$, device-specific WIDTH/GET/PUT | Planned; classify device-dependent variants |
+| Devices | LPRINT, LLIST, LPOS, LCOPY, COM, PEN, STICK, STRIG, MOTOR, IOCTL, IOCTL$, device-specific WIDTH/GET/PUT | Virtual printer LPRINT/LLIST/LPOS, LCOPY no-op and printer WIDTH tested with CP437 spool bytes. Other devices and data-file access pending. |
 | Sound | BEEP, SOUND, PLAY, PLAY function and events | Planned |
 | Memory | FRE, DEF SEG, VARPTR, VARPTR$, PEEK, POKE, BLOAD, BSAVE, INP, OUT, WAIT | Planned |
 | Machine code | CALL, CALLS, DEF USR, USR | Deferred per GOALS.md |
@@ -30,11 +30,11 @@
 Inventory each statement/function form against the [reference index](references.md) during the relevant phase, including errors, configuration differences, original syntax and dialect-specific variants. Add test references and observed behavior as individual cases are verified. The table is a group-level starting inventory; verify completeness before milestone closure.
 ## 2026-12-26 detailed audit
 
-Compared the PC-BASIC reference's 124 statement and 67 function headings with IBMRES.ASM and current dispatch. Excluding four OEM-only statement entries and two machine-code statement entries, initial handlers cover 49 of 118 entries after the function-key increment. The remaining 69 entries are missing. Excluding USR, 42 of 66 function entries have handlers and 24 are missing after the raw keyboard increment. The 172 standard word-token names match the reference inventory. Existing handlers still require form-level verification.
+Compared the PC-BASIC reference's 124 statement and 67 function headings with IBMRES.ASM and current dispatch. Excluding four OEM-only statement entries and two machine-code statement entries, initial handlers cover 53 of 118 entries after the output-formatting and virtual-printer increment. The remaining 65 entries are missing. Excluding USR, 43 of 66 function entries have handlers and 23 are missing. The 172 standard word-token names match the reference inventory. Existing handlers still require form-level verification.
 
 | Missing group | Statement entries or variants | Function entries |
 |---|---|---|
-| Terminal | KEY event definition/event switch, LPRINT, LLIST, LCOPY, device WIDTH; PRINT USING | LPOS |
+| Terminal | KEY event definition/event switch and remaining file/device WIDTH forms | |
 | Graphics | CIRCLE, DRAW, LINE, PAINT, PALETTE, PALETTE USING, PSET/PRESET, graphical COLOR (1 and 7–9), graphical GET/PUT, VIEW, WINDOW | POINT (coordinate and pixel), PMAP |
 | Program editing | AUTO, CHAIN, COMMON, DELETE, MERGE, RENUM, TRON/TROFF | |
 | Data files | OPEN, CLOSE, RESET, FIELD, LSET, RSET, MID$ statement, file GET/PUT, INPUT#, LINE INPUT#, LOCK, UNLOCK | EOF, LOC, LOF |

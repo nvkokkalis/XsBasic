@@ -4,12 +4,14 @@ USING System.Threading
 NAMESPACE XsBasic.Core
 
 // Stream I/O and BASIC terminal operations share the session's video state.
-PUBLIC SEALED CLASS BasicTextTerminal
+PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
     PRIVATE INITONLY _streamInput AS BasicStreamKeySource?
     PRIVATE INITONLY _output AS TextWriter
     PRIVATE INITONLY _video AS BasicVideoState
     PRIVATE INITONLY _keyboard AS BasicKeyboardDevice
     PRIVATE INITONLY _publisher AS BasicDisplayPublisher?
+    PRIVATE _printers AS BasicPrinters?
+    PRIVATE _printerEcho AS LOGIC
 
     PUBLIC PROPERTY ActivePage AS INT => _video:ActivePage
     PUBLIC PROPERTY VisiblePage AS INT => _video:VisiblePage
@@ -77,14 +79,14 @@ PUBLIC SEALED CLASS BasicTextTerminal
             PublishSnapshot(TRUE)
             RETURN _streamInput:ReadLine(cancellation)
         ENDIF
-        RETURN BasicScreenEditor{_video,_keyboard,_publisher}:ReadLine(FALSE,suppressNewline,cancellation)
+        RETURN BasicScreenEditor{_video,_keyboard,_publisher,SELF:EchoEditorByte}:ReadLine(FALSE,suppressNewline,cancellation)
     END METHOD
 
     PUBLIC METHOD ReadCommandLine(cancellation AS CancellationToken) AS STRING?
         IF _streamInput != NULL
             RETURN ReadLine(cancellation)
         ENDIF
-        RETURN BasicScreenEditor{_video,_keyboard,_publisher}:ReadLine(TRUE,FALSE,cancellation)
+        RETURN BasicScreenEditor{_video,_keyboard,_publisher,SELF:EchoEditorByte}:ReadLine(TRUE,FALSE,cancellation)
     END METHOD
 
     INTERNAL METHOD EndCommandInput() AS VOID
@@ -120,6 +122,54 @@ PUBLIC SEALED CLASS BasicTextTerminal
 
     INTERNAL METHOD WaitUntilReady(cancellation AS CancellationToken) AS VOID
         _keyboard:WaitUntilReady(cancellation)
+    END METHOD
+
+    INTERNAL METHOD AttachPrinters(printers AS BasicPrinters) AS VOID
+        _printers := printers
+        _printerEcho := FALSE
+        _keyboard:ActionHandler := SELF:HandleKeyboardAction
+    END METHOD
+
+    PRIVATE METHOD HandleKeyboardAction(action AS BasicKeyboardAction) AS VOID
+        IF _printers == NULL
+            RETURN
+        ENDIF
+        SWITCH action
+        CASE BasicKeyboardAction.TogglePrinterEcho
+            _printerEcho := !_printerEcho
+        CASE BasicKeyboardAction.PrintScreen
+            TRY
+                VAR frame := _video:CaptureSnapshot()
+                VAR printer := _printers:GetPort(1)
+                VAR bytes := BYTE[]{frame:Columns}
+                FOR VAR row := 0 UPTO frame:Rows-1
+                    frame:Characters:CopyTo(row*frame:Columns,bytes,0,bytes:Length)
+                    printer:WriteText(BasicText.Decode(bytes))
+                    printer:NewLine()
+                NEXT
+                printer:FinishReady()
+            CATCH AS IOException
+                _printerEcho := FALSE
+                THROW
+            END TRY
+        END SWITCH
+    END METHOD
+
+    PRIVATE METHOD EchoEditorByte(character AS BYTE) AS VOID
+        IF _printerEcho
+            EchoToPrinter(BasicText.Decode(<BYTE>{character}))
+        ENDIF
+    END METHOD
+
+    PRIVATE METHOD EchoToPrinter(text AS STRING) AS VOID
+        IF _printerEcho .AND. _printers != NULL
+            TRY
+                _printers:GetPort(1):WriteText(text)
+            CATCH AS IOException
+                _printerEcho := FALSE
+                THROW
+            END TRY
+        ENDIF
     END METHOD
 
     PUBLIC METHOD Inkey(cancellation AS CancellationToken) AS STRING
@@ -159,6 +209,7 @@ PUBLIC SEALED CLASS BasicTextTerminal
             NEXT
             _output:Write(BasicText.Decode(glyphs))
             _video:WriteGlyphBytes(glyphs)
+            EchoToPrinter(BasicText.Decode(glyphs))
             NewLine()
         NEXT
     END METHOD
@@ -167,12 +218,14 @@ PUBLIC SEALED CLASS BasicTextTerminal
         VAR bytes := BasicText.Encode(text)
         _output:Write(text)
         _video:WriteBytes(bytes)
+        EchoToPrinter(text)
         PublishSnapshot(FALSE)
     END METHOD
 
     PUBLIC METHOD NewLine() AS VOID
         _output:WriteLine()
         _video:NewLine()
+        EchoToPrinter(e"\r\n")
         PublishSnapshot(FALSE)
     END METHOD
 

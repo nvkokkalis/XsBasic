@@ -3,12 +3,18 @@ USING System.Collections.Concurrent
 USING System.Threading
 NAMESPACE XsBasic.Core
 
+PUBLIC ENUM BasicKeyboardAction
+    TogglePrinterEcho
+    PrintScreen
+END ENUM
+
 PUBLIC SEALED CLASS BasicKeyStroke
     PUBLIC PROPERTY CharacterCode AS BYTE AUTO GET
     PUBLIC PROPERTY ScanCode AS BYTE AUTO GET
     PUBLIC PROPERTY Modifiers AS BYTE AUTO GET
     PUBLIC PROPERTY ExtendedCode AS BYTE AUTO GET
     PUBLIC PROPERTY IsExtended AS LOGIC => ExtendedCode != 0
+    INTERNAL PROPERTY IsWakeup AS LOGIC AUTO GET
 
     PUBLIC CONSTRUCTOR(characterCode AS BYTE)
         SELF(characterCode,0,0,0)
@@ -24,6 +30,10 @@ PUBLIC SEALED CLASS BasicKeyStroke
         SELF:Modifiers := modifiers
         SELF:ExtendedCode := extendedCode
     END CONSTRUCTOR
+
+    INTERNAL CONSTRUCTOR(wakeup AS LOGIC)
+        IsWakeup := wakeup
+    END CONSTRUCTOR
 END CLASS
 
 PUBLIC INTERFACE IBasicKeySource
@@ -38,6 +48,7 @@ PUBLIC SEALED CLASS BasicKeyboardQueue IMPLEMENTS IBasicKeySource, IDisposable
     PRIVATE INITONLY _keys := BlockingCollection<BasicKeyStroke>{} AS BlockingCollection<BasicKeyStroke>
     PRIVATE INITONLY _ready := ManualResetEventSlim{TRUE} AS ManualResetEventSlim
     PRIVATE INITONLY _gate := OBJECT{} AS OBJECT
+    PRIVATE INITONLY _actions := ConcurrentQueue<BasicKeyboardAction>{} AS ConcurrentQueue<BasicKeyboardAction>
 
     PUBLIC METHOD Post(key AS BasicKeyStroke) AS LOGIC
         Monitor.Enter(_gate)
@@ -56,6 +67,28 @@ PUBLIC SEALED CLASS BasicKeyboardQueue IMPLEMENTS IBasicKeySource, IDisposable
 
     PUBLIC METHOD PostCharacter(characterCode AS BYTE) AS LOGIC
         RETURN Post(BasicKeyStroke{characterCode})
+    END METHOD
+
+    PUBLIC METHOD PostAction(action AS BasicKeyboardAction) AS LOGIC
+        Monitor.Enter(_gate)
+        TRY
+            IF _keys:IsAddingCompleted
+                RETURN FALSE
+            ENDIF
+            IF !_ready:IsSet
+                _ready:Set()
+                RETURN TRUE
+            ENDIF
+            _actions:Enqueue(action)
+            // Wake the interpreter if it is blocked in a keyboard read.
+            RETURN _keys:TryAdd(BasicKeyStroke{TRUE})
+        FINALLY
+            Monitor.Exit(_gate)
+        END TRY
+    END METHOD
+
+    INTERNAL METHOD TryReadAction(action OUT BasicKeyboardAction) AS LOGIC
+        RETURN _actions:TryDequeue(OUT action)
     END METHOD
 
     PUBLIC METHOD TryRead() AS BasicKeyStroke?
@@ -97,6 +130,7 @@ PUBLIC SEALED CLASS BasicKeyboardQueue IMPLEMENTS IBasicKeySource, IDisposable
             DO WHILE _keys:TryTake(OUT NULL)
                 NOP
             ENDDO
+            _actions:Clear()
             _ready:Set()
         FINALLY
             Monitor.Exit(_gate)

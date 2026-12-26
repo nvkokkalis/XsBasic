@@ -198,31 +198,9 @@ PUBLIC SEALED CLASS BasicMbf
         IF Mantissa.IsZero
             RETURN "0"
         ENDIF
-        VAR numerator := BigInteger.Abs(Mantissa)
-        VAR denominator := BigInteger.One
-        IF Scale >= 0
-            numerator := numerator << Scale
-        ELSE
-            denominator := denominator << -Scale
-        ENDIF
-        VAR exponent := (INT)Math.Floor(Math.Log10(Math.Abs(AsDouble())))
-        DO WHILE ComparePowerOfTen(numerator,denominator,exponent) < 0
-            exponent--
-        ENDDO
-        DO WHILE ComparePowerOfTen(numerator,denominator,exponent+1) >= 0
-            exponent++
-        ENDDO
+        VAR exponent := DecimalExponent()
         VAR digitBudget := IIF(Precision == 24,7,16)
-        VAR shift := digitBudget-1-exponent
-        IF shift >= 0
-            numerator *= BigInteger.Pow(10,shift)
-        ELSE
-            denominator *= BigInteger.Pow(10,-shift)
-        ENDIF
-        VAR rounded := BigInteger.DivRem(numerator,denominator,OUT VAR remainder)
-        IF remainder*2 >= denominator
-            rounded++
-        ENDIF
+        VAR rounded := RoundedDecimalMagnitude(digitBudget-1-exponent)
         IF rounded >= BigInteger.Pow(10,digitBudget)
             rounded /= 10
             exponent++
@@ -244,6 +222,47 @@ PUBLIC SEALED CLASS BasicMbf
             RETURN sign+digits+String{'0',decimalPoint-digits:Length}
         ENDIF
         RETURN sign+digits:Substring(0,decimalPoint)+"."+digits:Substring(decimalPoint)
+    END METHOD
+
+    PRIVATE METHOD Magnitude(numerator OUT BigInteger, denominator OUT BigInteger) AS VOID
+        numerator := BigInteger.Abs(Mantissa)
+        denominator := BigInteger.One
+        IF Scale >= 0
+            numerator := numerator << Scale
+        ELSE
+            denominator := denominator << -Scale
+        ENDIF
+    END METHOD
+
+    INTERNAL METHOD DecimalExponent() AS INT
+        IF Mantissa.IsZero
+            RETURN 0
+        ENDIF
+        Magnitude(OUT VAR numerator,OUT VAR denominator)
+        VAR exponent := (INT)Math.Floor(Math.Log10(Math.Abs(AsDouble())))
+        DO WHILE ComparePowerOfTen(numerator,denominator,exponent) < 0
+            exponent--
+        ENDDO
+        DO WHILE ComparePowerOfTen(numerator,denominator,exponent+1) >= 0
+            exponent++
+        ENDDO
+        RETURN exponent
+    END METHOD
+
+    // Decimal formatting in MATH1/MATH2 rounds magnitudes at a decimal
+    // position before inserting punctuation, signs and padding.
+    INTERNAL METHOD RoundedDecimalMagnitude(places AS INT) AS BigInteger
+        Magnitude(OUT VAR numerator,OUT VAR denominator)
+        IF places >= 0
+            numerator *= BigInteger.Pow(10,places)
+        ELSE
+            denominator *= BigInteger.Pow(10,-places)
+        ENDIF
+        VAR rounded := BigInteger.DivRem(numerator,denominator,OUT VAR remainder)
+        IF remainder*2 >= denominator
+            rounded++
+        ENDIF
+        RETURN rounded
     END METHOD
 
     PRIVATE STATIC METHOD ComparePowerOfTen(numerator AS BigInteger, denominator AS BigInteger, power AS INT) AS INT

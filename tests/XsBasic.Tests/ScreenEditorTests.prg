@@ -126,10 +126,14 @@ PUBLIC CLASS ScreenEditorTests
     PUBLIC METHOD EditorLineFeedSurvivesDosAsciiRoundTrip() AS VOID
         VAR program := BasicProgram{}
         Assert.True(program:TryEdit(e"10 PRINT 1+\n2"))
+        Assert.True(program:TryEdit(e"20 IF A THEN\n100 ELSE PRINT 2"))
         VAR filename := Path.Combine(Path.GetTempPath(),Guid.NewGuid():ToString()+".BAS")
         TRY
             BasicProgramCodec.SaveAscii(program,filename)
-            Assert.Equal(e"PRINT 1+\n2",BasicProgramCodec.Load(filename):GetLine(10):Source)
+            VAR loaded := BasicProgramCodec.Load(filename)
+            Assert.Equal(e"PRINT 1+\n2",loaded:GetLine(10):Source)
+            Assert.Equal(e"IF A THEN\n100 ELSE PRINT 2",loaded:GetLine(20):Source)
+            Assert.Null(loaded:GetLine(100))
         FINALLY
             File.Delete(filename)
         END TRY

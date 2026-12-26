@@ -45,6 +45,21 @@ PUBLIC CLASS SessionTests
             File.Delete(filename)
         END TRY
     END METHOD
+
+    [Fact];
+    PUBLIC METHOD AsciiProgramAcceptsMixedPhysicalLineEndings() AS VOID
+        VAR filename := Path.Combine(Path.GetTempPath(),Guid.NewGuid():ToString()+".BAS")
+        TRY
+            File.WriteAllBytes(filename,BasicText.Encode(e"10 PRINT 1\n20 PRINT 2\r\n30 PRINT 3\n40 END\r\n"))
+            USING VAR output := StringWriter{}
+            VAR session := BasicSession{output}
+            Assert.True(session:RunFile(filename,CancellationToken.None))
+            VAR nl := Environment.NewLine
+            Assert.Equal(" 1 "+nl+" 2 "+nl+" 3 "+nl,output:ToString())
+        FINALLY
+            File.Delete(filename)
+        END TRY
+    END METHOD
     [Fact];
     PUBLIC METHOD SyntaxErrorsAreDeferredUntilReached() AS VOID
         USING VAR output := StringWriter{}

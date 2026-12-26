@@ -1,4 +1,5 @@
 USING System.Threading
+USING System
 NAMESPACE XsBasic.Core
 
 PUBLIC PARTIAL CLASS BasicSession
@@ -46,7 +47,7 @@ PUBLIC PARTIAL CLASS BasicSession
             VAR args := OptionalScreenArguments(parser,<INT>{_terminal:Foreground,_terminal:Background,_terminal:Border},FALSE)
             _terminal:SetColor(args[0],args[1],args[2])
         CASE "WIDTH"
-            ExecuteConsoleWidth(parser)
+            ExecuteWidth(parser)
         CASE "VIEW"
             parser:Require("PRINT")
             LOCAL first := 1 AS INT
@@ -61,19 +62,43 @@ PUBLIC PARTIAL CLASS BasicSession
         END SWITCH
     END METHOD
 
-    PRIVATE METHOD ExecuteConsoleWidth(parser AS BasicParser) AS VOID
+    PRIVATE METHOD ExecuteWidth(parser AS BasicParser) AS VOID
+        IF parser:Match("LPRINT")
+            VAR width := ReadInteger(parser)
+            RequireEnd(parser)
+            _runtime:Printers:GetPort(1):SetWidth(width)
+            RETURN
+        ENDIF
+        IF parser:Match("#")
+            VAR fileNumber := ReadInteger(parser)
+            parser:Require(",")
+            VAR fileWidth := ReadInteger(parser)
+            RequireEnd(parser)
+            IF fileNumber < 0 .OR. fileNumber > 255 .OR. fileWidth < 1 .OR. fileWidth > 255
+                THROW BasicRuntimeException{5}
+            ENDIF
+            // The file-number variant needs an open data file in Phase 6.
+            THROW BasicRuntimeException{52}
+        ENDIF
         LOCAL columns := _terminal:Width AS INT
         IF parser:Peek() != ","
-            IF parser:Match("(")
-                columns := ReadInteger(parser)
+            VAR literal := parser:Peek()
+            VAR position := parser:Position
+            VAR parenthesized := parser:Match("(")
+            VAR argument := parser:Expression(1)
+            IF parenthesized
                 parser:Require(")")
-            ELSE
-                VAR literal := parser:Peek()
-                VAR position := parser:Position
-                columns := ReadInteger(parser)
-                IF parser:Position != position+1 .OR. (literal != "20" .AND. literal != "40" .AND. literal != "80")
-                    THROW BasicRuntimeException{5}
-                ENDIF
+            ENDIF
+            IF argument:Kind == '$'
+                parser:Require(",")
+                VAR deviceWidth := ReadInteger(parser)
+                RequireEnd(parser)
+                SetDeviceWidth(argument:StringValue(),deviceWidth)
+                RETURN
+            ENDIF
+            columns := BasicArithmetic.IntegerValue(argument)
+            IF !parenthesized .AND. (parser:Position != position+1 .OR. (literal != "20" .AND. literal != "40" .AND. literal != "80"))
+                THROW BasicRuntimeException{5}
             ENDIF
         ENDIF
         IF parser:Match(",")
@@ -84,6 +109,25 @@ PUBLIC PARTIAL CLASS BasicSession
         ENDIF
         RequireEnd(parser)
         _terminal:SetWidth(columns)
+    END METHOD
+
+    PRIVATE METHOD SetDeviceWidth(device AS STRING, columns AS INT) AS VOID
+        VAR name := device:ToUpperInvariant()
+        SWITCH name
+        CASE "SCRN:"
+        CASE "KYBD:"
+            _terminal:SetWidth(columns)
+        CASE "LPT1:"
+        CASE "LPT2:"
+        CASE "LPT3:"
+            _runtime:Printers:GetPort(name[3]-'0'):SetWidth(columns)
+        CASE "COM1:"
+        CASE "COM2:"
+        CASE "CAS1:"
+            THROW BasicRuntimeException{68}
+        OTHERWISE
+            THROW BasicRuntimeException{64}
+        END SWITCH
     END METHOD
 
     PRIVATE STATIC METHOD ReadInteger(parser AS BasicParser) AS INT

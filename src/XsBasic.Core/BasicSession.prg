@@ -183,6 +183,8 @@ PUBLIC PARTIAL CLASS BasicSession
             CASE "PRINT"
                 parser:Take()
                 PrintValues(parser)
+            CASE "SCREEN"
+            CASE "PCOPY"
             CASE "CLS"
             CASE "LOCATE"
             CASE "COLOR"

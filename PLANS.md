@@ -12,9 +12,9 @@ dotnet build XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 -p:UseSh
 dotnet test XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 --no-build --no-restore
 ```
 
-Phase 0 passed. The first interpreter slice is runnable in direct and program modes; 85 tests pass. Numeric semantics, lexer and comprehensive command coverage remain preliminary.
+Phase 0 passed. The first interpreter slice is runnable in direct and program modes; 86 tests pass. Numeric semantics, lexer and comprehensive command coverage remain preliminary.
 
-**Next action:** Complete text pages, SCREEN 0 and PCOPY, then the native desktop terminal and keyboard editor.
+**Next action:** Build the native desktop terminal and keyboard editor, and complete profile-specific text page behavior.
 
 ## Implementation phases
 
@@ -101,3 +101,4 @@ Keep failing or incomplete steps open with the observed blocker and next action.
 - 2026-12-26 — PRINT spacing increment (78 tests passed). Inspected GIO86.ASM PRINT/COMPRT/TABER and the reference PRINT separator table. Added comma zone wrapping, TAB/SPC width modulo and numeric trailing blank suppression before a comma zone. The virtual screen, variable width and full formatting remain open.
 - 2026-12-26 — Console INPUT and LINE INPUT increment (82 tests passed). Inspected GWMAIN.ASM INPUT/QTINP/VARLOP/SCNVAL/RDOINP and the reference INPUT and LINE INPUT entries. Added prompts, retry on invalid fields, validation before assignment, sequential subscript evaluation, whole-line strings and suppression of the output newline. Keyboard echo, exact editor behavior, interruption and numeric literal edge cases remain open.
 - 2026-12-26 — Virtual text terminal increment (85 tests passed). Inspected GWSTS.ASM CLS/LOCATE/GTLINE/SCRENF and GIOSCN.ASM POS/SCNGPS, plus reference COLOR, WIDTH, VIEW PRINT and SCREEN. BasicTextTerminal owns character cells, attributes, cursor, 40/80-column width and scrolling region; session and parser share its state. Added tests for cursor/attribute queries, region scrolling, delayed wrap and width-dependent PRINT zones. Host rendering, multiple pages, SCREEN 0/PCOPY, keyboard echo and control-character edge cases remain open.
+- 2026-12-26 — Text page increment (86 tests passed). Inspected GWSTS.ASM SCREEN/GTPRMS and the reference SCREEN/PCOPY entries. Added default four-page EGA text state, separate active/visible pages, saved cursor positions and character/attribute copying. Other adapter profiles, graphics and exact mode-transition behavior remain open.

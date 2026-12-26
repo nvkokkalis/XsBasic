@@ -3,6 +3,18 @@ NAMESPACE XsBasic.Core
 PUBLIC PARTIAL CLASS BasicSession
     PRIVATE METHOD ExecuteTextCommand(parser AS BasicParser, keyword AS STRING) AS VOID
         SWITCH keyword
+        CASE "SCREEN"
+            IF AtEnd(parser)
+                THROW BasicRuntimeException{22}
+            ENDIF
+            VAR args := OptionalScreenArguments(parser,<INT>{0,_terminal:Colorburst,_terminal:ActivePage,_terminal:VisiblePage})
+            _terminal:SelectTextScreen(args[0],args[1],args[2],args[3])
+        CASE "PCOPY"
+            VAR source := ReadInteger(parser)
+            parser:Require(",")
+            VAR destination := ReadInteger(parser)
+            RequireEnd(parser)
+            _terminal:CopyPage(source,destination)
         CASE "CLS"
             VAR mode := IIF(AtEnd(parser) .OR. parser:Peek() == ",",2,ReadInteger(parser))
             parser:Match(",")

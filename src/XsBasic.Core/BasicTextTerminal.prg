@@ -3,11 +3,38 @@ USING System.IO
 NAMESPACE XsBasic.Core
 
 // Text-mode state is independent of the host's terminal size and output stream.
+// Each text page owns its cells and saved cursor position.
+INTERNAL SEALED CLASS BasicTextPage
+    PUBLIC PROPERTY Cells AS CHAR[] AUTO GET
+    PUBLIC PROPERTY Attributes AS BYTE[] AUTO GET
+    PUBLIC PROPERTY Row AS INT AUTO GET SET := 1
+    PUBLIC PROPERTY Column AS INT AUTO GET SET
+
+    PUBLIC CONSTRUCTOR(columns AS INT, attribute AS BYTE)
+        Cells := CHAR[]{columns*25}
+        Attributes := BYTE[]{columns*25}
+        Array.Fill(Cells,' ')
+        Array.Fill(Attributes,attribute)
+    END CONSTRUCTOR
+END CLASS
+
 PUBLIC SEALED CLASS BasicTextTerminal
     PRIVATE INITONLY _input AS TextReader
     PRIVATE INITONLY _output AS TextWriter
-    PRIVATE _cells := CHAR[]{80*25} AS CHAR[]
-    PRIVATE _attributes := BYTE[]{80*25} AS BYTE[]
+    PRIVATE _pages AS BasicTextPage[]
+    PRIVATE _colorburst AS INT
+    PUBLIC PROPERTY ActivePage AS INT AUTO GET PRIVATE SET
+    PUBLIC PROPERTY VisiblePage AS INT AUTO GET PRIVATE SET
+    PUBLIC PROPERTY PageCount AS INT
+        GET
+            RETURN _pages:Length
+        END GET
+    END PROPERTY
+    PRIVATE PROPERTY CurrentPage AS BasicTextPage
+        GET
+            RETURN _pages[ActivePage]
+        END GET
+    END PROPERTY
     PRIVATE _row := 1 AS INT
     PRIVATE _column AS INT
     PUBLIC PROPERTY Width AS INT AUTO GET PRIVATE SET := 80
@@ -23,7 +50,7 @@ PUBLIC SEALED CLASS BasicTextTerminal
     PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter)
         _input := input
         _output := output
-        Clear(0)
+        ResetPages()
     END CONSTRUCTOR
 
     PUBLIC PROPERTY Column AS INT
@@ -73,8 +100,8 @@ PUBLIC SEALED CLASS BasicTextTerminal
                     AdvanceRow()
                 ENDIF
                 VAR index := (_row-1)*Width+_column
-                _cells[index] := character
-                _attributes[index] := AttributeByte
+                CurrentPage:Cells[index] := character
+                CurrentPage:Attributes[index] := AttributeByte
                 _column++
             END SWITCH
         NEXT
@@ -90,8 +117,8 @@ PUBLIC SEALED CLASS BasicTextTerminal
         IF _row == BottomRow
             VAR start := (TopRow-1)*Width
             VAR count := (BottomRow-TopRow)*Width
-            Array.Copy(_cells,start+Width,_cells,start,count)
-            Array.Copy(_attributes,start+Width,_attributes,start,count)
+            Array.Copy(CurrentPage:Cells,start+Width,CurrentPage:Cells,start,count)
+            Array.Copy(CurrentPage:Attributes,start+Width,CurrentPage:Attributes,start,count)
             BlankRows(BottomRow,BottomRow)
         ELSE
             _row := Math.Min(25,_row+1)
@@ -101,8 +128,8 @@ PUBLIC SEALED CLASS BasicTextTerminal
     PRIVATE METHOD BlankRows(first AS INT, last AS INT) AS VOID
         VAR start := (first-1)*Width
         VAR count := (last-first+1)*Width
-        Array.Fill(_cells,' ',start,count)
-        Array.Fill(_attributes,AttributeByte,start,count)
+        Array.Fill(CurrentPage:Cells,' ',start,count)
+        Array.Fill(CurrentPage:Attributes,AttributeByte,start,count)
     END METHOD
 
     PUBLIC METHOD Clear(mode AS INT) AS VOID
@@ -123,10 +150,62 @@ PUBLIC SEALED CLASS BasicTextTerminal
         ENDIF
         IF columns != Width
             Width := columns
-            _cells := CHAR[]{Width*25}
-            _attributes := BYTE[]{Width*25}
-            Clear(0)
+            ResetPages()
         ENDIF
+    END METHOD
+
+    PRIVATE METHOD ResetPages() AS VOID
+        // Default EGA text profile has four addressable pages.
+        _pages := BasicTextPage[]{4}
+        FOR VAR index := 0 UPTO _pages:Length-1
+            _pages[index] := BasicTextPage{Width,AttributeByte}
+        NEXT
+        ActivePage := 0
+        VisiblePage := 0
+        _row := TopRow
+        _column := 0
+    END METHOD
+
+    PUBLIC PROPERTY Colorburst AS INT
+        GET
+            RETURN _colorburst
+        END GET
+    END PROPERTY
+
+    PUBLIC METHOD SelectTextScreen(mode AS INT, colorburst AS INT, active AS INT, visible AS INT) AS VOID
+        IF mode != 0 .OR. colorburst < 0 .OR. colorburst > 255
+            THROW BasicRuntimeException{5}
+        ENDIF
+        ValidatePage(active)
+        ValidatePage(visible)
+        IF (_colorburst == 0) != (colorburst == 0)
+            Clear(0)
+            _pages[active] := BasicTextPage{Width,AttributeByte}
+        ENDIF
+        CurrentPage:Row := _row
+        CurrentPage:Column := _column
+        ActivePage := active
+        VisiblePage := visible
+        _row := CurrentPage:Row
+        _column := CurrentPage:Column
+        _colorburst := colorburst
+    END METHOD
+
+    PRIVATE METHOD ValidatePage(pageNumber AS INT) AS VOID
+        IF pageNumber < 0 .OR. pageNumber >= PageCount
+            THROW BasicRuntimeException{5}
+        ENDIF
+    END METHOD
+
+    PUBLIC METHOD CopyPage(source AS INT, destination AS INT) AS VOID
+        ValidatePage(source)
+        ValidatePage(destination)
+        Array.Copy(_pages[source]:Cells,_pages[destination]:Cells,Width*25)
+        Array.Copy(_pages[source]:Attributes,_pages[destination]:Attributes,Width*25)
+    END METHOD
+
+    PUBLIC METHOD VisibleScreenValue(row AS INT, column AS INT, attribute AS LOGIC) AS INT
+        RETURN ReadPageValue(VisiblePage,row,column,attribute)
     END METHOD
 
     PUBLIC METHOD Locate(row AS INT, column AS INT, visible AS INT, cursorStart AS INT, cursorEnd AS INT) AS VOID
@@ -160,10 +239,14 @@ PUBLIC SEALED CLASS BasicTextTerminal
     END METHOD
 
     PUBLIC METHOD ScreenValue(row AS INT, column AS INT, attribute AS LOGIC) AS INT
+        RETURN ReadPageValue(ActivePage,row,column,attribute)
+    END METHOD
+
+    PRIVATE METHOD ReadPageValue(pageNumber AS INT, row AS INT, column AS INT, attribute AS LOGIC) AS INT
         IF row < 1 .OR. row > 25 .OR. column < 1 .OR. column > Width
             THROW BasicRuntimeException{5}
         ENDIF
         VAR index := (row-1)*Width+column-1
-        RETURN IIF(attribute,(INT)_attributes[index],(INT)BasicText.Encode(_cells[index]:ToString())[0])
+        RETURN IIF(attribute,(INT)_pages[pageNumber]:Attributes[index],(INT)BasicText.Encode(_pages[pageNumber]:Cells[index]:ToString())[0])
     END METHOD
 END CLASS

@@ -54,4 +54,21 @@ PUBLIC CLASS TerminalTests
         Assert.True(session:SubmitLine(e"PRINT \"A\",\"B\",\"C\"",CancellationToken.None))
         Assert.EndsWith("A"+String{' ',13}+"B"+Environment.NewLine+"C"+Environment.NewLine,output:ToString())
     END METHOD
+    [Fact];
+    PUBLIC METHOD TextPagesAndCopyRespectActiveAndVisiblePage() AS VOID
+        // Reference SCREEN and PCOPY: independent active and visible pages.
+        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null}
+        VAR session := BasicSession{terminal}
+        Assert.True(session:SubmitLine(e"COLOR 14,1:PRINT \"A\";:SCREEN 0,,1,0:PRINT \"B\";",CancellationToken.None))
+        Assert.Equal(66,terminal:ScreenValue(1,1,FALSE))
+        Assert.Equal(65,terminal:VisibleScreenValue(1,1,FALSE))
+        Assert.True(session:SubmitLine("PCOPY 1,2:SCREEN 0,,0,2",CancellationToken.None))
+        Assert.Equal(65,terminal:ScreenValue(1,1,FALSE))
+        Assert.Equal(66,terminal:VisibleScreenValue(1,1,FALSE))
+        Assert.Equal(30,terminal:VisibleScreenValue(1,1,TRUE))
+        Assert.Equal(2,terminal:CursorColumn)
+        Assert.False(session:SubmitLine("SCREEN 0,,4,0",CancellationToken.None))
+        Assert.Equal(0,terminal:ActivePage)
+        Assert.Equal(2,terminal:VisiblePage)
+    END METHOD
 END CLASS

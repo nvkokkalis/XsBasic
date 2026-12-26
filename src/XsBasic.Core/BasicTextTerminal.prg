@@ -1,5 +1,7 @@
 USING System
+USING System.Collections.Generic
 USING System.IO
+USING System.Threading
 NAMESPACE XsBasic.Core
 
 // Stream I/O and BASIC terminal operations share the session's video state.
@@ -7,6 +9,8 @@ PUBLIC SEALED CLASS BasicTextTerminal
     PRIVATE INITONLY _input AS TextReader
     PRIVATE INITONLY _output AS TextWriter
     PRIVATE INITONLY _video := BasicVideoState{} AS BasicVideoState
+    PRIVATE INITONLY _keyboard AS BasicKeyboardQueue?
+    PRIVATE INITONLY _publisher AS BasicDisplayPublisher?
 
     PUBLIC PROPERTY ActivePage AS INT => _video:ActivePage
     PUBLIC PROPERTY VisiblePage AS INT => _video:VisiblePage
@@ -26,40 +30,120 @@ PUBLIC SEALED CLASS BasicTextTerminal
     PUBLIC PROPERTY Colorburst AS INT => _video:Colorburst
 
     PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter)
+        SELF(input,output,NULL,NULL)
+    END CONSTRUCTOR
+
+    PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter, publisher AS BasicDisplayPublisher)
+        SELF(input,output,NULL,publisher)
+    END CONSTRUCTOR
+
+    PUBLIC CONSTRUCTOR(keyboard AS BasicKeyboardQueue, output AS TextWriter, publisher AS BasicDisplayPublisher)
+        SELF(TextReader.Null,output,keyboard,publisher)
+    END CONSTRUCTOR
+
+    PRIVATE CONSTRUCTOR(input AS TextReader, output AS TextWriter, keyboard AS BasicKeyboardQueue?, publisher AS BasicDisplayPublisher?)
         _input := input
         _output := output
+        _keyboard := keyboard
+        _publisher := publisher
+        PublishSnapshot(TRUE)
     END CONSTRUCTOR
 
     PUBLIC METHOD ReadLine() AS STRING?
+        RETURN ReadLine(CancellationToken.None)
+    END METHOD
+
+    PUBLIC METHOD ReadLine(cancellation AS CancellationToken) AS STRING?
         _output:Flush()
-        RETURN _input:ReadLine()
+        cancellation.ThrowIfCancellationRequested()
+        IF _keyboard == NULL
+            PublishSnapshot(TRUE)
+            RETURN _input:ReadLineAsync(cancellation):GetAwaiter():GetResult()
+        ENDIF
+        _video:SetEditorActive(TRUE)
+        PublishSnapshot(TRUE)
+        TRY
+            RETURN ReadKeyboardLine(_keyboard,cancellation)
+        FINALLY
+            _video:SetEditorActive(FALSE)
+            PublishSnapshot(TRUE)
+        END TRY
+    END METHOD
+
+    PRIVATE METHOD ReadKeyboardLine(keyboard AS BasicKeyboardQueue, cancellation AS CancellationToken) AS STRING?
+        VAR entered := List<BYTE>{}
+        DO WHILE TRUE
+            VAR key := keyboard:Read(cancellation)
+            IF key == NULL
+                RETURN NULL
+            ENDIF
+            VAR code := key:CharacterCode
+            SWITCH (INT)code
+            CASE 13
+                RETURN BasicText.Decode(entered:ToArray())
+            CASE 8
+                IF entered:Count > 0
+                    entered:RemoveAt(entered:Count-1)
+                    _video:EraseInputCharacter()
+                    PublishSnapshot(TRUE)
+                ENDIF
+            OTHERWISE
+                IF code >= 32 .AND. entered:Count < 255
+                    entered:Add(code)
+                    _video:WriteBytes(<BYTE>{code})
+                    PublishSnapshot(TRUE)
+                ENDIF
+            END SWITCH
+        ENDDO
+    END METHOD
+
+    INTERNAL METHOD EndCommandInput() AS VOID
+        IF _keyboard != NULL
+            NewLine()
+        ELSE
+            // The console has already echoed Enter. Advance the virtual screen.
+            _video:NewLine()
+            PublishSnapshot(FALSE)
+        ENDIF
+    END METHOD
+
+    INTERNAL METHOD DiscardPendingKeys() AS VOID
+        IF _keyboard != NULL
+            _keyboard:DiscardPending()
+        ENDIF
     END METHOD
 
     PUBLIC METHOD WriteText(text AS STRING) AS VOID
         VAR bytes := BasicText.Encode(text)
         _output:Write(text)
         _video:WriteBytes(bytes)
+        PublishSnapshot(FALSE)
     END METHOD
 
     PUBLIC METHOD NewLine() AS VOID
         _output:WriteLine()
         _video:NewLine()
+        PublishSnapshot(FALSE)
     END METHOD
 
     PUBLIC METHOD Clear(mode AS INT) AS VOID
         _video:Clear(mode)
+        PublishSnapshot(FALSE)
     END METHOD
 
     PUBLIC METHOD SetWidth(columns AS INT) AS VOID
         _video:SetWidth(columns)
+        PublishSnapshot(TRUE)
     END METHOD
 
     PUBLIC METHOD SelectTextScreen(mode AS INT, colorburst AS INT, active AS INT, visible AS INT) AS VOID
         _video:SelectTextScreen(mode,colorburst,active,visible)
+        PublishSnapshot(FALSE)
     END METHOD
 
     PUBLIC METHOD CopyPage(source AS INT, destination AS INT) AS VOID
         _video:CopyPage(source,destination)
+        PublishSnapshot(FALSE)
     END METHOD
 
     PUBLIC METHOD VisibleScreenValue(row AS INT, column AS INT, attribute AS LOGIC) AS INT
@@ -68,14 +152,17 @@ PUBLIC SEALED CLASS BasicTextTerminal
 
     PUBLIC METHOD Locate(row AS INT, column AS INT, visible AS INT, cursorStart AS INT, cursorEnd AS INT) AS VOID
         _video:Locate(row,column,visible,cursorStart,cursorEnd)
+        PublishSnapshot(FALSE)
     END METHOD
 
     PUBLIC METHOD SetColor(fore AS INT, back AS INT, borderColor AS INT) AS VOID
         _video:SetColor(fore,back,borderColor)
+        PublishSnapshot(FALSE)
     END METHOD
 
     PUBLIC METHOD SetView(first AS INT, last AS INT) AS VOID
         _video:SetView(first,last)
+        PublishSnapshot(FALSE)
     END METHOD
 
     PUBLIC METHOD ScreenValue(row AS INT, column AS INT, attribute AS LOGIC) AS INT
@@ -84,5 +171,11 @@ PUBLIC SEALED CLASS BasicTextTerminal
 
     PUBLIC METHOD CaptureSnapshot() AS BasicTextSnapshot
         RETURN _video:CaptureSnapshot()
+    END METHOD
+
+    PUBLIC METHOD PublishSnapshot(force AS LOGIC) AS VOID
+        IF _publisher != NULL
+            _publisher:Publish(_video,force)
+        ENDIF
     END METHOD
 END CLASS

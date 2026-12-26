@@ -1,0 +1,105 @@
+USING System
+USING System.Threading
+NAMESPACE XsBasic.Core
+
+// The host owns the lifetime; a separate operation token permits Ctrl+Break
+// to interrupt a command or INPUT without ending the interpreter session.
+PUBLIC SEALED CLASS BasicInteractiveRunner
+    PRIVATE INITONLY _terminal AS BasicTextTerminal
+    PRIVATE INITONLY _session AS BasicSession
+    PRIVATE INITONLY _gate := OBJECT{} AS OBJECT
+    PRIVATE _operation AS CancellationTokenSource?
+
+    PUBLIC CONSTRUCTOR(terminal AS BasicTextTerminal)
+        _terminal := terminal
+        _session := BasicSession{terminal}
+    END CONSTRUCTOR
+
+    PUBLIC METHOD RequestBreak() AS VOID
+        Monitor.Enter(_gate)
+        TRY
+            _terminal:DiscardPendingKeys()
+            _operation?:Cancel()
+        FINALLY
+            Monitor.Exit(_gate)
+        END TRY
+    END METHOD
+
+    // Called on the interpreter thread. The terminal and session are never
+    // accessed for rendering or command execution on the host's UI thread.
+    PUBLIC METHOD Run(filename AS STRING?, cancellation AS CancellationToken) AS VOID
+        IF cancellation:IsCancellationRequested
+            RETURN
+        ENDIF
+        _terminal:WriteText("XsBasic")
+        _terminal:NewLine()
+        IF filename != NULL
+            VAR operation := BeginOperation(cancellation)
+            TRY
+                _session:RunFile(filename,operation:Token)
+            FINALLY
+                EndOperation(operation)
+            END TRY
+        ENDIF
+        IF !cancellation:IsCancellationRequested .AND. !_session:ExitRequested
+            ShowPrompt()
+        ENDIF
+
+        DO WHILE !cancellation:IsCancellationRequested .AND. !_session:ExitRequested
+            VAR operation := BeginOperation(cancellation)
+            TRY
+                VAR line := _terminal:ReadLine(operation:Token)
+                IF line == NULL
+                    RETURN
+                ENDIF
+                _terminal:EndCommandInput()
+                operation:Token:ThrowIfCancellationRequested()
+                IF String.IsNullOrWhiteSpace(line)
+                    LOOP
+                ENDIF
+                VAR numbered := BasicProgram.IsNumberedLine(line)
+                VAR succeeded := _session:SubmitLine(line,operation:Token)
+                IF !cancellation:IsCancellationRequested .AND. !_session:ExitRequested .AND. (!numbered .OR. !succeeded)
+                    ShowPrompt()
+                ENDIF
+            CATCH AS OperationCanceledException
+                IF !cancellation:IsCancellationRequested
+                    ShowPrompt()
+                ENDIF
+            FINALLY
+                EndOperation(operation)
+            END TRY
+        ENDDO
+    END METHOD
+
+    PRIVATE METHOD ShowPrompt() AS VOID
+        // GWMAIN READY calls CRDONZ before the Ok message.
+        IF _terminal:Column != 0
+            _terminal:NewLine()
+        ENDIF
+        _terminal:WriteText("Ok")
+        _terminal:NewLine()
+        _terminal:PublishSnapshot(TRUE)
+    END METHOD
+
+    PRIVATE METHOD BeginOperation(cancellation AS CancellationToken) AS CancellationTokenSource
+        VAR operation := CancellationTokenSource.CreateLinkedTokenSource(cancellation)
+        Monitor.Enter(_gate)
+        TRY
+            _operation := operation
+        FINALLY
+            Monitor.Exit(_gate)
+        END TRY
+        RETURN operation
+    END METHOD
+
+    PRIVATE METHOD EndOperation(operation AS CancellationTokenSource) AS VOID
+        Monitor.Enter(_gate)
+        TRY
+            _operation := NULL
+            operation:Dispose()
+        FINALLY
+            Monitor.Exit(_gate)
+        END TRY
+    END METHOD
+END CLASS

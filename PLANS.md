@@ -12,9 +12,9 @@ dotnet build XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 -p:UseSh
 dotnet test XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 --no-build --no-restore
 ```
 
-Phase 0 passed. The first interpreter slice is runnable in direct and program modes; 93 tests pass. Numeric semantics, lexer and comprehensive command coverage remain preliminary.
+Phase 0 passed. The first interpreter slice is runnable in direct and program modes; 99 tests pass. Numeric semantics, lexer and comprehensive command coverage remain preliminary.
 
-**Next action:** Publish live snapshots and connect the native desktop terminal with basic cancellable keyboard input.
+**Next action:** Connect the native Windows Forms terminal to the tested live snapshot publisher and cancellable interactive runner.
 
 ## Implementation phases
 
@@ -106,3 +106,4 @@ Keep failing or incomplete steps open with the observed blocker and next action.
 - 2026-12-26 — Console WRITE increment (89 tests passed). Used the local WRITE reference syntax and output rules to implement comma/semicolon-separated expressions, quoted strings, unpadded numbers and blank WRITE. File WRITE#, shared formatting and screen snapshots remain open.
 - 2026-12-26 — Immutable text snapshot increment (89 tests passed). Character cells now store CP437 bytes; page objects own physical cursor state. CaptureSnapshot copies the visible page and clamps the displayed cursor as in SCNDRV.ASM SCNPOS. Pixel snapshots, publication and native presentation remain open.
 - 2026-12-26 — Video state and rasterizer increment (93 tests passed). Extracted the terminal's mutable screen state, added common text/indexed snapshots with revision, mode and palette metadata, and bundled licensed CP437 EGA glyph masks. The pure rasterizer covers color, glyph orientation, blink, cursor and indexed palettes in regression tests. Live frame publication and the desktop host remain open.
+- 2026-12-26 — Live snapshots and interactive input increment (99 tests passed, CLI transcript smoke test passed). BasicDisplayPublisher coalesces screen mutations at 30 Hz and publishes on input, geometry changes and command completion. BasicKeyboardQueue and BasicInteractiveRunner support CP437 line entry, backspace across wraps, prompts, break cancellation and initial CONT after interrupted stored execution. Consulted GWMAIN.ASM READY/MAIN, GIOKYB.ASM CNTCCN and BIMISC.ASM ENDCON. The Windows Forms presentation, logical screen-line editing and remaining keyboard functions remain open.

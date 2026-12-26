@@ -42,6 +42,7 @@ PUBLIC PARTIAL CLASS BasicSession
 
     PUBLIC METHOD SubmitLine(source AS STRING, cancellation AS CancellationToken) AS LOGIC
         TRY
+            cancellation.ThrowIfCancellationRequested()
             IF _program:TryEdit(source)
                 _continuation := NULL
                 RETURN TRUE
@@ -54,15 +55,18 @@ PUBLIC PARTIAL CLASS BasicSession
         CATCH ex AS IOException
             FinishUnhandledError(FileError(ex))
         CATCH AS OperationCanceledException
-            ReportError("Break")
+            InterruptExecution()
         FINALLY
             _lineNumber := -1
+            _currentStatement := NULL
+            _terminal:PublishSnapshot(TRUE)
         END TRY
         RETURN FALSE
     END METHOD
 
     PUBLIC METHOD RunFile(filename AS STRING, cancellation AS CancellationToken) AS LOGIC
         TRY
+            cancellation.ThrowIfCancellationRequested()
             _program := BasicProgramCodec.Load(filename)
             ClearExecution()
             VAR first := _program:Following(-1)
@@ -75,11 +79,21 @@ PUBLIC PARTIAL CLASS BasicSession
         CATCH ex AS IOException
             FinishUnhandledError(FileError(ex))
         CATCH AS OperationCanceledException
-            ReportError("Break")
+            InterruptExecution()
         FINALLY
             _lineNumber := -1
+            _currentStatement := NULL
+            _terminal:PublishSnapshot(TRUE)
         END TRY
         RETURN FALSE
+    END METHOD
+
+    PRIVATE METHOD InterruptExecution() AS VOID
+        // BIMISC ENDCON preserves the stored line and statement for CONT.
+        IF _currentStatement != NULL .AND. _currentStatement:LineNumber >= 0
+            _continuation := _currentStatement
+            ReportError("Break")
+        ENDIF
     END METHOD
 
     PRIVATE METHOD ClearExecution() AS VOID
@@ -146,10 +160,10 @@ PUBLIC PARTIAL CLASS BasicSession
         address := first
         _stopped := FALSE
         DO WHILE address != NULL .AND. !_stopped .AND. !ExitRequested
-            cancellation.ThrowIfCancellationRequested()
             _lineNumber := address:LineNumber
             _destination := NULL
             _currentStatement := address
+            cancellation.ThrowIfCancellationRequested()
             TRY
                 Execute(TokensAt(address),address:TokenIndex,address:NextItemsToSkip,cancellation)
             CATCH ex AS BasicRuntimeException
@@ -172,12 +186,13 @@ PUBLIC PARTIAL CLASS BasicSession
     PRIVATE METHOD Execute(tokens AS List<BasicToken>, start AS INT, nextItemsToSkip AS INT, cancellation AS CancellationToken) AS VOID
         VAR parser := BasicParser{tokens,_runtime,start}
         DO WHILE parser:Position < tokens:Count .AND. !_stopped .AND. _destination == NULL .AND. !ExitRequested
-            cancellation.ThrowIfCancellationRequested()
             IF parser:Match(":")
                 LOOP
             ENDIF
             VAR statementStart := parser:Position
-            _currentStatement := BasicAddress{_lineNumber,statementStart}
+            _currentStatement := BasicAddress{_lineNumber,statementStart,nextItemsToSkip}
+            _terminal:PublishSnapshot(FALSE)
+            cancellation.ThrowIfCancellationRequested()
             VAR keyword := parser:Peek()
             SWITCH keyword
             CASE "WRITE"
@@ -337,7 +352,7 @@ PUBLIC PARTIAL CLASS BasicSession
                 EndWhile(parser,statementStart)
             CASE "LIST"
                 parser:Take()
-                ListProgram(parser)
+                ListProgram(parser,cancellation)
                 _stopped := TRUE
                 RETURN
             CASE "NEW"
@@ -462,7 +477,7 @@ PUBLIC PARTIAL CLASS BasicSession
         ENDIF
     END METHOD
 
-    PRIVATE METHOD ListProgram(parser AS BasicParser) AS VOID
+    PRIVATE METHOD ListProgram(parser AS BasicParser, cancellation AS CancellationToken) AS VOID
         LOCAL low := 0 AS INT
         LOCAL high := 65529 AS INT
         IF !AtEnd(parser)
@@ -478,6 +493,7 @@ PUBLIC PARTIAL CLASS BasicSession
             ENDIF
         ENDIF
         FOREACH entry AS BasicProgramLine IN _program:Lines
+            cancellation.ThrowIfCancellationRequested()
             IF entry:Number >= low .AND. entry:Number <= high
                 WriteText(entry:Number:ToString(CultureInfo.InvariantCulture)+" "+entry:Source)
                 NewLine()

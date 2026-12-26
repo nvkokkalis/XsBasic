@@ -108,12 +108,7 @@ INTERNAL SEALED CLASS BasicVideoState
                     AdvanceRow()
                 ENDIF
             CASE 8
-                IF _column > 0
-                    _column--
-                    VAR index := (_row-1)*Width+_column
-                    CurrentPage:Cells[index] := (BYTE)32
-                    CurrentPage:Attributes[index] := AttributeByte
-                ENDIF
+                ErasePreviousCharacter(FALSE)
             CASE 9
                 VAR count := 8-(_column%8)
                 FOR VAR index := 1 UPTO count
@@ -160,6 +155,26 @@ INTERNAL SEALED CLASS BasicVideoState
         CurrentPage:Cells[index] := character
         CurrentPage:Attributes[index] := AttributeByte
         _column++
+    END METHOD
+
+    PRIVATE METHOD ErasePreviousCharacter(allowPreviousRow AS LOGIC) AS VOID
+        IF _column > 0
+            _column--
+        ELSEIF allowPreviousRow .AND. _row > TopRow
+            _row--
+            _column := Width-1
+        ELSE
+            RETURN
+        ENDIF
+        VAR index := (_row-1)*Width+_column
+        CurrentPage:Cells[index] := (BYTE)32
+        CurrentPage:Attributes[index] := AttributeByte
+    END METHOD
+
+    PUBLIC METHOD EraseInputCharacter() AS VOID
+        ErasePreviousCharacter(TRUE)
+        _lastWasCr := FALSE
+        Revision++
     END METHOD
 
     PUBLIC METHOD NewLine() AS VOID

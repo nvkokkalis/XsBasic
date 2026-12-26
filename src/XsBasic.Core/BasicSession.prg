@@ -402,11 +402,40 @@ PUBLIC PARTIAL CLASS BasicSession
             IF parser:Match(";")
                 trailing := TRUE
             ELSEIF parser:Match(",")
-                VAR spaces := 14 - (_column % 14)
-                WriteText(String{' ',spaces})
+                VAR nextZone := _column + 14 - (_column % 14)
+                IF nextZone >= 70
+                    NewLine()
+                ELSE
+                    WriteText(String{' ',nextZone-_column})
+                ENDIF
+                trailing := TRUE
+            ELSEIF parser:Peek() == "TAB" .OR. parser:Peek() == "SPC"
+                VAR isTab := parser:Take() == "TAB"
+                parser:Require("(")
+                VAR count := Math.Max(0,BasicArithmetic.IntegerValue(parser:Expression(1)))
+                parser:Require(")")
+                IF isTab
+                    VAR target := Math.Max(0,count-1) % 80
+                    IF target < _column
+                        NewLine()
+                    ENDIF
+                    count := target-_column
+                ELSE
+                    count := count % 80
+                ENDIF
+                WriteText(String{' ',count})
                 trailing := TRUE
             ELSE
-                WriteText(parser:Expression(1):Format())
+                VAR value := parser:Expression(1)
+                VAR formatted := value:Format()
+                // GIO86 PRINT omits the final numeric blank immediately before a comma zone.
+                IF value:Kind != '$' .AND. parser:Peek() == "," .AND. (_column+formatted:Length)%14 == 0 .AND. _column+formatted:Length < 70
+                    formatted := formatted:Substring(0,formatted:Length-1)
+                ENDIF
+                IF _column > 0 .AND. _column+formatted:Length > 80
+                    NewLine()
+                ENDIF
+                WriteText(formatted)
                 trailing := FALSE
             ENDIF
         ENDDO

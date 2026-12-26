@@ -4,7 +4,7 @@ XsBasic is an X# implementation targeting GW-BASIC 3.23 compatibility. The first
 
 ## Development status
 
-Early runnable interpreter. Direct arithmetic, numbered lines, basic assignment, branches/subroutines, LIST/NEW/RUN and ASCII program load/save have initial implementation and 22 tests pass. Full numeric and language compatibility remain in progress. See [PLANS.md](PLANS.md) for current status and remaining work.
+Early runnable interpreter. Direct arithmetic, numbered lines, basic assignment, branches/subroutines, FOR/NEXT, WHILE/WEND and conditional execution, LIST/NEW/RUN and ASCII program load/save have initial implementation and 28 tests pass. Full numeric and language compatibility remain in progress. See [PLANS.md](PLANS.md) for current status and remaining work.
 
 ## Prerequisites and development
 

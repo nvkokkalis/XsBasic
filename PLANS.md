@@ -12,9 +12,9 @@ dotnet build XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 -p:UseSh
 dotnet test XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 --no-build --no-restore
 ```
 
-Phase 0 passed. The first interpreter slice is runnable in direct and program modes; 22 tests pass. Numeric semantics, lexer and comprehensive command coverage remain preliminary.
+Phase 0 passed. The first interpreter slice is runnable in direct and program modes; 28 tests pass. Numeric semantics, lexer and comprehensive command coverage remain preliminary.
 
-**Next action:** Expand control flow with IF/THEN/ELSE, FOR/NEXT, and structured runtime state, while continuing exact numeric and terminal compatibility.
+**Next action:** Complete typed variable defaults, arrays, DATA/READ/RESTORE and common built-in functions; continue structured errors and exact numeric compatibility.
 
 ## Implementation phases
 
@@ -115,4 +115,5 @@ Keep failing or incomplete steps open with the observed blocker and next action.
 - Milestone scope, deferred features and exit criteria are defined in GOALS.md.
 - 2026-12-26 — Completed Phase 0: solution build and xUnit smoke tests (3 passed); inspected GWMAIN.ASM LINGET, RUN, GOSUB, GOTO and LET, and the local reference definitions and operator precedence for the next implementation steps.
 - 2026-12-26 — First runnable slice: split the original core classes, added session execution and sorted program storage, ASCII codec, CLI and tests (8 passed). Consulted GWMAIN.ASM LINGET/RUN/GOTO/GOSUB/RETURN/LET, BIMISC.ASM RUNC/CLEARC and GIO86.ASM PRINT; the reference LIST/RUN/PRINT/SYSTEM sections informed tests for state reset, subroutine return, deferred errors and ASCII round trip. Full syntax, text formatting and structured errors remain open.
-- 2026-12-26 — Typed token and arithmetic increment (22 tests passed). Manually inspected GWMAIN.ASM CRUNCH/NOTRES, GWLIST.ASM TSTANM, GWDATA.ASM OPTAB, GWEVAL.ASM DOMIN/NOTER and the local reference literals, variables, conversions, keyword tokens and operators. Typed tokens retain source positions and distinguish DATA/comment text. Corrected logical/relational precedence, operator aliases, integer rounding/promotion, hex/octal constants and string length errors. Exact MBF, decimal whitespace quirks, numeric formatting and full syntax remain open.
+- 2026-12-26 — Typed token and arithmetic increment (28 tests passed). Manually inspected GWMAIN.ASM CRUNCH/NOTRES, GWLIST.ASM TSTANM, GWDATA.ASM OPTAB, GWEVAL.ASM DOMIN/NOTER and the local reference literals, variables, conversions, keyword tokens and operators. Typed tokens retain source positions and distinguish DATA/comment text. Corrected logical/relational precedence, operator aliases, integer rounding/promotion, hex/octal constants and string length errors. Exact MBF, decimal whitespace quirks, numeric formatting and full syntax remain open.
+- 2026-12-26 — Control-flow increment (28 tests passed). Cached typed program lines, unified direct/stored execution around BasicAddress and separated control-flow handlers. Inspected GWMAIN.ASM FOR, NEXT86.ASM NEXT/NEXTS and FIVEO.ASM WHILE/WEND, plus reference IF, FOR, NEXT, WHILE and WEND. Tested nested loops, negative and skipped loops, combined NEXT including skipped inner loops, nested IF, calculated GOSUB, missing loop closers and STOP/CONT. Exact shared stack behavior and all malformed syntax variants remain open.

@@ -2,21 +2,22 @@ USING System
 USING System.Collections.Generic
 USING System.Globalization
 USING System.IO
-USING System.Linq
 USING System.Threading
 NAMESPACE XsBasic.Core
 
-PUBLIC CLASS BasicSession
+PUBLIC PARTIAL CLASS BasicSession
     PRIVATE _program := BasicProgram{} AS BasicProgram
     PRIVATE INITONLY _variables := BasicVariables{} AS BasicVariables
     PRIVATE INITONLY _output AS TextWriter
+    PRIVATE _direct := List<BasicToken>{} AS List<BasicToken>
     PRIVATE _column AS INT
     PRIVATE _stopped AS LOGIC
-    PRIVATE _running AS LOGIC
     PRIVATE _lineNumber := -1 AS INT
-    PRIVATE _jump := -1 AS INT
-    PRIVATE _offset AS INT
-    PRIVATE INITONLY _returns := Stack<ValueTuple<INT,INT>>{} AS Stack<ValueTuple<INT,INT>>
+    PRIVATE _destination AS BasicAddress?
+    PRIVATE _continuation AS BasicAddress?
+    PRIVATE INITONLY _returns := Stack<BasicAddress>{} AS Stack<BasicAddress>
+    PRIVATE INITONLY _forLoops := List<BasicForFrame>{} AS List<BasicForFrame>
+    PRIVATE INITONLY _whileLoops := List<BasicWhileFrame>{} AS List<BasicWhileFrame>
     PUBLIC PROPERTY ExitRequested AS LOGIC AUTO GET PRIVATE SET
 
     PUBLIC CONSTRUCTOR(output AS TextWriter)
@@ -26,16 +27,11 @@ PUBLIC CLASS BasicSession
     PUBLIC METHOD SubmitLine(source AS STRING, cancellation AS CancellationToken) AS LOGIC
         TRY
             IF _program:TryEdit(source)
+                _continuation := NULL
                 RETURN TRUE
             ENDIF
-            _lineNumber := -1
-            _stopped := FALSE
-            _jump := -1
-            _offset := 0
-            Execute(BasicLexer.Tokenize(source),0,cancellation)
-            IF _jump >= 0 .AND. !_stopped
-                RunAt(_jump,FALSE,cancellation)
-            ENDIF
+            _direct := BasicLexer.Tokenize(source)
+            ExecuteFrom(BasicAddress{-1,0},cancellation)
             RETURN TRUE
         CATCH ex AS InvalidOperationException
             ReportError(ex:Message)
@@ -44,16 +40,19 @@ PUBLIC CLASS BasicSession
         CATCH AS OperationCanceledException
             ReportError("Break")
         FINALLY
-            _running := FALSE
             _lineNumber := -1
         END TRY
         RETURN FALSE
     END METHOD
 
-    PUBLIC METHOD RunFile(path AS STRING, cancellation AS CancellationToken) AS LOGIC
+    PUBLIC METHOD RunFile(filename AS STRING, cancellation AS CancellationToken) AS LOGIC
         TRY
-            _program := BasicProgramCodec.Load(path)
-            RunAt(-1,TRUE,cancellation)
+            _program := BasicProgramCodec.Load(filename)
+            ClearExecution()
+            VAR first := _program:Following(-1)
+            IF first != NULL
+                ExecuteFrom(BasicAddress{first:Number,0},cancellation)
+            ENDIF
             RETURN TRUE
         CATCH ex AS InvalidOperationException
             ReportError(ex:Message)
@@ -62,10 +61,17 @@ PUBLIC CLASS BasicSession
         CATCH AS OperationCanceledException
             ReportError("Break")
         FINALLY
-            _running := FALSE
             _lineNumber := -1
         END TRY
         RETURN FALSE
+    END METHOD
+
+    PRIVATE METHOD ClearExecution() AS VOID
+        _variables:Clear()
+        _returns:Clear()
+        _forLoops:Clear()
+        _whileLoops:Clear()
+        _continuation := NULL
     END METHOD
 
     PRIVATE METHOD ReportError(message AS STRING) AS VOID
@@ -89,97 +95,107 @@ PUBLIC CLASS BasicSession
         _column := 0
     END METHOD
 
-    PRIVATE METHOD RunAt(first AS INT, reset AS LOGIC, cancellation AS CancellationToken) AS VOID
-        IF reset
-            _variables:Clear()
-            _returns:Clear()
+    PRIVATE METHOD TokensAt(address AS BasicAddress) AS List<BasicToken>
+        IF address:LineNumber < 0
+            RETURN _direct
         ENDIF
-        VAR activeProgram := _program
-        VAR lines := activeProgram:Lines:ToArray()
-        VAR index := 0
-        IF first >= 0
-            index := FindLine(lines,first)
+        VAR line := _program:GetLine(address:LineNumber)
+        IF line == NULL
+            THROW InvalidOperationException{"Undefined line number"}
         ENDIF
-        _running := TRUE
+        RETURN line:Tokens
+    END METHOD
+
+    PRIVATE METHOD FollowingLine(number AS INT) AS BasicAddress?
+        IF number < 0
+            RETURN NULL
+        ENDIF
+        VAR following := _program:Following(number)
+        IF following == NULL
+            RETURN NULL
+        ENDIF
+        RETURN BasicAddress{following:Number,0}
+    END METHOD
+
+    PRIVATE METHOD JumpLine(number AS INT) AS VOID
+        IF _program:GetLine(number) == NULL
+            THROW InvalidOperationException{"Undefined line number"}
+        ENDIF
+        _destination := BasicAddress{number,0}
+    END METHOD
+
+    PRIVATE METHOD ExecuteFrom(first AS BasicAddress, cancellation AS CancellationToken) AS VOID
+        LOCAL address AS BasicAddress?
+        address := first
         _stopped := FALSE
-        _offset := 0
-        DO WHILE index < lines:Length .AND. !_stopped .AND. !ExitRequested
+        DO WHILE address != NULL .AND. !_stopped .AND. !ExitRequested
             cancellation.ThrowIfCancellationRequested()
-            _lineNumber := lines[index]:Key
-            _jump := -1
-            VAR start := _offset
-            _offset := 0
-            Execute(BasicLexer.Tokenize(lines[index]:Value),start,cancellation)
-            IF _jump >= 0
-                index := FindLine(lines,_jump)
-            ELSE
-                index++
-            ENDIF
+            _lineNumber := address:LineNumber
+            _destination := NULL
+            Execute(TokensAt(address),address:TokenIndex,address:NextItemsToSkip,cancellation)
+            address := _destination ?? FollowingLine(address:LineNumber)
         ENDDO
-        _running := FALSE
-        _lineNumber := -1
     END METHOD
 
-    PRIVATE STATIC METHOD FindLine(lines AS KeyValuePair<INT,STRING>[], number AS INT) AS INT
-        FOR VAR index := 0 UPTO lines:Length-1
-            IF lines[index]:Key == number
-                RETURN index
-            ENDIF
-        NEXT
-        THROW InvalidOperationException{"Undefined line number"}
-    END METHOD
-
-    PRIVATE METHOD Execute(tokens AS List<BasicToken>, start AS INT, cancellation AS CancellationToken) AS VOID
+    PRIVATE METHOD Execute(tokens AS List<BasicToken>, start AS INT, nextItemsToSkip AS INT, cancellation AS CancellationToken) AS VOID
         VAR parser := BasicParser{tokens,_variables,start}
-        DO WHILE parser:Position < tokens:Count .AND. !_stopped .AND. _jump < 0 .AND. !ExitRequested
+        DO WHILE parser:Position < tokens:Count .AND. !_stopped .AND. _destination == NULL .AND. !ExitRequested
             cancellation.ThrowIfCancellationRequested()
             IF parser:Match(":")
                 LOOP
             ENDIF
+            VAR statementStart := parser:Position
             VAR keyword := parser:Peek()
             SWITCH keyword
             CASE "PRINT"
-            CASE "?"
                 parser:Take()
                 PrintValues(parser)
             CASE "REM"
             CASE "'"
+            CASE "ELSE"
                 RETURN
+            CASE "DATA"
+                parser:Take()
+                IF parser:PeekKind() == BasicTokenKind.DataText
+                    parser:Take()
+                ENDIF
             CASE "LET"
                 parser:Take()
                 AssignValue(parser)
+            CASE "IF"
+                parser:Take()
+                Conditional(parser)
+                LOOP
             CASE "RUN"
                 parser:Take()
                 LOCAL first := -1 AS INT
                 IF !AtEnd(parser)
-                    IF parser:Peek():StartsWith(e"\"")
+                    IF parser:PeekKind() == BasicTokenKind.StringLiteral
                         _program := BasicProgramCodec.Load(FilePath(parser:Expression(1):Text))
                     ELSE
                         first := ReadLineNumber(parser)
                     ENDIF
                 ENDIF
-                IF _running
-                    _variables:Clear()
-                    _returns:Clear()
-                    IF first < 0
-                        first := _program:Lines:First():Key
+                ClearExecution()
+                IF first < 0
+                    VAR line := _program:Following(-1)
+                    IF line == NULL
+                        _stopped := TRUE
+                        RETURN
                     ENDIF
-                    _jump := first
-                ELSE
-                    RunAt(first,TRUE,cancellation)
+                    first := line:Number
                 ENDIF
+                JumpLine(first)
                 RETURN
             CASE "GOTO"
                 parser:Take()
-                _jump := ReadLineNumber(parser)
+                JumpLine(ReadLineNumber(parser))
                 RETURN
             CASE "GOSUB"
                 parser:Take()
-                _jump := ReadLineNumber(parser)
-                IF !_running
-                    THROW InvalidOperationException{"Illegal direct"}
-                ENDIF
-                _returns:Push(ValueTuple<INT,INT>{_lineNumber,parser:Position})
+                VAR target := ReadLineNumber(parser)
+                _returns:Push(BasicAddress{_lineNumber,parser:Position})
+                JumpLine(target)
                 RETURN
             CASE "RETURN"
                 parser:Take()
@@ -187,9 +203,28 @@ PUBLIC CLASS BasicSession
                     THROW InvalidOperationException{"RETURN without GOSUB"}
                 ENDIF
                 VAR address := _returns:Pop()
-                _jump := address:Item1
-                _offset := address:Item2
+                IF !AtEnd(parser)
+                    JumpLine(ReadLineNumber(parser))
+                ELSE
+                    _destination := address
+                ENDIF
                 RETURN
+            CASE "ON"
+                parser:Take()
+                CalculatedJump(parser)
+            CASE "FOR"
+                parser:Take()
+                BeginFor(parser)
+            CASE "NEXT"
+                parser:Take()
+                NextFor(parser,nextItemsToSkip)
+                nextItemsToSkip := 0
+            CASE "WHILE"
+                parser:Take()
+                BeginWhile(parser,statementStart)
+            CASE "WEND"
+                parser:Take()
+                EndWhile(parser,statementStart)
             CASE "LIST"
                 parser:Take()
                 ListProgram(parser)
@@ -199,31 +234,44 @@ PUBLIC CLASS BasicSession
                 parser:Take()
                 RequireEnd(parser)
                 _program:Clear()
-                _variables:Clear()
+                ClearExecution()
                 _stopped := TRUE
                 RETURN
             CASE "CLEAR"
                 parser:Take()
-                _variables:Clear()
-                _returns:Clear()
+                RequireEnd(parser)
+                ClearExecution()
             CASE "LOAD"
                 parser:Take()
                 _program := BasicProgramCodec.Load(FilePath(parser:Expression(1):Text))
-                _variables:Clear()
+                ClearExecution()
                 _stopped := TRUE
                 RETURN
             CASE "SAVE"
                 parser:Take()
-                VAR path := FilePath(parser:Expression(1):Text)
+                VAR filename := FilePath(parser:Expression(1):Text)
                 IF !parser:Match(",") .OR. !parser:Match("A")
                     THROW InvalidOperationException{"Unsupported program file format"}
                 ENDIF
                 RequireEnd(parser)
-                BasicProgramCodec.SaveAscii(_program,path)
+                BasicProgramCodec.SaveAscii(_program,filename)
             CASE "END"
+            CASE "STOP"
                 parser:Take()
                 RequireEnd(parser)
+                _continuation := IIF(_lineNumber >= 0,BasicAddress{_lineNumber,parser:Position},NULL)
+                IF keyword == "STOP"
+                    ReportError("Break")
+                ENDIF
                 _stopped := TRUE
+                RETURN
+            CASE "CONT"
+                parser:Take()
+                IF _continuation == NULL
+                    THROW InvalidOperationException{"Can't continue"}
+                ENDIF
+                _destination := _continuation
+                _continuation := NULL
                 RETURN
             CASE "SYSTEM"
                 parser:Take()
@@ -233,18 +281,21 @@ PUBLIC CLASS BasicSession
             OTHERWISE
                 AssignValue(parser)
             END SWITCH
-            IF !AtEnd(parser)
+            IF _destination == NULL .AND. !AtEnd(parser)
                 THROW InvalidOperationException{"Syntax error"}
             ENDIF
         ENDDO
     END METHOD
 
-    PRIVATE METHOD AssignValue(parser AS BasicParser) AS VOID
-        VAR kind := parser:PeekKind()
-        VAR name := parser:Take()
-        IF kind != BasicTokenKind.Identifier
+    PRIVATE STATIC METHOD ReadVariableName(parser AS BasicParser) AS STRING
+        IF parser:PeekKind() != BasicTokenKind.Identifier
             THROW InvalidOperationException{"Syntax error"}
         ENDIF
+        RETURN parser:Take()
+    END METHOD
+
+    PRIVATE METHOD AssignValue(parser AS BasicParser) AS VOID
+        VAR name := ReadVariableName(parser)
         parser:Require("=")
         VAR result := parser:Expression(1)
         RequireEnd(parser)
@@ -285,9 +336,9 @@ PUBLIC CLASS BasicSession
                 high := ReadLineNumber(parser)
             ENDIF
         ENDIF
-        FOREACH entry AS KeyValuePair<INT,STRING> IN _program:Lines
-            IF entry:Key >= low .AND. entry:Key <= high
-                WriteText(entry:Key:ToString(CultureInfo.InvariantCulture)+" "+entry:Value)
+        FOREACH entry AS BasicProgramLine IN _program:Lines
+            IF entry:Number >= low .AND. entry:Number <= high
+                WriteText(entry:Number:ToString(CultureInfo.InvariantCulture)+" "+entry:Source)
                 NewLine()
             ENDIF
         NEXT
@@ -301,7 +352,8 @@ PUBLIC CLASS BasicSession
     END METHOD
 
     PRIVATE STATIC METHOD AtEnd(parser AS BasicParser) AS LOGIC
-        RETURN parser:Peek() == "" .OR. parser:Peek() == ":"
+        VAR text := parser:Peek()
+        RETURN text == "" .OR. text == ":" .OR. text == "ELSE"
     END METHOD
 
     PRIVATE STATIC METHOD RequireEnd(parser AS BasicParser) AS VOID
@@ -310,10 +362,10 @@ PUBLIC CLASS BasicSession
         ENDIF
     END METHOD
 
-    PRIVATE STATIC METHOD FilePath(path AS STRING) AS STRING
-        IF String.IsNullOrEmpty(path)
+    PRIVATE STATIC METHOD FilePath(filename AS STRING) AS STRING
+        IF String.IsNullOrEmpty(filename)
             THROW InvalidOperationException{"Bad file name"}
         ENDIF
-        RETURN IIF(System.IO.Path.HasExtension(path),path,path+".BAS")
+        RETURN IIF(Path.HasExtension(filename),filename,filename+".BAS")
     END METHOD
 END CLASS

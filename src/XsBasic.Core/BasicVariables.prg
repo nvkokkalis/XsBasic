@@ -6,7 +6,7 @@ NAMESPACE XsBasic.Core
 
 PUBLIC CLASS BasicVariables
     PRIVATE INITONLY values := Dictionary<STRING,BasicValue>{StringComparer.OrdinalIgnoreCase} AS Dictionary<STRING,BasicValue>
-    PRIVATE METHOD Key(name AS STRING) AS STRING
+    INTERNAL METHOD Key(name AS STRING) AS STRING
         IF name:Length == 0
             THROW InvalidOperationException{"Syntax error"}
         ENDIF

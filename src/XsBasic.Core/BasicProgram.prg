@@ -1,17 +1,44 @@
 USING System
 USING System.Collections.Generic
-USING System.Globalization
 USING System.Text.RegularExpressions
 NAMESPACE XsBasic.Core
 
-PUBLIC CLASS BasicProgram
-    PRIVATE INITONLY _lines := SortedDictionary<INT,STRING>{} AS SortedDictionary<INT,STRING>
+PUBLIC SEALED CLASS BasicProgramLine
+    PUBLIC PROPERTY Number AS INT AUTO GET
+    PUBLIC PROPERTY Source AS STRING AUTO GET
+    PUBLIC PROPERTY Tokens AS List<BasicToken> AUTO GET
 
-    PUBLIC PROPERTY Lines AS IEnumerable<KeyValuePair<INT,STRING>>
+    PUBLIC CONSTRUCTOR(number AS INT, source AS STRING)
+        SELF:Number := number
+        SELF:Source := source
+        SELF:Tokens := BasicLexer.Tokenize(source)
+    END CONSTRUCTOR
+END CLASS
+
+PUBLIC CLASS BasicProgram
+    PRIVATE INITONLY _lines := SortedDictionary<INT,BasicProgramLine>{} AS SortedDictionary<INT,BasicProgramLine>
+
+    PUBLIC PROPERTY Lines AS IEnumerable<BasicProgramLine>
         GET
-            RETURN _lines
+            RETURN _lines:Values
         END GET
     END PROPERTY
+
+    PUBLIC METHOD GetLine(number AS INT) AS BasicProgramLine?
+        IF _lines:TryGetValue(number,OUT VAR line)
+            RETURN line
+        ENDIF
+        RETURN NULL
+    END METHOD
+
+    PUBLIC METHOD Following(number AS INT) AS BasicProgramLine?
+        FOREACH line AS BasicProgramLine IN _lines:Values
+            IF line:Number > number
+                RETURN line
+            ENDIF
+        NEXT
+        RETURN NULL
+    END METHOD
 
     PUBLIC METHOD TryEdit(source AS STRING) AS LOGIC
         VAR matched := Regex.Match(source, "^\s*([0-9]+)(.*)$")
@@ -27,7 +54,7 @@ PUBLIC CLASS BasicProgram
                 THROW InvalidOperationException{"Undefined line number"}
             ENDIF
         ELSE
-            _lines[number] := body
+            _lines[number] := BasicProgramLine{number,body}
         ENDIF
         RETURN TRUE
     END METHOD

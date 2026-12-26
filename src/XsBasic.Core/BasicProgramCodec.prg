@@ -35,8 +35,8 @@ PUBLIC STATIC CLASS BasicProgramCodec
 
     PUBLIC STATIC METHOD SaveAscii(program AS BasicProgram, path AS STRING) AS VOID
         VAR contents := StringBuilder{}
-        FOREACH entry AS KeyValuePair<INT,STRING> IN program:Lines
-            contents:Append(entry:Key):Append(' '):Append(entry:Value):Append(e"\r\n")
+        FOREACH entry AS BasicProgramLine IN program:Lines
+            contents:Append(entry:Number):Append(' '):Append(entry:Source):Append(e"\r\n")
         NEXT
         contents:Append((CHAR)26)
         File.WriteAllBytes(path,DosEncoding():GetBytes(contents:ToString()))

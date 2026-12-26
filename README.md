@@ -4,7 +4,7 @@ XsBasic is an X# implementation targeting GW-BASIC 3.23 compatibility. The first
 
 ## Development status
 
-Runnable interpreter with CLI and native Windows Forms hosts. Direct arithmetic, numbered lines, variables, arrays, control flow, DATA/READ/RESTORE, LIST/NEW/RUN and ASCII program load/save have initial implementations. The desktop supports the default EGA SCREEN 0 terminal, logical screen-line editing, `EDIT`, function-key macros, `INKEY$`, `INPUT$`, `PRINT USING` and virtual printer output. The renderer also supports indexed-pixel snapshots for the upcoming graphics modes. All 137 tests pass. See [PLANS.md](PLANS.md) for current status and remaining compatibility work.
+Runnable interpreter with CLI and native Windows Forms hosts. Direct arithmetic, numbered lines, variables, arrays, control flow, DATA/READ/RESTORE, LIST/NEW/RUN and ASCII program load/save have initial implementations. The desktop supports the MDA, CGA and EGA SCREEN 0 terminal profiles, logical screen-line editing, `EDIT`, function-key macros, `INKEY$`, `INPUT$`, `PRINT USING` and virtual printer output. The renderer also supports indexed-pixel snapshots for the upcoming graphics modes. All 148 tests pass. See [PLANS.md](PLANS.md) for current status and remaining compatibility work.
 
 ## Prerequisites and development
 
@@ -39,7 +39,7 @@ Enter BASIC commands or numbered program lines in the desktop window. Use arrow 
 .\src\XsBasic.Cli\bin\Debug\net10.0\XsBasic.Cli.exe .\program.bas --printer .\output.prn
 ```
 
-The current desktop implements the 40- and 80-column EGA text display. Adapter-specific graphics modes, keyboard event traps, data files, binary BAS formats and remaining historical compatibility details are tracked in the plan.
+Both hosts accept `--video ega`, `--video ega-mono`, `--video cga` or `--video mda`. The default is the 256 KiB EGA color profile. Text displays use the selected adapter's geometry, bitmap font and attributes. Graphics page state and drawing operations, keyboard event traps, data files and binary BAS formats are tracked in the plan.
 
 ## Project layout
 

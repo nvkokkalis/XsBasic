@@ -33,4 +33,6 @@ Verified on 2026-12-25. The source archive was extracted successfully, expected 
 | PC-BASIC_documentation.html | `fc0eb6da1a5821b7a084ca92b35164a7c11f3f1be846c8b98e068821616b0450` |
 | PC-BASIC_documentation.pdf | `0a1bf1ae8a8ecd183ad059fb664178690de8800606ad8362a6edc809a3361881` |
 
-The bundled EGA 8×14 CP437 font comes from the licensed Oldschool PC bitmap arrays in PC Face. Its pinned source and checksum are recorded in [the font notice](../src/XsBasic.Core/Resources/Fonts/README.md).
+The bundled EGA, CGA and MDA CP437 fonts come from the licensed Oldschool PC bitmap arrays in PC Face. Their pinned sources and checksums are recorded in [the font notice](../src/XsBasic.Core/Resources/Fonts/README.md).
+
+The searchable reproduction of the Microsoft guide supplements the scanned local manual for the SCREEN mode/adapter and memory tables, COLOR and PALETTE. [GW-BASIC User's Guide](https://gw-basic.netlify.app/files/tuts/gw-man/palette) · [SCREEN/COLOR reference PDF](https://www.abcelectronique.com/forum/attachment.php?attachmentid=59456#page=145)

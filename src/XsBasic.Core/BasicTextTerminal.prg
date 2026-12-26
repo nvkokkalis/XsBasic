@@ -13,6 +13,7 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
     PRIVATE _printers AS BasicPrinters?
     PRIVATE _printerEcho AS LOGIC
 
+    PUBLIC PROPERTY Mode AS BasicDisplayMode => _video:Mode
     PUBLIC PROPERTY ActivePage AS INT => _video:ActivePage
     PUBLIC PROPERTY VisiblePage AS INT => _video:VisiblePage
     PUBLIC PROPERTY PageCount AS INT => _video:PageCount
@@ -40,26 +41,42 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
     END PROPERTY
 
     PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter)
-        SELF(BasicStreamKeySource{input},output,NULL,NULL)
+        SELF(BasicStreamKeySource{input},output,NULL,NULL,BasicVideoProfile.Ega)
+    END CONSTRUCTOR
+
+    PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter, profile AS BasicVideoProfile)
+        SELF(BasicStreamKeySource{input},output,NULL,NULL,profile)
     END CONSTRUCTOR
 
     PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter, publisher AS BasicDisplayPublisher)
-        SELF(BasicStreamKeySource{input},output,NULL,publisher)
+        SELF(BasicStreamKeySource{input},output,NULL,publisher,BasicVideoProfile.Ega)
+    END CONSTRUCTOR
+
+    PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter, publisher AS BasicDisplayPublisher, profile AS BasicVideoProfile)
+        SELF(BasicStreamKeySource{input},output,NULL,publisher,profile)
     END CONSTRUCTOR
 
     PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter, keyboard AS IBasicKeySource)
-        SELF(BasicStreamKeySource{input},output,keyboard,NULL)
+        SELF(BasicStreamKeySource{input},output,keyboard,NULL,BasicVideoProfile.Ega)
+    END CONSTRUCTOR
+
+    PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter, keyboard AS IBasicKeySource, profile AS BasicVideoProfile)
+        SELF(BasicStreamKeySource{input},output,keyboard,NULL,profile)
     END CONSTRUCTOR
 
     PUBLIC CONSTRUCTOR(keyboard AS IBasicKeySource, output AS TextWriter, publisher AS BasicDisplayPublisher)
-        SELF(NULL,output,keyboard,publisher)
+        SELF(NULL,output,keyboard,publisher,BasicVideoProfile.Ega)
     END CONSTRUCTOR
 
-    PRIVATE CONSTRUCTOR(streamInput AS BasicStreamKeySource?, output AS TextWriter, keyboard AS IBasicKeySource?, publisher AS BasicDisplayPublisher?)
+    PUBLIC CONSTRUCTOR(keyboard AS IBasicKeySource, output AS TextWriter, publisher AS BasicDisplayPublisher, profile AS BasicVideoProfile)
+        SELF(NULL,output,keyboard,publisher,profile)
+    END CONSTRUCTOR
+
+    PRIVATE CONSTRUCTOR(streamInput AS BasicStreamKeySource?, output AS TextWriter, keyboard AS IBasicKeySource?, publisher AS BasicDisplayPublisher?, profile AS BasicVideoProfile)
         _streamInput := streamInput
         _output := output
         _keyboard := BasicKeyboardDevice{keyboard ?? streamInput}
-        _video := BasicVideoState{_keyboard:FunctionKeys}
+        _video := BasicVideoState{_keyboard:FunctionKeys,profile}
         _publisher := publisher
         PublishSnapshot(TRUE)
     END CONSTRUCTOR

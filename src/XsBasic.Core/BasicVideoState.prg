@@ -52,7 +52,8 @@ INTERNAL SEALED CLASS BasicTextPage
 END CLASS
 
 INTERNAL SEALED PARTIAL CLASS BasicVideoState
-    PRIVATE _mode := BasicDisplayMode.EgaText(80) AS BasicDisplayMode
+    PRIVATE _mode AS BasicDisplayMode
+    PUBLIC PROPERTY Mode AS BasicDisplayMode => _mode
     PUBLIC PROPERTY Revision AS INT64 AUTO GET PRIVATE SET
     PRIVATE _editorActive AS LOGIC
     PRIVATE _insertMode AS LOGIC
@@ -101,8 +102,9 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
     PUBLIC PROPERTY CursorEnd AS INT AUTO GET PRIVATE SET := 7
     PUBLIC PROPERTY BellHandler AS Action? AUTO GET SET
 
-    PUBLIC CONSTRUCTOR(functionKeys AS BasicFunctionKeys)
+    PUBLIC CONSTRUCTOR(functionKeys AS BasicFunctionKeys, profile AS BasicVideoProfile)
         _functionKeys := functionKeys
+        _mode := profile:GetMode(0,80)
         ResetPages()
     END CONSTRUCTOR
 
@@ -307,11 +309,9 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
     END METHOD
 
     PUBLIC METHOD SetWidth(columns AS INT) AS VOID
-        IF columns != 40 .AND. columns != 80
-            THROW BasicRuntimeException{5}
-        ENDIF
+        VAR selected := _mode:Profile:GetMode(0,columns)
         IF columns != Width
-            _mode := BasicDisplayMode.EgaText(columns)
+            _mode := selected
             TopRow := 1
             BottomRow := 24
             _lastWasCr := FALSE
@@ -321,7 +321,6 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
     END METHOD
 
     PRIVATE METHOD ResetPages() AS VOID
-        // Default EGA text profile has four addressable pages.
         _pages := BasicTextPage[]{_mode:PageCount}
         FOR VAR index := 0 UPTO _pages:Length-1
             _pages[index] := BasicTextPage{Width,AttributeByte}

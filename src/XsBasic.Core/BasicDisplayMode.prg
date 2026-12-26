@@ -13,12 +13,25 @@ PUBLIC SEALED CLASS BasicDisplayMode
     PUBLIC PROPERTY PageCount AS INT AUTO GET
     PUBLIC PROPERTY AspectWidth AS INT AUTO GET
     PUBLIC PROPERTY AspectHeight AS INT AUTO GET
+    PUBLIC PROPERTY Profile AS BasicVideoProfile AUTO GET
+    PUBLIC PROPERTY Font AS BasicBitmapFont AUTO GET
+    PUBLIC PROPERTY AttributeCount AS INT AUTO GET
+    PUBLIC PROPERTY ColorCount AS INT AUTO GET
+    PUBLIC PROPERTY IsGraphics AS LOGIC => ScreenMode != 0
 
     PUBLIC CONSTRUCTOR(screenMode AS INT, pixelWidth AS INT, pixelHeight AS INT, columns AS INT, rows AS INT, pageCount AS INT)
         SELF(screenMode,pixelWidth,pixelHeight,columns,rows,pageCount,4,3)
     END CONSTRUCTOR
 
     PUBLIC CONSTRUCTOR(screenMode AS INT, pixelWidth AS INT, pixelHeight AS INT, columns AS INT, rows AS INT, pageCount AS INT, aspectWidth AS INT, aspectHeight AS INT)
+        SELF(BasicVideoProfile.Ega,screenMode,pixelWidth,pixelHeight,columns,rows,pageCount,aspectWidth,aspectHeight,16,16,BasicBitmapFont.Ega8x14)
+    END CONSTRUCTOR
+
+    INTERNAL CONSTRUCTOR(profile AS BasicVideoProfile, screenMode AS INT, pixelWidth AS INT, pixelHeight AS INT, columns AS INT, pageCount AS INT, attributes AS INT, colors AS INT, font AS BasicBitmapFont)
+        SELF(profile,screenMode,pixelWidth,pixelHeight,columns,25,pageCount,4,3,attributes,colors,font)
+    END CONSTRUCTOR
+
+    PRIVATE CONSTRUCTOR(profile AS BasicVideoProfile, screenMode AS INT, pixelWidth AS INT, pixelHeight AS INT, columns AS INT, rows AS INT, pageCount AS INT, aspectWidth AS INT, aspectHeight AS INT, attributes AS INT, colors AS INT, font AS BasicBitmapFont)
         IF pixelWidth <= 0 .OR. pixelHeight <= 0 .OR. pageCount <= 0 .OR. aspectWidth <= 0 .OR. aspectHeight <= 0
             THROW ArgumentOutOfRangeException{"geometry"}
         ENDIF
@@ -41,12 +54,13 @@ PUBLIC SEALED CLASS BasicDisplayMode
         SELF:PageCount := pageCount
         SELF:AspectWidth := aspectWidth
         SELF:AspectHeight := aspectHeight
+        SELF:Profile := profile
+        SELF:Font := font
+        SELF:AttributeCount := attributes
+        SELF:ColorCount := colors
     END CONSTRUCTOR
 
     PUBLIC STATIC METHOD EgaText(columns AS INT) AS BasicDisplayMode
-        IF columns != 40 .AND. columns != 80
-            THROW BasicRuntimeException{5}
-        ENDIF
-        RETURN BasicDisplayMode{0,columns*8,25*14,columns,25,4}
+        RETURN BasicVideoProfile.Ega:GetMode(0,columns)
     END METHOD
 END CLASS

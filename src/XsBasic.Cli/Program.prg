@@ -9,7 +9,7 @@ FUNCTION Start(args AS STRING[]) AS INT
         VAR options := BasicHostOptions{args}
         USING VAR printerStream := options:OpenPrinterStream()
         VAR printers := BasicPrinters{printerStream}
-        VAR terminal := IIF(Console.IsInputRedirected,BasicTextTerminal{Console.In,Console.Out},BasicTextTerminal{Console.In,Console.Out,BasicConsoleKeySource{}})
+        VAR terminal := IIF(Console.IsInputRedirected,BasicTextTerminal{Console.In,Console.Out,options:VideoProfile},BasicTextTerminal{Console.In,Console.Out,BasicConsoleKeySource{},options:VideoProfile})
         IF options:ProgramPath != NULL
             VAR session := BasicSession{terminal,printers}
             RETURN IIF(session:RunFile(options:ProgramPath,CancellationToken.None),0,1)

@@ -33,22 +33,40 @@ PUBLIC SEALED CLASS BasicBitmapFont
         RETURN _masks[(INT)character*Height+scanline]
     END METHOD
 
-    PUBLIC STATIC PROPERTY Ega8x14 AS BasicBitmapFont AUTO GET := LoadEga()
+    PUBLIC STATIC PROPERTY Ega8x14 AS BasicBitmapFont AUTO GET := Load("XsBasic.Core.Fonts.Ega8x14",8,14)
+    PUBLIC STATIC PROPERTY Cga8x8 AS BasicBitmapFont AUTO GET := Load("XsBasic.Core.Fonts.Cga8x8",8,8)
+    PUBLIC STATIC PROPERTY Mda9x14 AS BasicBitmapFont AUTO GET := Load("XsBasic.Core.Fonts.Mda9x14",9,14)
+    PUBLIC STATIC PROPERTY Ega9x14 AS BasicBitmapFont AUTO GET := ExpandNine(Ega8x14)
 
-    PRIVATE STATIC METHOD LoadEga() AS BasicBitmapFont
-        USING VAR resource := typeof(BasicBitmapFont):Assembly:GetManifestResourceStream("XsBasic.Core.Fonts.Ega8x14")
+    PRIVATE STATIC METHOD Load(resourceName AS STRING, width AS INT, height AS INT) AS BasicBitmapFont
+        USING VAR resource := typeof(BasicBitmapFont):Assembly:GetManifestResourceStream(resourceName)
         IF resource == NULL
-            THROW InvalidOperationException{"The EGA bitmap font resource is missing."}
+            THROW InvalidOperationException{"The bitmap font resource is missing: "+resourceName}
         ENDIF
-        VAR bytes := BYTE[]{256*14}
-        resource:ReadExactly(bytes)
-        IF resource:ReadByte() != -1
-            THROW InvalidOperationException{"Invalid EGA bitmap font length."}
-        ENDIF
-        VAR masks := INT[]{bytes:Length}
-        FOR VAR index := 0 UPTO bytes:Length-1
-            masks[index] := bytes[index]
+        VAR masks := INT[]{256*height}
+        USING VAR reader := BinaryReader{resource}
+        FOR VAR index := 0 UPTO masks:Length-1
+            IF width <= 8
+                masks[index] := reader:ReadByte()
+            ELSE
+                masks[index] := reader:ReadUInt16()
+            ENDIF
         NEXT
-        RETURN BasicBitmapFont{8,14,masks}
+        IF resource:ReadByte() != -1
+            THROW InvalidOperationException{"Invalid bitmap font length."}
+        ENDIF
+        RETURN BasicBitmapFont{width,height,masks}
+    END METHOD
+
+    PRIVATE STATIC METHOD ExpandNine(font AS BasicBitmapFont) AS BasicBitmapFont
+        VAR masks := INT[]{256*font:Height}
+        FOR VAR code := 0 UPTO 255
+            FOR VAR scanline := 0 UPTO font:Height-1
+                VAR mask := font:RowMask((BYTE)code,scanline)
+                // In nine-dot text mode, the line-graphics range repeats the eighth dot.
+                masks[code*font:Height+scanline] := (mask << 1) | IIF(code >= 0xC0 .AND. code <= 0xDF,mask & 1,0)
+            NEXT
+        NEXT
+        RETURN BasicBitmapFont{9,font:Height,masks}
     END METHOD
 END CLASS

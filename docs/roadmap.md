@@ -1,6 +1,6 @@
 # Compatibility coverage
 
-[GOALS.md](../GOALS.md) defines scope. [PLANS.md](../PLANS.md) is the implementation roadmap. Mark language behavior verified with reference evidence and passing tests. The default EGA terminal implementation increment runs through the CLI and native Windows Forms host, and 137 tests pass. Coverage of the overall milestone remains partial.
+[GOALS.md](../GOALS.md) defines scope. [PLANS.md](../PLANS.md) is the implementation roadmap. Mark language behavior verified with reference evidence and passing tests. The default EGA terminal implementation increment runs through the CLI and native Windows Forms host, and 148 tests pass after adding adapter profiles. Coverage of the overall milestone remains partial.
 
 | Feature family | Required coverage | Status |
 |---|---|---|
@@ -14,7 +14,7 @@
 | Execution | IF/THEN/ELSE, GOTO, GOSUB, RETURN, ON jumps, FOR/NEXT, WHILE/WEND, STOP, CONT, END | Initial IF, GOTO/GOSUB/RETURN, ON jumps, FOR/NEXT, WHILE/WEND, STOP/CONT and END tested; full edge behavior pending |
 | Errors | ERROR, ON ERROR, ERR, ERL, RESUME, ERDEV, ERDEV$, EXTERR | Initial numbered errors/trap/resume tested; device errors and saturation pending |
 | Editing | AUTO, DELETE, EDIT, LIST, LLIST, NEW, RUN, CLEAR, RENUM, TRON/TROFF, SYSTEM | Numbered-line editing, LIST/LLIST/NEW/RUN/CLEAR/SYSTEM and EDIT with last-line reference and initial error editing tested. Other commands and exact listing syntax pending. |
-| Text output | PRINT, ?, PRINT USING, WRITE, TAB, SPC, CLS, COLOR, LOCATE, WIDTH, SCREEN 0, SCREEN function, POS, CSRLIN, VIEW PRINT, text PCOPY | Shared formatting, PRINT USING string/numeric fields, comma zones, TAB/SPC and WRITE tested against the original output routines. Four-page EGA screen, screen queries, page/colorburst transitions, reserved row, control characters, immutable snapshots and native bitmap presentation tested. Other adapter profiles, programmable palettes and historical numeric edge rounding pending. |
+| Text output | PRINT, ?, PRINT USING, WRITE, TAB, SPC, CLS, COLOR, LOCATE, WIDTH, SCREEN 0, SCREEN function, POS, CSRLIN, VIEW PRINT, text PCOPY | Shared formatting, PRINT USING string/numeric fields, comma zones, TAB/SPC and WRITE tested against the original output routines. Four-page EGA screen, screen queries, page/colorburst transitions, reserved row, control characters, immutable snapshots and native bitmap presentation tested. MDA/CGA/EGA profiles, geometry, fonts, monochrome attributes and adapter selection tested. Programmable palettes and historical numeric edge rounding pending. |
 | Input | INPUT, LINE INPUT, INPUT$, INKEY$, KEY macros and events | Initial INPUT and LINE INPUT prompts, retry and assignment tested. Keyboard INKEY$ and INPUT$, extended e-ASCII, native logical-line editing, prompt protection, pause, break, CONT and KEY macro expansion/labels tested. Remaining editor edge cases, file INPUT$ and event traps pending. |
 | ASCII program files | LOAD, SAVE ,A, MERGE, CHAIN, RUN filename | Initial ASCII round trip tested; remaining forms planned |
 | Data files | OPEN, CLOSE, RESET, EOF, LOC, LOF, FIELD, LSET, RSET, MID$ statement, GET/PUT, INPUT#, LINE INPUT#, PRINT#, WRITE#, LOCK, UNLOCK | Planned |
@@ -24,7 +24,7 @@
 | Sound | BEEP, SOUND, PLAY, PLAY function and events | Planned |
 | Memory | FRE, DEF SEG, VARPTR, VARPTR$, PEEK, POKE, BLOAD, BSAVE, INP, OUT, WAIT | Planned |
 | Machine code | CALL, CALLS, DEF USR, USR | Deferred per GOALS.md |
-| Graphics | Graphical SCREEN/COLOR, CIRCLE, DRAW, LINE, PAINT, PALETTE, POINT, PMAP, PSET/PRESET, graphical GET/PUT, VIEW, WINDOW | Indexed-pixel snapshots, palette rasterization and native presentation tested with synthetic frames. Graphics page state and language commands pending. |
+| Graphics | Graphical SCREEN/COLOR, CIRCLE, DRAW, LINE, PAINT, PALETTE, POINT, PMAP, PSET/PRESET, graphical GET/PUT, VIEW, WINDOW | Indexed-pixel snapshots, palette rasterization and native presentation tested with synthetic frames. Mode descriptors for all six standard graphics modes are tested. Graphics page state and language commands pending. |
 | Binary program files | Tokenized and protected LOAD/SAVE variants | In scope, missing |
 
 Inventory each statement/function form against the [reference index](references.md) during the relevant phase, including errors, configuration differences, original syntax and dialect-specific variants. Add test references and observed behavior as individual cases are verified. The table is a group-level starting inventory; verify completeness before milestone closure.

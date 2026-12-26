@@ -30,9 +30,13 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form
     END CONSTRUCTOR
 
     PUBLIC CONSTRUCTOR(filename AS STRING?, printers AS BasicPrinters)
+        SELF(filename,printers,BasicVideoProfile.Ega)
+    END CONSTRUCTOR
+
+    PUBLIC CONSTRUCTOR(filename AS STRING?, printers AS BasicPrinters, profile AS BasicVideoProfile)
         SUPER()
         _filename := filename
-        VAR terminal := BasicTextTerminal{_keyboard,TextWriter.Null,_publisher}
+        VAR terminal := BasicTextTerminal{_keyboard,TextWriter.Null,_publisher,profile}
         terminal:BellHandler := { => System.Media.SystemSounds.Beep.Play() }
         _runner := BasicInteractiveRunner{terminal,printers}
         SELF:Text := "XsBasic"
@@ -60,8 +64,8 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form
         VAR frame := _publisher:Latest
         IF frame != NULL
             VAR elapsed := _blinkClock:ElapsedMilliseconds
-            VAR textBlinkVisible := (elapsed/500)%2 == 0
-            VAR cursorBlinkVisible := (elapsed/250)%2 == 0
+            VAR textBlinkVisible := (elapsed/frame:Mode:Profile:TextBlinkMilliseconds)%2 == 0
+            VAR cursorBlinkVisible := (elapsed/frame:Mode:Profile:CursorBlinkMilliseconds)%2 == 0
             _display:PresentFrame(frame,textBlinkVisible,cursorBlinkVisible)
         ENDIF
         VAR task := _worker

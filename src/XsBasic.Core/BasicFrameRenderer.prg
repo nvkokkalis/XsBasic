@@ -36,6 +36,9 @@ PUBLIC STATIC CLASS BasicFrameRenderer
                 VAR cursorHere := cursorBlinkVisible .AND. frame:CursorVisible .AND. row == frame:CursorRow .AND. column == frame:CursorColumn
                 FOR VAR scanline := 0 UPTO cellHeight-1
                     VAR mask := IIF(glyphVisible,frame:Font:RowMask(frame:Characters[cellIndex],scanline),0)
+                    IF glyphVisible .AND. frame:Underlines(attribute) .AND. scanline == cellHeight-1
+                        mask := fullMask
+                    ENDIF
                     IF cursorHere .AND. IsCursorScanline(scanline,cursorStart,cursorEnd)
                         mask := fullMask
                     ENDIF

@@ -7,9 +7,11 @@ NAMESPACE XsBasic.Core
 PUBLIC SEALED CLASS BasicHostOptions
     PUBLIC PROPERTY ProgramPath AS STRING? AUTO GET PRIVATE SET
     PUBLIC PROPERTY PrinterPath AS STRING? AUTO GET PRIVATE SET
+    PUBLIC PROPERTY VideoProfile AS BasicVideoProfile AUTO GET PRIVATE SET := BasicVideoProfile.Ega
 
     PUBLIC CONSTRUCTOR(args AS STRING[])
         VAR index := 0
+        VAR videoSpecified := FALSE
         DO WHILE index < args:Length
             VAR argument := args[index]
             IF argument == "--printer"
@@ -18,10 +20,17 @@ PUBLIC SEALED CLASS BasicHostOptions
                     THROW ArgumentException{"Use --printer followed by a spool file path."}
                 ENDIF
                 PrinterPath := args[index]
+            ELSEIF argument == "--video"
+                index++
+                IF index == args:Length .OR. videoSpecified
+                    THROW ArgumentException{"Use --video once, followed by an adapter profile name."}
+                ENDIF
+                VideoProfile := BasicVideoProfile.Parse(args[index])
+                videoSpecified := TRUE
             ELSEIF ProgramPath == NULL .AND. !argument:StartsWith("--",StringComparison.Ordinal)
                 ProgramPath := argument
             ELSE
-                THROW ArgumentException{"Usage: XsBasic [program.bas] [--printer spool.prn]"}
+                THROW ArgumentException{"Usage: XsBasic [program.bas] [--video ega|ega-mono|cga|mda] [--printer spool.prn]"}
             ENDIF
             index++
         ENDDO

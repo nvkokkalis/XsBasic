@@ -12,9 +12,9 @@ dotnet build XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 -p:UseSh
 dotnet test XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 --no-build --no-restore
 ```
 
-Phase 0 passed. The first interpreter slice is runnable in direct and program modes; 78 tests pass. Numeric semantics, lexer and comprehensive command coverage remain preliminary.
+Phase 0 passed. The first interpreter slice is runnable in direct and program modes; 82 tests pass. Numeric semantics, lexer and comprehensive command coverage remain preliminary.
 
-**Next action:** Implement a testable text terminal, INPUT/LINE INPUT, screen/cursor commands, remaining PRINT formatting, and remaining program editing commands.
+**Next action:** Implement a testable text terminal, screen/cursor commands, INPUT$/INKEY$ and remaining INPUT/LINE INPUT behavior, remaining PRINT formatting, and remaining program editing commands.
 
 ## Implementation phases
 
@@ -123,3 +123,4 @@ Keep failing or incomplete steps open with the observed blocker and next action.
 - 2026-12-26 — Error-handling increment (70 tests passed). Inspected GWMAIN.ASM ERROR/ERRMOR/RESUME/ERRORS and the reference error table, ERR/ERL, ON ERROR and RESUME. Added structured BASIC error codes, per-session error registers, trapping, retry/next/line resume and disabled-handler rethrow. Tests cover trapped and direct errors, run reset, same-line continuation and missing RESUME. Floating overflow/division saturation without a trap, stack restoration, and precise error editor behavior remain open.
 - 2026-12-26 — User-functions and random increment (75 tests passed). Inspected GWEVAL.ASM DEF/FNDOER parameter-block mechanics, MATH2.ASM RND, MATH1.ASM RNDA/RNDC/RNDMN2, GWDATA.ASM RNDCOP and GWMAIN.ASM RANDOM/STRNDS, plus the 3.23 reference RND/RANDOMIZE/DEF FN. Implemented separate parameter scopes, typed return conversion, recursion error, 24-bit LCG and default/negative seed fixtures. Integer RANDOMIZE follows the 1983 source high-word update; the 3.23 floating seed XOR rule is implemented from the reference and needs authentic differential verification.
 - 2026-12-26 — PRINT spacing increment (78 tests passed). Inspected GIO86.ASM PRINT/COMPRT/TABER and the reference PRINT separator table. Added comma zone wrapping, TAB/SPC width modulo and numeric trailing blank suppression before a comma zone. The virtual screen, variable width and full formatting remain open.
+- 2026-12-26 — Console INPUT and LINE INPUT increment (82 tests passed). Inspected GWMAIN.ASM INPUT/QTINP/VARLOP/SCNVAL/RDOINP and the reference INPUT and LINE INPUT entries. Added prompts, retry on invalid fields, validation before assignment, sequential subscript evaluation, whole-line strings and suppression of the output newline. Keyboard echo, exact editor behavior, interruption and numeric literal edge cases remain open.

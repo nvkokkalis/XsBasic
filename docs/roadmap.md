@@ -1,6 +1,6 @@
 # Compatibility coverage
 
-[GOALS.md](../GOALS.md) defines scope. [PLANS.md](../PLANS.md) is the implementation roadmap. This checklist tracks language behavior; mark items verified only with reference evidence and passing tests. Current baseline: runnable direct and ASCII program slice, 78 tests pass. Coverage remains partial.
+[GOALS.md](../GOALS.md) defines scope. [PLANS.md](../PLANS.md) is the implementation roadmap. This checklist tracks language behavior; mark items verified only with reference evidence and passing tests. Current baseline: runnable direct and ASCII program slice, 82 tests pass. Coverage remains partial.
 
 | Feature family | Required coverage | Status |
 |---|---|---|
@@ -15,7 +15,7 @@
 | Errors | ERROR, ON ERROR, ERR, ERL, RESUME, ERDEV, ERDEV$, EXTERR | Initial numbered errors/trap/resume tested; device errors and saturation pending |
 | Editing | AUTO, DELETE, EDIT, LIST, LLIST, NEW, RUN, CLEAR, RENUM, TRON/TROFF, SYSTEM | Initial numbered-line editing, LIST/NEW/RUN/CLEAR/SYSTEM implemented; partial tests |
 | Text output | PRINT, ?, PRINT USING, WRITE, TAB, SPC, CLS, COLOR, LOCATE, WIDTH, SCREEN 0, SCREEN function, POS, CSRLIN, VIEW PRINT, text PCOPY | PRINT comma zones, TAB/SPC and numeric comma spacing tested against GIO86.ASM; virtual screen and remaining formatting pending |
-| Input | INPUT, LINE INPUT, INPUT$, INKEY$, KEY macros and events | Planned |
+| Input | INPUT, LINE INPUT, INPUT$, INKEY$, KEY macros and events | Initial console INPUT and LINE INPUT prompts, retry and assignment tested; keyboard/editor and remaining functions pending |
 | ASCII program files | LOAD, SAVE ,A, MERGE, CHAIN, RUN filename | Initial ASCII round trip tested; remaining forms planned |
 | Data files | OPEN, CLOSE, RESET, EOF, LOC, LOF, FIELD, LSET, RSET, MID$ statement, GET/PUT, INPUT#, LINE INPUT#, PRINT#, WRITE#, LOCK, UNLOCK | Planned |
 | DOS services | FILES, CHDIR, MKDIR, RMDIR, NAME, KILL, ENVIRON, ENVIRON$, SHELL service | Planned |

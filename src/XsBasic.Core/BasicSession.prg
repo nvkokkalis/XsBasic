@@ -184,6 +184,13 @@ PUBLIC PARTIAL CLASS BasicSession
             CASE "PRINT"
                 parser:Take()
                 PrintValues(parser)
+            CASE "INPUT"
+                parser:Take()
+                ReadConsoleInput(parser,FALSE,cancellation)
+            CASE "LINE"
+                parser:Take()
+                parser:Require("INPUT")
+                ReadConsoleInput(parser,TRUE,cancellation)
             CASE "REM"
             CASE "'"
             CASE "ELSE"

@@ -36,18 +36,19 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         BlankRows(25,25)
         VAR count := Width/8
         VAR first := 1+IIF(Width == 40,_keyLabelBank*5,0)
-        VAR reverseAttribute := (BYTE)((Foreground%8)*16+Background)
+        VAR reverseAttribute := (BYTE)IIF(_mode:IsGraphics,Foreground*16,(Foreground%8)*16+Background)
         FOR VAR index := 0 UPTO count-1
             VAR number := first+index
             VAR digits := BasicText.Encode(number:ToString(CultureInfo.InvariantCulture))
             VAR start := 24*Width+index*8
-            Array.Copy(digits,0,CurrentPage:Cells,start,digits:Length)
+            FOR VAR digitIndex := 0 UPTO digits:Length-1
+                CurrentPage:WriteCell(start+digitIndex,digits[digitIndex],AttributeByte)
+            NEXT
             VAR definition := _functionKeys:GetDefinition(number)
             VAR preview := 7-digits:Length
             FOR VAR characterIndex := 0 UPTO preview-1
                 VAR cell := start+digits:Length+characterIndex
-                CurrentPage:Cells[cell] := IIF(characterIndex < definition:Length,BasicFunctionKeys.LabelGlyph(definition[characterIndex]),(BYTE)32)
-                CurrentPage:Attributes[cell] := reverseAttribute
+                CurrentPage:WriteCell(cell,IIF(characterIndex < definition:Length,BasicFunctionKeys.LabelGlyph(definition[characterIndex]),(BYTE)32),reverseAttribute)
             NEXT
         NEXT
         CurrentPage:Lengths[24] := Width

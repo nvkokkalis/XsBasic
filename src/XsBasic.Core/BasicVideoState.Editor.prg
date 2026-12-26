@@ -31,8 +31,9 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
             ENDIF
             VAR start := (row-1)*Width
             FOR VAR column := 0 UPTO length-1
-                logicalLine:Bytes:Add(CurrentPage:Cells[start+column])
-                logicalLine:Attributes:Add(CurrentPage:Attributes[start+column])
+                CurrentPage:ReadCell(start+column,OUT VAR character,OUT VAR colorAttribute)
+                logicalLine:Bytes:Add(character)
+                logicalLine:Attributes:Add(IIF(_mode:IsGraphics .AND. character == 32,AttributeByte,colorAttribute))
             NEXT
             logicalLine:LastRow := row
             IF terminator == BasicLineTerminator.EndOfLine .OR. row == BottomRow
@@ -104,8 +105,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
             VAR part := rows[index]
             VAR start := (row-1)*Width
             FOR VAR column := 0 UPTO part:Count-1
-                CurrentPage:Cells[start+column] := logicalLine:Bytes[part:Offset+column]
-                CurrentPage:Attributes[start+column] := logicalLine:Attributes[part:Offset+column]
+                CurrentPage:WriteCell(start+column,logicalLine:Bytes[part:Offset+column],logicalLine:Attributes[part:Offset+column])
             NEXT
             CurrentPage:Lengths[row-1] := part:Count
             CurrentPage:Terminators[row-1] := part:Terminator

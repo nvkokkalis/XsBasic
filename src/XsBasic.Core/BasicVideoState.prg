@@ -33,24 +33,6 @@ INTERNAL SEALED CLASS BasicLineLayoutRow
     END CONSTRUCTOR
 END CLASS
 
-// Text-mode state is independent of the host's terminal size and output stream.
-// Each text page owns its cells and saved cursor position.
-INTERNAL SEALED CLASS BasicTextPage
-    PUBLIC PROPERTY Cells AS BYTE[] AUTO GET
-    PUBLIC PROPERTY Attributes AS BYTE[] AUTO GET
-    PUBLIC PROPERTY Lengths AS INT[] AUTO GET := INT[]{25}
-    PUBLIC PROPERTY Terminators AS BasicLineTerminator[] AUTO GET := BasicLineTerminator[]{25}
-    PUBLIC PROPERTY Row AS INT AUTO GET SET := 1
-    PUBLIC PROPERTY Column AS INT AUTO GET SET
-
-    PUBLIC CONSTRUCTOR(columns AS INT, attribute AS BYTE)
-        Cells := BYTE[]{columns*25}
-        Attributes := BYTE[]{columns*25}
-        Array.Fill(Cells,(BYTE)32)
-        Array.Fill(Attributes,attribute)
-    END CONSTRUCTOR
-END CLASS
-
 INTERNAL SEALED PARTIAL CLASS BasicVideoState
     PRIVATE _mode AS BasicDisplayMode
     PUBLIC PROPERTY Mode AS BasicDisplayMode => _mode
@@ -60,7 +42,8 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
     PRIVATE INITONLY _functionKeys AS BasicFunctionKeys
     PRIVATE _keyLabelBank AS INT
     PUBLIC PROPERTY KeyDisplayVisible AS LOGIC AUTO GET PRIVATE SET := TRUE
-    PRIVATE _pages AS BasicTextPage[]
+    PRIVATE _pages AS BasicVideoPage[]
+    PRIVATE _palette AS BasicPaletteState
     PRIVATE _colorburst AS INT
     PRIVATE _lastWasCr AS LOGIC
     PUBLIC PROPERTY ActivePage AS INT AUTO GET PRIVATE SET
@@ -70,7 +53,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
             RETURN _pages:Length
         END GET
     END PROPERTY
-    PRIVATE PROPERTY CurrentPage AS BasicTextPage
+    PRIVATE PROPERTY CurrentPage AS BasicVideoPage
         GET
             RETURN _pages[ActivePage]
         END GET
@@ -105,7 +88,8 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
     PUBLIC CONSTRUCTOR(functionKeys AS BasicFunctionKeys, profile AS BasicVideoProfile)
         _functionKeys := functionKeys
         _mode := profile:GetMode(0,80)
-        ResetPages()
+        _palette := BasicPaletteState{_mode,_colorburst}
+        ResetPages(0,0)
     END CONSTRUCTOR
 
     PUBLIC PROPERTY Column AS INT
@@ -128,6 +112,9 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
 
     PRIVATE PROPERTY AttributeByte AS BYTE
         GET
+            IF _mode:IsGraphics
+                RETURN (BYTE)Foreground
+            ENDIF
             RETURN (BYTE)((Foreground%16)+Background*16+IIF(Foreground>=16,128,0))
         END GET
     END PROPERTY
@@ -208,8 +195,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
             AdvanceRow()
         ENDIF
         VAR index := (_row-1)*Width+_column
-        CurrentPage:Cells[index] := character
-        CurrentPage:Attributes[index] := AttributeByte
+        CurrentPage:WriteCell(index,character,AttributeByte)
         _column++
         CurrentPage:Lengths[_row-1] := Math.Max(CurrentPage:Lengths[_row-1],_column)
     END METHOD
@@ -224,8 +210,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
             RETURN
         ENDIF
         VAR index := (_row-1)*Width+_column
-        CurrentPage:Cells[index] := (BYTE)32
-        CurrentPage:Attributes[index] := AttributeByte
+        CurrentPage:WriteCell(index,(BYTE)32,AttributeByte)
         IF _column+1 == CurrentPage:Lengths[_row-1]
             CurrentPage:Lengths[_row-1] := _column
             IF CurrentPage:Terminators[_row-1] == BasicLineTerminator.Wrap .AND. CurrentPage:Lengths[_row] == 0
@@ -265,12 +250,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
     END METHOD
 
     PRIVATE METHOD BlankRows(first AS INT, last AS INT) AS VOID
-        VAR start := (first-1)*Width
-        VAR count := (last-first+1)*Width
-        Array.Fill(CurrentPage:Cells,(BYTE)32,start,count)
-        Array.Fill(CurrentPage:Attributes,AttributeByte,start,count)
-        Array.Clear(CurrentPage:Lengths,first-1,last-first+1)
-        Array.Fill(CurrentPage:Terminators,BasicLineTerminator.EndOfLine,first-1,last-first+1)
+        CurrentPage:BlankRows(first,last,AttributeByte)
     END METHOD
 
     PRIVATE METHOD ScrollRowsUp(first AS INT, last AS INT, count AS INT) AS VOID
@@ -282,52 +262,78 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
     END METHOD
 
     PRIVATE METHOD CopyRows(source AS INT, destination AS INT, count AS INT) AS VOID
-        Array.Copy(CurrentPage:Cells,(source-1)*Width,CurrentPage:Cells,(destination-1)*Width,count*Width)
-        Array.Copy(CurrentPage:Attributes,(source-1)*Width,CurrentPage:Attributes,(destination-1)*Width,count*Width)
-        Array.Copy(CurrentPage:Lengths,source-1,CurrentPage:Lengths,destination-1,count)
-        Array.Copy(CurrentPage:Terminators,source-1,CurrentPage:Terminators,destination-1,count)
+        CurrentPage:CopyRows(source,destination,count)
     END METHOD
 
     PUBLIC METHOD Clear(mode AS INT) AS VOID
         IF mode < 0 .OR. mode > 2
             THROW BasicRuntimeException{5}
         ENDIF
-        IF mode == 1
+        IF mode == 1 .AND. !_mode:IsGraphics
             RETURN
         ENDIF
-        BlankRows(IIF(mode == 0,1,TopRow),IIF(mode == 0,25,BottomRow))
+        VAR whole := mode == 0 .OR. mode == 1
+        BlankRows(IIF(whole,1,TopRow),IIF(whole,25,BottomRow))
         IF mode == 2 .AND. TopRow > 1
             CurrentPage:Terminators[TopRow-2] := BasicLineTerminator.EndOfLine
         ENDIF
         _lastWasCr := FALSE
         _row := TopRow
         _column := 0
-        IF mode == 0 .AND. KeyDisplayVisible
+        IF whole .AND. KeyDisplayVisible
             DrawKeyLabels()
         ENDIF
         Revision++
     END METHOD
 
     PUBLIC METHOD SetWidth(columns AS INT) AS VOID
-        VAR selected := _mode:Profile:GetMode(0,columns)
-        IF columns != Width
-            _mode := selected
-            TopRow := 1
-            BottomRow := 24
-            _lastWasCr := FALSE
-            ResetPages()
-            Revision++
+        IF columns != 40 .AND. columns != 80
+            THROW BasicRuntimeException{5}
         ENDIF
+        IF columns == Width
+            RETURN
+        ENDIF
+        VAR screenMode := _mode:ScreenMode
+        SWITCH screenMode
+        CASE 1
+        CASE 2
+            screenMode := IIF(columns == 40,1,2)
+        CASE 7
+        CASE 8
+        CASE 9
+            screenMode := IIF(columns == 40,7,8)
+        CASE 10
+            THROW BasicRuntimeException{5}
+        END SWITCH
+        VAR selected := _mode:Profile:GetMode(screenMode,columns)
+        ChangeGeometry(selected,_colorburst,0,0)
     END METHOD
 
-    PRIVATE METHOD ResetPages() AS VOID
-        _pages := BasicTextPage[]{_mode:PageCount}
+    PRIVATE METHOD ChangeGeometry(selected AS BasicDisplayMode, colorburst AS INT, active AS INT, visible AS INT) AS VOID
+        IF selected:ScreenMode != _mode:ScreenMode
+            Foreground := IIF(selected:IsGraphics,selected:AttributeCount-1,7)
+            Background := 0
+            Border := 0
+            CursorVisible := FALSE
+            _palette := BasicPaletteState{selected,colorburst}
+        ENDIF
+        _mode := selected
+        _colorburst := colorburst
+        TopRow := 1
+        BottomRow := 24
+        _lastWasCr := FALSE
+        ResetPages(active,visible)
+        Revision++
+    END METHOD
+
+    PRIVATE METHOD ResetPages(active AS INT, visible AS INT) AS VOID
+        _pages := BasicVideoPage[]{_mode:PageCount}
         FOR VAR index := 0 UPTO _pages:Length-1
-            _pages[index] := BasicTextPage{Width,AttributeByte}
+            _pages[index] := BasicVideoPage{_mode,AttributeByte}
             _pages[index]:Row := TopRow
         NEXT
-        ActivePage := 0
-        VisiblePage := 0
+        ActivePage := active
+        VisiblePage := visible
         _row := TopRow
         _column := 0
         _keyLabelBank := 0
@@ -342,16 +348,33 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         END GET
     END PROPERTY
 
-    PUBLIC METHOD SelectTextScreen(mode AS INT, colorburst AS INT, active AS INT, visible AS INT) AS VOID
-        IF mode != 0 .OR. colorburst < 0 .OR. colorburst > 255
+    PUBLIC METHOD SelectScreen(mode AS INT, colorburst AS INT, active AS INT, visible AS INT) AS VOID
+        IF colorburst < 0 .OR. colorburst > 255
             THROW BasicRuntimeException{5}
         ENDIF
-        ValidatePage(active)
-        ValidatePage(visible)
+        VAR selected := _mode:Profile:GetMode(mode,Width)
+        VAR changingMode := mode != _mode:ScreenMode
+        IF active == Int32.MinValue
+            active := IIF(changingMode,0,ActivePage)
+        ENDIF
+        IF visible == Int32.MinValue
+            visible := IIF(changingMode,0,VisiblePage)
+        ENDIF
+        IF active < 0 .OR. active >= selected:PageCount .OR. visible < 0 .OR. visible >= selected:PageCount
+            THROW BasicRuntimeException{5}
+        ENDIF
+        IF changingMode
+            ChangeGeometry(selected,colorburst,active,visible)
+            RETURN
+        ENDIF
         IF (_colorburst == 0) != (colorburst == 0)
             Clear(0)
-            _pages[active] := BasicTextPage{Width,AttributeByte}
+            _pages[active] := BasicVideoPage{_mode,AttributeByte}
             _pages[active]:Row := TopRow
+            _palette:SetColorburst(colorburst)
+            IF _mode:IsGraphics
+                Background := _palette:BackgroundColorNumber
+            ENDIF
         ENDIF
         ActivePage := active
         VisiblePage := visible
@@ -372,10 +395,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
     PUBLIC METHOD CopyPage(source AS INT, destination AS INT) AS VOID
         ValidatePage(source)
         ValidatePage(destination)
-        Array.Copy(_pages[source]:Cells,_pages[destination]:Cells,Width*25)
-        Array.Copy(_pages[source]:Attributes,_pages[destination]:Attributes,Width*25)
-        Array.Copy(_pages[source]:Lengths,_pages[destination]:Lengths,25)
-        Array.Copy(_pages[source]:Terminators,_pages[destination]:Terminators,25)
+        _pages[destination]:CopyContents(_pages[source])
         Revision++
     END METHOD
 
@@ -397,12 +417,53 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
     END METHOD
 
     PUBLIC METHOD SetColor(fore AS INT, back AS INT, borderColor AS INT) AS VOID
-        IF fore < 0 .OR. fore > 31 .OR. back < 0 .OR. back > 15 .OR. borderColor < 0 .OR. borderColor > 15
+        SWITCH _mode:ScreenMode
+        CASE 0
+            fore := IIF(fore == Int32.MinValue,Foreground,fore)
+            back := IIF(back == Int32.MinValue,Background,back)
+            borderColor := IIF(borderColor == Int32.MinValue,Border,borderColor)
+            IF fore < 0 .OR. fore > 31 .OR. back < 0 .OR. back > 15 .OR. borderColor < 0 .OR. borderColor > 15
+                THROW BasicRuntimeException{5}
+            ENDIF
+            Foreground := fore
+            Background := back%8
+            Border := borderColor
+        CASE 1
+            _palette:SetCgaColor(fore,back,borderColor)
+            Background := _palette:BackgroundColorNumber
+        CASE 2
             THROW BasicRuntimeException{5}
+        OTHERWISE
+            IF fore != Int32.MinValue .AND. (fore < 1 .OR. fore >= _mode:AttributeCount)
+                THROW BasicRuntimeException{5}
+            ENDIF
+            IF borderColor != Int32.MinValue .AND. (borderColor < 0 .OR. borderColor > 255)
+                THROW BasicRuntimeException{5}
+            ENDIF
+            IF back != Int32.MinValue
+                _palette:SetGraphicsBackground(back)
+                Background := _palette:BackgroundColorNumber
+            ENDIF
+            IF fore != Int32.MinValue
+                Foreground := fore
+            ENDIF
+        END SWITCH
+        Revision++
+    END METHOD
+
+    PUBLIC METHOD ResetPalette() AS VOID
+        _palette:ResetProgrammable()
+        IF _mode:IsGraphics
+            Background := _palette:BackgroundColorNumber
         ENDIF
-        Foreground := fore
-        Background := back%8
-        Border := borderColor
+        Revision++
+    END METHOD
+
+    PUBLIC METHOD AssignPalette(attribute AS INT, colorNumber AS INT) AS VOID
+        _palette:Assign(attribute,colorNumber)
+        IF _mode:IsGraphics
+            Background := _palette:BackgroundColorNumber
+        ENDIF
         Revision++
     END METHOD
 
@@ -427,10 +488,28 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
     END METHOD
 
     PUBLIC METHOD CaptureSnapshot() AS BasicTextSnapshot
+        IF _mode:IsGraphics
+            THROW InvalidOperationException{"Use CaptureDisplaySnapshot for graphics modes."}
+        ENDIF
+        RETURN (BasicTextSnapshot)CaptureDisplaySnapshot()
+    END METHOD
+
+    PUBLIC METHOD CaptureDisplaySnapshot() AS BasicDisplaySnapshot
         VAR shown := _pages[VisiblePage]
+        VAR palette := _palette:Colors(TRUE)
+        VAR cursorShown := CursorVisible .OR. _editorActive
+        VAR row := shown:Row-1
+        VAR column := Math.Min(shown:Column,Width-1)
+        IF _mode:IsGraphics
+            VAR alternatePalette := _palette:Colors(FALSE)
+            VAR borderColor := IIF(_mode:ScreenMode == 1,palette[0],BasicVideoPalette.Ega[0])
+            VAR first := IIF(_editorActive .AND. _insertMode,_mode:CellHeight/2,0)
+            RETURN BasicIndexedSnapshot{Revision,_mode,ActivePage,VisiblePage,shown:Pixels,palette,alternatePalette,0,borderColor,row,column,cursorShown,first,_mode:CellHeight-1,Foreground}
+        ENDIF
         VAR firstScanline := IIF(_editorActive,IIF(_insertMode,_mode:CellHeight/2,_mode:CellHeight-2),CursorStart)
         VAR lastScanline := IIF(_editorActive,_mode:CellHeight-1,CursorEnd)
-        RETURN BasicTextSnapshot{Revision,_mode,ActivePage,VisiblePage,shown:Cells,shown:Attributes,shown:Row-1,Math.Min(shown:Column,Width-1),CursorVisible .OR. _editorActive,firstScanline,lastScanline,Border}
+        VAR textBorder := IIF(_mode:Profile:IsMonochrome,0,Border)
+        RETURN BasicTextSnapshot{Revision,_mode,ActivePage,VisiblePage,shown:Cells,shown:Attributes,row,column,cursorShown,firstScanline,lastScanline,palette,textBorder,palette[textBorder]}
     END METHOD
 
     PUBLIC METHOD ScreenValue(row AS INT, column AS INT, attribute AS LOGIC) AS INT
@@ -454,6 +533,10 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
             THROW BasicRuntimeException{5}
         ENDIF
         VAR index := (row-1)*Width+column-1
-        RETURN IIF(attribute,(INT)_pages[pageNumber]:Attributes[index],(INT)_pages[pageNumber]:Cells[index])
+        IF attribute .AND. _mode:IsGraphics
+            RETURN 0
+        ENDIF
+        _pages[pageNumber]:ReadCell(index,OUT VAR character,OUT VAR colorAttribute)
+        RETURN IIF(attribute,(INT)colorAttribute,(INT)character)
     END METHOD
 END CLASS

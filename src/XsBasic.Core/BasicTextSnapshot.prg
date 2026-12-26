@@ -13,8 +13,8 @@ PUBLIC SEALED CLASS BasicTextSnapshot INHERIT BasicDisplaySnapshot
     PUBLIC PROPERTY CursorVisible AS LOGIC AUTO GET
     PUBLIC PROPERTY CursorStart AS INT AUTO GET
     PUBLIC PROPERTY CursorEnd AS INT AUTO GET
-    INTERNAL CONSTRUCTOR(revision AS INT64, mode AS BasicDisplayMode, active AS INT, visible AS INT, characters AS BYTE[], attributes AS BYTE[], row AS INT, column AS INT, cursorVisible AS LOGIC, cursorStart AS INT, cursorEnd AS INT, border AS INT)
-        SUPER(revision,mode,active,visible,IIF(mode:Profile:IsMonochrome,BasicVideoPalette.Mono,BasicVideoPalette.Ega),IIF(mode:Profile:IsMonochrome,0,border))
+    INTERNAL CONSTRUCTOR(revision AS INT64, mode AS BasicDisplayMode, active AS INT, visible AS INT, characters AS BYTE[], attributes AS BYTE[], row AS INT, column AS INT, cursorVisible AS LOGIC, cursorStart AS INT, cursorEnd AS INT, palette AS ImmutableArray<INT>, border AS INT, borderColor AS INT)
+        SUPER(revision,mode,active,visible,palette,palette,border,borderColor)
         SELF:Characters := ImmutableArray.CreateRange<BYTE>(characters)
         SELF:Attributes := ImmutableArray.CreateRange<BYTE>(attributes)
         SELF:Font := mode:Font
@@ -35,7 +35,8 @@ PUBLIC SEALED CLASS BasicTextSnapshot INHERIT BasicDisplaySnapshot
             CASE 0x78
                 RETURN -16777216+0x005500
             END SWITCH
-            RETURN Palette[IIF(((INT)attribute & 8) != 0,15,7)]
+            VAR foreground := (INT)attribute & 15
+            RETURN Palette[IIF(foreground == 0,7,IIF(foreground == 8,15,foreground))]
         ENDIF
         RETURN Palette[(INT)attribute & 15]
     END METHOD

@@ -11,12 +11,30 @@ PUBLIC STATIC CLASS BasicFrameRenderer
             RenderText((BasicTextSnapshot)snapshot,pixels,textBlinkVisible,cursorBlinkVisible)
         ELSEIF snapshot IS BasicIndexedSnapshot
             VAR frame := (BasicIndexedSnapshot)snapshot
-            FOR VAR index := 0 UPTO pixels:Length-1
-                pixels[index] := frame:Palette[frame:Pixels[index]]
-            NEXT
+            RenderIndexed(frame,pixels,textBlinkVisible,cursorBlinkVisible)
         ELSE
             THROW ArgumentException{"Unsupported display snapshot."}
         ENDIF
+    END METHOD
+
+    PRIVATE STATIC METHOD RenderIndexed(frame AS BasicIndexedSnapshot, pixels AS INT[], textBlinkVisible AS LOGIC, cursorBlinkVisible AS LOGIC) AS VOID
+        VAR palette := IIF(textBlinkVisible,frame:Palette,frame:AlternatePalette)
+        FOR VAR index := 0 UPTO pixels:Length-1
+            pixels[index] := palette[frame:Pixels[index]]
+        NEXT
+        IF !frame:CursorVisible .OR. !cursorBlinkVisible
+            RETURN
+        ENDIF
+        VAR mode := frame:Mode
+        VAR x := frame:CursorColumn*mode:CellWidth
+        VAR y := frame:CursorRow*mode:CellHeight
+        FOR VAR scanline := frame:CursorStart UPTO frame:CursorEnd
+            VAR offset := (y+scanline)*mode:PixelWidth+x
+            FOR VAR column := 0 UPTO mode:CellWidth-1
+                // Graphics cursor inversion is presentation-only.
+                pixels[offset+column] := palette[(INT)frame:Pixels[offset+column] ~ frame:CursorAttribute]
+            NEXT
+        NEXT
     END METHOD
 
     PRIVATE STATIC METHOD RenderText(frame AS BasicTextSnapshot, pixels AS INT[], textBlinkVisible AS LOGIC, cursorBlinkVisible AS LOGIC) AS VOID

@@ -25,8 +25,8 @@ PUBLIC PARTIAL CLASS BasicSession
     PRIVATE METHOD ExecuteTextCommand(parser AS BasicParser, keyword AS STRING) AS VOID
         SWITCH keyword
         CASE "SCREEN"
-            VAR args := OptionalScreenArguments(parser,<INT>{0,_terminal:Colorburst,_terminal:ActivePage,_terminal:VisiblePage},TRUE)
-            _terminal:SelectTextScreen(args[0],args[1],args[2],args[3])
+            VAR args := OptionalScreenArguments(parser,<INT>{_terminal:Mode:ScreenMode,_terminal:Colorburst,Int32.MinValue,Int32.MinValue},TRUE,FALSE)
+            _terminal:SelectScreen(args[0],args[1],args[2],args[3])
         CASE "PCOPY"
             VAR source := ReadInteger(parser)
             parser:Require(",")
@@ -34,18 +34,29 @@ PUBLIC PARTIAL CLASS BasicSession
             RequireEnd(parser)
             _terminal:CopyPage(source,destination)
         CASE "CLS"
-            VAR mode := IIF(AtEnd(parser) .OR. parser:Peek() == ",",2,ReadInteger(parser))
+            VAR defaultMode := IIF(_terminal:Mode:IsGraphics,1,2)
+            VAR mode := IIF(AtEnd(parser) .OR. parser:Peek() == ",",defaultMode,ReadInteger(parser))
             IF !parser:Match(",") .AND. !AtEnd(parser)
                 THROW BasicRuntimeException{5}
             ENDIF
             RequireEnd(parser)
             _terminal:Clear(mode)
         CASE "LOCATE"
-            VAR args := OptionalScreenArguments(parser,<INT>{_terminal:CursorRow,_terminal:CursorColumn,IIF(_terminal:CursorVisible,1,0),_terminal:CursorStart,_terminal:CursorEnd},FALSE)
+            VAR args := OptionalScreenArguments(parser,<INT>{_terminal:CursorRow,_terminal:CursorColumn,IIF(_terminal:CursorVisible,1,0),_terminal:CursorStart,_terminal:CursorEnd},FALSE,FALSE)
             _terminal:Locate(args[0],args[1],args[2],args[3],args[4])
         CASE "COLOR"
-            VAR args := OptionalScreenArguments(parser,<INT>{_terminal:Foreground,_terminal:Background,_terminal:Border},FALSE)
+            VAR args := OptionalScreenArguments(parser,<INT>{Int32.MinValue,Int32.MinValue,Int32.MinValue},TRUE,TRUE)
             _terminal:SetColor(args[0],args[1],args[2])
+        CASE "PALETTE"
+            IF AtEnd(parser)
+                _terminal:ResetPalette()
+            ELSE
+                VAR attribute := ReadInteger(parser)
+                parser:Require(",")
+                VAR colorNumber := ReadInteger(parser)
+                RequireEnd(parser)
+                _terminal:AssignPalette(attribute,colorNumber)
+            ENDIF
         CASE "WIDTH"
             ExecuteWidth(parser)
         CASE "VIEW"
@@ -134,7 +145,7 @@ PUBLIC PARTIAL CLASS BasicSession
         RETURN BasicArithmetic.IntegerValue(parser:Expression(1))
     END METHOD
 
-    PRIVATE STATIC METHOD OptionalScreenArguments(parser AS BasicParser, defaults AS INT[], requireArgument AS LOGIC) AS INT[]
+    PRIVATE STATIC METHOD OptionalScreenArguments(parser AS BasicParser, defaults AS INT[], requireArgument AS LOGIC, rejectTrailing AS LOGIC) AS INT[]
         VAR supplied := FALSE
         FOR VAR index := 0 UPTO defaults:Length-1
             IF AtEnd(parser)
@@ -146,6 +157,9 @@ PUBLIC PARTIAL CLASS BasicSession
             ENDIF
             IF !parser:Match(",")
                 EXIT
+            ENDIF
+            IF rejectTrailing .AND. AtEnd(parser)
+                THROW BasicRuntimeException{22}
             ENDIF
         NEXT
         RequireEnd(parser)

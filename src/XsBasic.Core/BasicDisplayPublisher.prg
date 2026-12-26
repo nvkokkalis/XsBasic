@@ -32,7 +32,7 @@ PUBLIC SEALED CLASS BasicDisplayPublisher
         IF !force .AND. previous != NULL .AND. _clock:GetElapsedTime(_lastPublication,now) < _interval
             RETURN
         ENDIF
-        VAR frame := video:CaptureSnapshot()
+        VAR frame := video:CaptureDisplaySnapshot()
         Interlocked.Exchange<BasicDisplaySnapshot>(REF _latest,frame)
         _lastPublication := now
     END METHOD

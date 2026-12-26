@@ -231,6 +231,7 @@ PUBLIC PARTIAL CLASS BasicSession
             CASE "CLS"
             CASE "LOCATE"
             CASE "COLOR"
+            CASE "PALETTE"
             CASE "WIDTH"
             CASE "VIEW"
                 parser:Take()

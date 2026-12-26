@@ -8,18 +8,15 @@ PUBLIC ABSTRACT CLASS BasicDisplaySnapshot
     PUBLIC PROPERTY ActivePage AS INT AUTO GET
     PUBLIC PROPERTY VisiblePage AS INT AUTO GET
     PUBLIC PROPERTY Palette AS ImmutableArray<INT> AUTO GET
+    PUBLIC PROPERTY AlternatePalette AS ImmutableArray<INT> AUTO GET
     PUBLIC PROPERTY Border AS INT AUTO GET
-    PUBLIC PROPERTY BorderColor AS INT
-        GET
-            RETURN Palette[Border]
-        END GET
-    END PROPERTY
+    PUBLIC PROPERTY BorderColor AS INT AUTO GET
 
-    PROTECTED CONSTRUCTOR(revision AS INT64, mode AS BasicDisplayMode, active AS INT, visible AS INT, palette AS ImmutableArray<INT>, border AS INT)
+    PROTECTED CONSTRUCTOR(revision AS INT64, mode AS BasicDisplayMode, active AS INT, visible AS INT, palette AS ImmutableArray<INT>, alternatePalette AS ImmutableArray<INT>, border AS INT, borderColor AS INT)
         IF active < 0 .OR. active >= mode:PageCount .OR. visible < 0 .OR. visible >= mode:PageCount
             THROW ArgumentOutOfRangeException{"page"}
         ENDIF
-        IF palette:IsDefaultOrEmpty .OR. palette:Length > 256 .OR. border < 0 .OR. border >= palette:Length
+        IF palette:IsDefaultOrEmpty .OR. palette:Length > 256 .OR. border < 0 .OR. border >= palette:Length .OR. alternatePalette:Length != palette:Length
             THROW ArgumentOutOfRangeException{"palette"}
         ENDIF
         SELF:Revision := revision
@@ -27,15 +24,27 @@ PUBLIC ABSTRACT CLASS BasicDisplaySnapshot
         ActivePage := active
         VisiblePage := visible
         SELF:Palette := palette
+        SELF:AlternatePalette := alternatePalette
         SELF:Border := border
+        SELF:BorderColor := borderColor
     END CONSTRUCTOR
 END CLASS
 
 PUBLIC SEALED CLASS BasicIndexedSnapshot INHERIT BasicDisplaySnapshot
     PUBLIC PROPERTY Pixels AS ImmutableArray<BYTE> AUTO GET
+    PUBLIC PROPERTY CursorRow AS INT AUTO GET
+    PUBLIC PROPERTY CursorColumn AS INT AUTO GET
+    PUBLIC PROPERTY CursorVisible AS LOGIC AUTO GET
+    PUBLIC PROPERTY CursorStart AS INT AUTO GET
+    PUBLIC PROPERTY CursorEnd AS INT AUTO GET
+    PUBLIC PROPERTY CursorAttribute AS INT AUTO GET
 
     PUBLIC CONSTRUCTOR(revision AS INT64, mode AS BasicDisplayMode, active AS INT, visible AS INT, pixels AS BYTE[], palette AS INT[], border AS INT)
-        SUPER(revision,mode,active,visible,ImmutableArray.CreateRange<INT>(palette),border)
+        SELF(revision,mode,active,visible,pixels,ImmutableArray.CreateRange<INT>(palette),ImmutableArray.CreateRange<INT>(palette),border,IIF(border >= 0 .AND. border < palette:Length,palette[border],0),0,0,FALSE,0,0,0)
+    END CONSTRUCTOR
+
+    INTERNAL CONSTRUCTOR(revision AS INT64, mode AS BasicDisplayMode, active AS INT, visible AS INT, pixels AS BYTE[], palette AS ImmutableArray<INT>, alternatePalette AS ImmutableArray<INT>, border AS INT, borderColor AS INT, row AS INT, column AS INT, cursorVisible AS LOGIC, cursorStart AS INT, cursorEnd AS INT, cursorAttribute AS INT)
+        SUPER(revision,mode,active,visible,palette,alternatePalette,border,borderColor)
         IF pixels:Length != mode:PixelWidth*mode:PixelHeight
             THROW ArgumentException{"Pixel data does not match the display dimensions."}
         ENDIF
@@ -45,6 +54,12 @@ PUBLIC SEALED CLASS BasicIndexedSnapshot INHERIT BasicDisplaySnapshot
                 THROW ArgumentException{"Pixel index exceeds the palette."}
             ENDIF
         NEXT
+        SELF:CursorRow := row
+        SELF:CursorColumn := column
+        SELF:CursorVisible := cursorVisible
+        SELF:CursorStart := cursorStart
+        SELF:CursorEnd := cursorEnd
+        SELF:CursorAttribute := cursorAttribute
     END CONSTRUCTOR
 END CLASS
 
@@ -60,4 +75,15 @@ PUBLIC STATIC CLASS BasicVideoPalette
         -16777216+0x00AA00,-16777216+0x00AA00,-16777216+0x00AA00,-16777216+0x00AA00,;
         -16777216,-16777216+0x00FF00,-16777216+0x00FF00,-16777216+0x00FF00,;
         -16777216+0x00FF00,-16777216+0x00FF00,-16777216+0x00FF00,-16777216+0x00FF00})
+
+    PUBLIC STATIC METHOD EgaColor(colorNumber AS INT) AS INT
+        VAR red := IIF((colorNumber & 4) != 0,170,0)+IIF((colorNumber & 32) != 0,85,0)
+        VAR green := IIF((colorNumber & 2) != 0,170,0)+IIF((colorNumber & 16) != 0,85,0)
+        VAR blue := IIF((colorNumber & 1) != 0,170,0)+IIF((colorNumber & 8) != 0,85,0)
+        RETURN -16777216+(red << 16)+(green << 8)+blue
+    END METHOD
+
+    PUBLIC STATIC METHOD MonoLevel(level AS INT) AS INT
+        RETURN -16777216+IIF(level == 0,0,IIF(level == 1,0x00AA00,0x00FF00))
+    END METHOD
 END CLASS

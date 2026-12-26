@@ -23,7 +23,7 @@ PUBLIC SEALED CLASS BasicDisplayControl INHERIT Control
     END CONSTRUCTOR
 
     PUBLIC METHOD PresentFrame(frame AS BasicDisplaySnapshot, textBlinkVisible AS LOGIC, cursorBlinkVisible AS LOGIC) AS VOID
-        IF Object.ReferenceEquals(_snapshot,frame) .AND. (!(frame IS BasicTextSnapshot) .OR. (_textBlinkVisible == textBlinkVisible .AND. _cursorBlinkVisible == cursorBlinkVisible))
+        IF Object.ReferenceEquals(_snapshot,frame) .AND. _textBlinkVisible == textBlinkVisible .AND. _cursorBlinkVisible == cursorBlinkVisible
             RETURN
         ENDIF
         VAR mode := frame:Mode

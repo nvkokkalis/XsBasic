@@ -33,6 +33,24 @@ PUBLIC SEALED CLASS BasicBitmapFont
         RETURN _masks[(INT)character*Height+scanline]
     END METHOD
 
+    INTERNAL METHOD FindGlyph(masks AS INT[]) AS BYTE
+        // Start at space, then test the rest of the CP437 character set.
+        FOR VAR index := 0 UPTO 255
+            VAR code := (index+32)%256
+            VAR matches := TRUE
+            FOR VAR scanline := 0 UPTO Height-1
+                IF masks[scanline] != _masks[code*Height+scanline]
+                    matches := FALSE
+                    EXIT
+                ENDIF
+            NEXT
+            IF matches
+                RETURN (BYTE)code
+            ENDIF
+        NEXT
+        RETURN (BYTE)0
+    END METHOD
+
     PUBLIC STATIC PROPERTY Ega8x14 AS BasicBitmapFont AUTO GET := Load("XsBasic.Core.Fonts.Ega8x14",8,14)
     PUBLIC STATIC PROPERTY Cga8x8 AS BasicBitmapFont AUTO GET := Load("XsBasic.Core.Fonts.Cga8x8",8,8)
     PUBLIC STATIC PROPERTY Mda9x14 AS BasicBitmapFont AUTO GET := Load("XsBasic.Core.Fonts.Mda9x14",9,14)

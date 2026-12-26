@@ -156,11 +156,12 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
             _printerEcho := !_printerEcho
         CASE BasicKeyboardAction.PrintScreen
             TRY
-                VAR frame := _video:CaptureSnapshot()
                 VAR printer := _printers:GetPort(1)
-                VAR bytes := BYTE[]{frame:Columns}
-                FOR VAR row := 0 UPTO frame:Rows-1
-                    frame:Characters:CopyTo(row*frame:Columns,bytes,0,bytes:Length)
+                VAR bytes := BYTE[]{Width}
+                FOR VAR row := 1 UPTO Mode:Rows
+                    FOR VAR column := 0 UPTO Width-1
+                        bytes[column] := (BYTE)_video:VisibleScreenValue(row,column+1,FALSE)
+                    NEXT
                     printer:WriteText(BasicText.Decode(bytes))
                     printer:NewLine()
                 NEXT
@@ -257,8 +258,15 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
     END METHOD
 
     PUBLIC METHOD SelectTextScreen(mode AS INT, colorburst AS INT, active AS INT, visible AS INT) AS VOID
-        _video:SelectTextScreen(mode,colorburst,active,visible)
-        PublishSnapshot(FALSE)
+        IF mode != 0
+            THROW BasicRuntimeException{5}
+        ENDIF
+        SelectScreen(mode,colorburst,active,visible)
+    END METHOD
+
+    PUBLIC METHOD SelectScreen(mode AS INT, colorburst AS INT, active AS INT, visible AS INT) AS VOID
+        _video:SelectScreen(mode,colorburst,active,visible)
+        PublishSnapshot(TRUE)
     END METHOD
 
     PUBLIC METHOD CopyPage(source AS INT, destination AS INT) AS VOID
@@ -280,6 +288,16 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
         PublishSnapshot(FALSE)
     END METHOD
 
+    PUBLIC METHOD ResetPalette() AS VOID
+        _video:ResetPalette()
+        PublishSnapshot(FALSE)
+    END METHOD
+
+    PUBLIC METHOD AssignPalette(attribute AS INT, colorNumber AS INT) AS VOID
+        _video:AssignPalette(attribute,colorNumber)
+        PublishSnapshot(FALSE)
+    END METHOD
+
     PUBLIC METHOD SetView(first AS INT, last AS INT) AS VOID
         _video:SetView(first,last)
         PublishSnapshot(FALSE)
@@ -295,6 +313,10 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
 
     PUBLIC METHOD CaptureSnapshot() AS BasicTextSnapshot
         RETURN _video:CaptureSnapshot()
+    END METHOD
+
+    PUBLIC METHOD CaptureDisplaySnapshot() AS BasicDisplaySnapshot
+        RETURN _video:CaptureDisplaySnapshot()
     END METHOD
 
     PUBLIC METHOD PublishSnapshot(force AS LOGIC) AS VOID

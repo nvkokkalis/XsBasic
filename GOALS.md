@@ -15,11 +15,11 @@ Deliver an X# 3.1 Core, .NET 10 interpreter for ASCII, tokenized and protected B
 
 ### Current baseline
 
-The solution builds with zero warnings/errors and 99 tests pass. The audit found 172 standard reserved-word tokens, initial handlers for 46 of 118 in-scope statement reference entries and 40 of 66 function entries. 72 statement entries and 26 function entries are missing. Initial handlers also need syntax and behavior verification. The video rasterizer, live snapshot publication and cancellable keyboard line input are tested. See the [coverage inventory](docs/roadmap.md).
+The solution builds with zero warnings/errors and 101 tests pass (99 Core and 2 desktop presentation tests). The native Windows Forms terminal, immutable text and indexed-pixel snapshots, video rasterizer, live publication and cancellable keyboard line input are implemented and tested. Native window smoke tests verified ASCII program execution, page selection, width changes, resizing, input, break, SYSTEM and shutdown. The audit found 172 standard reserved-word tokens, initial handlers for 46 of 118 in-scope statement reference entries and 40 of 66 function entries. 72 statement entries and 26 function entries are missing. Initial handlers also need syntax and behavior verification. See the [coverage inventory](docs/roadmap.md).
 
 ### Immediate objective
 
-Complete the terminal and native desktop host, then graphics, program formats/editor, guest storage and advanced graphics, remaining language semantics, data files/DOS and peripherals. Follow [PLANS.md](PLANS.md).
+Complete terminal keyboard and logical-line editing, exact screen behavior and shared output formatting. Then connect graphics pages and drawing operations to the existing renderer, implement program formats/editor, guest storage and advanced graphics, remaining language semantics, data files/DOS and peripherals. Follow [PLANS.md](PLANS.md).
 
 ### Compatibility boundaries
 

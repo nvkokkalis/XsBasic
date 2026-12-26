@@ -1,6 +1,6 @@
 # Interpreter architecture
 
-The target design separates the reusable XsBasic.Core library from console hosting and compatibility tests.
+The reusable XsBasic.Core library is independent of the CLI, Windows Forms desktop host and compatibility tests.
 
 ## Components
 
@@ -11,7 +11,6 @@ The target design separates the reusable XsBasic.Core library from console hosti
 | BasicProgram | Maintain sorted numbered lines with source and tokens |
 | BasicValue | Represent integer, single, double and string values |
 | BasicVariables | Resolve names, defaults, suffixes and conversions |
-| BasicInterpreter | Dispatch statements and maintain control flow |
 | BasicSession | Own program and execution state, accept direct commands and numbered lines |
 | BasicTextTerminal | Provide stream I/O and terminal operations through the video state |
 | BasicVideoState | Own text pages, screen geometry, cursor, colors and mutation revisions |
@@ -20,6 +19,8 @@ The target design separates the reusable XsBasic.Core library from console hosti
 | BasicDisplayPublisher | Atomically publish immutable frames, coalescing screen mutations at 30 Hz |
 | BasicKeyboardQueue | Transfer CP437 keystrokes to the interpreter with cancellable reads |
 | BasicInteractiveRunner | Share the command prompt, session lifecycle and break handling between hosts |
+| BasicDisplayControl (Desktop) | Own the reusable GDI bitmap and present frames at the display aspect ratio |
+| BasicDesktopForm (Desktop) | Own the interpreter worker, input events, UI refresh timer and shutdown lifecycle |
 | BasicProgramCodec | Read and write program files |
 
 The interpreter tokenizes a line upon entry and evaluates statement syntax when reached during execution. Numbered lines are inserted, replaced or deleted in a sorted program store. Direct commands use the same execution engine. A program counter identifies the line and token position, permitting branches, nested loops and return to a statement within a line.
@@ -30,4 +31,8 @@ The terminal supports stream I/O and a concurrent keyboard queue. Stream fixture
 
 The initial implementation separates BasicValue, BasicLexer, BasicVariables and BasicParser into files and adds BasicProgram, BasicSession and BasicProgramCodec. BasicLexer produces typed BasicToken values with source offsets and uses the centralized BasicKeywords inventory. BasicArithmetic owns numeric conversions and operators, with BasicMbf supplying the floating representation, core arithmetic and binary serialization. BasicFunctions implements common built-ins and BasicText centralizes CP437 byte conversion and comparison. BasicProgram caches tokenized lines, and BasicAddress identifies direct or stored execution and a token position. The control-flow partial class owns conditional and loop handling. BasicVariables resolves type defaults and scalar/array references; BasicArrayStorage enforces dimensions and index bounds. The data partial class reads stored DATA declarations independently of execution reachability. BasicRuntime holds evaluation state, isolated user-function parameter scopes and a per-session BasicRandom generator, and BasicRuntimeException/BasicErrors provide numbered diagnostics. The error partial class manages trap and resume addresses. BasicSession accepts an injected BasicTextTerminal (or input/output streams) shared with BasicRuntime. BasicTextTerminal delegates screen operations to BasicVideoState, which stores CP437 cells, attributes and cursor positions per page. Stream output preserves deterministic transcripts. BasicTextSnapshot and BasicIndexedSnapshot capture immutable frame data with geometry, revision and palette metadata. BasicFrameRenderer maps glyph masks and pixel indices to ARGB without a desktop dependency. BasicSession combines command dispatch with program execution; these responsibilities will be refined as compatibility expands. See [GOALS.md](../GOALS.md) and [PLANS.md](../PLANS.md) for scope and sequence. Expand the terminal abstraction into a virtual text screen and editor, and isolate clock, device, memory, sound and DOS filesystem behavior behind testable host services as their features are implemented.
 
-The shared display descriptor and rasterizer support both text and indexed-pixel frame representations. Phase 2 will connect the indexed representation to actual graphics pages and drawing operations. The EGA bitmap font is embedded with its asset license and provenance under Resources/Fonts. The publisher captures changed revisions and replaces the latest immutable frame atomically. It forces publication when entering or leaving keyboard input, changing geometry or completing a command. The XsBasic.Desktop Windows Forms host will consume these frames and enqueue keyboard input independently of interpreter execution. The existing CLI and stream fixtures remain available. Byte-backed numeric arrays and modeled guest memory will support sprites, palette arrays and video memory access.
+The shared display descriptor and rasterizer support both text and indexed-pixel frame representations. Phase 2 will connect the indexed representation to actual graphics pages and drawing operations. The EGA bitmap font is embedded with its asset license and provenance under Resources/Fonts. The publisher captures changed revisions and replaces the latest immutable frame atomically. It forces publication when entering or leaving keyboard input, changing geometry or completing a command.
+
+The Windows Forms host starts a dedicated interpreter worker. The worker exclusively owns the session and mutable terminal state. The UI thread reads the latest immutable snapshot and enqueues CP437 keystrokes or signals break cancellation. A 33 ms UI timer presents changed frames and advances text and cursor blink phases independently. BasicDisplayControl uses the shared ARGB rasterizer, reuses a native-size pixel buffer and bitmap until geometry changes, and uploads pixels using bitmap scanline strides. The double-buffered control paints nearest-neighbor pixels inside a centered viewport that preserves the mode's display aspect ratio, with a colored border and black letterboxing. Closing the window cancels the worker and wakes blocked input. The message loop remains responsive until the worker completes, then all UI and keyboard resources are disposed.
+
+The CLI uses the same interactive runner with stream input and output and retains standalone ASCII file execution. The Core tests verify screen data, publication and interpreter cancellation without a UI. The Windows-targeted presentation tests exercise the real display control on an STA thread, including synthetic indexed-pixel snapshots. Byte-backed numeric arrays and modeled guest memory will support sprites, palette arrays and video memory access in later phases.

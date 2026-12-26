@@ -4,7 +4,7 @@ The milestone contract is [GOALS.md](GOALS.md). This document is the living work
 
 ## Current status and next action
 
-The three X# projects are registered in the solution and target .NET 10. The sandbox redirects the MSBuild user extensions path; use the installed X# imports and serial compilation to avoid compiler-server contention:
+The five X# projects are registered in the solution and target .NET 10. The desktop and its presentation tests target `net10.0-windows`. The sandbox redirects the MSBuild user extensions path. Use the installed X# imports and serial compilation to avoid compiler-server contention.
 
 ```powershell
 $xsImports = Join-Path $env:USERPROFILE 'AppData/Local/Microsoft/MSBuild'
@@ -12,9 +12,9 @@ dotnet build XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 -p:UseSh
 dotnet test XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 --no-build --no-restore
 ```
 
-Phase 0 passed. The first interpreter slice is runnable in direct and program modes; 99 tests pass. Numeric semantics, lexer and comprehensive command coverage remain preliminary.
+Phase 0 passed. The renderer and native desktop snapshot plan is complete. Both hosts execute the initial interpreter slice in direct and program modes. 101 tests pass, including 99 Core and 2 Windows Forms presentation tests. Debug and Release verification use the installed X# compiler. The online NuGet vulnerability-data request failed in the restricted environment with NU1900. Local verification restored the cached packages with `-p:NuGetAudit=false` and built with `--no-restore`.
 
-**Next action:** Connect the native Windows Forms terminal to the tested live snapshot publisher and cancellable interactive runner.
+**Next action:** Implement the remaining keyboard functions (`INKEY$`, `INPUT$`) and extended keystroke translation, followed by logical screen-line editing and KEY definitions. Complete text-mode query/formatting semantics before the graphics phase.
 
 ## Implementation phases
 
@@ -26,10 +26,14 @@ Phase 0 passed. The first interpreter slice is runnable in direct and program mo
 
 ### Phase 1 — Text terminal and desktop host
 
-- [ ] Shared virtual video state, active/visible pages, SCREEN 0, PCOPY, cursor, attributes, control characters, width, VIEW PRINT and exact screen queries.
+- [x] Extract shared video state and immutable visible-page text snapshots, with CP437 cells, saved page cursors, geometry, palette and revision metadata.
+- [x] Add immutable indexed-pixel snapshots and a deterministic ARGB renderer with licensed 8x14 EGA font, palette, text blink and cursor rendering.
+- [x] Publish changed immutable frames atomically at approximately 30 Hz, with forced publication at input, geometry changes and command completion.
+- [x] Create XsBasic.Desktop (.NET 10 Windows Forms, X#), double-buffered native raster presentation, aspect-fit nearest-neighbor scaling, interpreter worker and cancellable keyboard queue. Retain the CLI and stream fixtures.
+- [x] Implement basic command and INPUT entry, printable CP437 keys, Enter, backspace, prompt and input echo, Ctrl+Break, initial CONT and worker shutdown. Verify actual native window behavior and synthetic indexed-pixel presentation.
+- [ ] Finish exact SCREEN 0, PCOPY, cursor, attributes, control characters, width, VIEW PRINT, screen queries and adapter-dependent terminal behavior.
 - [ ] Shared output formatter for PRINT, PRINT USING, WRITE, LPRINT/LLIST/LPOS and file output.
-- [ ] Create XsBasic.Desktop (.NET 10 Windows Forms, X#), immutable snapshots, interpreter worker and cancellable keyboard queue. Retain CLI and stream fixtures.
-- [ ] INPUT/LINE INPUT, INPUT$, INKEY$, KEY macros/definitions, logical screen-line editor, echo, prompts, interruption and CONT.
+- [ ] Complete INPUT/LINE INPUT, INPUT$, INKEY$, KEY macros/definitions, extended keys, logical screen-line editing, echo, prompts, exact interruption/CONT and adapter blink timing.
 
 ### Phase 2 — Graphics
 
@@ -107,3 +111,4 @@ Keep failing or incomplete steps open with the observed blocker and next action.
 - 2026-12-26 — Immutable text snapshot increment (89 tests passed). Character cells now store CP437 bytes; page objects own physical cursor state. CaptureSnapshot copies the visible page and clamps the displayed cursor as in SCNDRV.ASM SCNPOS. Pixel snapshots, publication and native presentation remain open.
 - 2026-12-26 — Video state and rasterizer increment (93 tests passed). Extracted the terminal's mutable screen state, added common text/indexed snapshots with revision, mode and palette metadata, and bundled licensed CP437 EGA glyph masks. The pure rasterizer covers color, glyph orientation, blink, cursor and indexed palettes in regression tests. Live frame publication and the desktop host remain open.
 - 2026-12-26 — Live snapshots and interactive input increment (99 tests passed, CLI transcript smoke test passed). BasicDisplayPublisher coalesces screen mutations at 30 Hz and publishes on input, geometry changes and command completion. BasicKeyboardQueue and BasicInteractiveRunner support CP437 line entry, backspace across wraps, prompts, break cancellation and initial CONT after interrupted stored execution. Consulted GWMAIN.ASM READY/MAIN, GIOKYB.ASM CNTCCN and BIMISC.ASM ENDCON. The Windows Forms presentation, logical screen-line editing and remaining keyboard functions remain open.
+- 2026-12-26 — Native renderer and snapshots plan completed (101 tests passed). XsBasic.Desktop consumes immutable frames on its UI thread, reuses an ARGB buffer and bitmap, and paints the raster with its border at the display aspect ratio. Independent initial text/cursor blink intervals are 500/250 ms. The Windows Forms presentation tests cover text blink, cursor, synthetic indexed palettes, nearest-neighbor sampling, resizing, palette changes and raster-size changes. Native process smoke tests executed an ASCII BAS, selected two text pages, switched WIDTH 80 to 40, resized the window, accepted typed input/backspace, interrupted WHILE/WEND, executed SYSTEM and closed while waiting for command input, waiting for program INPUT or running a loop. The CLI direct and ASCII-file smoke tests also passed. Exact editor operations, adapter timing and BASIC graphics commands remain in the subsequent implementation tasks.

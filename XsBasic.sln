@@ -6,7 +6,11 @@ Project("{AA6C8D78-22FF-423A-9C7C-5F2393824E04}") = "XsBasic.Core", "src\XsBasic
 EndProject
 Project("{AA6C8D78-22FF-423A-9C7C-5F2393824E04}") = "XsBasic.Cli", "src\XsBasic.Cli\XsBasic.Cli.xsproj", "{C40D27B1-61DD-48CC-8CC5-A172B5B8E015}"
 EndProject
+Project("{AA6C8D78-22FF-423A-9C7C-5F2393824E04}") = "XsBasic.Desktop", "src\XsBasic.Desktop\XsBasic.Desktop.xsproj", "{7A9C3F90-E387-4F47-B723-A677F49742E3}"
+EndProject
 Project("{AA6C8D78-22FF-423A-9C7C-5F2393824E04}") = "XsBasic.Tests", "tests\XsBasic.Tests\XsBasic.Tests.xsproj", "{49B8A96D-23E3-4DF9-8EF7-CB27A97032F5}"
+EndProject
+Project("{AA6C8D78-22FF-423A-9C7C-5F2393824E04}") = "XsBasic.Desktop.Tests", "tests\XsBasic.Desktop.Tests\XsBasic.Desktop.Tests.xsproj", "{878B59D1-9B72-45CB-95A0-63E377864DC6}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -22,9 +26,17 @@ Global
 		{C40D27B1-61DD-48CC-8CC5-A172B5B8E015}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{C40D27B1-61DD-48CC-8CC5-A172B5B8E015}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{C40D27B1-61DD-48CC-8CC5-A172B5B8E015}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7A9C3F90-E387-4F47-B723-A677F49742E3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7A9C3F90-E387-4F47-B723-A677F49742E3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7A9C3F90-E387-4F47-B723-A677F49742E3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7A9C3F90-E387-4F47-B723-A677F49742E3}.Release|Any CPU.Build.0 = Release|Any CPU
 		{49B8A96D-23E3-4DF9-8EF7-CB27A97032F5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{49B8A96D-23E3-4DF9-8EF7-CB27A97032F5}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{49B8A96D-23E3-4DF9-8EF7-CB27A97032F5}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{49B8A96D-23E3-4DF9-8EF7-CB27A97032F5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{878B59D1-9B72-45CB-95A0-63E377864DC6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{878B59D1-9B72-45CB-95A0-63E377864DC6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{878B59D1-9B72-45CB-95A0-63E377864DC6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{878B59D1-9B72-45CB-95A0-63E377864DC6}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

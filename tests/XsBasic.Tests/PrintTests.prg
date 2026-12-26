@@ -33,4 +33,12 @@ PUBLIC CLASS PrintTests
         Assert.True(session:SubmitLine(e"PRINT \"12345678901\";1,\"X\"",CancellationToken.None))
         Assert.Equal("12345678901 1 X"+Environment.NewLine,output:ToString())
     END METHOD
+    [Fact];
+    PUBLIC METHOD WriteUsesMachineReadableSeparatorsAndQuotes() AS VOID
+        // Local reference WRITE: commas, quoted strings, no numeric padding.
+        USING VAR output := StringWriter{}
+        VAR session := BasicSession{output}
+        Assert.True(session:SubmitLine(e"WRITE \"A,B\";1,-2,.5:WRITE",CancellationToken.None))
+        Assert.Equal(e"\"A,B\",1,-2,.5"+Environment.NewLine+Environment.NewLine,output:ToString())
+    END METHOD
 END CLASS

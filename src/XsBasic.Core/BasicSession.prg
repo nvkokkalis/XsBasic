@@ -180,6 +180,9 @@ PUBLIC PARTIAL CLASS BasicSession
             _currentStatement := BasicAddress{_lineNumber,statementStart}
             VAR keyword := parser:Peek()
             SWITCH keyword
+            CASE "WRITE"
+                parser:Take()
+                WriteValues(parser)
             CASE "PRINT"
                 parser:Take()
                 PrintValues(parser)

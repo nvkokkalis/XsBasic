@@ -113,4 +113,16 @@ PUBLIC CLASS GraphicsScreenTests
         Assert.False(session:SubmitLine("WIDTH 40",CancellationToken.None))
         Assert.Equal(10,terminal:Mode:ScreenMode)
     END METHOD
+
+    [Fact];
+    PUBLIC METHOD GraphicalCharacterQueriesReflectPixelChanges() AS VOID
+        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null}
+        VAR session := BasicSession{terminal}
+        Assert.True(session:SubmitLine(e"SCREEN 7:KEY OFF:LOCATE 3,3:PRINT \"A\";",CancellationToken.None))
+        Assert.Equal(65,terminal:ScreenValue(3,3,FALSE))
+        Assert.True(session:SubmitLine("PSET (16,16),15",CancellationToken.None))
+        Assert.NotEqual(65,terminal:ScreenValue(3,3,FALSE))
+        Assert.True(session:SubmitLine("PRESET (16,16)",CancellationToken.None))
+        Assert.Equal(65,terminal:ScreenValue(3,3,FALSE))
+    END METHOD
 END CLASS

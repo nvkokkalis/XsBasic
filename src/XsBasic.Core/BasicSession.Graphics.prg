@@ -78,7 +78,7 @@ PUBLIC PARTIAL CLASS BasicSession
         parser:Require(",")
         VAR vertical := parser:Expression(1)
         parser:Require(")")
-        RETURN _terminal:Graphics:ResolvePoint(horizontal,vertical,relative,basePoint)
+        RETURN _terminal:Graphics:ResolveStatementPoint(horizontal,vertical,relative,basePoint)
     END METHOD
 
     PRIVATE STATIC METHOD ReadPhysicalPoint(parser AS BasicParser) AS BasicPixelPoint

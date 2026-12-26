@@ -205,6 +205,13 @@ INTERNAL SEALED PARTIAL CLASS BasicGraphicsState
         RETURN BasicPixelPoint{ScreenX(horizontal),ScreenY(vertical)}
     END METHOD
 
+    PUBLIC METHOD ResolveStatementPoint(x AS BasicValue, y AS BasicValue, relative AS LOGIC, basePoint AS BasicPixelPoint) AS BasicPixelPoint
+        // GENGRP SCANN updates the accumulator as soon as a statement's
+        // coordinate pair is read. A following expression can query it.
+        _current := ResolvePoint(x,y,relative,basePoint)
+        RETURN _current
+    END METHOD
+
     PUBLIC METHOD CurrentCoordinate(selector AS INT) AS BasicValue
         SWITCH selector
         CASE 0

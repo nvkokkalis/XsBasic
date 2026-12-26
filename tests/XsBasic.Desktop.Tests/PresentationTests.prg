@@ -81,6 +81,56 @@ PUBLIC CLASS PresentationTests
         })
     END METHOD
 
+    [Fact];
+    PUBLIC METHOD LiveBasicGraphicsPagesAndPaletteReachTheNativeControl() AS VOID
+        RunOnSta({ =>
+            VAR publisher := BasicDisplayPublisher{}
+            VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null,publisher}
+            VAR session := BasicSession{terminal}
+            USING VAR display := BasicDisplayControl{}
+            display:Size := Size{660,500}
+            Assert.True(session:SubmitLine("SCREEN 7:KEY OFF:LINE (0,0)-(159,199),4,BF:LINE (160,0)-(319,199),2,BF",CancellationToken.None))
+            VAR first := (BasicIndexedSnapshot)publisher:Latest
+            display:PresentFrame(first,TRUE,FALSE)
+            USING VAR original := DrawDisplay(display)
+            Assert.Equal(BasicVideoPalette.Ega[4],original:GetPixel(100,100):ToArgb())
+            Assert.Equal(BasicVideoPalette.Ega[2],original:GetPixel(500,100):ToArgb())
+            Assert.True(session:SubmitLine("PALETTE 4,1:SCREEN ,,1,0:LINE (0,0)-(319,199),14,BF",CancellationToken.None))
+            display:PresentFrame(publisher:Latest,TRUE,FALSE)
+            USING VAR hiddenPageFrame := DrawDisplay(display)
+            Assert.Equal(BasicVideoPalette.Ega[1],hiddenPageFrame:GetPixel(100,100):ToArgb())
+            Assert.Equal(BasicVideoPalette.Ega[2],hiddenPageFrame:GetPixel(500,100):ToArgb())
+            Assert.True(session:SubmitLine("SCREEN ,,1,1",CancellationToken.None))
+            display:Size := Size{400,240}
+            display:PresentFrame(publisher:Latest,TRUE,FALSE)
+            USING VAR switched := DrawDisplay(display)
+            Assert.Equal(BasicVideoPalette.Ega[14],switched:GetPixel(200,120):ToArgb())
+            Assert.True(session:SubmitLine("SCREEN 9:LINE (0,0)-(639,349),5,BF",CancellationToken.None))
+            display:PresentFrame(publisher:Latest,TRUE,FALSE)
+            USING VAR changedMode := DrawDisplay(display)
+            Assert.Equal(BasicVideoPalette.Ega[5],changedMode:GetPixel(200,120):ToArgb())
+            Assert.Equal(BasicVideoPalette.Ega[4],first:Palette[4])
+        })
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD MonochromeGraphicsBlinkRepaintsTheSameIndexedSnapshot() AS VOID
+        RunOnSta({ =>
+            VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null,BasicVideoProfile.EgaMono}
+            VAR session := BasicSession{terminal}
+            Assert.True(session:SubmitLine("SCREEN 10:KEY OFF:LINE (0,0)-(639,349),2,BF:PALETTE 2,2",CancellationToken.None))
+            VAR frame := terminal:CaptureDisplaySnapshot()
+            USING VAR display := BasicDisplayControl{}
+            display:Size := Size{660,500}
+            display:PresentFrame(frame,TRUE,FALSE)
+            USING VAR offPhase := DrawDisplay(display)
+            Assert.Equal(BasicVideoPalette.MonoLevel(0),offPhase:GetPixel(330,250):ToArgb())
+            display:PresentFrame(frame,FALSE,FALSE)
+            USING VAR onPhase := DrawDisplay(display)
+            Assert.Equal(BasicVideoPalette.MonoLevel(2),onPhase:GetPixel(330,250):ToArgb())
+        })
+    END METHOD
+
     PRIVATE STATIC METHOD DrawDisplay(display AS BasicDisplayControl) AS Bitmap
         VAR canvas := Bitmap{display:Width,display:Height}
         display:DrawToBitmap(canvas,Rectangle{Point.Empty,display:Size})

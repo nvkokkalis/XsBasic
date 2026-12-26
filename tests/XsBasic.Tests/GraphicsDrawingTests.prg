@@ -327,4 +327,30 @@ PUBLIC CLASS GraphicsDrawingTests
         Assert.True(session:SubmitLine("SCREEN 0",CancellationToken.None))
         Assert.False(session:SubmitLine(e"DRAW \"R1\"",CancellationToken.None))
     END METHOD
+
+    [Fact];
+    PUBLIC METHOD ClearAndRunResetDrawingStateAndRunDisablesTransforms() AS VOID
+        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null}
+        VAR session := BasicSession{terminal}
+        Assert.True(session:SubmitLine(e"SCREEN 7:KEY OFF:VIEW (20,30)-(40,50):WINDOW SCREEN (0,0)-(10,10):DRAW \"S8 A1 C2\":CLEAR:DRAW \"R2\"",CancellationToken.None))
+        Assert.True(session:SubmitLine("IF POINT(0)<>12 OR POINT(1)<>10 THEN ERROR 5",CancellationToken.None))
+        Assert.Equal(15,Pixel((BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot(),32,40))
+        Assert.True(session:SubmitLine("10 IF POINT(0)<>160 OR POINT(1)<>100 THEN ERROR 5",CancellationToken.None))
+        Assert.True(session:SubmitLine("20 PSET (0,0),3",CancellationToken.None))
+        Assert.True(session:SubmitLine("RUN",CancellationToken.None))
+        Assert.Equal(3,Pixel((BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot(),0,0))
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD CoordinateExpressionsSeeThePrecedingStatementPoint() AS VOID
+        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null}
+        VAR session := BasicSession{terminal}
+        // SCANN stores the first LINE coordinate before scanning the second;
+        // GENGRP POINT's pixel query then preserves the accumulator.
+        Assert.True(session:SubmitLine("SCREEN 7:KEY OFF:PSET (20,20),6:LINE (40,50)-(POINT(0)+4,POINT(1)+2),POINT(20,20)",CancellationToken.None))
+        VAR frame := (BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot()
+        Assert.Equal(6,Pixel(frame,40,50))
+        Assert.Equal(6,Pixel(frame,44,52))
+        Assert.True(session:SubmitLine("IF POINT(0)<>44 OR POINT(1)<>52 THEN ERROR 5",CancellationToken.None))
+    END METHOD
 END CLASS

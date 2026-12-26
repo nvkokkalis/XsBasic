@@ -1,6 +1,6 @@
 # Compatibility coverage
 
-[GOALS.md](../GOALS.md) defines scope. [PLANS.md](../PLANS.md) is the implementation roadmap. Mark language behavior verified with reference evidence and passing tests. The default EGA terminal implementation increment runs through the CLI and native Windows Forms host, and 169 tests pass after adding adapter profiles, indexed graphics pages, drawing, PAINT and DRAW. Coverage of the overall milestone remains partial.
+[GOALS.md](../GOALS.md) defines scope. [PLANS.md](../PLANS.md) is the implementation roadmap. The Phase 2 graphics increment runs through the CLI and native Windows Forms host, and all 176 tests pass in Debug and Release. Coverage of the overall milestone remains partial.
 
 | Feature family | Required coverage | Status |
 |---|---|---|
@@ -43,3 +43,16 @@ Compared the PC-BASIC reference's 124 statement and 67 function headings with IB
 | Memory | DEF SEG, POKE, BLOAD, BSAVE, OUT, WAIT | FRE, PEEK, INP, VARPTR, VARPTR$ |
 
 Protected and tokenized forms of LOAD/SAVE/RUN are now in scope. CALL/CALLS, DEF USR and USR machine execution remain deferred. NOISE, TERM, BEEP ON/OFF and SOUND ON/OFF are OEM-specific. Track each form with reference and test evidence as it is implemented.
+
+## Phase 2 verification and remaining graphics compatibility work
+
+All six standard graphics modes have actual indexed page state. The tests exercise reference-derived pixel fixtures, mode/page transitions, programmable palettes, graphical text recognition and editing, line/circle geometry, patterned flood fills, DRAW macros and cancellation. The same renderer presents real interpreter frames in the Windows Forms tests. Native process smoke programs verified SCREEN 7, 8 and 9 on EGA color, SCREEN 10 pseudocolor blinking on EGA monochrome, SCREEN 1/2 on CGA and reverse-video text on MDA. CLI ASCII programs ran using all four profiles.
+
+The following details require further authentic GW-BASIC 3.23 differential evidence during advanced graphics and compatibility closure:
+
+- EGA memory-size variants, physical video-memory aliasing across modes and pages, packed sprite formats, `PALETTE USING`, video ports and `VARPTR$` macro substitutions. These build on Phase 4 guest storage.
+- Adapter palette defaults and colorburst transitions, monochrome attribute details and actual CRTC blink cadence. The current profiles use modeled refresh-based timing and licensed CP437 glyph masks.
+- Exact WINDOW intermediate MBF arithmetic, extreme coordinate arithmetic, style phase and clipping at historical boundaries, and PMAP/POINT state across screen changes. The implementation uses the source LINLP3 tie rule and the later behavioral reference for byte-valued pixel attributes and filled-box style masks where older manual wording differs.
+- Exact historical BIOS graphics-character recognition for ambiguous glyphs, CIRCLE extreme-radius and angle rounding, unusual preexisting PAINT tile boundaries and DOS paint-queue exhaustion, plus DRAW TA rounding and guest macro-stack limits.
+
+The original 1983 source and later Microsoft and PC-BASIC reference documents support the current fixtures. An authentic 3.23 executable is currently absent from the local reference collection. Keep discrepancies open until the relevant later phase verifies them.

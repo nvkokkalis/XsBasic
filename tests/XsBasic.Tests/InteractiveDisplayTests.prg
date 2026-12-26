@@ -148,6 +148,72 @@ PUBLIC CLASS InteractiveDisplayTests
         Assert.False(((BasicTextSnapshot)publisher:Latest):CursorVisible)
     END METHOD
 
+    [Fact];
+    PUBLIC METHOD GraphicsProgramAcceptsEditedInputAndPreservesDrawing() AS VOID
+        USING VAR keyboard := BasicKeyboardQueue{}
+        USING VAR shutdown := CancellationTokenSource{}
+        VAR publisher := BasicDisplayPublisher{}
+        VAR terminal := BasicTextTerminal{keyboard,TextWriter.Null,publisher}
+        VAR runner := BasicInteractiveRunner{terminal}
+        PostLine(keyboard,e"10 SCREEN 7:KEY OFF:LINE (50,50)-(60,60),2,BF:INPUT \"Value: \",A%")
+        PostLine(keyboard,"20 PSET (70,70),A%:END")
+        PostLine(keyboard,"RUN")
+        VAR worker := Task.Run({ => runner:Run(NULL,shutdown:Token) })
+        TRY
+            Assert.True(SpinWait.SpinUntil({ =>
+                VAR frame := publisher:Latest ASTYPE BasicIndexedSnapshot
+                RETURN frame != NULL .AND. frame:CursorVisible .AND. frame:Pixels[55*320+55] == 2
+            },TimeSpan.FromSeconds(5)))
+            Assert.True(keyboard:PostCharacter((BYTE)'9'))
+            Assert.True(keyboard:PostCharacter(8))
+            PostLine(keyboard,"4")
+            Assert.True(SpinWait.SpinUntil({ =>
+                VAR frame := publisher:Latest ASTYPE BasicIndexedSnapshot
+                RETURN frame != NULL .AND. frame:CursorVisible .AND. frame:Pixels[70*320+70] == 4
+            },TimeSpan.FromSeconds(5)))
+            PostLine(keyboard,"SYSTEM")
+            WaitForWorker(worker)
+            VAR finalFrame := (BasicIndexedSnapshot)publisher:Latest
+            Assert.Equal((BYTE)2,finalFrame:Pixels[55*320+55])
+            Assert.Equal((BYTE)4,finalFrame:Pixels[70*320+70])
+        FINALLY
+            shutdown:Cancel()
+            keyboard:Complete()
+            WaitForWorker(worker)
+        END TRY
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD CancellationInterruptsPaintWithinALongDrawMacro() AS VOID
+        USING VAR cancellation := CancellationTokenSource{}
+        VAR publisher := BasicDisplayPublisher{}
+        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null,publisher}
+        VAR session := BasicSession{terminal}
+        VAR repeated := ""
+        FOR VAR index := 1 UPTO 40
+            repeated += "XA$;"
+        NEXT
+        Assert.True(session:SubmitLine("10 SCREEN 9:KEY OFF",CancellationToken.None))
+        Assert.True(session:SubmitLine(e"20 A$=\"BM100,100P2,15P3,15\":B$=\""+repeated+e"\"",CancellationToken.None))
+        Assert.True(session:SubmitLine("30 DRAW B$",CancellationToken.None))
+        VAR worker := Task.Run({ => session:SubmitLine("RUN",cancellation:Token) })
+        TRY
+            Assert.True(SpinWait.SpinUntil({ =>
+                VAR frame := publisher:Latest ASTYPE BasicIndexedSnapshot
+                RETURN frame != NULL .AND. frame:Pixels[100*640+100] != 0
+            },TimeSpan.FromSeconds(5)))
+            cancellation:Cancel()
+            Assert.True(worker:Wait(TimeSpan.FromSeconds(5)))
+            Assert.False(worker:Result)
+            Assert.IsType<BasicIndexedSnapshot>(publisher:Latest)
+            Assert.True(session:SubmitLine("SCREEN 0:PRINT 123",CancellationToken.None))
+            Assert.IsType<BasicTextSnapshot>(publisher:Latest)
+        FINALLY
+            cancellation:Cancel()
+            Assert.True(worker:Wait(TimeSpan.FromSeconds(5)))
+        END TRY
+    END METHOD
+
     PRIVATE STATIC METHOD FrameText(frame AS BasicTextSnapshot) AS STRING
         RETURN BasicText.Decode(frame:Characters:ToArray())
     END METHOD

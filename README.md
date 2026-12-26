@@ -4,7 +4,7 @@ XsBasic is an X# implementation targeting GW-BASIC 3.23 compatibility. The first
 
 ## Development status
 
-Runnable interpreter with CLI and native Windows Forms hosts. Direct arithmetic, numbered lines, variables, arrays, control flow, DATA/READ/RESTORE, LIST/NEW/RUN and ASCII program load/save have initial implementations. The desktop supports the MDA, CGA and EGA SCREEN 0 terminal profiles, logical screen-line editing, `EDIT`, function-key macros, `INKEY$`, `INPUT$`, `PRINT USING` and virtual printer output. The renderer presents real BASIC indexed graphics pages, palettes and graphical text. All 169 tests pass. See [PLANS.md](PLANS.md) for current status and remaining compatibility work.
+Runnable interpreter with CLI and native Windows Forms hosts. Direct arithmetic, numbered lines, variables, arrays, control flow, DATA/READ/RESTORE, LIST/NEW/RUN and ASCII program load/save have initial implementations. The native terminal supports standard text and graphics modes, logical screen-line editing, `EDIT`, function-key macros, `INKEY$`, `INPUT$`, `PRINT USING` and virtual printer output. Phase 2 graphics operations are implemented, and all 176 tests pass in Debug and Release. See [PLANS.md](PLANS.md) for current status and remaining compatibility work.
 
 ## Prerequisites and development
 
@@ -39,7 +39,26 @@ Enter BASIC commands or numbered program lines in the desktop window. Use arrow 
 .\src\XsBasic.Cli\bin\Debug\net10.0\XsBasic.Cli.exe .\program.bas --printer .\output.prn
 ```
 
-Both hosts accept `--video ega`, `--video ega-mono`, `--video cga` or `--video mda`. The default is the 256 KiB EGA color profile. Text displays use the selected adapter's geometry, bitmap font and attributes. The graphical SCREEN modes, active/visible pages, PALETTE, COLOR, PCOPY, WIDTH and graphical text are implemented. PSET/PRESET/POINT, LINE, VIEW, WINDOW, PMAP, CIRCLE, PAINT and DRAW are implemented. Array-backed sprites and palettes, guest video memory, keyboard event traps, data files and binary BAS formats are tracked in the plan.
+Both hosts accept `--video` to select the adapter profile. The desktop displays the resulting raster and the CLI executes the same graphics commands headlessly with text output.
+
+| Profile | SCREEN modes |
+|---|---|
+| `ega` (default, 256 KiB) | 0, 1, 2, 7, 8, 9 |
+| `ega-mono` (256 KiB) | 0, 10 |
+| `cga` | 0, 1, 2 |
+| `mda` | 0 |
+
+The graphics subsystem supports active/visible pages, PALETTE, COLOR, PCOPY, WIDTH, graphical text, PSET/PRESET/POINT, LINE, VIEW, WINDOW, PMAP, CIRCLE, PAINT and DRAW. Try entering the following lines in the desktop's default EGA profile.
+
+```basic
+SCREEN 9:KEY OFF
+LINE (50,50)-(590,300),14,B
+CIRCLE (320,175),90,10
+PAINT (320,175),2,10
+PALETTE 2,42
+```
+
+Program formats/editing, array-backed sprites and palettes, guest video memory, keyboard event traps, data files and remaining historical compatibility details are tracked in the plan.
 
 ## Project layout
 

@@ -15,11 +15,13 @@ Deliver an X# 3.1 Core, .NET 10 interpreter for ASCII, tokenized and protected B
 
 ### Current baseline
 
-The last Debug build passes without warnings/errors, with 169 tests (167 Core and 2 desktop presentation tests). The preceding EGA terminal increment also passed Release verification. The native Windows Forms terminal, immutable text and indexed-pixel snapshots, video rasterizer, live publication, keyboard `INPUT$` and `INKEY$`, logical screen-line editing, `EDIT`, function-key macros, default EGA text-screen commands, `PRINT USING` and virtual printer output are implemented and tested. Native smoke tests verified ASCII programs, page/width changes, resizing, raw and edited input, function keys, program editing, formatted printer bytes, pause, break, SYSTEM and shutdown. The audit found 172 standard reserved-word tokens. After the DRAW increment, initial handlers cover 63 of 118 in-scope statement reference entries and 46 of 66 function entries. 55 statement entries and 20 function entries are missing. Initial handlers also need syntax and behavior verification. See the [coverage inventory](docs/roadmap.md).
+The solution builds without warnings or errors in Debug and Release, and all 176 tests pass (172 Core and 4 desktop presentation tests). The native terminal and headless core support the fixed MDA, CGA, EGA color and EGA monochrome profiles, SCREEN 0/1/2/7–10, immutable text and indexed graphics frames, keyboard and screen-line editing, function-key macros, formatted output and the virtual printer. Phase 2 implemented palettes, graphical text, independent screen pages, coordinate mapping, PSET/PRESET/POINT, LINE, VIEW/WINDOW/PMAP, CIRCLE, PAINT and DRAW. Native process and CLI smoke tests verified actual ASCII programs, graphics pixels, color changes, resizing, page switching, input, break and SYSTEM across the four profiles.
+
+Initial handlers cover 63 of 118 in-scope statement reference entries and 46 of 66 function entries, with 172 standard reserved-word tokens. There are 55 missing statement entries and 20 missing function entries. Remaining syntax, historical quirks and authentic differential checks are tracked in the [coverage inventory](docs/roadmap.md).
 
 ### Immediate objective
 
-Standard adapter profiles, indexed video pages, palettes, graphical text and BASIC screen operations are implemented. Basic pixel/line drawing, coordinate mapping, CIRCLE, PAINT and DRAW are tested. Complete integrated graphics verification. Continue with program formats/editor, guest storage and advanced graphics, remaining language semantics, data files/DOS and peripherals. Follow [PLANS.md](PLANS.md).
+Phase 2 graphic primitives and the shared native terminal are implemented and verified against reference-based tests and runtime smoke programs. Begin Phase 3 with the GW-BASIC token catalog, binary numeric encodings, tokenized/protected BAS codecs and program-file/editing commands. Continue with the remaining advanced graphics and guest-memory features in Phase 4, language semantics, data files/DOS and peripherals. Follow [PLANS.md](PLANS.md).
 
 ### Compatibility boundaries
 

@@ -14,7 +14,7 @@ PUBLIC STATIC CLASS BasicText
         TRY
             RETURN _encoding:GetBytes(value)
         CATCH AS EncoderFallbackException
-            THROW InvalidOperationException{"Illegal function call"}
+            THROW BasicRuntimeException{"Illegal function call"}
         END TRY
     END METHOD
 

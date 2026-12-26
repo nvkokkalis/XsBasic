@@ -25,32 +25,32 @@ INTERNAL SEALED CLASS BasicArrayStorage
         LOCAL size := 1L AS INT64
         FOREACH limit AS INT IN limits
             IF limit < 0
-                THROW InvalidOperationException{"Illegal function call"}
+                THROW BasicRuntimeException{"Illegal function call"}
             ENDIF
             IF limit < lower
-                THROW InvalidOperationException{"Subscript out of range"}
+                THROW BasicRuntimeException{"Subscript out of range"}
             ENDIF
             size *= (limit-lower+1)
             IF size > 65535
-                THROW InvalidOperationException{"Out of memory"}
+                THROW BasicRuntimeException{"Out of memory"}
             ENDIF
         NEXT
         VAR elementSize := IIF(kind == '%',2,IIF(kind == '$',3,IIF(kind == '!',4,8)))
         IF size*elementSize > 65535
-            THROW InvalidOperationException{"Out of memory"}
+            THROW BasicRuntimeException{"Out of memory"}
         ENDIF
     END CONSTRUCTOR
 
     PRIVATE METHOD Offset(indices AS INT[]) AS INT
         IF indices:Length != _limits:Length
-            THROW InvalidOperationException{"Subscript out of range"}
+            THROW BasicRuntimeException{"Subscript out of range"}
         ENDIF
         LOCAL offset := 0 AS INT
         LOCAL stride := 1 AS INT
         FOR VAR index := 0 UPTO indices:Length-1
             VAR subscript := indices[index]
             IF subscript < _lower .OR. subscript > _limits[index]
-                THROW InvalidOperationException{"Subscript out of range"}
+                THROW BasicRuntimeException{"Subscript out of range"}
             ENDIF
             offset += (subscript-_lower)*stride
             stride *= (_limits[index]-_lower+1)

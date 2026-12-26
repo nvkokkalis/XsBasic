@@ -8,9 +8,15 @@ PUBLIC CLASS BasicParser
     PUBLIC PROPERTY Tokens AS List<BasicToken> AUTO GET
     PUBLIC PROPERTY Position AS INT AUTO GET SET
     PRIVATE INITONLY vars AS BasicVariables
+    PRIVATE INITONLY _runtime AS BasicRuntime
     PUBLIC CONSTRUCTOR(tokens AS List<BasicToken>, vars AS BasicVariables, position AS INT)
+        SELF(tokens,BasicRuntime{vars},position)
+    END CONSTRUCTOR
+
+    PUBLIC CONSTRUCTOR(tokens AS List<BasicToken>, runtime AS BasicRuntime, position AS INT)
         SELF:Tokens := tokens
-        SELF:vars := vars
+        SELF:_runtime := runtime
+        SELF:vars := runtime:Variables
         SELF:Position := position
     END CONSTRUCTOR
     PUBLIC METHOD Peek() AS STRING
@@ -21,7 +27,7 @@ PUBLIC CLASS BasicParser
     END METHOD
     PUBLIC METHOD Take() AS STRING
         IF Position >= Tokens:Count
-            THROW InvalidOperationException{"Missing operand"}
+            THROW BasicRuntimeException{"Missing operand"}
         ENDIF
         VAR s := Tokens[Position]:Text
         Position++
@@ -36,12 +42,12 @@ PUBLIC CLASS BasicParser
     END METHOD
     PUBLIC METHOD Require(s AS STRING) AS VOID
         IF !Match(s)
-            THROW InvalidOperationException{"Syntax error"}
+            THROW BasicRuntimeException{"Syntax error"}
         ENDIF
     END METHOD
     PUBLIC METHOD ReadReference() AS BasicVariableReference
         IF PeekKind() != BasicTokenKind.Identifier
-            THROW InvalidOperationException{"Syntax error"}
+            THROW BasicRuntimeException{"Syntax error"}
         ENDIF
         RETURN ReferenceAfterName(Take())
     END METHOD
@@ -112,10 +118,14 @@ PUBLIC CLASS BasicParser
             left := BasicArithmetic.ParseLiteral(s)
         ELSEIF kind == BasicTokenKind.Identifier
             left := vars:GetValue(ReferenceAfterName(s))
+        ELSEIF s == "ERR"
+            left := BasicValue{_runtime:ErrorCode,'%'}
+        ELSEIF s == "ERL"
+            left := BasicValue{_runtime:ErrorLine,'!'}
         ELSEIF kind == BasicTokenKind.Keyword .AND. BasicFunctions.Contains(s)
             left := BasicFunctions.Evaluate(s,SELF)
         ELSE
-            THROW InvalidOperationException{"Syntax error"}
+            THROW BasicRuntimeException{"Syntax error"}
         ENDIF
         DO WHILE Precedence(Peek()) >= minimum
             VAR op := Take():ToUpperInvariant()

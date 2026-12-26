@@ -18,7 +18,7 @@ PUBLIC SEALED CLASS BasicMbf
 
     PUBLIC STATIC METHOD FromRational(numerator AS BigInteger, denominator AS BigInteger, scale AS INT, precision AS INT) AS BasicMbf
         IF denominator.IsZero
-            THROW InvalidOperationException{"Division by zero"}
+            THROW BasicRuntimeException{"Division by zero"}
         ENDIF
         IF numerator.IsZero
             RETURN BasicMbf{BigInteger.Zero,0,precision}
@@ -39,7 +39,7 @@ PUBLIC SEALED CLASS BasicMbf
             RETURN BasicMbf{BigInteger.Zero,0,precision}
         ENDIF
         IF exponent > 126
-            THROW InvalidOperationException{"Overflow"}
+            THROW BasicRuntimeException{"Overflow"}
         ENDIF
         VAR shift := precision-1-power
         IF shift >= 0
@@ -57,7 +57,7 @@ PUBLIC SEALED CLASS BasicMbf
             rounded := rounded >> 1
             exponent++
             IF exponent > 126
-                THROW InvalidOperationException{"Overflow"}
+                THROW BasicRuntimeException{"Overflow"}
             ENDIF
         ENDIF
         RETURN BasicMbf{rounded*sign,exponent-(precision-1),precision}
@@ -65,7 +65,7 @@ PUBLIC SEALED CLASS BasicMbf
 
     PUBLIC STATIC METHOD FromDouble(value AS REAL8, precision AS INT) AS BasicMbf
         IF !Double.IsFinite(value)
-            THROW InvalidOperationException{"Overflow"}
+            THROW BasicRuntimeException{"Overflow"}
         ENDIF
         IF value == 0
             RETURN BasicMbf{BigInteger.Zero,0,precision}
@@ -81,7 +81,7 @@ PUBLIC SEALED CLASS BasicMbf
         VAR marker := text:IndexOf('E')
         IF marker >= 0
             IF !Int32.TryParse(text:Substring(marker+1),NumberStyles.Integer,CultureInfo.InvariantCulture,OUT exponent)
-                THROW InvalidOperationException{"Syntax error"}
+                THROW BasicRuntimeException{"Syntax error"}
             ENDIF
             text := text:Substring(0,marker)
         ENDIF
@@ -94,13 +94,13 @@ PUBLIC SEALED CLASS BasicMbf
             text := "0"
         ENDIF
         IF !BigInteger.TryParse(text,NumberStyles.Integer,CultureInfo.InvariantCulture,OUT VAR mantissa)
-            THROW InvalidOperationException{"Syntax error"}
+            THROW BasicRuntimeException{"Syntax error"}
         ENDIF
         IF mantissa.IsZero .OR. exponent < -1000
             RETURN BasicMbf{BigInteger.Zero,0,precision}
         ENDIF
         IF exponent > 1000
-            THROW InvalidOperationException{"Overflow"}
+            THROW BasicRuntimeException{"Overflow"}
         ENDIF
         IF exponent >= 0
             RETURN FromRational(mantissa*BigInteger.Pow(10,exponent),BigInteger.One,0,precision)
@@ -175,7 +175,7 @@ PUBLIC SEALED CLASS BasicMbf
         ENDIF
         magnitude *= Mantissa.Sign
         IF magnitude < -32768 .OR. magnitude > 32767
-            THROW InvalidOperationException{"Overflow"}
+            THROW BasicRuntimeException{"Overflow"}
         ENDIF
         RETURN (INT)magnitude
     END METHOD

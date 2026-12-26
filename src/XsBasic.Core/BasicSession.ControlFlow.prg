@@ -31,7 +31,7 @@ PUBLIC PARTIAL CLASS BasicSession
     PRIVATE METHOD CalculatedJump(parser AS BasicParser) AS VOID
         VAR selector := BasicArithmetic.IntegerValue(parser:Expression(1))
         IF selector < 0 .OR. selector > 255
-            THROW InvalidOperationException{"Illegal function call"}
+            THROW BasicRuntimeException{"Illegal function call"}
         ENDIF
         VAR subroutine := parser:Match("GOSUB")
         IF !subroutine
@@ -72,7 +72,7 @@ PUBLIC PARTIAL CLASS BasicSession
             NEXT
             address := FollowingLine(address:LineNumber)
         ENDDO
-        THROW InvalidOperationException{openToken+" without "+closeToken}
+        THROW BasicRuntimeException{openToken+" without "+closeToken}
     END METHOD
 
     PRIVATE STATIC METHOD CountNextItems(tokens AS List<BasicToken>, position AS INT) AS INT
@@ -109,7 +109,7 @@ PUBLIC PARTIAL CLASS BasicSession
         VAR name := _variables:Key(ReadVariableName(parser))
         VAR kind := _variables:GetValue(name):Kind
         IF kind != '%' .AND. kind != '!'
-            THROW InvalidOperationException{"Type mismatch"}
+            THROW BasicRuntimeException{"Type mismatch"}
         ENDIF
         parser:Require("=")
         VAR initial := BasicArithmetic.NumberValue(parser:Expression(1),kind)
@@ -151,7 +151,7 @@ PUBLIC PARTIAL CLASS BasicSession
         NEXT
         REPEAT
             IF _forLoops:Count == 0
-                THROW InvalidOperationException{"NEXT without FOR"}
+                THROW BasicRuntimeException{"NEXT without FOR"}
             ENDIF
             VAR index := _forLoops:Count-1
             IF !AtEnd(parser)
@@ -160,7 +160,7 @@ PUBLIC PARTIAL CLASS BasicSession
                     index--
                 ENDDO
                 IF index < 0
-                    THROW InvalidOperationException{"NEXT without FOR"}
+                    THROW BasicRuntimeException{"NEXT without FOR"}
                 ENDIF
                 _forLoops:RemoveRange(index+1,_forLoops:Count-index-1)
             ENDIF
@@ -198,7 +198,7 @@ PUBLIC PARTIAL CLASS BasicSession
             ENDIF
             index--
         ENDDO
-        THROW InvalidOperationException{"WEND without WHILE"}
+        THROW BasicRuntimeException{"WEND without WHILE"}
     END METHOD
 
 END CLASS

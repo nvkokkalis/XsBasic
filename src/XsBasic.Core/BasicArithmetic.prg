@@ -7,7 +7,7 @@ PUBLIC STATIC CLASS BasicArithmetic
     PUBLIC STATIC METHOD IntegerValue(n AS REAL8) AS INT
         VAR rounded := Math.Round(n,MidpointRounding.AwayFromZero)
         IF !Double.IsFinite(rounded) .OR. rounded < -32768 .OR. rounded > 32767
-            THROW InvalidOperationException{"Overflow"}
+            THROW BasicRuntimeException{"Overflow"}
         ENDIF
         RETURN (INT)rounded
     END METHOD
@@ -41,11 +41,11 @@ PUBLIC STATIC CLASS BasicArithmetic
             FOR VAR index := start UPTO s:Length-1
                 VAR digit := "0123456789ABCDEF":IndexOf(s[index])
                 IF digit < 0 .OR. digit >= radix
-                    THROW InvalidOperationException{"Syntax error"}
+                    THROW BasicRuntimeException{"Syntax error"}
                 ENDIF
                 n := n*radix+digit
                 IF n > 65535
-                    THROW InvalidOperationException{"Overflow"}
+                    THROW BasicRuntimeException{"Overflow"}
                 ENDIF
             NEXT
             RETURN BasicValue{IIF(n > 32767,n-65536,n),'%'}
@@ -79,7 +79,7 @@ PUBLIC STATIC CLASS BasicArithmetic
         IF a:Kind == '$' .AND. b:Kind == '$'
             IF op == "+"
                 IF a:Text:Length+b:Text:Length > 255
-                    THROW InvalidOperationException{"String too long"}
+                    THROW BasicRuntimeException{"String too long"}
                 ENDIF
                 RETURN BasicValue{a:Text+b:Text}
             ENDIF
@@ -113,16 +113,16 @@ PUBLIC STATIC CLASS BasicArithmetic
             VAR ix := IntegerValue(a)
             VAR iy := IntegerValue(b)
             IF iy == 0
-                THROW InvalidOperationException{"Division by zero"}
+                THROW BasicRuntimeException{"Division by zero"}
             ENDIF
             n := IIF(op == "\",Math.Truncate((REAL8)ix/iy),ix%iy)
             RETURN NumberValue(n,'%')
         CASE "^"
             IF x == 0 .AND. y < 0
-                THROW InvalidOperationException{"Division by zero"}
+                THROW BasicRuntimeException{"Division by zero"}
             ENDIF
             IF x < 0 .AND. y != Math.Truncate(y)
-                THROW InvalidOperationException{"Illegal function call"}
+                THROW BasicRuntimeException{"Illegal function call"}
             ENDIF
             RETURN NumberValue(Math.Pow(x,y),'!')
         CASE "AND"
@@ -158,6 +158,6 @@ PUBLIC STATIC CLASS BasicArithmetic
         CASE "=>"
             RETURN c >= 0
         END SWITCH
-        THROW InvalidOperationException{"Type mismatch"}
+        THROW BasicRuntimeException{"Type mismatch"}
     END METHOD
 END CLASS

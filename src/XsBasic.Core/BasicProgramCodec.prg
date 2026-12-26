@@ -7,7 +7,7 @@ PUBLIC STATIC CLASS BasicProgramCodec
     PUBLIC STATIC METHOD Load(path AS STRING) AS BasicProgram
         VAR bytes := File.ReadAllBytes(path)
         IF bytes:Length > 0 .AND. (bytes[0] == 255 .OR. bytes[0] == 254)
-            THROW InvalidOperationException{"Unsupported program file format"}
+            THROW BasicRuntimeException{"Unsupported program file format"}
         ENDIF
         VAR program := BasicProgram{}
         VAR source := BasicText.Decode(bytes)
@@ -22,7 +22,7 @@ PUBLIC STATIC CLASS BasicProgramCodec
                 EXIT
             ENDIF
             IF !String.IsNullOrWhiteSpace(line) .AND. !program:TryEdit(line)
-                THROW InvalidOperationException{"Direct statement in file"}
+                THROW BasicRuntimeException{"Direct statement in file"}
             ENDIF
         ENDDO
         RETURN program

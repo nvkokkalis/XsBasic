@@ -22,7 +22,7 @@ PUBLIC PARTIAL CLASS BasicSession
                 last := parser:Take()
             ENDIF
             IF first:Length != 1 .OR. last:Length != 1
-                THROW InvalidOperationException{"Syntax error"}
+                THROW BasicRuntimeException{"Syntax error"}
             ENDIF
             _variables:DefineType(first[0],last[0],kind)
         UNTIL !parser:Match(",")
@@ -61,7 +61,7 @@ PUBLIC PARTIAL CLASS BasicSession
         REPEAT
             VAR reference := parser:ReadReference()
             IF _dataIndex >= items:Count
-                THROW InvalidOperationException{"Out of DATA"}
+                THROW BasicRuntimeException{"Out of DATA"}
             ENDIF
             VAR item := items[_dataIndex]
             VAR kind := _variables:GetValue(reference):Kind
@@ -71,7 +71,7 @@ PUBLIC PARTIAL CLASS BasicSession
                 value := ParseData(item:Text,kind)
             CATCH AS InvalidOperationException
                 _lineNumber := item:LineNumber
-                THROW InvalidOperationException{"Syntax error"}
+                THROW BasicRuntimeException{"Syntax error"}
             END TRY
             _lineNumber := savedLine
             _variables:SetValue(reference,value)
@@ -88,7 +88,7 @@ PUBLIC PARTIAL CLASS BasicSession
                     RETURN BasicValue{text:Substring(1)}
                 ENDIF
                 IF text:Substring(closing+1):Trim():Length != 0
-                    THROW InvalidOperationException{"Syntax error"}
+                    THROW BasicRuntimeException{"Syntax error"}
                 ENDIF
                 RETURN BasicValue{text:Substring(1,closing-1)}
             ENDIF
@@ -104,11 +104,11 @@ PUBLIC PARTIAL CLASS BasicSession
             sign := parser:Take()
         ENDIF
         IF parser:PeekKind() != BasicTokenKind.NumberLiteral
-            THROW InvalidOperationException{"Syntax error"}
+            THROW BasicRuntimeException{"Syntax error"}
         ENDIF
         VAR value := BasicArithmetic.ParseLiteral(parser:Take())
         IF parser:Peek() != ""
-            THROW InvalidOperationException{"Syntax error"}
+            THROW BasicRuntimeException{"Syntax error"}
         ENDIF
         RETURN IIF(sign == "",value,BasicArithmetic.Unary(sign,value))
     END METHOD
@@ -118,7 +118,7 @@ PUBLIC PARTIAL CLASS BasicSession
         IF !AtEnd(parser)
             target := ReadLineNumber(parser)
             IF _program:GetLine(target) == NULL
-                THROW InvalidOperationException{"Undefined line number"}
+                THROW BasicRuntimeException{"Undefined line number"}
             ENDIF
         ENDIF
         RequireEnd(parser)

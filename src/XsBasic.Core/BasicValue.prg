@@ -29,7 +29,7 @@ PUBLIC CLASS BasicValue
 
     PUBLIC CONSTRUCTOR(s AS STRING)
         IF s:Length > 255
-            THROW InvalidOperationException{"String too long"}
+            THROW BasicRuntimeException{"String too long"}
         ENDIF
         SELF:Kind := '$'
         SELF:Text := s
@@ -37,21 +37,21 @@ PUBLIC CLASS BasicValue
 
     PUBLIC METHOD Numeric() AS REAL8
         IF Kind == '$'
-            THROW InvalidOperationException{"Type mismatch"}
+            THROW BasicRuntimeException{"Type mismatch"}
         ENDIF
         RETURN Number
     END METHOD
 
     PUBLIC METHOD AsMbf(precision AS INT) AS BasicMbf
         IF Kind == '$'
-            THROW InvalidOperationException{"Type mismatch"}
+            THROW BasicRuntimeException{"Type mismatch"}
         ENDIF
         RETURN IIF(Floating != NULL,Floating:ConvertPrecision(precision),BasicMbf.FromDouble(Number,precision))
     END METHOD
 
     PUBLIC METHOD StringValue() AS STRING
         IF Kind != '$'
-            THROW InvalidOperationException{"Type mismatch"}
+            THROW BasicRuntimeException{"Type mismatch"}
         ENDIF
         RETURN Text
     END METHOD

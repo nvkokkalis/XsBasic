@@ -11,11 +11,11 @@ PUBLIC CLASS BasicVariables
 
     INTERNAL METHOD Key(name AS STRING) AS STRING
         IF name:Length == 0
-            THROW InvalidOperationException{"Syntax error"}
+            THROW BasicRuntimeException{"Syntax error"}
         ENDIF
         VAR first := Char.ToUpperInvariant(name[0])
         IF first < 'A' .OR. first > 'Z'
-            THROW InvalidOperationException{"Syntax error"}
+            THROW BasicRuntimeException{"Syntax error"}
         ENDIF
         VAR suffix := IIF("$%!#":Contains(name[name:Length-1]),name[name:Length-1],_defaults[(INT)first-(INT)'A'])
         VAR bare := name:TrimEnd('$','%','!','#')
@@ -24,7 +24,7 @@ PUBLIC CLASS BasicVariables
 
     PUBLIC METHOD DefineType(first AS CHAR, last AS CHAR, kind AS CHAR) AS VOID
         IF first < 'A' .OR. last > 'Z' .OR. first > last
-            THROW InvalidOperationException{"Syntax error"}
+            THROW BasicRuntimeException{"Syntax error"}
         ENDIF
         FOR VAR index := (INT)first-(INT)'A' UPTO (INT)last-(INT)'A'
             _defaults[index] := kind
@@ -33,10 +33,10 @@ PUBLIC CLASS BasicVariables
 
     PUBLIC METHOD OptionBase(lower AS INT) AS VOID
         IF lower != 0 .AND. lower != 1
-            THROW InvalidOperationException{"Syntax error"}
+            THROW BasicRuntimeException{"Syntax error"}
         ENDIF
         IF _baseLocked .AND. lower != _arrayBase
-            THROW InvalidOperationException{"Duplicate definition"}
+            THROW BasicRuntimeException{"Duplicate definition"}
         ENDIF
         _arrayBase := lower
         _baseLocked := TRUE
@@ -68,7 +68,7 @@ PUBLIC CLASS BasicVariables
         LOCAL converted AS BasicValue
         IF kind == '$'
             IF value:Kind != '$'
-                THROW InvalidOperationException{"Type mismatch"}
+                THROW BasicRuntimeException{"Type mismatch"}
             ENDIF
             converted := value
         ELSE
@@ -97,7 +97,7 @@ PUBLIC CLASS BasicVariables
         ENDIF
         VAR k := Key(reference:Name)
         IF _arrays:ContainsKey(k)
-            THROW InvalidOperationException{"Duplicate definition"}
+            THROW BasicRuntimeException{"Duplicate definition"}
         ENDIF
         _arrays[k] := BasicArrayStorage{reference:Indices,_arrayBase,k[k:Length-1]}
         _baseLocked := TRUE
@@ -105,7 +105,7 @@ PUBLIC CLASS BasicVariables
 
     PUBLIC METHOD Erase(name AS STRING) AS VOID
         IF !_arrays:Remove(Key(name))
-            THROW InvalidOperationException{"Illegal function call"}
+            THROW BasicRuntimeException{"Illegal function call"}
         ENDIF
     END METHOD
 
@@ -115,10 +115,10 @@ PUBLIC CLASS BasicVariables
         VAR first := GetValue(left)
         VAR second := GetValue(right)
         IF !existed
-            THROW InvalidOperationException{"Illegal function call"}
+            THROW BasicRuntimeException{"Illegal function call"}
         ENDIF
         IF first:Kind != second:Kind
-            THROW InvalidOperationException{"Type mismatch"}
+            THROW BasicRuntimeException{"Type mismatch"}
         ENDIF
         SetValue(left,second)
         SetValue(right,first)

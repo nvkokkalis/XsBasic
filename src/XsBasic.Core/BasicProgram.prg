@@ -46,12 +46,12 @@ PUBLIC CLASS BasicProgram
             RETURN FALSE
         ENDIF
         IF !Int32.TryParse(matched:Groups[1]:Value, OUT VAR number) .OR. number > 65529
-            THROW InvalidOperationException{"Syntax error"}
+            THROW BasicRuntimeException{"Syntax error"}
         ENDIF
         VAR body := matched:Groups[2]:Value:TrimStart()
         IF body:Length == 0
             IF !_lines:Remove(number)
-                THROW InvalidOperationException{"Undefined line number"}
+                THROW BasicRuntimeException{"Undefined line number"}
             ENDIF
         ELSE
             _lines[number] := BasicProgramLine{number,body}

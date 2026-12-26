@@ -9,6 +9,13 @@ PUBLIC PARTIAL CLASS BasicSession
     PRIVATE _program := BasicProgram{} AS BasicProgram
     PRIVATE INITONLY _variables := BasicVariables{} AS BasicVariables
     PRIVATE INITONLY _output AS TextWriter
+    PRIVATE INITONLY _runtime AS BasicRuntime
+    PRIVATE _currentStatement AS BasicAddress?
+    PRIVATE _errorHandlerLine AS INT
+    PRIVATE _handlingError AS LOGIC
+    PRIVATE _resumeAddress AS BasicAddress?
+    PRIVATE _resumeNext AS BasicAddress?
+    PRIVATE _trappedError AS BasicRuntimeException?
     PRIVATE _direct := List<BasicToken>{} AS List<BasicToken>
     PRIVATE _column AS INT
     PRIVATE _dataIndex AS INT
@@ -23,6 +30,7 @@ PUBLIC PARTIAL CLASS BasicSession
 
     PUBLIC CONSTRUCTOR(output AS TextWriter)
         _output := output
+        _runtime := BasicRuntime{_variables}
     END CONSTRUCTOR
 
     PUBLIC METHOD SubmitLine(source AS STRING, cancellation AS CancellationToken) AS LOGIC
@@ -34,10 +42,10 @@ PUBLIC PARTIAL CLASS BasicSession
             _direct := BasicLexer.Tokenize(source)
             ExecuteFrom(BasicAddress{-1,0},cancellation)
             RETURN TRUE
-        CATCH ex AS InvalidOperationException
-            ReportError(ex:Message)
+        CATCH ex AS BasicRuntimeException
+            FinishUnhandledError(ex)
         CATCH ex AS IOException
-            ReportError(IIF(ex IS FileNotFoundException,"File not found",ex:Message))
+            FinishUnhandledError(FileError(ex))
         CATCH AS OperationCanceledException
             ReportError("Break")
         FINALLY
@@ -55,10 +63,10 @@ PUBLIC PARTIAL CLASS BasicSession
                 ExecuteFrom(BasicAddress{first:Number,0},cancellation)
             ENDIF
             RETURN TRUE
-        CATCH ex AS InvalidOperationException
-            ReportError(ex:Message)
+        CATCH ex AS BasicRuntimeException
+            FinishUnhandledError(ex)
         CATCH ex AS IOException
-            ReportError(IIF(ex IS FileNotFoundException,"File not found",ex:Message))
+            FinishUnhandledError(FileError(ex))
         CATCH AS OperationCanceledException
             ReportError("Break")
         FINALLY
@@ -74,6 +82,7 @@ PUBLIC PARTIAL CLASS BasicSession
         _forLoops:Clear()
         _whileLoops:Clear()
         _continuation := NULL
+        ResetErrors()
     END METHOD
 
     PRIVATE METHOD ReportError(message AS STRING) AS VOID
@@ -103,7 +112,7 @@ PUBLIC PARTIAL CLASS BasicSession
         ENDIF
         VAR line := _program:GetLine(address:LineNumber)
         IF line == NULL
-            THROW InvalidOperationException{"Undefined line number"}
+            THROW BasicRuntimeException{"Undefined line number"}
         ENDIF
         RETURN line:Tokens
     END METHOD
@@ -121,7 +130,7 @@ PUBLIC PARTIAL CLASS BasicSession
 
     PRIVATE METHOD JumpLine(number AS INT) AS VOID
         IF _program:GetLine(number) == NULL
-            THROW InvalidOperationException{"Undefined line number"}
+            THROW BasicRuntimeException{"Undefined line number"}
         ENDIF
         _destination := BasicAddress{number,0}
     END METHOD
@@ -134,19 +143,35 @@ PUBLIC PARTIAL CLASS BasicSession
             cancellation.ThrowIfCancellationRequested()
             _lineNumber := address:LineNumber
             _destination := NULL
-            Execute(TokensAt(address),address:TokenIndex,address:NextItemsToSkip,cancellation)
+            _currentStatement := address
+            TRY
+                Execute(TokensAt(address),address:TokenIndex,address:NextItemsToSkip,cancellation)
+            CATCH ex AS BasicRuntimeException
+                IF !TrapError(ex)
+                    THROW
+                ENDIF
+            CATCH ex AS IOException
+                VAR basicError := FileError(ex)
+                IF !TrapError(basicError)
+                    THROW basicError
+                ENDIF
+            END TRY
             address := _destination ?? FollowingLine(address:LineNumber)
         ENDDO
+        IF _handlingError .AND. !_stopped .AND. !ExitRequested
+            THROW BasicRuntimeException{19}
+        ENDIF
     END METHOD
 
     PRIVATE METHOD Execute(tokens AS List<BasicToken>, start AS INT, nextItemsToSkip AS INT, cancellation AS CancellationToken) AS VOID
-        VAR parser := BasicParser{tokens,_variables,start}
+        VAR parser := BasicParser{tokens,_runtime,start}
         DO WHILE parser:Position < tokens:Count .AND. !_stopped .AND. _destination == NULL .AND. !ExitRequested
             cancellation.ThrowIfCancellationRequested()
             IF parser:Match(":")
                 LOOP
             ENDIF
             VAR statementStart := parser:Position
+            _currentStatement := BasicAddress{_lineNumber,statementStart}
             VAR keyword := parser:Peek()
             SWITCH keyword
             CASE "PRINT"
@@ -180,7 +205,7 @@ PUBLIC PARTIAL CLASS BasicSession
                 parser:Require("BASE")
                 VAR baseText := parser:Take()
                 IF baseText != "0" .AND. baseText != "1"
-                    THROW InvalidOperationException{"Syntax error"}
+                    THROW BasicRuntimeException{"Syntax error"}
                 ENDIF
                 _variables:OptionBase(Int32.Parse(baseText,CultureInfo.InvariantCulture))
             CASE "ERASE"
@@ -239,7 +264,7 @@ PUBLIC PARTIAL CLASS BasicSession
             CASE "RETURN"
                 parser:Take()
                 IF _returns:Count == 0
-                    THROW InvalidOperationException{"RETURN without GOSUB"}
+                    THROW BasicRuntimeException{"RETURN without GOSUB"}
                 ENDIF
                 VAR address := _returns:Pop()
                 IF !AtEnd(parser)
@@ -250,7 +275,22 @@ PUBLIC PARTIAL CLASS BasicSession
                 RETURN
             CASE "ON"
                 parser:Take()
-                CalculatedJump(parser)
+                IF parser:Match("ERROR")
+                    OnError(parser)
+                ELSE
+                    CalculatedJump(parser)
+                ENDIF
+            CASE "ERROR"
+                parser:Take()
+                VAR code := BasicArithmetic.IntegerValue(parser:Expression(1))
+                RequireEnd(parser)
+                IF code < 1 .OR. code > 255
+                    THROW BasicRuntimeException{5}
+                ENDIF
+                THROW BasicRuntimeException{code}
+            CASE "RESUME"
+                parser:Take()
+                ResumeError(parser)
             CASE "FOR"
                 parser:Take()
                 BeginFor(parser)
@@ -290,7 +330,7 @@ PUBLIC PARTIAL CLASS BasicSession
                 parser:Take()
                 VAR filename := FilePath(parser:Expression(1):Text)
                 IF !parser:Match(",") .OR. !parser:Match("A")
-                    THROW InvalidOperationException{"Unsupported program file format"}
+                    THROW BasicRuntimeException{"Unsupported program file format"}
                 ENDIF
                 RequireEnd(parser)
                 BasicProgramCodec.SaveAscii(_program,filename)
@@ -301,13 +341,15 @@ PUBLIC PARTIAL CLASS BasicSession
                 _continuation := IIF(_lineNumber >= 0,BasicAddress{_lineNumber,parser:Position},NULL)
                 IF keyword == "STOP"
                     ReportError("Break")
+                ELSE
+                    _handlingError := FALSE
                 ENDIF
                 _stopped := TRUE
                 RETURN
             CASE "CONT"
                 parser:Take()
                 IF _continuation == NULL
-                    THROW InvalidOperationException{"Can't continue"}
+                    THROW BasicRuntimeException{"Can't continue"}
                 ENDIF
                 _destination := _continuation
                 _continuation := NULL
@@ -321,14 +363,14 @@ PUBLIC PARTIAL CLASS BasicSession
                 AssignValue(parser)
             END SWITCH
             IF _destination == NULL .AND. !AtEnd(parser)
-                THROW InvalidOperationException{"Syntax error"}
+                THROW BasicRuntimeException{"Syntax error"}
             ENDIF
         ENDDO
     END METHOD
 
     PRIVATE STATIC METHOD ReadVariableName(parser AS BasicParser) AS STRING
         IF parser:PeekKind() != BasicTokenKind.Identifier
-            THROW InvalidOperationException{"Syntax error"}
+            THROW BasicRuntimeException{"Syntax error"}
         ENDIF
         RETURN parser:Take()
     END METHOD
@@ -385,7 +427,7 @@ PUBLIC PARTIAL CLASS BasicSession
 
     PRIVATE STATIC METHOD ReadLineNumber(parser AS BasicParser) AS INT
         IF !Int32.TryParse(parser:Take(), NumberStyles.None, CultureInfo.InvariantCulture, OUT VAR number) .OR. number > 65529
-            THROW InvalidOperationException{"Syntax error"}
+            THROW BasicRuntimeException{"Syntax error"}
         ENDIF
         RETURN number
     END METHOD
@@ -397,13 +439,13 @@ PUBLIC PARTIAL CLASS BasicSession
 
     PRIVATE STATIC METHOD RequireEnd(parser AS BasicParser) AS VOID
         IF !AtEnd(parser)
-            THROW InvalidOperationException{"Syntax error"}
+            THROW BasicRuntimeException{"Syntax error"}
         ENDIF
     END METHOD
 
     PRIVATE STATIC METHOD FilePath(filename AS STRING) AS STRING
         IF String.IsNullOrEmpty(filename)
-            THROW InvalidOperationException{"Bad file name"}
+            THROW BasicRuntimeException{"Bad file name"}
         ENDIF
         RETURN IIF(Path.HasExtension(filename),filename,filename+".BAS")
     END METHOD

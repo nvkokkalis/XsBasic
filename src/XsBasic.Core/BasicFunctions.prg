@@ -27,7 +27,7 @@ PUBLIC STATIC CLASS BasicFunctions
             RETURN StringFunction(name,args)
         OTHERWISE
             IF args:Count != 1
-                THROW InvalidOperationException{"Syntax error"}
+                THROW BasicRuntimeException{"Syntax error"}
             ENDIF
             RETURN SingleArgument(name,args[0])
         END SWITCH
@@ -36,7 +36,7 @@ PUBLIC STATIC CLASS BasicFunctions
     PRIVATE STATIC METHOD ByteArgument(value AS BasicValue, minimum AS INT) AS INT
         VAR n := BasicArithmetic.IntegerValue(value)
         IF n < minimum .OR. n > 255
-            THROW InvalidOperationException{"Illegal function call"}
+            THROW BasicRuntimeException{"Illegal function call"}
         ENDIF
         RETURN n
     END METHOD
@@ -44,14 +44,14 @@ PUBLIC STATIC CLASS BasicFunctions
     PRIVATE STATIC METHOD FirstByte(value AS BasicValue) AS BYTE
         VAR bytes := BasicText.Encode(value:StringValue())
         IF bytes:Length == 0
-            THROW InvalidOperationException{"Illegal function call"}
+            THROW BasicRuntimeException{"Illegal function call"}
         ENDIF
         RETURN bytes[0]
     END METHOD
 
     PRIVATE STATIC METHOD StringFunction(name AS STRING, args AS List<BasicValue>) AS BasicValue
         IF args:Count < 2 .OR. args:Count > 3 .OR. (args:Count == 3 .AND. name != "MID$" .AND. name != "INSTR")
-            THROW InvalidOperationException{"Syntax error"}
+            THROW BasicRuntimeException{"Syntax error"}
         ENDIF
         IF name == "STRING$"
             VAR repeatCount := ByteArgument(args[0],0)
@@ -108,7 +108,7 @@ PUBLIC STATIC CLASS BasicFunctions
             VAR bytes := BasicText.Encode(value:StringValue())
             VAR required := IIF(name == "CVI",2,IIF(name == "CVS",4,8))
             IF bytes:Length < required
-                THROW InvalidOperationException{"Illegal function call"}
+                THROW BasicRuntimeException{"Illegal function call"}
             ENDIF
             IF name == "CVI"
                 VAR n := (INT)bytes[0]+((INT)bytes[1] << 8)
@@ -119,7 +119,7 @@ PUBLIC STATIC CLASS BasicFunctions
         CASE "OCT$"
             VAR n := Math.Round(value:Numeric(),MidpointRounding.AwayFromZero)
             IF n < -32768 .OR. n > 65535
-                THROW InvalidOperationException{"Overflow"}
+                THROW BasicRuntimeException{"Overflow"}
             ENDIF
             VAR unsignedValue := IIF(n < 0,(INT)n+65536,(INT)n)
             RETURN BasicValue{Convert.ToString(unsignedValue,IIF(name == "HEX$",16,8)):ToUpperInvariant()}
@@ -167,12 +167,12 @@ PUBLIC STATIC CLASS BasicFunctions
             RETURN BasicValue{value:Floating:Integral(name == "INT")}
         CASE "SQR"
             IF n < 0
-                THROW InvalidOperationException{"Illegal function call"}
+                THROW BasicRuntimeException{"Illegal function call"}
             ENDIF
             RETURN BasicArithmetic.NumberValue(Math.Sqrt(n),'!')
         CASE "LOG"
             IF n <= 0
-                THROW InvalidOperationException{"Illegal function call"}
+                THROW BasicRuntimeException{"Illegal function call"}
             ENDIF
             RETURN BasicArithmetic.NumberValue(Math.Log(n),'!')
         CASE "EXP"
@@ -186,6 +186,6 @@ PUBLIC STATIC CLASS BasicFunctions
         CASE "ATN"
             RETURN BasicArithmetic.NumberValue(Math.Atan(n),'!')
         END SWITCH
-        THROW InvalidOperationException{"Syntax error"}
+        THROW BasicRuntimeException{"Syntax error"}
     END METHOD
 END CLASS

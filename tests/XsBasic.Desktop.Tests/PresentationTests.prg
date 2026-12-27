@@ -74,6 +74,61 @@ PUBLIC CLASS PresentationTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD DeviceTransferAndBiosShadowFixtureRendersInEveryFormat() AS VOID
+        RunOnSta({ =>
+            VAR program := BasicProgramCodec.Load(Path.Combine(AppContext.BaseDirectory,"Fixtures","Phase10Corrections.bas"))
+            VAR image := <BYTE>{0xFD,0,0x80,100,0,6,0,65,26,66,13,10,255}
+            VAR inputBytes := List<BYTE>{image}
+            inputBytes:AddRange(<BYTE>{99,100})
+            VAR expectedDisk := List<BYTE>{image}
+            expectedDisk:Add(26)
+            VAR expectedSpool := List<BYTE>{image}
+            expectedSpool:AddRange(BasicText.Encode(e"PHASE10 OK\r\n"))
+            USING VAR display := BasicDisplayControl{}
+            FOREACH profile AS BasicVideoProfile IN <BasicVideoProfile>{BasicVideoProfile.Ega,BasicVideoProfile.Cga}
+                FOREACH format AS BasicProgramFormat IN <BasicProgramFormat>{BasicProgramFormat.Ascii,BasicProgramFormat.Tokenized,BasicProgramFormat.@@Protected}
+                    VAR folder := Directory.CreateTempSubdirectory("xsbasic-phase10-"):FullName
+                    VAR filename := Path.Combine(folder,"MAIN.BAS")
+                    VAR inputFilename := Path.Combine(folder,"TAIL10.BAS")
+                    VAR copyFilename := Path.Combine(folder,"COPY10.BAS")
+                    TRY
+                        BasicProgramCodec.Save(program,filename,format)
+                        File.WriteAllBytes(inputFilename,inputBytes:ToArray())
+                        USING VAR spool := MemoryStream{}
+                        USING VAR keyboard := BasicKeyboardQueue{}
+                        VAR publisher := BasicDisplayPublisher{}
+                        VAR terminal := BasicTextTerminal{keyboard,TextWriter.Null,publisher,profile}
+                        VAR options := BasicHostOptions{<STRING>{"--mount","A="+folder,"--drive","A","--sound","off"}}:SessionOptions
+                        USING VAR session := BasicSession{terminal,BasicPrinters{spool},FALSE,options}
+                        USING VAR cancellation := CancellationTokenSource{TimeSpan.FromSeconds(5)}
+                        Assert.True(session:RunFile(filename,cancellation:Token),BasicText.Decode(spool:ToArray()))
+                        Assert.True(session:ExitRequested)
+                        Assert.Equal(expectedSpool:ToArray(),spool:ToArray())
+                        Assert.Equal(expectedDisk:ToArray(),File.ReadAllBytes(copyFilename))
+                        VAR frame := Assert.IsType<BasicIndexedSnapshot>(publisher:Latest)
+                        Assert.Equal(1,frame:Mode:ScreenMode)
+                        Assert.Equal(320,frame:Mode:PixelWidth)
+                        Assert.Equal(200,frame:Mode:PixelHeight)
+                        Assert.Equal((BYTE)3,frame:Pixels[80*320+80])
+                        display:Size := Size{660,500}
+                        display:PresentFrame(frame,TRUE,FALSE)
+                        USING VAR raster := DrawDisplay(display)
+                        Assert.Equal(BasicVideoPalette.Ega[15],raster:GetPixel(180,220):ToArgb())
+                        display:Size := Size{400,240}
+                        USING VAR resizedRaster := DrawDisplay(display)
+                        Assert.Equal(BasicVideoPalette.Ega[15],resizedRaster:GetPixel(130,100):ToArgb())
+                    FINALLY
+                        File.Delete(filename)
+                        File.Delete(inputFilename)
+                        File.Delete(copyFilename)
+                        Directory.Delete(folder)
+                    END TRY
+                NEXT
+            NEXT
+        })
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD InventoryPresentationReferencesAreExecutableTests() AS VOID
         USING VAR inventory := JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"CompatibilityForms.json")))
         VAR names := HashSet<STRING>{StringComparer.Ordinal}

@@ -25,7 +25,7 @@ INTERNAL SEALED CLASS BasicKeyboardDevice
     PUBLIC METHOD Read(cancellation AS CancellationToken) AS BasicKeyStroke?
         DO WHILE TRUE
             WaitUntilReady(cancellation)
-            _pending:TrapGuestKeys(TrapKey)
+            PollGuestKeys(cancellation)
             VAR pending := TakeExpanded(cancellation)
             IF pending != NULL
                 RETURN pending
@@ -60,7 +60,7 @@ INTERNAL SEALED CLASS BasicKeyboardDevice
         LOCAL key AS BasicKeyStroke?
         DO WHILE TRUE
             WaitUntilReady(cancellation)
-            _pending:TrapGuestKeys(TrapKey)
+            PollGuestKeys(cancellation)
             key := TakeExpanded(cancellation)
             IF key == NULL
                 _pending:TryDequeue(OUT key)
@@ -120,16 +120,21 @@ INTERNAL SEALED CLASS BasicKeyboardDevice
         _source:DiscardPending()
     END METHOD
 
-    INTERNAL METHOD PollPhysicalKeys(cancellation AS CancellationToken) AS VOID
-        WaitUntilReady(cancellation)
-        // Guest ring entries participate in key events even when the
-        // host keyboard is represented by an empty redirected stream.
+    INTERNAL METHOD PollGuestKeys(cancellation AS CancellationToken) AS VOID
+        cancellation.ThrowIfCancellationRequested()
+        // Check completed guest input at statement boundaries or when
+        // reading a logical key. BIOS byte access itself may be part of
+        // a BLOAD that is still replacing the ring's words and pointers.
         _pending:TrapGuestKeys(TrapKey)
+    END METHOD
+
+    INTERNAL METHOD PollPhysicalKeys(cancellation AS CancellationToken) AS VOID
         // Redirected BASIC input is also the command/INPUT stream. Leave
         // those bytes to their normal consumer.
         IF _source IS BasicStreamKeySource
             RETURN
         ENDIF
+        WaitUntilReady(cancellation)
         DO WHILE _pending:Count < 256
             cancellation.ThrowIfCancellationRequested()
             VAR raw := _source:TryRead()

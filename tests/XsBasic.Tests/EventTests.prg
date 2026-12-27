@@ -67,6 +67,34 @@ PUBLIC CLASS EventTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD BloadCompletesTheGuestKeyboardBlockBeforeTrappingKeys() AS VOID
+        VAR ordinaryImage := Path.Combine(Path.GetTempPath(),"xsbasic-key-"+Guid.NewGuid():ToString("N")+".bas")
+        VAR functionImage := Path.Combine(Path.GetTempPath(),"xsbasic-key-"+Guid.NewGuid():ToString("N")+".bas")
+        TRY
+            // Both FD images replace the BIOS head, tail and first word.
+            // The first must replace the stale F1 bytes with an ordinary Z
+            // before event polling, while the second publishes a real F1.
+            File.WriteAllBytes(ordinaryImage,<BYTE>{0xFD,0,0,0x1A,4,6,0,30,0,32,0,90,44,26})
+            File.WriteAllBytes(functionImage,<BYTE>{0xFD,0,0,0x1A,4,6,0,30,0,32,0,0,59,26})
+            USING VAR keyboard := BasicKeyboardQueue{}
+            USING VAR session := SessionWith(PeripheralTestClock{},keyboard,BasicPeripheralInput{})
+            Submit(session,e"10 KEY 1,\"\":DEF SEG=0:POKE &H41E,0:POKE &H41F,59:POKE &H41C,32")
+            Submit(session,"20 IF INKEY$<>CHR$(0)+CHR$(59) THEN ERROR 5")
+            Submit(session,e"30 KEY 1,\"MACRO\":ON KEY(1) GOSUB 100:KEY(1) ON")
+            Submit(session,e"40 BLOAD \""+ordinaryImage+e"\"")
+            Submit(session,e"50 IF N%<>0 OR INKEY$<>\"Z\" THEN ERROR 5")
+            Submit(session,e"60 BLOAD \""+functionImage+e"\"")
+            Submit(session,e"70 IF N%<>1 OR INKEY$<>\"\" THEN ERROR 5")
+            Submit(session,"80 END")
+            Submit(session,"100 N%=N%+1:RETURN")
+            Submit(session,"RUN")
+        FINALLY
+            File.Delete(ordinaryImage)
+            File.Delete(functionImage)
+        END TRY
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD SuspendedPeripheralReadsConsumeOnlyTheirOwnRequests() AS VOID
         VAR input := BasicPeripheralInput{}
         USING VAR keyboard := BasicKeyboardQueue{}

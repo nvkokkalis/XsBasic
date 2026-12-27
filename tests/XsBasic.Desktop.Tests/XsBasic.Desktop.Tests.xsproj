@@ -14,6 +14,7 @@
     <None Include="..\Fixtures\Phase6Next.bas" Link="Fixtures\Phase6Next.bas" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Fixtures\Phase7Devices.bas" Link="Fixtures\Phase7Devices.bas" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Fixtures\Phase9Corrections.bas" Link="Fixtures\Phase9Corrections.bas" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Fixtures\Phase10Corrections.bas" Link="Fixtures\Phase10Corrections.bas" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\..\src\XsBasic.Desktop\XsBasic.Desktop.xsproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.2" />
     <PackageReference Include="xunit" Version="2.9.3" />

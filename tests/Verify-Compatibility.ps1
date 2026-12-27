@@ -123,7 +123,8 @@ function Invoke-Fixture {
         [string[]]$Arguments,
         [string]$ExpectedSpool,
         [hashtable]$EnvironmentEntries = @{},
-        [string]$ExpectedOutputContains = ''
+        [string]$ExpectedOutputContains = '',
+        [byte[]]$ExpectedSpoolBytes
     )
     [IO.Directory]::CreateDirectory($CaseDirectory) | Out-Null
     $spool = Join-Path $CaseDirectory 'OUTPUT.PRN'
@@ -135,7 +136,10 @@ function Invoke-Fixture {
     if ($ExpectedOutputContains -and !$actualOutput.Contains($ExpectedOutputContains)) {
         throw "Expected stdout text absent in $CaseDirectory. Output: $actualOutput"
     }
-    Assert-FileBytes $spool ([Text.Encoding]::ASCII.GetBytes($ExpectedSpool))
+    if ($null -eq $ExpectedSpoolBytes) {
+        $ExpectedSpoolBytes = [Text.Encoding]::ASCII.GetBytes($ExpectedSpool)
+    }
+    Assert-FileBytes $spool $ExpectedSpoolBytes
 }
 
 function Assert-ReferenceHeadingCatalog {
@@ -200,7 +204,7 @@ try {
         $cli = Join-Path $repoRoot "src\XsBasic.Cli\bin\$config\net10.0\XsBasic.Cli.exe"
         $desktop = Join-Path $repoRoot "src\XsBasic.Desktop\bin\$config\net10.0-windows\XsBasic.Desktop.exe"
         $encodings = @{}
-        foreach ($fixture in @('Phase5Language', 'Phase6Files', 'Phase6Next', 'Phase7Devices', 'Phase8Profiles', 'Phase9Corrections')) {
+        foreach ($fixture in @('Phase5Language', 'Phase6Files', 'Phase6Next', 'Phase7Devices', 'Phase8Profiles', 'Phase9Corrections', 'Phase10Corrections')) {
             $encodings[$fixture] = Convert-FixtureFormats $cli (Join-Path $fixtureRoot "$fixture.bas") (Join-Path $configRoot $fixture)
         }
 
@@ -237,6 +241,19 @@ try {
                 Assert-FileBytes (Join-Path $correctionCase 'REC9.DAT') ([byte[]](@(0) * 200 + @(65) * 200))
                 $processRuns++
 
+                # The input image has no logical EOF after the declared
+                # payload. Its final two bytes must be ignored by BLOAD.
+                $memoryImage = [byte[]](253,0,128,100,0,6,0,65,26,66,13,10,255)
+                $expectedBinarySpool = [byte[]]($memoryImage + [Text.Encoding]::ASCII.GetBytes("PHASE10 OK`r`n"))
+                foreach ($profileName in @('ega', 'cga')) {
+                    $transferCase = Join-Path $configRoot "$casePrefix-phase10-$profileName"
+                    [IO.Directory]::CreateDirectory($transferCase) | Out-Null
+                    [IO.File]::WriteAllBytes((Join-Path $transferCase 'TAIL10.BAS'), [byte[]]($memoryImage + @(99,100)))
+                    Invoke-Fixture $executable $encodings.Phase10Corrections[$format] $transferCase @('--mount', "A=$transferCase", '--drive', 'A', '--video', $profileName) '' -ExpectedSpoolBytes $expectedBinarySpool
+                    Assert-FileBytes (Join-Path $transferCase 'COPY10.BAS') ([byte[]]($memoryImage + @(26)))
+                    $processRuns++
+                }
+
                 foreach ($profileName in @('mda', 'cga', 'ega', 'ega-mono')) {
                     $capacities = if ($profileName -like 'ega*') { @(64, 128, 256) } else { @(0) }
                     foreach ($capacity in $capacities) {
@@ -249,7 +266,7 @@ try {
                         $processRuns++
                     }
                 }
-                Write-Host "$config $hostName $format passed language, file, device and eight profile runs."
+                Write-Host "$config $hostName $format passed language, file, device, Phase 10 and eight profile runs."
             }
         }
 

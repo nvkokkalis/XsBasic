@@ -235,6 +235,7 @@ INTERNAL SEALED CLASS BasicEventTable
     END METHOD
 
     INTERNAL METHOD Poll(runtime AS BasicRuntime, cancellation AS CancellationToken) AS VOID
+        runtime:Terminal:Keyboard:PollGuestKeys(cancellation)
         runtime:Terminal:Keyboard:PollPhysicalKeys(cancellation)
         VAR peripherals := runtime:Peripherals
         peripherals:PollInput()

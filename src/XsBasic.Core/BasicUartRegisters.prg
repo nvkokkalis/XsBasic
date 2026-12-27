@@ -79,7 +79,7 @@ INTERNAL SEALED CLASS BasicUartRegisters
                 RETURN _divisor & 255
             ENDIF
             IF DataReady
-                RETURN Math.Max(0,_connection:ReadByte(cancellation))
+                RETURN Math.Max(0,_connection:ReadPortByte(cancellation))
             ENDIF
             RETURN 0
         CASE 1

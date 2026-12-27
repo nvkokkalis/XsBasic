@@ -1,4 +1,5 @@
 USING System
+USING System.Collections.Generic
 USING System.IO
 USING System.Threading
 USING Xunit
@@ -6,6 +7,97 @@ USING XsBasic.Core
 NAMESPACE XsBasic.Tests
 
 PUBLIC CLASS SerialTests
+    [Fact];
+    PUBLIC METHOD ReceiveStatusKeepsFaultsAcrossPollsAndRearmsAfterDraining() AS VOID
+        // The loopback and Windows ClearCommError paths share this latch.
+        VAR faults := BasicSerialReceiveFaults{}
+        faults:Observe(3,3)
+        faults:Observe(3,3)
+        Assert.Equal(69,Assert.Throws<BasicRuntimeException>({ => faults:CheckInput() }):Code)
+        faults:Observe(3,3)
+        faults:CheckInput()
+        faults:Observe(2,3)
+        faults:Observe(3,3)
+        Assert.Equal(69,Assert.Throws<BasicRuntimeException>({ => faults:CheckInput() }):Code)
+        faults:Observe(0,3,TRUE,TRUE)
+        faults:Observe(0,3)
+        Assert.Equal(69,Assert.Throws<BasicRuntimeException>({ => faults:CheckInput() }):Code)
+        Assert.Equal(57,Assert.Throws<BasicRuntimeException>({ => faults:CheckInput() }):Code)
+        faults:CheckInput()
+    END METHOD
+
+    [Theory];
+    [InlineData(e"A$=INPUT$(2,1)",e"A$=\"A\"+CHR$(13)")];
+    [InlineData("INPUT #1,A$",e"A$=\"A\"")];
+    [InlineData("LINE INPUT #1,A$",e"A$=\"A\"")];
+    [InlineData("GET #1,2",e"R$=\"A\"+CHR$(13)")];
+    PUBLIC METHOD FillingTheReceiveQueueReportsOneInputErrorAndKeepsTheBytes(command AS STRING, assertion AS STRING) AS VOID
+        // The later Microsoft communications guide and PC-BASIC INPUT
+        // forms specify error 69 on the first input after a full queue.
+        USING VAR session := SessionWith(<STRING>{"--com1","loopback","/C:2"})
+        Submit(session,e"OPEN \"COM1:9600,N,8,1,BIN\" AS 1 LEN=2:FIELD 1,2 AS R$")
+        Submit(session,e"A$=\"KEEP\":LSET R$=\"ZZ\":PRINT #1,\"A\"+CHR$(13);")
+        Submit(session,"IF LOC(1)<>2 OR LOF(1)<>0 OR EOF(1)<>0 OR (INP(&H3FD) AND 1)<>1 THEN ERROR 5")
+        Assert.False(session:SubmitLine(command,CancellationToken.None))
+        Submit(session,e"IF ERR<>69 OR EXTERR(0)<>111 OR LOC(1)<>2 OR A$<>\"KEEP\" OR R$<>\"ZZ\" THEN ERROR 5")
+        Submit(session,command)
+        Submit(session,"IF NOT ("+assertion+") OR LOC(1)<>0 OR LOF(1)<>2 THEN ERROR 5")
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD ExternalArrivalRetainsItsPrefixAndRawUartReadsDoNotClearTheFault() AS VOID
+        VAR endpoint := BasicLoopbackSerialEndpoint{4}
+        VAR endpoints := Dictionary<INT,Func<BasicSerialSettings,INT,IBasicSerialEndpoint>>{}
+        endpoints:Add(1,{ settings,capacity => endpoint })
+        VAR options := BasicSessionOptions{3,128,NULL,' ',NULL,BasicPeripheralOptions{NULL,NULL,4,endpoints}}
+        USING VAR session := BasicSession{BasicTextTerminal{TextReader.Null,TextWriter.Null},BasicPrinters{},FALSE,options}
+        Submit(session,e"OPEN \"COM1:9600,N,8,1,BIN\" AS 1")
+        endpoint:Inject(BasicText.Encode("ABCDEF"))
+        Submit(session,"IF LOC(1)<>4 OR LOF(1)<>0 OR INP(&H3F8)<>65 OR LOC(1)<>3 THEN ERROR 5")
+        Assert.False(session:SubmitLine("A$=INPUT$(3,1)",CancellationToken.None))
+        Submit(session,e"IF ERR<>69 OR LOC(1)<>3 THEN ERROR 5")
+        Submit(session,e"IF INPUT$(3,1)<>\"BCD\" THEN ERROR 5")
+        endpoint:Inject(BasicText.Encode("1234"))
+        Assert.False(session:SubmitLine("A$=INPUT$(4,1)",CancellationToken.None))
+        Submit(session,e"IF ERR<>69 OR INPUT$(4,1)<>\"1234\" THEN ERROR 5")
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD ComEventAndStatusPollingLeaveTheReadFaultForTheErrorHandler() AS VOID
+        USING VAR session := SessionWith(<STRING>{"--com1","loopback","/C:2"})
+        Submit(session,e"10 OPEN \"COM1:9600,N,8,1,BIN\" AS 1")
+        Submit(session,"20 ON COM(1) GOSUB 100:COM(1) ON:ON ERROR GOTO 200")
+        Submit(session,e"30 PRINT #1,\"AB\";")
+        Submit(session,"40 A$=INPUT$(2,1)")
+        Submit(session,e"50 IF C%<>1 OR E%<>1 OR A$<>\"AB\" THEN ERROR 5")
+        Submit(session,"60 CLOSE:END")
+        Submit(session,"100 IF LOC(1)<>2 OR LOF(1)<>0 THEN ERROR 5")
+        Submit(session,"110 C%=C%+1:COM(1) OFF:RETURN")
+        Submit(session,"200 IF ERR<>69 OR ERL<>40 OR LOC(1)<>2 THEN ERROR 5")
+        Submit(session,"210 E%=E%+1:RESUME")
+        Submit(session,"RUN")
+        Submit(session,"IF C%<>1 OR E%<>1 THEN ERROR 5")
+    END METHOD
+
+    [Theory];
+    [InlineData("A$=INPUT$(1,1)",e"A$=\"A\"")];
+    [InlineData("GET 1,1",e"LEFT$(R$,1)=\"A\"")];
+    PUBLIC METHOD ReceiveFaultPrecedesConsumptionOfAnAsciiBackedUpByte(command AS STRING, assertion AS STRING) AS VOID
+        VAR endpoint := BasicLoopbackSerialEndpoint{3}
+        VAR endpoints := Dictionary<INT,Func<BasicSerialSettings,INT,IBasicSerialEndpoint>>{}
+        endpoints:Add(1,{ settings,capacity => endpoint })
+        VAR options := BasicSessionOptions{3,128,NULL,' ',NULL,BasicPeripheralOptions{NULL,NULL,3,endpoints}}
+        USING VAR session := BasicSession{BasicTextTerminal{TextReader.Null,TextWriter.Null},BasicPrinters{},FALSE,options}
+        Submit(session,e"OPEN \"COM1:9600,N,8,1,ASC\" AS 1 LEN=2:FIELD 1,2 AS R$")
+        endpoint:Inject(BasicText.Encode("A"))
+        Submit(session,"IF EOF(1)<>0 OR LOC(1)<>1 OR LOF(1)<>3 THEN ERROR 5")
+        endpoint:Inject(BasicText.Encode("BCD"))
+        Assert.False(session:SubmitLine(command,CancellationToken.None))
+        Submit(session,"IF ERR<>69 OR LOC(1)<>4 THEN ERROR 5")
+        Submit(session,command)
+        Submit(session,e"IF NOT ("+assertion+e") OR INPUT$(3,1)<>\"BCD\" THEN ERROR 5")
+    END METHOD
+
     PRIVATE STATIC METHOD SessionWith(arguments AS STRING[]) AS BasicSession
         VAR options := BasicHostOptions{arguments}:SessionOptions
         RETURN BasicSession{BasicTextTerminal{TextReader.Null,TextWriter.Null},BasicPrinters{},FALSE,options}
@@ -98,6 +190,8 @@ PUBLIC CLASS SerialTests
         Submit(session,e"OPEN \"COM1:9600,N,8,1,BIN\" AS 1")
         Assert.False(session:SubmitLine(e"PRINT #1,\"ABC\";",CancellationToken.None))
         Submit(session,"IF ERR<>69 OR EXTERR(0)<>111 THEN ERROR 5")
+        Assert.False(session:SubmitLine("A$=INPUT$(2,1)",CancellationToken.None))
+        Submit(session,"IF ERR<>69 OR LOC(1)<>2 THEN ERROR 5")
         Submit(session,e"IF INPUT$(2,1)<>\"AB\" THEN ERROR 5")
         USING VAR cancellation := CancellationTokenSource{TimeSpan.FromMilliseconds(50)}
         Assert.False(session:SubmitLine("A$=INPUT$(1,1)",cancellation:Token))

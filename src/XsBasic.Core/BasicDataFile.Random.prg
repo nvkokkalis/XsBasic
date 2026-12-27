@@ -127,6 +127,9 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
             ELSE
                 // GIOCOM COMRND stores COMSIN's AL even when carry signals
                 // ASCII Ctrl+Z. Record reads also retain literal LF bytes.
+                IF _lookahead >= 0
+                    _serial:CheckReceiveFaults()
+                ENDIF
                 VAR character := IIF(_lookahead >= 0,TakeLookahead(),_serial:ReadByte(cancellation))
                 IF character < 0
                     THROW BasicRuntimeException{62}

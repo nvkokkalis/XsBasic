@@ -10,6 +10,7 @@
     <RootNamespace>XsBasic.Core</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="XsBasic.Tests" />
     <EmbeddedResource Include="Resources\Fonts\ega8x14.bin" LogicalName="XsBasic.Core.Fonts.Ega8x14" />
     <EmbeddedResource Include="Resources\Fonts\cga8x8.bin" LogicalName="XsBasic.Core.Fonts.Cga8x8" />
     <EmbeddedResource Include="Resources\Fonts\mda9x14.bin" LogicalName="XsBasic.Core.Fonts.Mda9x14" />

@@ -42,11 +42,12 @@ END STRUCT
 
 // Only an explicitly configured COMn name can reach this adapter. Finite
 // native I/O waits leave cancellation and BASIC timeouts under session control.
-INTERNAL SEALED CLASS BasicWindowsSerialEndpoint IMPLEMENTS IBasicSerialEndpoint
+INTERNAL SEALED CLASS BasicWindowsSerialEndpoint IMPLEMENTS IBasicSerialEndpoint, IBasicSerialReceiveControl
     PRIVATE INITONLY _handle AS SafeFileHandle
     PRIVATE INITONLY _settings AS BasicSerialSettings
     PRIVATE INITONLY _capacity AS INT
     PRIVATE INITONLY _byte := BYTE[]{1} AS BYTE[]
+    PRIVATE INITONLY _faults := BasicSerialReceiveFaults{} AS BasicSerialReceiveFaults
 
     [DllImport("kernel32.dll",CharSet := CharSet.Unicode,SetLastError := TRUE,ExactSpelling := TRUE)];
     PRIVATE STATIC EXTERN METHOD CreateFileW(name AS STRING, accessMask AS DWORD, shareMask AS DWORD, security AS IntPtr, creation AS DWORD, flags AS DWORD, templateHandle AS IntPtr) AS SafeFileHandle
@@ -103,16 +104,24 @@ INTERNAL SEALED CLASS BasicWindowsSerialEndpoint IMPLEMENTS IBasicSerialEndpoint
 
     PUBLIC PROPERTY AvailableBytes AS INT
         GET
-            Check(ClearCommError(_handle,OUT VAR errors,OUT VAR status))
-            IF status:InputCount > _capacity .OR. (errors & 1) != 0
-                THROW BasicRuntimeException{69}
-            ENDIF
-            IF (errors & 26) != 0 .OR. (_settings:ParityCheck .AND. (errors & 4) != 0)
-                THROW BasicRuntimeException{57}
-            ENDIF
-            RETURN (INT)status:InputCount
+            RETURN (INT)Math.Min((INT64)_capacity,PollReceiveStatus())
         END GET
     END PROPERTY
+
+    PRIVATE METHOD PollReceiveStatus() AS INT64
+        // ClearCommError consumes the native flags even when a BASIC LOC
+        // query or COM event poll only needs the queue count. Keep those
+        // faults until a BASIC read can report them.
+        Check(ClearCommError(_handle,OUT VAR errors,OUT VAR status))
+        VAR lineFault := (errors & 26) != 0 .OR. (_settings:ParityCheck .AND. (errors & 4) != 0)
+        _faults:Observe(status:InputCount,_capacity,(errors & 1) != 0,lineFault)
+        RETURN status:InputCount
+    END METHOD
+
+    PUBLIC METHOD CheckReceiveFaults() AS VOID
+        PollReceiveStatus()
+        _faults:CheckInput()
+    END METHOD
 
     PUBLIC PROPERTY ModemStatus AS BYTE
         GET
@@ -122,13 +131,26 @@ INTERNAL SEALED CLASS BasicWindowsSerialEndpoint IMPLEMENTS IBasicSerialEndpoint
     END PROPERTY
 
     PUBLIC METHOD ReadByte(cancellation AS CancellationToken) AS INT
+        RETURN ReadReceivedByte(cancellation,TRUE)
+    END METHOD
+
+    PUBLIC METHOD ReadPortByte(cancellation AS CancellationToken) AS INT
+        RETURN ReadReceivedByte(cancellation,FALSE)
+    END METHOD
+
+    PRIVATE METHOD ReadReceivedByte(cancellation AS CancellationToken, reportFaults AS LOGIC) AS INT
         WaitForModem(32,_settings:DsrTimeout,cancellation)
         WaitForModem(128,_settings:CarrierTimeout,cancellation)
         DO WHILE TRUE
             cancellation.ThrowIfCancellationRequested()
-            IF AvailableBytes > 0
+            VAR available := PollReceiveStatus()
+            IF reportFaults
+                _faults:CheckInput()
+            ENDIF
+            IF available > 0
                 Check(ReadFile(_handle,_byte,1,OUT VAR actual,IntPtr.Zero))
                 IF actual == 1
+                    _faults:Observe(available-1,_capacity)
                     RETURN _byte[0]
                 ENDIF
             ENDIF

@@ -100,8 +100,26 @@ INTERNAL SEALED CLASS BasicSerialConnection IMPLEMENTS IBasicCharacterDevice
     END CONSTRUCTOR
 
     PUBLIC METHOD ReadByte(cancellation AS CancellationToken) AS INT
+        RETURN ReadEndpointByte(cancellation,FALSE)
+    END METHOD
+
+    INTERNAL METHOD ReadPortByte(cancellation AS CancellationToken) AS INT
+        RETURN ReadEndpointByte(cancellation,TRUE)
+    END METHOD
+
+    INTERNAL METHOD CheckReceiveFaults() AS VOID
         TRY
-            VAR character := _endpoint:ReadByte(cancellation)
+            VAR control := _endpoint ASTYPE IBasicSerialReceiveControl
+            control?:CheckReceiveFaults()
+        CATCH ex AS BasicRuntimeException
+            THROW _errors:SerialFailure(Number,ex)
+        END TRY
+    END METHOD
+
+    PRIVATE METHOD ReadEndpointByte(cancellation AS CancellationToken, rawPort AS LOGIC) AS INT
+        TRY
+            VAR control := _endpoint ASTYPE IBasicSerialReceiveControl
+            VAR character := IIF(rawPort .AND. control != NULL,control:ReadPortByte(cancellation),_endpoint:ReadByte(cancellation))
             RETURN IIF(character < 0,-1,character & _dataMask)
         CATCH ex AS BasicRuntimeException
             THROW _errors:SerialFailure(Number,ex)

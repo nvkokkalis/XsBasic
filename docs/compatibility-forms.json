@@ -336,12 +336,15 @@
             "XsBasic.Tests.SequentialFileTests.SectorAccountingAppendAndFixedReadsUseTheSameBytes",
             "XsBasic.Tests.ReferenceFileFormTests.RandomEofTracksBackedUpBytesLogicalEndAndSuccessfulPut",
             "XsBasic.Tests.ReferenceFileFormTests.FileErrorFormsAndBareDirectoryListingPreserveOtherHandles",
-            "XsBasic.Tests.ReferenceDeviceFormTests.AsciiSerialEofWaitsForInputAndKeepsTheBackedUpByte"
+            "XsBasic.Tests.ReferenceDeviceFormTests.AsciiSerialEofWaitsForInputAndKeepsTheBackedUpByte",
+            "XsBasic.Tests.SerialTests.FillingTheReceiveQueueReportsOneInputErrorAndKeepsTheBytes",
+            "XsBasic.Tests.SerialTests.ExternalArrivalRetainsItsPrefixAndRawUartReadsDoNotClearTheFault"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #EOF",
             "GIO86 EOF; GIODSK DSKEOF/PGSUB1",
-            "GIOCOM COMEOF explicitly blocks in ASCII and checks queue in BIN"
+            "GIOCOM COMEOF explicitly blocks in ASCII and checks queue in BIN",
+            "Microsoft communications guide F.3/F.4; queue status and deferred receive faults"
           ]
         },
         {
@@ -644,11 +647,13 @@
             "XsBasic.Tests.PeripheralPortTests.KeyboardPortAndBiosRingShareUnexpandedKeystrokes",
             "XsBasic.Tests.PeripheralPortTests.UartAndParallelRegistersShareFileStreamsAndReportBiosAddresses",
             "XsBasic.Tests.PeripheralPortTests.GamePortUsesIbmAxisOrderAndActiveLowButtonsWithoutClearingEdges",
-            "XsBasic.Tests.VideoPortTests.EgaIndexedPlanesLatchesAndRasterRegisters"
+            "XsBasic.Tests.VideoPortTests.EgaIndexedPlanesLatchesAndRasterRegisters",
+            "XsBasic.Tests.SerialTests.ExternalArrivalRetainsItsPrefixAndRawUartReadsDoNotClearTheFault"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #INP",
-            "GWMAIN INP/OUT; IBM PC modeled registers"
+            "GWMAIN INP/OUT; IBM PC modeled registers",
+            "GIOCOM receive status and the modeled raw UART data register"
           ]
         }
       ],
@@ -682,11 +687,14 @@
             "XsBasic.Tests.KeyboardTests.InputFunctionValidatesCountAndFileNumberAndReportsEof",
             "XsBasic.Tests.KeyboardTests.KeyboardFunctionsShareQueueAndFixedInputDoesNotEcho",
             "XsBasic.Tests.SequentialFileTests.FileWidthNumericPrefixesAndNestedFixedInput",
-            "XsBasic.Tests.ReferenceTerminalFormTests.ExplicitKeyboardAndScreenRemainSeparateFromRedirectedStreams"
+            "XsBasic.Tests.ReferenceTerminalFormTests.ExplicitKeyboardAndScreenRemainSeparateFromRedirectedStreams",
+            "XsBasic.Tests.SerialTests.FillingTheReceiveQueueReportsOneInputErrorAndKeepsTheBytes",
+            "XsBasic.Tests.SerialTests.ReceiveFaultPrecedesConsumptionOfAnAsciiBackedUpByte"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #INPUT$",
-            "GIOKYB INFMAP; GIO86 file reads"
+            "GIOKYB INFMAP; GIO86 file reads",
+            "GIOCOM COMSIN/COMRND; Microsoft communications guide F.4 and PC-BASIC read-time overflow rules"
           ]
         },
         {
@@ -696,11 +704,14 @@
             "XsBasic.Tests.KeyboardTests.InputFunctionValidatesCountAndFileNumberAndReportsEof",
             "XsBasic.Tests.KeyboardTests.KeyboardFunctionsShareQueueAndFixedInputDoesNotEcho",
             "XsBasic.Tests.SequentialFileTests.FileWidthNumericPrefixesAndNestedFixedInput",
-            "XsBasic.Tests.ReferenceTerminalFormTests.ExplicitKeyboardAndScreenRemainSeparateFromRedirectedStreams"
+            "XsBasic.Tests.ReferenceTerminalFormTests.ExplicitKeyboardAndScreenRemainSeparateFromRedirectedStreams",
+            "XsBasic.Tests.SerialTests.FillingTheReceiveQueueReportsOneInputErrorAndKeepsTheBytes",
+            "XsBasic.Tests.SerialTests.ReceiveFaultPrecedesConsumptionOfAnAsciiBackedUpByte"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #INPUT$",
-            "GIOKYB INFMAP; GIO86 file reads"
+            "GIOKYB INFMAP; GIO86 file reads",
+            "GIOCOM COMSIN/COMRND; Microsoft communications guide F.4 and PC-BASIC read-time overflow rules"
           ]
         }
       ]
@@ -836,12 +847,15 @@
             "XsBasic.Tests.RandomFileTests.RandomRecordsSupportSequentialBufferIoAndAccessModes",
             "XsBasic.Tests.ReferenceFileFormTests.RandomEofTracksBackedUpBytesLogicalEndAndSuccessfulPut",
             "XsBasic.Tests.SerialTests.SerialGetPutAndDirectIoShareTheReceiveBufferAndFieldStorage",
-            "XsBasic.Tests.ReferenceDeviceFormTests.AsciiSerialEofWaitsForInputAndKeepsTheBackedUpByte"
+            "XsBasic.Tests.ReferenceDeviceFormTests.AsciiSerialEofWaitsForInputAndKeepsTheBackedUpByte",
+            "XsBasic.Tests.SerialTests.FillingTheReceiveQueueReportsOneInputErrorAndKeepsTheBytes",
+            "XsBasic.Tests.SerialTests.ExternalArrivalRetainsItsPrefixAndRawUartReadsDoNotClearTheFault"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LOC",
             "GIODSK DSKLOC; later LOC for 25-bit random records and COM",
-            "GIOCOM COMLOC/COMLOF MAKINT; integer seed probe for small serial counts"
+            "GIOCOM COMLOC/COMLOF MAKINT; integer seed probe for small serial counts",
+            "Microsoft communications guide F.3/F.4; queue status and deferred receive faults"
           ]
         }
       ],
@@ -861,12 +875,15 @@
             "XsBasic.Tests.SequentialFileTests.SectorAccountingAppendAndFixedReadsUseTheSameBytes",
             "XsBasic.Tests.RandomFileTests.FieldDescriptorsShareGuestBytesAndSurviveCollection",
             "XsBasic.Tests.ReferenceFileFormTests.RandomEofTracksBackedUpBytesLogicalEndAndSuccessfulPut",
-            "XsBasic.Tests.ReferenceDeviceFormTests.AsciiSerialEofWaitsForInputAndKeepsTheBackedUpByte"
+            "XsBasic.Tests.ReferenceDeviceFormTests.AsciiSerialEofWaitsForInputAndKeepsTheBackedUpByte",
+            "XsBasic.Tests.SerialTests.FillingTheReceiveQueueReportsOneInputErrorAndKeepsTheBytes",
+            "XsBasic.Tests.SerialTests.ExternalArrivalRetainsItsPrefixAndRawUartReadsDoNotClearTheFault"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LOF",
             "GIODSK DSKLOF/VALTYP=8",
-            "GIOCOM COMLOC/COMLOF MAKINT; integer seed probe for small serial counts"
+            "GIOCOM COMLOC/COMLOF MAKINT; integer seed probe for small serial counts",
+            "Microsoft communications guide F.3/F.4; queue status and deferred receive faults"
           ]
         }
       ]
@@ -2215,11 +2232,13 @@
           "tests": [
             "XsBasic.Tests.ReferenceDeviceFormTests.StoppedKeyAndSecondComEventsAreDeliveredWhenReenabled",
             "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized",
-            "XsBasic.Tests.EventTests.PenSerialJoystickAndPlayEventsFollowTheSharedPriorityTable"
+            "XsBasic.Tests.EventTests.PenSerialJoystickAndPlayEventsFollowTheSharedPriorityTable",
+            "XsBasic.Tests.SerialTests.ComEventAndStatusPollingLeaveTheReadFaultForTheErrorHandler"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #COM",
-            "GWSTS SEVSTT/SEVALL; later COM switch reference"
+            "GWSTS SEVSTT/SEVALL; later COM switch reference",
+            "COM event queue observation and later read-time error 69"
           ]
         }
       ],
@@ -2967,11 +2986,14 @@
             "XsBasic.Tests.SerialTests.SerialGetPutAndDirectIoShareTheReceiveBufferAndFieldStorage",
             "XsBasic.Tests.SerialTests.OverflowAndCancelledSerialReadsRetainTheFileAndQueuedData",
             "XsBasic.Tests.ReferenceDeviceFormTests.SerialGetPutDefaultToTheFieldRecordLength",
-            "XsBasic.Tests.ReferenceDeviceFormTests.AsciiSerialEofWaitsForInputAndKeepsTheBackedUpByte"
+            "XsBasic.Tests.ReferenceDeviceFormTests.AsciiSerialEofWaitsForInputAndKeepsTheBackedUpByte",
+            "XsBasic.Tests.SerialTests.FillingTheReceiveQueueReportsOneInputErrorAndKeepsTheBytes",
+            "XsBasic.Tests.SerialTests.ReceiveFaultPrecedesConsumptionOfAnAsciiBackedUpByte"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #GET-serial",
-            "GIOCOM COMRND/COMSIN/COMEOF"
+            "GIOCOM COMRND/COMSIN/COMEOF",
+            "GIOCOM COMSIN/COMRND; Microsoft communications guide F.4 and PC-BASIC read-time overflow rules"
           ]
         }
       ],
@@ -3203,11 +3225,14 @@
           "status": "verified",
           "tests": [
             "XsBasic.Tests.SequentialFileTests.WriteInputAndLineInputRoundTripCp437Fields",
-            "XsBasic.Tests.SequentialFileTests.UsingFixedBytesAndPartialInputErrorsKeepTheirFileState"
+            "XsBasic.Tests.SequentialFileTests.UsingFixedBytesAndPartialInputErrorsKeepTheirFileState",
+            "XsBasic.Tests.SerialTests.FillingTheReceiveQueueReportsOneInputErrorAndKeepsTheBytes",
+            "XsBasic.Tests.SerialTests.ReceiveFaultPrecedesConsumptionOfAnAsciiBackedUpByte"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #INPUT-file",
-            "GIO86 sequential input; GWMAIN SCNVAL"
+            "GIO86 sequential input; GWMAIN SCNVAL",
+            "GIOCOM COMSIN/COMRND; Microsoft communications guide F.4 and PC-BASIC read-time overflow rules"
           ]
         }
       ]
@@ -3574,12 +3599,15 @@
           "tests": [
             "XsBasic.Tests.SequentialFileTests.WriteInputAndLineInputRoundTripCp437Fields",
             "XsBasic.Tests.SequentialFileTests.FileWidthNumericPrefixesAndNestedFixedInput",
-            "XsBasic.Tests.ReferenceFileFormTests.LineInputStopsAtTheStringLimitWithoutDiscardingTheRemainingLine"
+            "XsBasic.Tests.ReferenceFileFormTests.LineInputStopsAtTheStringLimitWithoutDiscardingTheRemainingLine",
+            "XsBasic.Tests.SerialTests.FillingTheReceiveQueueReportsOneInputErrorAndKeepsTheBytes",
+            "XsBasic.Tests.SerialTests.ReceiveFaultPrecedesConsumptionOfAnAsciiBackedUpByte"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LINE-INPUT-file",
             "GIO86 sequential input",
-            "DSKCOM STRCHR/QUIT2B"
+            "DSKCOM STRCHR/QUIT2B",
+            "GIOCOM COMSIN/COMRND; Microsoft communications guide F.4 and PC-BASIC read-time overflow rules"
           ]
         }
       ]
@@ -4832,11 +4860,13 @@
           "tests": [
             "XsBasic.Tests.SerialTests.SerialGetPutAndDirectIoShareTheReceiveBufferAndFieldStorage",
             "XsBasic.Tests.ReferenceDeviceFormTests.SerialGetPutDefaultToTheFieldRecordLength",
-            "XsBasic.Tests.SerialTests.FormattedSerialOutputAndLineInputUseThePortWidthAndLfOption"
+            "XsBasic.Tests.SerialTests.FormattedSerialOutputAndLineInputUseThePortWidthAndLfOption",
+            "XsBasic.Tests.SerialTests.ReceiveStatusKeepsFaultsAcrossPollsAndRearmsAfterDraining"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #PUT-serial",
-            "GIOCOM COMRND/COMSOT"
+            "GIOCOM COMRND/COMSOT",
+            "Shared receive queue full transition and synchronous transmit overflow"
           ]
         }
       ],

@@ -248,6 +248,9 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
         RequireRead()
         cancellation.ThrowIfCancellationRequested()
         IF _lookahead >= 0
+            IF IsSerial
+                _serial:CheckReceiveFaults()
+            ENDIF
             RETURN TakeLookahead()
         ENDIF
         IF _logicalEof

@@ -39,9 +39,54 @@ PUBLIC CLASS ReferenceDeviceFormTests
         Assert.Equal(0,sink:Tones[5]:Frequency)
         Assert.Equal(2.5,sink:Tones[5]:Duration:TotalMilliseconds)
         Assert.Equal(10.0,sink:Tones[6]:Duration:TotalMilliseconds)
-        Submit(session,e"Q%=8:PLAY \"MLT120C=Q%;\":IF PLAY(255)<>7 THEN ERROR 5")
+        Submit(session,e"Q%=8:PLAY \"MLT120L=Q%;C\":IF PLAY(255)<>7 THEN ERROR 5")
         Assert.Equal(250.0,sink:Tones[7]:Duration:TotalMilliseconds)
         Submit(session,"SOUND 0,0")
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD PlayAcceptsSingleSeparatorsAndNumericLiteralNoteLengths() AS VOID
+        VAR sink := CapturingAudioSink{}
+        USING VAR session := AudioSession(PeripheralTestClock{},sink)
+        // PLYNU3 and VALSC2 accept literal overrides, including the
+        // continuation after the terminated numeric note argument.
+        Submit(session,e"QL%=8:NN%=25:PLAY \"MB;ML;T++120;L=Q L%;C0;\"")
+        Submit(session,e"PLAY \"N=N N%;8;P--8.\"")
+        Submit(session,e"PLAY \"L=\"+VARPTR$(QL%)+\";P8\"")
+        Assert.Equal(4,sink:Tones:Count)
+        Assert.Equal(1047,sink:Tones[0]:Frequency)
+        Assert.Equal(262,sink:Tones[1]:Frequency)
+        Assert.Equal(250.0,sink:Tones[0]:Duration:TotalMilliseconds)
+        Assert.Equal(250.0,sink:Tones[1]:Duration:TotalMilliseconds)
+        Assert.Equal(0,sink:Tones[2]:Frequency)
+        Assert.Equal(375.0,sink:Tones[2]:Duration:TotalMilliseconds)
+        Assert.Equal(250.0,sink:Tones[3]:Duration:TotalMilliseconds)
+    END METHOD
+
+    [Theory];
+    [InlineData("C=Q%;")];
+    [InlineData("N25;=Q%;")];
+    [InlineData("MB;;L4")];
+    [InlineData("L8;;")];
+    [InlineData("L=Q%;;P8")];
+    [InlineData("N25;;8")];
+    [InlineData(";ML")];
+    [InlineData("XA$;;")];
+    PUBLIC METHOD PlayRejectsVariableNoteLengthsAndRepeatedSeparators(source AS STRING) AS VOID
+        VAR sink := CapturingAudioSink{}
+        USING VAR session := AudioSession(PeripheralTestClock{},sink)
+        Submit(session,e"Q%=8:A$=\"P8\":PLAY \"MB\"")
+        Assert.False(session:SubmitLine("PLAY "+e"\""+source+e"\"",CancellationToken.None))
+        Submit(session,"IF ERR<>5 THEN ERROR 5")
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD PlayRejectsRawVariablePointerAsNoteLength() AS VOID
+        VAR sink := CapturingAudioSink{}
+        USING VAR session := AudioSession(PeripheralTestClock{},sink)
+        Submit(session,e"Q%=8:PLAY \"MB\"")
+        Assert.False(session:SubmitLine(e"PLAY \"C=\"+VARPTR$(Q%)",CancellationToken.None))
+        Submit(session,"IF ERR<>5 THEN ERROR 5")
     END METHOD
 
     [Fact];

@@ -2665,11 +2665,13 @@
             "XsBasic.Tests.GraphicsDrawingTests.DrawMacroMovementAndPrefixesShareTheGraphicsPosition",
             "XsBasic.Tests.GraphicsDrawingTests.DrawScaleRotationAndResetsUsePhysicalPixelAspect",
             "XsBasic.Tests.GraphicsDrawingTests.DrawMacroVariablesAndNestedStringsUseBasicResolution",
+            "XsBasic.Tests.GraphicsDrawingTests.DrawMacroReferenceScanningSkipsSpacesAndAccumulatesSigns",
+            "XsBasic.Tests.GraphicsDrawingTests.DrawMacroReferenceLimitCountsFetchedCharactersIncludingTerminator",
             "XsBasic.Tests.GraphicsDrawingTests.DrawPaintAndMalformedMacrosHaveDefinedBehavior"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #DRAW",
-            "ADVGRP DRWTAB/DMOVE/DOSCAL; MACLNG FETCHR/VALSCN/SCNVAR"
+            "ADVGRP DRWTAB/DMOVE/DOSCAL; MACLNG FETCHR/FETCHZ/VALSC3/SCNVAR"
           ]
         },
         {
@@ -2679,6 +2681,7 @@
             "XsBasic.Tests.GraphicsDrawingTests.DrawMacroMovementAndPrefixesShareTheGraphicsPosition",
             "XsBasic.Tests.GraphicsDrawingTests.DrawScaleRotationAndResetsUsePhysicalPixelAspect",
             "XsBasic.Tests.GraphicsDrawingTests.DrawMacroVariablesAndNestedStringsUseBasicResolution",
+            "XsBasic.Tests.GraphicsDrawingTests.DrawMacroReferenceScanningSkipsSpacesAndAccumulatesSigns",
             "XsBasic.Tests.GraphicsDrawingTests.DrawPaintAndMalformedMacrosHaveDefinedBehavior"
           ],
           "evidence": [
@@ -2693,6 +2696,8 @@
             "XsBasic.Tests.GraphicsDrawingTests.DrawMacroMovementAndPrefixesShareTheGraphicsPosition",
             "XsBasic.Tests.GraphicsDrawingTests.DrawScaleRotationAndResetsUsePhysicalPixelAspect",
             "XsBasic.Tests.GraphicsDrawingTests.DrawMacroVariablesAndNestedStringsUseBasicResolution",
+            "XsBasic.Tests.GraphicsDrawingTests.DrawMacroReferenceScanningSkipsSpacesAndAccumulatesSigns",
+            "XsBasic.Tests.GraphicsDrawingTests.DrawMacroReferenceLimitCountsFetchedCharactersIncludingTerminator",
             "XsBasic.Tests.GraphicsDrawingTests.DrawPaintAndMalformedMacrosHaveDefinedBehavior"
           ],
           "evidence": [
@@ -2701,7 +2706,7 @@
           ]
         }
       ],
-      "note": "Source-based macro operations and later TA/P are tested. Non-orthogonal TA uses host trigonometry and needs authentic rounding comparison."
+      "note": "Source-based macro operations, fetched-character reference limits, repeated signs and later TA/P are tested. Non-orthogonal TA uses host trigonometry and needs authentic rounding comparison."
     },
     {
       "kind": "statement",
@@ -4645,12 +4650,15 @@
           "status": "awaiting-reference",
           "tests": [
             "XsBasic.Tests.ReferenceDeviceFormTests.PlayNumberedNoteLengthsAndIndependentArticulationRounding",
+            "XsBasic.Tests.ReferenceDeviceFormTests.PlayAcceptsSingleSeparatorsAndNumericLiteralNoteLengths",
+            "XsBasic.Tests.ReferenceDeviceFormTests.PlayRejectsVariableNoteLengthsAndRepeatedSeparators",
+            "XsBasic.Tests.ReferenceDeviceFormTests.PlayRejectsRawVariablePointerAsNoteLength",
             "XsBasic.Tests.SoundTests.PlayUsesOriginalNoteTableTimingAndAnIndependentBackgroundQueue",
             "XsBasic.Tests.SoundTests.SpeakerPcmPreservesPhaseAcrossBlocksAndSilentOutputOptions"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #PLAY",
-            "GWSTS PLYTAB/NOTTAB/PLYNU3/PLYNO6/PLYNO7; MACLNG variable macros"
+            "GWSTS PLYTAB/NOTTAB/PLYNU3/PLYNO6/PLYNO7 and MACLNG VALSC2/SCNVAR; later MML separator and literal note-length rules"
           ]
         },
         {
@@ -4658,16 +4666,19 @@
           "status": "awaiting-reference",
           "tests": [
             "XsBasic.Tests.ReferenceDeviceFormTests.PlayNumberedNoteLengthsAndIndependentArticulationRounding",
+            "XsBasic.Tests.ReferenceDeviceFormTests.PlayAcceptsSingleSeparatorsAndNumericLiteralNoteLengths",
+            "XsBasic.Tests.ReferenceDeviceFormTests.PlayRejectsVariableNoteLengthsAndRepeatedSeparators",
+            "XsBasic.Tests.ReferenceDeviceFormTests.PlayRejectsRawVariablePointerAsNoteLength",
             "XsBasic.Tests.SoundTests.PlayUsesOriginalNoteTableTimingAndAnIndependentBackgroundQueue",
             "XsBasic.Tests.SoundTests.SpeakerPcmPreservesPhaseAcrossBlocksAndSilentOutputOptions"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #PLAY",
-            "GWSTS PLYTAB/NOTTAB/PLYNU3/PLYNO6/PLYNO7; MACLNG variable macros"
+            "GWSTS PLYTAB/NOTTAB/PLYNU3/PLYNO6/PLYNO7 and MACLNG VALSC2/SCNVAR; later MML separator and literal note-length rules"
           ]
         }
       ],
-      "note": "Generic note timing, integer pitch, optional note length, independent articulation gap truncation and queue behavior are source-tested. Extreme dotted duration and authentic later timer behavior still require 3.23."
+      "note": "Generic note timing, integer pitch, literal note-length overrides, numeric and string variable parameters, single separators, independent articulation gap truncation and queue behavior are source-tested. Extreme dotted duration and authentic later timer behavior still require 3.23."
     },
     {
       "kind": "statement",

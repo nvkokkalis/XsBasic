@@ -1,4 +1,5 @@
 USING System
+USING System.Text
 USING System.Threading
 NAMESPACE XsBasic.Core
 
@@ -8,12 +9,15 @@ INTERNAL SEALED CLASS BasicMacroReader
     PRIVATE INITONLY _source AS STRING
     PRIVATE INITONLY _runtime AS BasicRuntime
     PRIVATE INITONLY _cancellation AS CancellationToken
+    PRIVATE INITONLY _singleSeparators AS LOGIC
     PRIVATE _position AS INT
+    PRIVATE _previous AS CHAR
 
-    PUBLIC CONSTRUCTOR(source AS STRING, runtime AS BasicRuntime, cancellation AS CancellationToken)
+    PUBLIC CONSTRUCTOR(source AS STRING, runtime AS BasicRuntime, cancellation AS CancellationToken, singleSeparators := FALSE AS LOGIC)
         _source := source
         _runtime := runtime
         _cancellation := cancellation
+        _singleSeparators := singleSeparators
     END CONSTRUCTOR
 
     PRIVATE METHOD SkipSpaces() AS VOID
@@ -36,13 +40,19 @@ INTERNAL SEALED CLASS BasicMacroReader
             THROW BasicRuntimeException{5}
         ENDIF
         VAR value := Char.ToUpperInvariant(_source[_position])
+        // MML permits one separator between commands. This includes a
+        // semicolon already consumed by a numeric or variable argument.
+        IF _singleSeparators .AND. value == ';' .AND. (_previous == (CHAR)0 .OR. _previous == ';')
+            THROW BasicRuntimeException{5}
+        ENDIF
         _position++
+        _previous := value
         RETURN value
     END METHOD
 
     PUBLIC METHOD Match(value AS CHAR) AS LOGIC
         IF !AtEnd() .AND. Peek() == value
-            _position++
+            Take()
             RETURN TRUE
         ENDIF
         RETURN FALSE
@@ -62,14 +72,15 @@ INTERNAL SEALED CLASS BasicMacroReader
             ENDIF
             THROW BasicRuntimeException{5}
         ENDIF
+        VAR sign := 1
+        // VALSC3 processes successive signs before the numeric argument.
+        DO WHILE Peek() == '+' .OR. Peek() == '-'
+            IF Take() == '-'
+                sign := -sign
+            ENDIF
+        ENDDO
         IF Match(';')
             RETURN 0
-        ENDIF
-        VAR sign := 1
-        IF Match('-')
-            sign := -1
-        ELSE
-            Match('+')
         ENDIF
         LOCAL number AS INT
         IF Match('=')
@@ -105,15 +116,20 @@ INTERNAL SEALED CLASS BasicMacroReader
                 RETURN _runtime:Variables:Memory:ReadValue(BasicValueBytes.ReadWord(pointerBytes,1),kind)
             ENDIF
         ENDIF
-        SkipSpaces()
-        VAR start := _position
-        VAR finish := _source:IndexOf(';',start)
-        IF finish <= start .OR. finish-start > 40
+        // SCNVAR copies characters through FETCHZ, so ASCII spaces are
+        // skipped and letters uppercased throughout the reference. Its
+        // 40-character buffer includes the terminating semicolon.
+        IF Peek() < 'A' .OR. Peek() > 'Z'
             THROW BasicRuntimeException{5}
         ENDIF
-        VAR referenceText := _source:Substring(start,finish-start)
-        _position := finish+1
-        VAR parser := BasicParser{BasicLexer.Tokenize(referenceText),_runtime,0,_cancellation}
+        VAR referenceText := StringBuilder{}
+        DO WHILE !Match(';')
+            IF referenceText:Length == 39
+                THROW BasicRuntimeException{5}
+            ENDIF
+            referenceText:Append(Take())
+        ENDDO
+        VAR parser := BasicParser{BasicLexer.Tokenize(referenceText:ToString()),_runtime,0,_cancellation}
         TRY
             VAR reference := parser:ReadReference()
             IF parser:Position != parser:Tokens:Count

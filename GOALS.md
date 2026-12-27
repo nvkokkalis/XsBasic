@@ -37,7 +37,7 @@ Phase 11 corrected early binary MERGE rejection, ASCII program EOF and encoding 
 
 ### Milestone status
 
-Phase 12 is in progress following a further reference audit. The conditional GOTO loop scanner correction passes all 751 Debug tests. Remaining tasks are the shared DRAW/PLAY macro grammar, physical-console pause and printer controls, shared Alt+numpad CP437 entry and integrated acceptance.
+Phase 12 is in progress following a further reference audit. The conditional GOTO loop scanner and shared DRAW/PLAY macro grammar corrections pass all 763 Debug tests. Remaining tasks are physical-console pause and printer controls, shared Alt+numpad CP437 entry and integrated acceptance.
 
 The reference-based acceptance criteria are met through Phase 11. The [acceptance runner](tests/Verify-Compatibility.ps1) passed 216 actual interpreter runs in Debug and Release, covering both hosts, all three BAS formats, both math modes, all eight video profile and memory-capacity configurations, exact printer and data-file bytes, redirected CP437 input/output and forced host exit. The X# diff scanner reported zero findings across the 33 changed X# files. Release interaction checks verified native graphics-mode continued LINE INPUT with POS and SCREEN queries and physical-console cursor navigation, insertion, bounded editing and multi-line EDIT. All Phase 11 implementation steps and their regressions are complete within the reference-based milestone scope.
 

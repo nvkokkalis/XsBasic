@@ -311,6 +311,35 @@ PUBLIC CLASS GraphicsDrawingTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD DrawMacroReferenceScanningSkipsSpacesAndAccumulatesSigns() AS VOID
+        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null}
+        USING VAR session := BasicSession{terminal}
+        VAR cancellation := CancellationToken.None
+        // MACLNG FETCHZ uppercases and skips spaces within SCNVAR.
+        // VALSC3 recursively consumes signs before the argument.
+        Assert.True(session:SubmitLine(e"SCREEN 7:KEY OFF:AB%=4:DIM A%(2):A%(2)=2:DB$=\"L1\":DRAW \"BM100,100 C3 R=a b %; D - - 3 R--=A % ( 1 + 1 ); X d b $;\"",cancellation))
+        VAR frame := (BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot()
+        Assert.Equal(3,Pixel(frame,104,101))
+        Assert.Equal(3,Pixel(frame,106,103))
+        Assert.True(session:SubmitLine("IF POINT(0)<>105 OR POINT(1)<>103 THEN ERROR 5",cancellation))
+        Assert.True(session:SubmitLine(e"DRAW \"R=\"+VARPTR$(AB%)",cancellation))
+        Assert.True(session:SubmitLine("IF POINT(0)<>109 THEN ERROR 5",cancellation))
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD DrawMacroReferenceLimitCountsFetchedCharactersIncludingTerminator() AS VOID
+        USING VAR session := BasicSession{TextWriter.Null}
+        VAR cancellation := CancellationToken.None
+        VAR name := "V"+String{'A',37}+"%"
+        Assert.True(session:SubmitLine("SCREEN 7:KEY OFF:"+name+"=2",cancellation))
+        // 39 fetched characters plus the semicolon fit in SCNVAR's buffer.
+        Assert.True(session:SubmitLine(e"DRAW \"BM100,100 R="+name:Insert(12,"    ")+e";\"",cancellation))
+        Assert.True(session:SubmitLine("IF POINT(0)<>102 THEN ERROR 5",cancellation))
+        Assert.False(session:SubmitLine(e"DRAW \"R="+name:Insert(1,"A")+e";\"",cancellation))
+        Assert.True(session:SubmitLine("IF ERR<>5 THEN ERROR 5",cancellation))
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD DrawPaintAndMalformedMacrosHaveDefinedBehavior() AS VOID
         VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null}
         VAR session := BasicSession{terminal}

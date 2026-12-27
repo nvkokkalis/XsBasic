@@ -29,7 +29,7 @@ INTERNAL SEALED CLASS BasicMusicPlayer
     INTERNAL METHOD Play(source AS STRING, runtime AS BasicRuntime, cancellation AS CancellationToken) AS VOID
         _sound:BeginPlay()
         VAR frames := Stack<BasicMacroReader>{}
-        frames:Push(BasicMacroReader{source,runtime,cancellation})
+        frames:Push(BasicMacroReader{source,runtime,cancellation,TRUE})
         DO WHILE frames:Count > 0
             cancellation.ThrowIfCancellationRequested()
             VAR macro := frames:Peek()
@@ -90,7 +90,7 @@ INTERNAL SEALED CLASS BasicMusicPlayer
                 VAR nested := macro:ReadVariable():StringValue()
                 IF nested:Length > 0
                     runtime:RequireStack(frames:Count*4)
-                    frames:Push(BasicMacroReader{nested,runtime,cancellation})
+                    frames:Push(BasicMacroReader{nested,runtime,cancellation,TRUE})
                 ENDIF
             OTHERWISE
                 THROW BasicRuntimeException{5}
@@ -110,10 +110,13 @@ INTERNAL SEALED CLASS BasicMusicPlayer
 
     PRIVATE METHOD ReadNoteLength(macro AS BasicMacroReader) AS INT
         VAR following := macro:Peek()
-        IF following == '=' .OR. (following >= '0' .AND. following <= '9')
+        // PLYNU3 calls VALSC2 directly, which reads digits without VARGET
+        // or sign processing. Use L with a variable for a default length.
+        IF following >= '0' .AND. following <= '9'
             VAR specified := InRange(macro:ReadNumber(FALSE,0),0,64)
             RETURN IIF(specified == 0,_length,specified)
         ENDIF
+        macro:Match(';')
         RETURN _length
     END METHOD
 

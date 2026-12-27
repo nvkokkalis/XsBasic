@@ -1,0 +1,251 @@
+USING System
+USING System.Collections.Generic
+USING System.IO
+NAMESPACE XsBasic.Core
+
+INTERNAL ENUM BasicFileMode
+    @@Input := 1
+    Output := 2
+    Random := 4
+    Append := 8
+END ENUM
+
+INTERNAL ENUM BasicFileDevice
+    Disk
+    Keyboard
+    Screen
+    ConsoleOutput
+    Printer1
+    Printer2
+    Printer3
+    NullDevice
+END ENUM
+
+INTERNAL SEALED CLASS BasicFileSpec
+    INTERNAL PROPERTY Device AS BasicFileDevice AUTO GET
+    INTERNAL PROPERTY HostPath AS STRING AUTO GET
+    INTERNAL PROPERTY Drive AS CHAR AUTO GET
+
+    INTERNAL CONSTRUCTOR(device AS BasicFileDevice, hostPath := "" AS STRING, drive := ' ' AS CHAR)
+        SELF:Device := device
+        SELF:HostPath := hostPath
+        SELF:Drive := drive
+    END CONSTRUCTOR
+END CLASS
+
+INTERNAL SEALED CLASS BasicDosDrive
+    INTERNAL PROPERTY Root AS STRING AUTO GET
+    INTERNAL PROPERTY Current AS STRING AUTO GET SET
+    INTERNAL PROPERTY Mounted AS LOGIC AUTO GET
+
+    INTERNAL CONSTRUCTOR(root AS STRING, current AS STRING, mounted AS LOGIC)
+        SELF:Root := root
+        SELF:Current := current
+        SELF:Mounted := mounted
+    END CONSTRUCTOR
+END CLASS
+
+// Current directories and mounted roots belong to the BASIC session. The
+// host process's current directory is only read at construction time.
+INTERNAL SEALED CLASS BasicDosFileSystem
+    PRIVATE INITONLY _drives := Dictionary<CHAR,BasicDosDrive>{} AS Dictionary<CHAR,BasicDosDrive>
+    PRIVATE INITONLY _defaultDrive AS CHAR
+
+    INTERNAL CONSTRUCTOR(options AS BasicSessionOptions)
+        VAR current := Directory.GetCurrentDirectory()
+        VAR root := Path.GetPathRoot(current) ?? current
+        VAR nativeDrive := IIF(root:Length >= 2 .AND. root[1] == ':',Char.ToUpperInvariant(root[0]),'C')
+        _drives:Add(nativeDrive,BasicDosDrive{root,current,FALSE})
+        FOREACH entry AS KeyValuePair<CHAR,STRING> IN options:Mounts
+            _drives[entry:Key] := BasicDosDrive{entry:Value,entry:Value,TRUE}
+        NEXT
+        _defaultDrive := IIF(options:DefaultDrive == ' ',nativeDrive,options:DefaultDrive)
+        IF options:DefaultDrive != ' '
+            TRY
+                GetDrive(_defaultDrive)
+            CATCH AS BasicRuntimeException
+                THROW ArgumentException{"The default DOS drive is unavailable."}
+            END TRY
+        ENDIF
+    END CONSTRUCTOR
+
+    INTERNAL PROPERTY CurrentDirectory AS STRING => GetDrive(_defaultDrive):Current
+    INTERNAL PROPERTY DefaultDrive AS CHAR => _defaultDrive
+
+    PRIVATE METHOD GetDrive(letter AS CHAR) AS BasicDosDrive
+        IF _drives:TryGetValue(letter,OUT VAR mapped)
+            RETURN mapped
+        ENDIF
+        VAR root := letter:ToString()+":\"
+        IF !OperatingSystem.IsWindows() .OR. !Directory.Exists(root)
+            THROW BasicRuntimeException{71}
+        ENDIF
+        mapped := BasicDosDrive{root,root,FALSE}
+        _drives:Add(letter,mapped)
+        RETURN mapped
+    END METHOD
+
+    INTERNAL METHOD Resolve(text AS STRING, mode AS BasicFileMode, programExtension := FALSE AS LOGIC) AS BasicFileSpec
+        text := text:Trim()
+        IF text:Length == 0
+            THROW BasicRuntimeException{52}
+        ENDIF
+        VAR device := DeviceName(text,mode)
+        IF device != BasicFileDevice.Disk
+            RETURN BasicFileSpec{device}
+        ENDIF
+        IF text:EndsWith(':')
+            THROW BasicRuntimeException{52}
+        ENDIF
+        RETURN ResolvePath(text,programExtension,FALSE)
+    END METHOD
+
+    PRIVATE STATIC METHOD DeviceName(text AS STRING, mode AS BasicFileMode) AS BasicFileDevice
+        VAR name := text:ToUpperInvariant()
+        SWITCH name
+        CASE "SCRN:"
+            RETURN BasicFileDevice.Screen
+        CASE "KYBD:"
+            RETURN BasicFileDevice.Keyboard
+        CASE "CONS:"
+            RETURN BasicFileDevice.ConsoleOutput
+        CASE "LPT1:"
+            RETURN BasicFileDevice.Printer1
+        CASE "LPT2:"
+            RETURN BasicFileDevice.Printer2
+        CASE "LPT3:"
+            RETURN BasicFileDevice.Printer3
+        END SWITCH
+        IF name:StartsWith("COM1:") .OR. name:StartsWith("COM2:") .OR. name:StartsWith("CAS1:")
+            THROW BasicRuntimeException{68}
+        ENDIF
+        // DOS reserved filenames also work with a drive or directory prefix.
+        VAR last := Math.Max(name:LastIndexOf((CHAR)92),name:LastIndexOf('/'))
+        last := Math.Max(last,name:LastIndexOf(':'))
+        VAR basename := IIF(last == name:Length-1,name:TrimEnd(':'),name:Substring(last+1))
+        VAR dot := basename:IndexOf('.')
+        IF dot >= 0
+            basename := basename:Substring(0,dot)
+        ENDIF
+        SWITCH basename
+        CASE "CON"
+            RETURN IIF(mode == BasicFileMode.@@Input,BasicFileDevice.Keyboard,BasicFileDevice.Screen)
+        CASE "PRN"
+        CASE "LPT1"
+            RETURN BasicFileDevice.Printer1
+        CASE "LPT2"
+            RETURN BasicFileDevice.Printer2
+        CASE "LPT3"
+            RETURN BasicFileDevice.Printer3
+        CASE "NUL"
+            RETURN BasicFileDevice.NullDevice
+        CASE "AUX"
+        CASE "COM1"
+        CASE "COM2"
+            THROW BasicRuntimeException{68}
+        END SWITCH
+        RETURN BasicFileDevice.Disk
+    END METHOD
+
+    INTERNAL METHOD ResolvePath(text AS STRING, programExtension AS LOGIC, isDirectory AS LOGIC) AS BasicFileSpec
+        text := text:Trim()
+        IF String.IsNullOrEmpty(text)
+            THROW BasicRuntimeException{64}
+        ENDIF
+        TRY
+            // Preserve explicit native UNC paths as well as native drive paths.
+            IF text:StartsWith(e"\\\\",StringComparison.Ordinal)
+                VAR nativePath := IIF(isDirectory,text,WithExtension(text,programExtension))
+                RETURN BasicFileSpec{BasicFileDevice.Disk,Path.GetFullPath(nativePath),_defaultDrive}
+            ENDIF
+            VAR letter := _defaultDrive
+            VAR explicitDrive := text:Length >= 2 .AND. text[1] == ':'
+            IF explicitDrive
+                letter := Char.ToUpperInvariant(text[0])
+                IF letter < 'A' .OR. letter > 'Z'
+                    THROW BasicRuntimeException{52}
+                ENDIF
+                text := text:Substring(2)
+            ENDIF
+            IF text:Contains(':')
+                THROW BasicRuntimeException{64}
+            ENDIF
+            IF !isDirectory .AND. (text:Length == 0 .OR. text:EndsWith((CHAR)92) .OR. text:EndsWith('/'))
+                THROW BasicRuntimeException{64}
+            ENDIF
+            VAR drive := GetDrive(letter)
+            VAR rooted := text:StartsWith((CHAR)92) .OR. text:StartsWith('/')
+            VAR nativeAbsolute := rooted .AND. !drive:Mounted .AND. (explicitDrive .OR. !OperatingSystem.IsWindows())
+            VAR current := IIF(rooted,drive:Root,drive:Current)
+            VAR parts := text:Split(<CHAR>{(CHAR)92,'/'},StringSplitOptions.RemoveEmptyEntries)
+            FOR VAR index := 0 UPTO parts:Length-1
+                VAR component := parts[index]
+                IF index == parts:Length-1 .AND. !isDirectory .AND. (component == "." .OR. component == "..")
+                    THROW BasicRuntimeException{64}
+                ENDIF
+                IF component == "."
+                    LOOP
+                ELSEIF component == ".."
+                    IF !SamePath(current,drive:Root)
+                        current := Path.GetDirectoryName(current) ?? drive:Root
+                    ENDIF
+                    LOOP
+                ENDIF
+                IF index == parts:Length-1 .AND. !isDirectory
+                    component := WithExtension(component,programExtension)
+                ENDIF
+                IF component:Length == 0 .OR. component:IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 .OR. component:Contains('*') .OR. component:Contains('?')
+                    THROW BasicRuntimeException{64}
+                ENDIF
+                VAR exact := Path.Combine(current,component)
+                IF Directory.Exists(exact) .OR. File.Exists(exact)
+                    current := exact
+                    LOOP
+                ENDIF
+                VAR shortName := DosName(component)
+                IF shortName != NULL
+                    VAR alternate := Path.Combine(current,shortName)
+                    IF Directory.Exists(alternate) .OR. File.Exists(alternate) .OR. !nativeAbsolute
+                        current := alternate
+                        LOOP
+                    ENDIF
+                ENDIF
+                current := exact
+            NEXT
+            RETURN BasicFileSpec{BasicFileDevice.Disk,Path.GetFullPath(current),letter}
+        CATCH AS ArgumentException
+            THROW BasicRuntimeException{64}
+        CATCH AS NotSupportedException
+            THROW BasicRuntimeException{64}
+        END TRY
+    END METHOD
+
+    INTERNAL STATIC METHOD SamePath(left AS STRING, right AS STRING) AS LOGIC
+        RETURN String.Equals(Path.TrimEndingDirectorySeparator(left),Path.TrimEndingDirectorySeparator(right),StringComparison.OrdinalIgnoreCase)
+    END METHOD
+
+    PRIVATE STATIC METHOD WithExtension(name AS STRING, programExtension AS LOGIC) AS STRING
+        IF name == "." .OR. name == ".."
+            THROW BasicRuntimeException{64}
+        ENDIF
+        IF name:EndsWith('.')
+            RETURN name:Substring(0,name:Length-1)
+        ENDIF
+        RETURN IIF(programExtension .AND. !Path.GetFileName(name):Contains('.'),name+".BAS",name)
+    END METHOD
+
+    INTERNAL STATIC METHOD DosName(name AS STRING) AS STRING?
+        VAR pieces := name:Trim():ToUpperInvariant():Split('.')
+        VAR stem := pieces[0]:Substring(0,Math.Min(8,pieces[0]:Length))
+        VAR extension := IIF(pieces:Length < 2,"",pieces[1]:Substring(0,Math.Min(3,pieces[1]:Length)))
+        IF stem:Length == 0
+            RETURN NULL
+        ENDIF
+        FOREACH character AS CHAR IN stem+extension
+            IF character < ' ' .OR. character > '~' .OR. e"\"*+.,/:;<=>?\\[]|":Contains(character)
+                RETURN NULL
+            ENDIF
+        NEXT
+        RETURN stem+IIF(extension:Length > 0,"."+extension,"")
+    END METHOD
+END CLASS

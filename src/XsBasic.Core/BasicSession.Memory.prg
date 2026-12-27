@@ -82,7 +82,7 @@ PUBLIC PARTIAL CLASS BasicSession
     PRIVATE METHOD ExecuteMemoryImage(parser AS BasicParser, saving AS LOGIC) AS VOID
         _runtime:RequireMemoryAccess()
         TRY
-            VAR filename := FilePath(parser:Expression(1):StringValue())
+            VAR spec := ProgramSpec(parser:Expression(1):StringValue(),IIF(saving,BasicFileMode.Output,BasicFileMode.@@Input))
             VAR memory := _runtime:GuestMemory
             IF saving
                 parser:Require(",")
@@ -90,19 +90,20 @@ PUBLIC PARTIAL CLASS BasicSession
                 parser:Require(",")
                 VAR count := BasicArithmetic.WordValue(parser:Expression(1))
                 RequireEnd(parser)
-                BasicMemoryImage.Save(filename,memory:Segment,offset,memory:ReadBlock(memory:Segment,offset,count))
+                VAR content := BasicMemoryImage.Encode(memory:Segment,offset,memory:ReadBlock(memory:Segment,offset,count))
+                _runtime:Files:WriteProgram(spec,content)
             ELSE
                 VAR offset := -1
                 IF parser:Match(",")
                     offset := BasicArithmetic.WordValue(parser:Expression(1))
                 ENDIF
                 RequireEnd(parser)
-                VAR memoryImage := BasicMemoryImage.Load(filename)
+                VAR memoryImage := BasicMemoryImage.Load(_runtime:Files:ReadProgram(spec))
                 VAR selected := IIF(offset < 0,memoryImage:Segment,memory:Segment)
                 memory:WriteBlock(selected,IIF(offset < 0,memoryImage:Offset,offset),memoryImage:Payload)
             ENDIF
-        CATCH AS UnauthorizedAccessException
-            THROW BasicRuntimeException{70}
+        CATCH ex AS UnauthorizedAccessException
+            THROW FileError(ex)
         CATCH AS ArgumentException
             THROW BasicRuntimeException{64}
         CATCH AS NotSupportedException

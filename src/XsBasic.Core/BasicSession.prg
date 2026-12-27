@@ -5,7 +5,7 @@ USING System.IO
 USING System.Threading
 NAMESPACE XsBasic.Core
 
-PUBLIC PARTIAL CLASS BasicSession
+PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
     PRIVATE _program := BasicProgram{} AS BasicProgram
     PRIVATE INITONLY _variables AS BasicVariables
     PRIVATE INITONLY _terminal AS BasicTextTerminal
@@ -22,10 +22,19 @@ PUBLIC PARTIAL CLASS BasicSession
     PRIVATE _continuation AS BasicAddress?
     PRIVATE _traceEnabled AS LOGIC
     PUBLIC PROPERTY ExitRequested AS LOGIC AUTO GET PRIVATE SET
+    PRIVATE _disposed AS LOGIC
 
     PUBLIC CONSTRUCTOR(output AS TextWriter)
         SELF(TextReader.Null,output)
     END CONSTRUCTOR
+
+    PUBLIC METHOD Dispose() AS VOID
+        IF _disposed
+            RETURN
+        ENDIF
+        _disposed := TRUE
+        _runtime:Files:CloseAll()
+    END METHOD
 
     PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter)
         SELF(BasicTextTerminal{input,output})
@@ -77,6 +86,9 @@ PUBLIC PARTIAL CLASS BasicSession
         CATCH ex AS IOException
             CancelAuto()
             FinishUnhandledError(FileError(ex))
+        CATCH ex AS UnauthorizedAccessException
+            CancelAuto()
+            FinishUnhandledError(FileError(ex))
         CATCH AS OperationCanceledException
             CancelAuto()
             InterruptExecution()
@@ -105,6 +117,8 @@ PUBLIC PARTIAL CLASS BasicSession
         CATCH ex AS BasicRuntimeException
             FinishUnhandledError(ex)
         CATCH ex AS IOException
+            FinishUnhandledError(FileError(ex))
+        CATCH ex AS UnauthorizedAccessException
             FinishUnhandledError(FileError(ex))
         CATCH AS OperationCanceledException
             InterruptExecution()
@@ -239,6 +253,11 @@ PUBLIC PARTIAL CLASS BasicSession
                 IF !TrapError(basicError)
                     THROW basicError
                 ENDIF
+            CATCH ex AS UnauthorizedAccessException
+                VAR basicError := FileError(ex)
+                IF !TrapError(basicError)
+                    THROW basicError
+                ENDIF
             FINALLY
                 _variables:ReleaseTemporaries()
             END TRY
@@ -274,6 +293,16 @@ PUBLIC PARTIAL CLASS BasicSession
             _terminal:WaitUntilReady(cancellation)
             VAR keyword := IIF(parser:PeekKind() == BasicTokenKind.Identifier,"",parser:Peek())
             SWITCH keyword
+            CASE "OPEN"
+                parser:Take()
+                ExecuteOpen(parser)
+            CASE "CLOSE"
+                parser:Take()
+                ExecuteClose(parser)
+            CASE "RESET"
+                parser:Take()
+                RequireEnd(parser)
+                _runtime:Files:CloseAll()
             CASE "WRITE"
                 parser:Take()
                 BasicOutputFormatter.Write(parser,_terminal)

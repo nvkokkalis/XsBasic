@@ -1,4 +1,5 @@
 USING System
+USING System.Collections.Generic
 USING System.Globalization
 USING System.IO
 NAMESPACE XsBasic.Core
@@ -21,6 +22,8 @@ PUBLIC SEALED CLASS BasicHostOptions
         VAR filesSpecified := FALSE
         VAR lengthSpecified := FALSE
         VAR staticSpecified := FALSE
+        VAR mounts := Dictionary<CHAR,STRING>{}
+        VAR defaultDrive := ' '
         DO WHILE index < args:Length
             VAR argument := args[index]
             IF argument == "--double" .OR. String.Equals(argument,"/D",StringComparison.OrdinalIgnoreCase)
@@ -64,6 +67,17 @@ PUBLIC SEALED CLASS BasicHostOptions
                 ENDIF
                 // GW-BASIC 3.23 already allocates the file workspace statically.
                 staticSpecified := TRUE
+            ELSEIF argument == "--mount"
+                index++
+                IF index == args:Length .OR. args[index]:Length < 3 .OR. args[index][1] != '=' .OR. !mounts:TryAdd(Char.ToUpperInvariant(args[index][0]),args[index]:Substring(2))
+                    THROW ArgumentException{"Use --mount A=directory once per drive."}
+                ENDIF
+            ELSEIF argument == "--drive"
+                index++
+                IF index == args:Length .OR. defaultDrive != ' ' .OR. args[index]:Length != 1
+                    THROW ArgumentException{"Use --drive followed by one drive letter."}
+                ENDIF
+                defaultDrive := args[index][0]
             ELSEIF argument == "--printer"
                 index++
                 IF index == args:Length .OR. PrinterPath != NULL .OR. String.IsNullOrWhiteSpace(args[index])
@@ -92,7 +106,7 @@ PUBLIC SEALED CLASS BasicHostOptions
         IF videoMemoryKiB != 0
             VideoProfile := BasicVideoProfile.Parse(VideoProfile:Name,videoMemoryKiB)
         ENDIF
-        SessionOptions := BasicSessionOptions{fileCount,recordLength}
+        SessionOptions := BasicSessionOptions{fileCount,recordLength,mounts,defaultDrive}
         IF ProgramPath != NULL .AND. PrinterPath != NULL .AND. String.Equals(Path.GetFullPath(ProgramPath),Path.GetFullPath(PrinterPath),StringComparison.OrdinalIgnoreCase)
             THROW ArgumentException{"The printer spool must be a different file from the BASIC program."}
         ENDIF

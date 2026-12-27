@@ -41,6 +41,14 @@ PUBLIC SEALED CLASS BasicInteractiveRunner
     // Called on the interpreter thread. The terminal and session are never
     // accessed for rendering or command execution on the host's UI thread.
     PUBLIC METHOD Run(filename AS STRING?, cancellation AS CancellationToken) AS VOID
+        TRY
+            RunCore(filename,cancellation)
+        FINALLY
+            _session:Dispose()
+        END TRY
+    END METHOD
+
+    PRIVATE METHOD RunCore(filename AS STRING?, cancellation AS CancellationToken) AS VOID
         IF cancellation:IsCancellationRequested
             RETURN
         ENDIF

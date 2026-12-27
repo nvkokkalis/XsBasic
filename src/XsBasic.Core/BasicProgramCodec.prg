@@ -17,7 +17,10 @@ PUBLIC STATIC CLASS BasicProgramCodec
     END METHOD
 
     INTERNAL STATIC METHOD Load(path AS STRING, context AS BasicNumericContext?) AS BasicProgram
-        VAR bytes := File.ReadAllBytes(path)
+        RETURN Load(File.ReadAllBytes(path),context)
+    END METHOD
+
+    INTERNAL STATIC METHOD Load(bytes AS BYTE[], context AS BasicNumericContext?) AS BasicProgram
         IF bytes:Length > 0
             IF bytes[0] == 0xFF
                 RETURN ReadBinary(bytes,bytes)
@@ -29,8 +32,11 @@ PUBLIC STATIC CLASS BasicProgramCodec
     END METHOD
 
     INTERNAL STATIC METHOD Merge(program AS BasicProgram, path AS STRING, context := NULL AS BasicNumericContext?) AS BasicProgram
+        RETURN Merge(program,File.ReadAllBytes(path),context)
+    END METHOD
+
+    INTERNAL STATIC METHOD Merge(program AS BasicProgram, bytes AS BYTE[], context AS BasicNumericContext?) AS BasicProgram
         program:RequireReadable()
-        VAR bytes := File.ReadAllBytes(path)
         IF bytes:Length > 0 .AND. (bytes[0] == 0xFF .OR. bytes[0] == 0xFE)
             THROW BasicRuntimeException{54}
         ENDIF
@@ -148,25 +154,37 @@ PUBLIC STATIC CLASS BasicProgramCodec
     END METHOD
 
     INTERNAL STATIC METHOD Save(program AS BasicProgram, path AS STRING, format AS BasicProgramFormat, origin AS INT) AS VOID
+        IF format == BasicProgramFormat.Ascii
+            SaveListing(program,path,0,65529,CancellationToken.None)
+        ELSE
+            BasicDiskFile.WriteBytes(path,EncodeBinary(program,format,origin))
+        ENDIF
+    END METHOD
+
+    INTERNAL STATIC METHOD EncodeBinary(program AS BasicProgram, format AS BasicProgramFormat, origin AS INT) AS BYTE[]
         IF format != BasicProgramFormat.@@Protected
             program:RequireReadable()
         ENDIF
         SWITCH format
-        CASE BasicProgramFormat.Ascii
-            SaveListing(program,path,0,65529,CancellationToken.None)
         CASE BasicProgramFormat.Tokenized
-            BasicDiskFile.WriteBytes(path,BuildBinary(program,origin))
+            RETURN BuildBinary(program,origin)
         CASE BasicProgramFormat.@@Protected
-            BasicDiskFile.WriteBytes(path,BasicProtectedProgram.Encode(BuildBinary(program,origin)))
+            RETURN BasicProtectedProgram.Encode(BuildBinary(program,origin))
         OTHERWISE
             THROW ArgumentOutOfRangeException{"format"}
         END SWITCH
     END METHOD
 
     INTERNAL STATIC METHOD SaveListing(program AS BasicProgram, path AS STRING, low AS INT, high AS INT, cancellation AS CancellationToken) AS VOID
+        VAR content := EncodeListing(program,low,high,cancellation,OUT VAR last)
+        BasicDiskFile.WriteBytes(path,content)
+        program:LastLineNumber := last
+    END METHOD
+
+    INTERNAL STATIC METHOD EncodeListing(program AS BasicProgram, low AS INT, high AS INT, cancellation AS CancellationToken, last OUT INT) AS BYTE[]
         program:RequireReadable()
         VAR contents := StringBuilder{}
-        VAR last := program:LastLineNumber
+        last := program:LastLineNumber
         FOREACH entry AS BasicProgramLine IN program:Lines
             cancellation.ThrowIfCancellationRequested()
             IF entry:Number >= low .AND. entry:Number <= high
@@ -175,8 +193,7 @@ PUBLIC STATIC CLASS BasicProgramCodec
             ENDIF
         NEXT
         contents:Append((CHAR)26)
-        BasicDiskFile.WriteBytes(path,BasicText.Encode(contents:ToString()))
-        program:LastLineNumber := last
+        RETURN BasicText.Encode(contents:ToString())
     END METHOD
 
     PRIVATE STATIC METHOD BuildBinary(program AS BasicProgram, origin AS INT) AS BYTE[]

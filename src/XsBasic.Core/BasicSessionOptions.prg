@@ -1,4 +1,7 @@
 USING System
+USING System.Collections.Generic
+USING System.Collections.ObjectModel
+USING System.IO
 NAMESPACE XsBasic.Core
 
 // GW-BASIC 3.23 statically reserves one block for program I/O and one
@@ -17,8 +20,10 @@ PUBLIC SEALED CLASS BasicSessionOptions
     PUBLIC PROPERTY MaxFiles AS INT AUTO GET
     PUBLIC PROPERTY MaxRecordLength AS INT AUTO GET
     PUBLIC PROPERTY ProgramOrigin AS INT AUTO GET
+    PUBLIC PROPERTY Mounts AS IReadOnlyDictionary<CHAR,STRING> AUTO GET
+    PUBLIC PROPERTY DefaultDrive AS CHAR AUTO GET
 
-    PUBLIC CONSTRUCTOR(maxFiles := DefaultFileCount AS INT, maxRecordLength := DefaultRecordLength AS INT)
+    PUBLIC CONSTRUCTOR(maxFiles := DefaultFileCount AS INT, maxRecordLength := DefaultRecordLength AS INT, mounts := NULL AS IReadOnlyDictionary<CHAR,STRING>?, defaultDrive := ' ' AS CHAR)
         IF maxFiles < 0 .OR. maxFiles > 255
             THROW ArgumentException{"Maximum file number must be between 0 and 255."}
         ENDIF
@@ -30,6 +35,20 @@ PUBLIC SEALED CLASS BasicSessionOptions
         ProgramOrigin := WorkspaceSize+(maxFiles+1)*(FileHeaderSize+maxRecordLength)
         IF ProgramOrigin+3+512+20 >= BasicDataSegment.MaximumMemory
             THROW ArgumentException{"File buffers leave insufficient BASIC memory."}
+        ENDIF
+        VAR mapped := Dictionary<CHAR,STRING>{}
+        IF mounts != NULL
+            FOREACH entry AS KeyValuePair<CHAR,STRING> IN mounts
+                VAR letter := Char.ToUpperInvariant(entry:Key)
+                IF letter < 'A' .OR. letter > 'Z' .OR. !Directory.Exists(entry:Value) .OR. !mapped:TryAdd(letter,Path.GetFullPath(entry:Value))
+                    THROW ArgumentException{"Mount each DOS drive once, using an existing directory."}
+                ENDIF
+            NEXT
+        ENDIF
+        SELF:Mounts := ReadOnlyDictionary<CHAR,STRING>{mapped}
+        SELF:DefaultDrive := Char.ToUpperInvariant(defaultDrive)
+        IF SELF:DefaultDrive != ' ' .AND. (SELF:DefaultDrive < 'A' .OR. SELF:DefaultDrive > 'Z')
+            THROW ArgumentException{"The default DOS drive must be a letter A through Z."}
         ENDIF
     END CONSTRUCTOR
 

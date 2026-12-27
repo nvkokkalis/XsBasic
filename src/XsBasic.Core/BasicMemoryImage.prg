@@ -16,7 +16,10 @@ INTERNAL SEALED CLASS BasicMemoryImage
     END CONSTRUCTOR
 
     PUBLIC STATIC METHOD Load(filename AS STRING) AS BasicMemoryImage
-        VAR bytes := File.ReadAllBytes(filename)
+        RETURN Load(File.ReadAllBytes(filename))
+    END METHOD
+
+    INTERNAL STATIC METHOD Load(bytes AS BYTE[]) AS BasicMemoryImage
         IF bytes:Length < 7 .OR. bytes[0] != 0xFD
             THROW BasicRuntimeException{54}
         ENDIF
@@ -36,6 +39,10 @@ INTERNAL SEALED CLASS BasicMemoryImage
     END METHOD
 
     PUBLIC STATIC METHOD Save(filename AS STRING, segmentValue AS INT, offset AS INT, payload AS BYTE[]) AS VOID
+        BasicDiskFile.WriteBytes(filename,Encode(segmentValue,offset,payload))
+    END METHOD
+
+    INTERNAL STATIC METHOD Encode(segmentValue AS INT, offset AS INT, payload AS BYTE[]) AS BYTE[]
         VAR bytes := BYTE[]{8+payload:Length}
         bytes[0] := 0xFD
         BasicValueBytes.WriteWord(bytes,1,segmentValue)
@@ -43,6 +50,6 @@ INTERNAL SEALED CLASS BasicMemoryImage
         BasicValueBytes.WriteWord(bytes,5,payload:Length)
         Array.Copy(payload,0,bytes,7,payload:Length)
         bytes[bytes:Length-1] := 0x1A
-        BasicDiskFile.WriteBytes(filename,bytes)
+        RETURN bytes
     END METHOD
 END CLASS

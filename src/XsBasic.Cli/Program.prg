@@ -11,7 +11,7 @@ FUNCTION Start(args AS STRING[]) AS INT
         VAR printers := BasicPrinters{printerStream}
         VAR terminal := IIF(Console.IsInputRedirected,BasicTextTerminal{Console.In,Console.Out,options:VideoProfile},BasicTextTerminal{Console.In,Console.Out,BasicConsoleKeySource{},options:VideoProfile})
         IF options:ProgramPath != NULL
-            VAR session := BasicSession{terminal,printers,options:DoubleMath,options:SessionOptions}
+            USING VAR session := BasicSession{terminal,printers,options:DoubleMath,options:SessionOptions}
             RETURN IIF(session:RunFile(options:ProgramPath,CancellationToken.None),0,1)
         ENDIF
         VAR runner := BasicInteractiveRunner{terminal,printers,options:DoubleMath,options:SessionOptions}

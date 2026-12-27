@@ -25,9 +25,10 @@ PUBLIC PARTIAL CLASS BasicSession
                 SaveProgram(parser,cancellation)
             CASE "MERGE"
                 RefreshProgram(NULL)
-                VAR filename := FilePath(parser:Expression(1):StringValue())
+                VAR spec := ProgramSpec(parser:Expression(1):StringValue(),BasicFileMode.@@Input)
                 RequireEnd(parser)
-                ApplyProgramTransition(BasicProgramCodec.Merge(_program,filename,_runtime:Numeric),BasicProgramTransition.MergeProgram)
+                _program:RequireReadable()
+                ApplyProgramTransition(BasicProgramCodec.Merge(_program,_runtime:Files:ReadProgram(spec),_runtime:Numeric),BasicProgramTransition.MergeProgram)
             CASE "NEW"
                 RequireEnd(parser)
                 ApplyProgramTransition(BasicProgram{},BasicProgramTransition.LoadProgram)
@@ -36,8 +37,8 @@ PUBLIC PARTIAL CLASS BasicSession
                 ListProgram(parser,keyword == "LLIST",cancellation)
                 _stopped := TRUE
             END SWITCH
-        CATCH AS UnauthorizedAccessException
-            THROW BasicRuntimeException{70}
+        CATCH ex AS UnauthorizedAccessException
+            THROW FileError(ex)
         CATCH AS ArgumentException
             THROW BasicRuntimeException{64}
         CATCH AS NotSupportedException
@@ -62,21 +63,25 @@ PUBLIC PARTIAL CLASS BasicSession
     END METHOD
 
     PRIVATE METHOD LoadProgram(parser AS BasicParser, runImmediately AS LOGIC) AS VOID
-        VAR filename := FilePath(parser:Expression(1):StringValue())
+        VAR spec := ProgramSpec(parser:Expression(1):StringValue(),BasicFileMode.@@Input)
         VAR transition := IIF(runImmediately,BasicProgramTransition.RunProgram,BasicProgramTransition.LoadProgram)
         IF parser:Match(",")
             parser:Require("R")
             transition := BasicProgramTransition.RunKeepingFiles
         ENDIF
         RequireEnd(parser)
-        ApplyProgramTransition(LoadProgramFile(filename),transition)
+        ApplyProgramTransition(LoadProgramFile(spec),transition)
     END METHOD
 
     PRIVATE METHOD LoadProgramFile(filename AS STRING) AS BasicProgram
+        RETURN LoadProgramFile(BasicFileSpec{BasicFileDevice.Disk,filename})
+    END METHOD
+
+    PRIVATE METHOD LoadProgramFile(spec AS BasicFileSpec) AS BasicProgram
         TRY
-            RETURN BasicProgramCodec.Load(filename,_runtime:Numeric)
-        CATCH AS UnauthorizedAccessException
-            THROW BasicRuntimeException{70}
+            RETURN BasicProgramCodec.Load(_runtime:Files:ReadProgram(spec),_runtime:Numeric)
+        CATCH ex AS UnauthorizedAccessException
+            THROW FileError(ex)
         CATCH AS ArgumentException
             THROW BasicRuntimeException{64}
         CATCH AS NotSupportedException
@@ -133,42 +138,12 @@ PUBLIC PARTIAL CLASS BasicSession
             // DSKCOM SAVE ,A enters LIST, which returns to direct mode.
             _stopped := TRUE
         ELSE
-            BasicProgramCodec.Save(_program,FilePath(filename),format,_variables:Memory:ProgramOrigin)
+            VAR content := BasicProgramCodec.EncodeBinary(_program,format,_variables:Memory:ProgramOrigin)
+            _runtime:Files:WriteProgram(ProgramSpec(filename,BasicFileMode.Output),content)
         ENDIF
     END METHOD
 
-    PRIVATE STATIC METHOD FilePath(filename AS STRING) AS STRING
-        filename := filename:Trim()
-        IF filename:Length == 0
-            THROW BasicRuntimeException{52}
-        ENDIF
-        IF filename:EndsWith(':')
-            SWITCH filename:ToUpperInvariant()
-            CASE "LPT1:"
-            CASE "LPT2:"
-            CASE "LPT3:"
-            CASE "SCRN:"
-            CASE "KYBD:"
-                THROW BasicRuntimeException{54}
-            CASE "COM1:"
-            CASE "COM2:"
-            CASE "CAS1:"
-                THROW BasicRuntimeException{68}
-            OTHERWISE
-                THROW BasicRuntimeException{52}
-            END SWITCH
-        ENDIF
-        IF filename:IndexOfAny(Path.GetInvalidPathChars()) >= 0
-            THROW BasicRuntimeException{64}
-        ENDIF
-        VAR basename := Path.GetFileName(filename)
-        IF String.IsNullOrEmpty(basename) .OR. basename:IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 .OR. basename == "." .OR. basename == ".."
-            THROW BasicRuntimeException{64}
-        ENDIF
-        // A trailing dot explicitly requests a DOS filename without extension.
-        IF basename:EndsWith('.')
-            RETURN filename:Substring(0,filename:Length-1)
-        ENDIF
-        RETURN IIF(basename:Contains('.'),filename,filename+".BAS")
+    PRIVATE METHOD ProgramSpec(filename AS STRING, mode AS BasicFileMode) AS BasicFileSpec
+        RETURN _runtime:Files:FileSystem:Resolve(filename,mode,TRUE)
     END METHOD
 END CLASS

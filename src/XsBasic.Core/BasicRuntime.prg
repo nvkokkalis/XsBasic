@@ -12,6 +12,8 @@ PUBLIC SEALED PARTIAL CLASS BasicRuntime
     INTERNAL PROPERTY ProgramProtected AS LOGIC AUTO GET SET
     INTERNAL PROPERTY DirectMode AS LOGIC AUTO GET SET := TRUE
     INTERNAL PROPERTY Errors AS BasicErrorState AUTO GET := BasicErrorState{}
+    INTERNAL PROPERTY DosErrors AS BasicDosErrors AUTO GET := BasicDosErrors{}
+    INTERNAL PROPERTY Files AS BasicFileTable AUTO GET
     PUBLIC PROPERTY ErrorCode AS INT => Errors:Code
     PUBLIC PROPERTY ErrorLine AS INT => Errors:Line
     PUBLIC PROPERTY Random AS BasicRandom AUTO GET := BasicRandom{}
@@ -32,6 +34,7 @@ PUBLIC SEALED PARTIAL CLASS BasicRuntime
         GuestMemory := BasicGuestMemory{variables,terminal:Video}
         ExecutionStack := BasicExecutionStack{variables:Memory}
         Numeric := BasicNumericContext{terminal,Errors}
+        Files := BasicFileTable{variables:Memory,DosErrors}
         variables:NumericContext := Numeric
     END CONSTRUCTOR
 

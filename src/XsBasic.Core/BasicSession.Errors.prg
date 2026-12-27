@@ -47,25 +47,8 @@ PUBLIC PARTIAL CLASS BasicSession
         ENDIF
     END METHOD
 
-    PRIVATE STATIC METHOD FileError(ex AS IOException) AS BasicRuntimeException
-        IF ex IS FileNotFoundException
-            RETURN BasicRuntimeException{53}
-        ELSEIF ex IS DirectoryNotFoundException
-            RETURN BasicRuntimeException{76}
-        ENDIF
-        SWITCH ex:HResult & 0xFFFF
-        CASE 5
-        CASE 32
-        CASE 33
-            RETURN BasicRuntimeException{70}
-        CASE 39
-        CASE 112
-            RETURN BasicRuntimeException{61}
-        CASE 123
-        CASE 206
-            RETURN BasicRuntimeException{64}
-        END SWITCH
-        RETURN BasicRuntimeException{57}
+    PRIVATE METHOD FileError(ex AS Exception) AS BasicRuntimeException
+        RETURN _runtime:DosErrors:Translate(ex)
     END METHOD
 
     PRIVATE METHOD TrapError(ex AS BasicRuntimeException) AS LOGIC

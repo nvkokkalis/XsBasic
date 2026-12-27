@@ -1,0 +1,155 @@
+USING System
+USING System.IO
+NAMESPACE XsBasic.Core
+
+INTERNAL SEALED CLASS BasicFileTable
+    PRIVATE INITONLY _memory AS BasicDataSegment
+    PRIVATE INITONLY _slots AS BasicDataFile[]
+    PRIVATE INITONLY _errors AS BasicDosErrors
+    INTERNAL PROPERTY FileSystem AS BasicDosFileSystem AUTO GET
+
+    INTERNAL CONSTRUCTOR(memory AS BasicDataSegment, errors AS BasicDosErrors)
+        _memory := memory
+        _errors := errors
+        _slots := BasicDataFile[]{memory:Options:MaxFiles+1}
+        FileSystem := BasicDosFileSystem{memory:Options}
+    END CONSTRUCTOR
+
+    INTERNAL STATIC METHOD DefaultAccess(mode AS BasicFileMode) AS FileAccess
+        SWITCH mode
+        CASE BasicFileMode.@@Input
+            RETURN FileAccess.Read
+        CASE BasicFileMode.Output
+            RETURN FileAccess.Write
+        END SWITCH
+        RETURN FileAccess.ReadWrite
+    END METHOD
+
+    INTERNAL STATIC METHOD CheckNumber(number AS INT) AS VOID
+        IF number < 0 .OR. number > 255
+            THROW BasicRuntimeException{5}
+        ENDIF
+    END METHOD
+
+    INTERNAL METHOD Open(number AS INT, text AS STRING, mode AS BasicFileMode, requestedAccess AS FileAccess, sharing AS BasicFileSharing, recordLength AS INT) AS VOID
+        CheckNumber(number)
+        IF number == 0 .OR. number >= _slots:Length
+            THROW BasicRuntimeException{52}
+        ENDIF
+        IF mode != BasicFileMode.Random .AND. requestedAccess != DefaultAccess(mode)
+            THROW BasicRuntimeException{IIF(mode == BasicFileMode.Append .AND. requestedAccess == FileAccess.Write,75,2)}
+        ENDIF
+        IF mode == BasicFileMode.Random .AND. (recordLength < 1 .OR. recordLength > _memory:Options:MaxRecordLength)
+            THROW BasicRuntimeException{5}
+        ENDIF
+        VAR spec := FileSystem:Resolve(text,mode)
+        OpenSlot(number,spec,mode,requestedAccess,sharing,recordLength)
+    END METHOD
+
+    PRIVATE METHOD OpenSlot(number AS INT, spec AS BasicFileSpec, mode AS BasicFileMode, requestedAccess AS FileAccess, sharing AS BasicFileSharing, recordLength AS INT) AS VOID
+        IF _slots[number] != NULL
+            THROW BasicRuntimeException{55}
+        ENDIF
+        SWITCH spec:Device
+        CASE BasicFileDevice.Keyboard
+            IF mode != BasicFileMode.@@Input
+                THROW BasicRuntimeException{54}
+            ENDIF
+        CASE BasicFileDevice.Screen
+            IF mode != BasicFileMode.Output
+                THROW BasicRuntimeException{54}
+            ENDIF
+        CASE BasicFileDevice.ConsoleOutput
+            mode := BasicFileMode.Output
+            requestedAccess := FileAccess.Write
+        CASE BasicFileDevice.Printer1
+        CASE BasicFileDevice.Printer2
+        CASE BasicFileDevice.Printer3
+            IF mode != BasicFileMode.Output .AND. mode != BasicFileMode.Random
+                THROW BasicRuntimeException{54}
+            ENDIF
+            mode := BasicFileMode.Output
+            requestedAccess := FileAccess.Write
+        END SWITCH
+        LOCAL disk := NULL AS BasicDiskHandle?
+        TRY
+            IF spec:Device == BasicFileDevice.Disk
+                disk := BasicDiskHandle.Open(SELF,spec:HostPath,mode,requestedAccess,sharing)
+            ENDIF
+            _slots[number] := BasicDataFile{_memory,number,spec,mode,requestedAccess,recordLength,disk}
+            _errors:Clear()
+        CATCH ex AS BasicRuntimeException
+            disk?:Dispose()
+            IF ex:Code == 70
+                THROW _errors:Record(70,32,10,2)
+            ENDIF
+            THROW
+        CATCH
+            disk?:Dispose()
+            THROW
+        END TRY
+    END METHOD
+
+    INTERNAL METHOD GetFile(number AS INT, missingError := 52 AS INT) AS BasicDataFile
+        CheckNumber(number)
+        IF number == 0 .OR. number >= _slots:Length .OR. _slots[number] == NULL
+            THROW BasicRuntimeException{missingError}
+        ENDIF
+        RETURN _slots[number]
+    END METHOD
+
+    INTERNAL METHOD Close(number AS INT) AS VOID
+        CheckNumber(number)
+        IF number > 0 .AND. number < _slots:Length
+            CloseSlot(number)
+        ENDIF
+    END METHOD
+
+    PRIVATE METHOD CloseSlot(number AS INT) AS VOID
+        VAR dataFile := _slots[number]
+        _slots[number] := NULL
+        dataFile?:Dispose()
+    END METHOD
+
+    INTERNAL METHOD CloseAll() AS VOID
+        LOCAL failure := NULL AS Exception?
+        FOR VAR number := 1 UPTO _slots:Length-1
+            TRY
+                CloseSlot(number)
+            CATCH ex AS Exception WHEN ex IS IOException .OR. ex IS UnauthorizedAccessException .OR. ex IS BasicRuntimeException
+                failure := failure ?? ex
+            END TRY
+        NEXT
+        IF failure != NULL
+            THROW failure
+        ENDIF
+    END METHOD
+
+    INTERNAL METHOD ReadProgram(spec AS BasicFileSpec) AS BYTE[]
+        OpenSlot(0,spec,BasicFileMode.@@Input,FileAccess.Read,BasicFileSharing.Compatibility,128)
+        TRY
+            RETURN _slots[0]:ReadProgramBytes()
+        FINALLY
+            CloseSlot(0)
+        END TRY
+    END METHOD
+
+    INTERNAL METHOD WriteProgram(spec AS BasicFileSpec, content AS BYTE[]) AS VOID
+        IF spec:Device == BasicFileDevice.NullDevice
+            RETURN
+        ENDIF
+        IF spec:Device != BasicFileDevice.Disk
+            THROW BasicRuntimeException{54}
+        ENDIF
+        IF _slots[0] != NULL
+            THROW BasicRuntimeException{55}
+        ENDIF
+        _slots[0] := BasicDataFile{_memory,0,spec,BasicFileMode.Output,FileAccess.Write,128,NULL}
+        TRY
+            BasicDiskHandle.WriteProgram(spec:HostPath,content)
+            _errors:Clear()
+        FINALLY
+            CloseSlot(0)
+        END TRY
+    END METHOD
+END CLASS

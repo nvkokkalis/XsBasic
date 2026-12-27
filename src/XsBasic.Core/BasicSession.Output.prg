@@ -25,7 +25,9 @@ PUBLIC PARTIAL CLASS BasicSession
         CASE "LPT3:"
             WriteListing(_runtime:Printers:GetPort(deviceName[3]-'0'),low,high,cancellation)
         OTHERWISE
-            BasicProgramCodec.SaveListing(_program,FilePath(filename),low,high,cancellation)
+            VAR content := BasicProgramCodec.EncodeListing(_program,low,high,cancellation,OUT VAR last)
+            _runtime:Files:WriteProgram(ProgramSpec(filename,BasicFileMode.Output),content)
+            _program:LastLineNumber := last
         END SWITCH
     END METHOD
 

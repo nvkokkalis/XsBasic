@@ -17,6 +17,7 @@
     <None Include="..\Fixtures\Phase10Corrections.bas" Link="Fixtures\Phase10Corrections.bas" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Fixtures\Phase11Corrections.bas" Link="Fixtures\Phase11Corrections.bas" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Fixtures\Phase11Continuation.hex" Link="Fixtures\Phase11Continuation.hex" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\Fixtures\Phase12Corrections.bas" Link="Fixtures\Phase12Corrections.bas" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\..\src\XsBasic.Desktop\XsBasic.Desktop.xsproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.2" />
     <PackageReference Include="xunit" Version="2.9.3" />

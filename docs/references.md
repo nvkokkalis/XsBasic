@@ -13,6 +13,8 @@ The Microsoft source predates the 3.23 target. Use the later original manual and
 
 Useful starting points in the assembly include GWMAIN.ASM, GWEVAL.ASM, GWLIST.ASM, MATH1.ASM, MATH2.ASM, DSKCOM.ASM and SCNEDT.ASM.
 
+For compound loop matching, consult GWMAIN NXTSCN/SCNCNT and the local PC-BASIC IF, FOR, NEXT, WHILE and WEND entries. The later IF reference explicitly permits compound statements after either THEN or GOTO.
+
 For program files and editing, consult IBMRES.ASM, GWMAIN CRUNCH/LINRES/LINKER/RESEQ/SCCLIN/AUTO, GWLIST BUFLIN/LIST/DELETE, DSKCOM LOAD/MERGE/SAVE, GIO86 BINPSV/FSTLOD, GIODSK PROSAV/PROLOD/PROCHK and the MATH1 coefficient tables. The local PC-BASIC technical reference includes the standard token table, MBF encoding and FF/FE file layouts. Its language entries describe the later editing and program-file forms.
 
 Search the ignored reference tree explicitly:

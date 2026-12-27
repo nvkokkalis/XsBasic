@@ -718,12 +718,14 @@
             "XsBasic.Tests.SequentialFileTests.FileWidthNumericPrefixesAndNestedFixedInput",
             "XsBasic.Tests.ReferenceTerminalFormTests.ExplicitKeyboardAndScreenRemainSeparateFromRedirectedStreams",
             "XsBasic.Tests.SerialTests.FillingTheReceiveQueueReportsOneInputErrorAndKeepsTheBytes",
-            "XsBasic.Tests.SerialTests.ReceiveFaultPrecedesConsumptionOfAnAsciiBackedUpByte"
+            "XsBasic.Tests.SerialTests.ReceiveFaultPrecedesConsumptionOfAnAsciiBackedUpByte",
+            "XsBasic.Desktop.Tests.PresentationTests.ConditionalLoopsAndMacroCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #INPUT$",
             "GIOKYB INFMAP; GIO86 file reads",
-            "GIOCOM COMSIN/COMRND; Microsoft communications guide F.4 and PC-BASIC read-time overflow rules"
+            "GIOCOM COMSIN/COMRND; Microsoft communications guide F.4 and PC-BASIC read-time overflow rules",
+            "Phase12Corrections.bas verifies a BIOS-injected CP437 byte through KYBD:"
           ]
         }
       ]
@@ -2677,11 +2679,13 @@
             "XsBasic.Tests.GraphicsDrawingTests.DrawMacroVariablesAndNestedStringsUseBasicResolution",
             "XsBasic.Tests.GraphicsDrawingTests.DrawMacroReferenceScanningSkipsSpacesAndAccumulatesSigns",
             "XsBasic.Tests.GraphicsDrawingTests.DrawMacroReferenceLimitCountsFetchedCharactersIncludingTerminator",
-            "XsBasic.Tests.GraphicsDrawingTests.DrawPaintAndMalformedMacrosHaveDefinedBehavior"
+            "XsBasic.Tests.GraphicsDrawingTests.DrawPaintAndMalformedMacrosHaveDefinedBehavior",
+            "XsBasic.Desktop.Tests.PresentationTests.ConditionalLoopsAndMacroCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #DRAW",
-            "ADVGRP DRWTAB/DMOVE/DOSCAL; MACLNG FETCHR/FETCHZ/VALSC3/SCNVAR"
+            "ADVGRP DRWTAB/DMOVE/DOSCAL; MACLNG FETCHR/FETCHZ/VALSC3/SCNVAR",
+            "Phase12Corrections.bas verifies macro pixel output across CGA/EGA and all BAS formats"
           ]
         },
         {
@@ -3150,7 +3154,8 @@
             "XsBasic.Tests.ReferenceStateFormTests.ConditionalJumpReturnAndResumeAlternatives",
             "XsBasic.Tests.ControlFlowTests.NestedIfElseAndCalculatedGosub",
             "XsBasic.Tests.ControlFlowTests.ConditionalCompoundStatementsMatchNestedForLoops",
-            "XsBasic.Tests.ControlFlowTests.ConditionalGotoCanIntroduceLoopClosers"
+            "XsBasic.Tests.ControlFlowTests.ConditionalGotoCanIntroduceLoopClosers",
+            "XsBasic.Desktop.Tests.PresentationTests.ConditionalLoopsAndMacroCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #IF",
@@ -4664,11 +4669,13 @@
             "XsBasic.Tests.ReferenceDeviceFormTests.PlayRejectsVariableNoteLengthsAndRepeatedSeparators",
             "XsBasic.Tests.ReferenceDeviceFormTests.PlayRejectsRawVariablePointerAsNoteLength",
             "XsBasic.Tests.SoundTests.PlayUsesOriginalNoteTableTimingAndAnIndependentBackgroundQueue",
-            "XsBasic.Tests.SoundTests.SpeakerPcmPreservesPhaseAcrossBlocksAndSilentOutputOptions"
+            "XsBasic.Tests.SoundTests.SpeakerPcmPreservesPhaseAcrossBlocksAndSilentOutputOptions",
+            "XsBasic.Desktop.Tests.PresentationTests.ConditionalLoopsAndMacroCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #PLAY",
-            "GWSTS PLYTAB/NOTTAB/PLYNU3/PLYNO6/PLYNO7 and MACLNG VALSC2/SCNVAR; later MML separator and literal note-length rules"
+            "GWSTS PLYTAB/NOTTAB/PLYNU3/PLYNO6/PLYNO7 and MACLNG VALSC2/SCNVAR; later MML separator and literal note-length rules",
+            "Phase12Corrections.bas verifies accepted parameters and ON ERROR recovery for invalid macros"
           ]
         },
         {

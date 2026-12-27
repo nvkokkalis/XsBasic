@@ -210,7 +210,7 @@ try {
         $cli = Join-Path $repoRoot "src\XsBasic.Cli\bin\$config\net10.0\XsBasic.Cli.exe"
         $desktop = Join-Path $repoRoot "src\XsBasic.Desktop\bin\$config\net10.0-windows\XsBasic.Desktop.exe"
         $encodings = @{}
-        foreach ($fixture in @('Phase5Language', 'Phase6Files', 'Phase6Next', 'Phase7Devices', 'Phase8Profiles', 'Phase9Corrections', 'Phase10Corrections', 'Phase11Corrections')) {
+        foreach ($fixture in @('Phase5Language', 'Phase6Files', 'Phase6Next', 'Phase7Devices', 'Phase8Profiles', 'Phase9Corrections', 'Phase10Corrections', 'Phase11Corrections', 'Phase12Corrections')) {
             $encodings[$fixture] = Convert-FixtureFormats $cli (Join-Path $fixtureRoot "$fixture.bas") (Join-Path $configRoot $fixture)
         }
 
@@ -265,6 +265,10 @@ try {
                     Invoke-Fixture $executable $encodings.Phase11Corrections[$format] $editorCase @('--mount', "A=$editorCase", '--drive', 'A', '--video', $profileName, '--com1', 'loopback', '/C:4') "PHASE11 OK`r`n"
                     Assert-FileBytes (Join-Path $editorCase 'NEXT11.BAS') $continuationBytes
                     $processRuns++
+
+                    $languageCase = Join-Path $configRoot "$casePrefix-phase12-$profileName"
+                    Invoke-Fixture $executable $encodings.Phase12Corrections[$format] $languageCase @('--video', $profileName) "PHASE12 OK`r`n"
+                    $processRuns++
                 }
 
                 foreach ($profileName in @('mda', 'cga', 'ega', 'ega-mono')) {
@@ -279,7 +283,7 @@ try {
                         $processRuns++
                     }
                 }
-                Write-Host "$config $hostName $format passed language, file, device, Phase 10/11 and eight profile runs."
+                Write-Host "$config $hostName $format passed language, file, device, Phase 10/11/12 and eight profile runs."
             }
         }
 

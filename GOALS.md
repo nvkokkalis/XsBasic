@@ -23,13 +23,13 @@ Phase 4 implemented packed sprite GET/PUT, PALETTE USING, contiguous numeric arr
 
 Phase 5 implemented the shared byte scanner, historical staged MBF input and output, recoverable numeric diagnostics, original single-precision transcendental routines and optional /D computations, ordinary string mutation, the physical DATA cursor, typed console fields, the ordered execution stack, guest-backed DEF FN parameter blocks, and error and continuation state. A shared language fixture passed 12 Release executable runs across the CLI and native desktop, ASCII/FF/FE files and both math modes, with exact printer bytes and language-controlled graphics. Interactive process checks verified INPUT retry, a stopped error handler, direct ERR/ERL inspection and CONT.
 
-Phase 6 has implemented the configurable file workspace, DOS drives and paths, OPEN/CLOSE/RESET, sharing, sequential and append files, file-backed formatting and input, EOF/LOC/LOF and terminal-backed devices. The current Debug suite passes all 321 tests with zero build warnings/errors.
+Phase 6 has implemented the configurable file workspace, DOS drives and paths, OPEN/CLOSE/RESET, sharing, sequential, append and random files, FIELD aliases, file-backed formatting and input, EOF/LOC/LOF, terminal-backed devices and range locking. The current Debug suite passes all 325 tests with zero build warnings/errors.
 
-Handlers cover 85 of 118 in-scope statement reference entries and 54 of 66 function entries, with 172 standard reserved-word names and 10 symbolic tokens. There are 33 missing statement entries and 12 missing function entries. Remaining syntax, historical quirks and authentic differential checks are tracked in the [coverage inventory](docs/roadmap.md).
+Handlers cover 90 of 118 in-scope statement reference entries and 54 of 66 function entries, with 172 standard reserved-word names and 10 symbolic tokens. There are 28 missing statement entries and 12 missing function entries. Remaining syntax, historical quirks and authentic differential checks are tracked in the [coverage inventory](docs/roadmap.md).
 
 ### Immediate objective
 
-Phases 0–5 are implemented and verified against reference-based tests and runtime smoke programs. Phase 6 has completed the guest file workspace, DOS path and file-number foundation. Continue with sequential and random I/O, file-backed string descriptors, CHAIN/COMMON and DOS services. Follow [PLANS.md](PLANS.md) through Phase 7 peripherals and events and Phase 8 compatibility closure.
+Phases 0–5 are implemented and verified against reference-based tests and runtime smoke programs. Phase 6 has completed the guest file workspace, DOS paths, sequential/random I/O, FIELD and locks. Continue with program transitions, CHAIN/COMMON and DOS services. Follow [PLANS.md](PLANS.md) through Phase 7 peripherals and events and Phase 8 compatibility closure.
 
 ### Compatibility boundaries
 

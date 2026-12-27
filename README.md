@@ -62,6 +62,8 @@ Use `--max-files 3` or `/F:3` to configure the number of BASIC file slots and `-
 
 Both hosts accept `--mount A=C:\data` (repeat for additional drives) and `--drive A` to select the initial DOS drive. Native Windows drives are available by default. BASIC paths use the session's drive mapping and DOS filename lookup. `OPEN`, `CLOSE` and `RESET` manage numbered files with historical access and sharing modes. Sequential and append files support `PRINT#`, `WRITE#`, `INPUT#`, `LINE INPUT#`, `INPUT$`, `WIDTH #`, `EOF`, `LOC` and `LOF`, including CP437 bytes and DOS end markers. Screen, keyboard, printer, raw console and null devices are available as numbered files.
 
+Random-access files support `FIELD`, `GET`, `PUT`, `LOCK` and `UNLOCK`. FIELD variables map the guest record buffer directly and use ordinary `LSET`, `RSET` and `MID$` assignments. Record bytes and file-number pointers are visible through `PEEK`, `POKE` and `VARPTR(#n)`.
+
 | Profile | SCREEN modes |
 |---|---|
 | `ega` (default, 64/128/256 KiB) | 0, 1, 2, 7, 8, 9 |

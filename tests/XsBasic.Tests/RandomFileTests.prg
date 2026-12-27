@@ -1,0 +1,127 @@
+USING System
+USING System.IO
+USING System.Threading
+USING Xunit
+USING XsBasic.Core
+NAMESPACE XsBasic.Tests
+
+PUBLIC CLASS RandomFileTests
+    PRIVATE STATIC METHOD SetFilename(session AS BasicSession, filename AS STRING) AS VOID
+        Assert.True(session:SubmitLine(e"F$=\""+filename+e"\"",CancellationToken.None))
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD FieldDescriptorsShareGuestBytesAndSurviveCollection() AS VOID
+        VAR filename := Path.Combine(Path.GetTempPath(),Guid.NewGuid():ToString("N")+".DAT")
+        TRY
+            USING VAR session := BasicSession{TextWriter.Null}
+            VAR cancel := CancellationToken.None
+            SetFilename(session,filename)
+            Assert.True(session:SubmitLine("OPEN F$ AS #1 LEN=8:FIELD #1,4 AS A$,4 AS B$:FIELD 1,8 AS R$",cancel))
+            Assert.True(session:SubmitLine(e"LSET A$=\"AB\":RSET B$=\"Z\":MID$(A$,2,1)=\"X\"",cancel))
+            Assert.True(session:SubmitLine(e"IF R$<>\"AX     Z\" THEN ERROR 5",cancel))
+            // GETPTR gives block+6, FD_DAT is at block+194.
+            Assert.True(session:SubmitLine(e"POKE VARPTR(#1)+191,66:IF A$<>\"AX B\" THEN ERROR 5",cancel))
+            Assert.True(session:SubmitLine("DIM S$(1):FIELD #1,4 AS S$(0),4 AS S$(1):SWAP S$(0),S$(1)",cancel))
+            Assert.True(session:SubmitLine(e"LSET S$(0)=\"Q\":IF B$<>\"Q   \" THEN ERROR 5",cancel))
+            Assert.True(session:SubmitLine(e"A$=\"separate\":X=FRE(\"\"):IF R$<>\"AX BQ   \" OR A$<>\"separate\" THEN ERROR 5",cancel))
+            Assert.True(session:SubmitLine("PUT 1,2:IF LOC(1)<>2 OR LOF(1)<>16 THEN ERROR 5",cancel))
+            Assert.True(session:SubmitLine("GET #1,1:IF R$<>STRING$(8,0) OR EOF(1)<>0 THEN ERROR 5",cancel))
+            Assert.True(session:SubmitLine(e"GET #1:IF R$<>\"AX BQ   \" OR LOC(1)<>2 OR EOF(1)<>0 THEN ERROR 5",cancel))
+            Assert.True(session:SubmitLine(e"CLOSE 1:IF R$<>\"AX BQ   \" THEN ERROR 5",cancel))
+            Assert.True(session:SubmitLine(e"OPEN F$ AS #1 LEN=8:IF R$<>STRING$(8,0) OR A$<>\"separate\" THEN ERROR 5",cancel))
+            Assert.True(session:SubmitLine("GET #1,3:IF EOF(1)<>-1 OR LOC(1)<>3 OR R$<>STRING$(8,0) THEN ERROR 5",cancel))
+            Assert.False(session:SubmitLine("FIELD #1,9 AS B$",cancel))
+            Assert.True(session:SubmitLine("IF ERR<>50 THEN ERROR 5",cancel))
+            Assert.True(session:SubmitLine("CLOSE",cancel))
+            VAR expected := BYTE[]{16}
+            Array.Copy(BasicText.Encode("AX BQ   "),0,expected,8,8)
+            Assert.Equal(expected,File.ReadAllBytes(filename))
+        FINALLY
+            File.Delete(filename)
+        END TRY
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD RandomRecordsSupportSequentialBufferIoAndAccessModes() AS VOID
+        VAR filename := Path.Combine(Path.GetTempPath(),Guid.NewGuid():ToString("N")+".DAT")
+        TRY
+            USING VAR session := BasicSession{TextWriter.Null}
+            VAR cancel := CancellationToken.None
+            SetFilename(session,filename)
+            Assert.True(session:SubmitLine(e"OPEN F$ AS #1 LEN=12:PRINT #1,\"AB\";:WRITE #1,7:PUT #1:CLOSE 1",cancel))
+            VAR expected := BYTE[]{12}
+            Array.Copy(BasicText.Encode(e"AB7\r\n"),0,expected,0,5)
+            Assert.Equal(expected,File.ReadAllBytes(filename))
+            Assert.True(session:SubmitLine(e"OPEN F$ ACCESS READ AS #1 LEN=12:GET #1:IF INPUT$(2,#1)<>\"AB\" THEN ERROR 5",cancel))
+            Assert.True(session:SubmitLine("INPUT #1,A%:IF A%<>7 THEN ERROR 5",cancel))
+            Assert.True(session:SubmitLine("GET #1,1:S$=INPUT$(12,#1):IF LEN(S$)<>12 THEN ERROR 5",cancel))
+            Assert.False(session:SubmitLine("PRINT INPUT$(1,#1)",cancel))
+            Assert.True(session:SubmitLine("IF ERR<>50 THEN ERROR 5",cancel))
+            Assert.False(session:SubmitLine("PUT 1,1",cancel))
+            Assert.True(session:SubmitLine("IF ERR<>75 THEN ERROR 5",cancel))
+            Assert.True(session:SubmitLine("GET #1,33554432:IF LOC(1)<>33554432 OR EOF(1)<>-1 THEN ERROR 5",cancel))
+            Assert.False(session:SubmitLine("GET #1,0",cancel))
+            Assert.True(session:SubmitLine("IF ERR<>63 THEN ERROR 5",cancel))
+            Assert.True(session:SubmitLine("CLOSE 1:OPEN F$ ACCESS WRITE AS #1 LEN=12",cancel))
+            Assert.False(session:SubmitLine("GET 1",cancel))
+            Assert.True(session:SubmitLine("IF ERR<>75 THEN ERROR 5",cancel))
+            Assert.True(session:SubmitLine("CLOSE",cancel))
+            Assert.Equal(expected,File.ReadAllBytes(filename))
+            File.WriteAllBytes(filename,<BYTE>{65,66,67})
+            Assert.True(session:SubmitLine(e"OPEN F$ AS 1 LEN=12:FIELD 1,12 AS R$:GET 1:IF R$<>\"ABC\"+STRING$(9,0) OR EOF(1)<>-1 THEN ERROR 5",cancel))
+            Assert.True(session:SubmitLine("CLOSE",cancel))
+        FINALLY
+            File.Delete(filename)
+        END TRY
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD RecordLocksProtectOtherFileNumbersAndReleaseOnClose() AS VOID
+        VAR filename := Path.Combine(Path.GetTempPath(),Guid.NewGuid():ToString("N")+".DAT")
+        TRY
+            File.WriteAllBytes(filename,BYTE[]{24})
+            USING VAR session := BasicSession{TextWriter.Null}
+            VAR cancel := CancellationToken.None
+            SetFilename(session,filename)
+            Assert.True(session:SubmitLine("OPEN F$ AS 1 LEN=8:OPEN F$ AS #2 LEN=8",cancel))
+            Assert.True(session:SubmitLine("LOCK #1,1 TO 2",cancel))
+            Assert.False(session:SubmitLine("GET #2,1",cancel))
+            Assert.True(session:SubmitLine("IF ERR<>70 THEN ERROR 5",cancel))
+            Assert.True(session:SubmitLine("GET #2,3",cancel))
+            Assert.False(session:SubmitLine("LOCK #2,2",cancel))
+            Assert.False(session:SubmitLine("UNLOCK #1,1",cancel))
+            Assert.True(session:SubmitLine("UNLOCK #1,1 TO 2:GET #2,1",cancel))
+            Assert.True(session:SubmitLine("LOCK #1,TO 3:CLOSE #1:LOCK #2,3:UNLOCK #2,3",cancel))
+            Assert.True(session:SubmitLine("LOCK #2:UNLOCK #2:CLOSE",cancel))
+        FINALLY
+            File.Delete(filename)
+        END TRY
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD NativeRangeLocksEnforceSharedFileAccess() AS VOID
+        IF !OperatingSystem.IsWindows()
+            RETURN
+        ENDIF
+        VAR filename := Path.Combine(Path.GetTempPath(),Guid.NewGuid():ToString("N")+".DAT")
+        TRY
+            File.WriteAllBytes(filename,BYTE[]{16})
+            USING VAR session := BasicSession{TextWriter.Null}
+            VAR cancel := CancellationToken.None
+            SetFilename(session,filename)
+            Assert.True(session:SubmitLine("OPEN F$ SHARED AS 1 LEN=8",cancel))
+            BEGIN USING VAR other := FileStream{filename,FileMode.Open,FileAccess.ReadWrite,FileShare.ReadWrite}
+                other:Lock(0,8)
+                Assert.False(session:SubmitLine("GET #1,1",cancel))
+                Assert.True(session:SubmitLine("IF ERR<>70 THEN ERROR 5",cancel))
+                Assert.True(session:SubmitLine("GET #1,2",cancel))
+                other:Unlock(0,8)
+                Assert.True(session:SubmitLine("GET #1,1",cancel))
+            END USING
+            Assert.True(session:SubmitLine("CLOSE",cancel))
+        FINALLY
+            File.Delete(filename)
+        END TRY
+    END METHOD
+END CLASS

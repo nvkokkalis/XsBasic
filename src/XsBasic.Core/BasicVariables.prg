@@ -136,6 +136,15 @@ PUBLIC CLASS BasicVariables
         Memory:ReplaceString(address,BasicText.Encode(value),StringDescriptors())
     END METHOD
 
+    INTERNAL METHOD BindField(reference AS BasicVariableReference, pointer AS INT, length AS INT) AS VOID
+        IF !Key(reference:Name):EndsWith('$')
+            THROW BasicRuntimeException{13}
+        ENDIF
+        VAR descriptor := AddressOf(reference,TRUE)
+        Memory:Bytes[descriptor] := (BYTE)length
+        BasicValueBytes.WriteWord(Memory:Bytes,descriptor+1,pointer)
+    END METHOD
+
     INTERNAL METHOD EnsureReference(reference AS BasicVariableReference) AS VOID
         AddressOf(reference,TRUE)
     END METHOD

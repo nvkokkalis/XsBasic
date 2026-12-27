@@ -303,6 +303,13 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
                 parser:Take()
                 RequireEnd(parser)
                 _runtime:Files:CloseAll()
+            CASE "FIELD"
+                parser:Take()
+                ExecuteField(parser)
+            CASE "LOCK"
+            CASE "UNLOCK"
+                parser:Take()
+                ExecuteFileLock(parser,keyword == "LOCK")
             CASE "WRITE"
                 parser:Take()
                 BasicOutputFormatter.Write(parser,ReadOutputDevice(parser))
@@ -339,10 +346,11 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
             CASE "GET"
             CASE "PUT"
                 parser:Take()
-                IF parser:Peek() != "(" .AND. parser:Peek() != "STEP"
-                    THROW BasicRuntimeException{2}
+                IF parser:Peek() == "(" .OR. parser:Peek() == "STEP"
+                    ExecuteGraphicsCommand(parser,keyword,cancellation)
+                ELSE
+                    ExecuteRecordTransfer(parser,keyword == "PUT")
                 ENDIF
-                ExecuteGraphicsCommand(parser,keyword,cancellation)
             CASE "INPUT"
                 parser:Take()
                 IF parser:Match("#")

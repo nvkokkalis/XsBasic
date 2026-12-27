@@ -23,6 +23,20 @@ INTERNAL SEALED CLASS BasicDiskLease
     END CONSTRUCTOR
 END CLASS
 
+INTERNAL SEALED CLASS BasicDiskRange
+    INTERNAL PROPERTY Start AS INT64 AUTO GET
+    INTERNAL PROPERTY Length AS INT64 AUTO GET
+
+    INTERNAL CONSTRUCTOR(start AS INT64, length AS INT64)
+        SELF:Start := start
+        SELF:Length := length
+    END CONSTRUCTOR
+
+    INTERNAL METHOD Overlaps(otherStart AS INT64, otherLength AS INT64) AS LOGIC
+        RETURN otherLength > 0 .AND. otherStart < Start+Length .AND. Start < otherStart+otherLength
+    END METHOD
+END CLASS
+
 // Numbered opens have independent positions. Compatibility-mode INPUT and
 // RANDOM opens in one interpreter can share an exclusive OS handle. Explicit
 // sharing modes use independent handles with matching Windows share flags.
@@ -33,6 +47,7 @@ INTERNAL SEALED CLASS BasicDiskHandle IMPLEMENTS IDisposable
     PRIVATE INITONLY _lease AS BasicDiskLease
     PRIVATE INITONLY _sharing AS BasicFileSharing
     PRIVATE INITONLY _mode AS BasicFileMode
+    PRIVATE INITONLY _ranges := List<BasicDiskRange>{} AS List<BasicDiskRange>
     PRIVATE _closed AS LOGIC
     INTERNAL PROPERTY PathName AS STRING AUTO GET
     INTERNAL PROPERTY GrantedAccess AS FileAccess AUTO GET
@@ -55,6 +70,9 @@ INTERNAL SEALED CLASS BasicDiskHandle IMPLEMENTS IDisposable
             FOREACH existing AS BasicDiskHandle IN _open
                 IF !BasicDosFileSystem.SamePath(existing:PathName,filename)
                     LOOP
+                ENDIF
+                IF mode == BasicFileMode.Output .AND. existing:_ranges:Count > 0
+                    THROW BasicRuntimeException{70}
                 ENDIF
                 IF sharing == BasicFileSharing.Compatibility .AND. existing:_sharing == BasicFileSharing.Compatibility .AND. Object.ReferenceEquals(owner,existing:_owner)
                     IF !CompatibleMode(mode) .OR. !CompatibleMode(existing:_mode)
@@ -105,6 +123,7 @@ INTERNAL SEALED CLASS BasicDiskHandle IMPLEMENTS IDisposable
     INTERNAL METHOD ReadAt(position AS INT64, buffer AS BYTE[], offset AS INT, count AS INT) AS INT
         Monitor.Enter(_gate)
         TRY
+            RequireUnlocked(position,count,FALSE)
             _lease:Stream:Position := position
             VAR total := 0
             DO WHILE total < count
@@ -123,6 +142,7 @@ INTERNAL SEALED CLASS BasicDiskHandle IMPLEMENTS IDisposable
     INTERNAL METHOD WriteAt(position AS INT64, buffer AS BYTE[], offset AS INT, count AS INT) AS VOID
         Monitor.Enter(_gate)
         TRY
+            RequireUnlocked(position,count,FALSE)
             _lease:Stream:Position := position
             _lease:Stream:Write(buffer,offset,count)
             _lease:Stream:Flush()
@@ -145,7 +165,47 @@ INTERNAL SEALED CLASS BasicDiskHandle IMPLEMENTS IDisposable
     INTERNAL METHOD SetLength(length AS INT64) AS VOID
         Monitor.Enter(_gate)
         TRY
+            IF length < _lease:Stream:Length
+                RequireUnlocked(length,_lease:Stream:Length-length,FALSE)
+            ENDIF
             _lease:Stream:SetLength(length)
+        FINALLY
+            Monitor.Exit(_gate)
+        END TRY
+    END METHOD
+
+    // Windows sees one handle for compatible default opens. Check locks
+    // between those BASIC file numbers as well as native process locks.
+    PRIVATE METHOD RequireUnlocked(start AS INT64, length AS INT64, includeSelf AS LOGIC) AS VOID
+        FOREACH existing AS BasicDiskHandle IN _open
+            IF (!includeSelf .AND. Object.ReferenceEquals(existing,SELF)) .OR. !BasicDosFileSystem.SamePath(existing:PathName,PathName)
+                LOOP
+            ENDIF
+            IF existing:_ranges:Exists({ item => item:Overlaps(start,length) })
+                THROW BasicRuntimeException{70}
+            ENDIF
+        NEXT
+    END METHOD
+
+    INTERNAL METHOD SetLock(locking AS LOGIC, start AS INT64, length AS INT64) AS VOID
+        Monitor.Enter(_gate)
+        TRY
+            IF locking
+                RequireUnlocked(start,length,TRUE)
+                IF OperatingSystem.IsWindows()
+                    _lease:Stream:Lock(start,length)
+                ENDIF
+                _ranges:Add(BasicDiskRange{start,length})
+            ELSE
+                VAR index := _ranges:FindIndex({ item => item:Start == start .AND. item:Length == length })
+                IF index < 0
+                    THROW BasicRuntimeException{70}
+                ENDIF
+                IF OperatingSystem.IsWindows()
+                    _lease:Stream:Unlock(start,length)
+                ENDIF
+                _ranges:RemoveAt(index)
+            ENDIF
         FINALLY
             Monitor.Exit(_gate)
         END TRY
@@ -179,10 +239,24 @@ INTERNAL SEALED CLASS BasicDiskHandle IMPLEMENTS IDisposable
                 RETURN
             ENDIF
             _closed := TRUE
+            LOCAL failure := NULL AS IOException?
+            IF OperatingSystem.IsWindows()
+                FOREACH range AS BasicDiskRange IN _ranges
+                    TRY
+                        _lease:Stream:Unlock(range:Start,range:Length)
+                    CATCH ex AS IOException
+                        failure := failure ?? ex
+                    END TRY
+                NEXT
+            ENDIF
+            _ranges:Clear()
             _open:Remove(SELF)
             _lease:Users--
             IF _lease:Users == 0
                 _lease:Stream:Dispose()
+            ENDIF
+            IF failure != NULL
+                THROW failure
             ENDIF
         FINALLY
             Monitor.Exit(_gate)

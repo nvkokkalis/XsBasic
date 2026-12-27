@@ -42,7 +42,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
         IF Mode != BasicFileMode.@@Input .AND. Mode != BasicFileMode.Random
             THROW BasicRuntimeException{54}
         ENDIF
-        IF ((INT)GrantedAccess & (INT)FileAccess.Read) == 0
+        IF Mode != BasicFileMode.Random .AND. ((INT)GrantedAccess & (INT)FileAccess.Read) == 0
             THROW BasicRuntimeException{75}
         ENDIF
     END METHOD
@@ -51,7 +51,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
         IF Mode == BasicFileMode.@@Input
             THROW BasicRuntimeException{54}
         ENDIF
-        IF ((INT)GrantedAccess & (INT)FileAccess.Write) == 0
+        IF Mode != BasicFileMode.Random .AND. ((INT)GrantedAccess & (INT)FileAccess.Write) == 0
             THROW BasicRuntimeException{75}
         ENDIF
     END METHOD

@@ -131,4 +131,63 @@ PUBLIC PARTIAL CLASS BasicSession
         UNTIL wholeLine .OR. !parser:Match(",")
         RequireEnd(parser)
     END METHOD
+
+    PRIVATE METHOD ExecuteField(parser AS BasicParser) AS VOID
+        VAR dataFile := _runtime:Files:GetFile(ReadFileNumber(parser))
+        dataFile:RequireRandom()
+        VAR offset := 0
+        DO WHILE parser:Match(",")
+            VAR width := (INT)ReadByteArgument(parser)
+            parser:Require("AS")
+            VAR reference := parser:ReadReference()
+            IF !_variables:Key(reference:Name):EndsWith('$')
+                THROW BasicRuntimeException{13}
+            ENDIF
+            _variables:EnsureReference(reference)
+            IF offset+width > dataFile:RecordLength
+                THROW BasicRuntimeException{50}
+            ENDIF
+            _variables:BindField(reference,dataFile:RecordAddress+offset,width)
+            offset += width
+        ENDDO
+        RequireEnd(parser)
+    END METHOD
+
+    PRIVATE METHOD ExecuteRecordTransfer(parser AS BasicParser, writing AS LOGIC) AS VOID
+        VAR dataFile := _runtime:Files:GetFile(ReadFileNumber(parser),54)
+        dataFile:RequireRandom()
+        LOCAL recordNumber := 0 AS INT64
+        IF parser:Match(",")
+            recordNumber := ReadRecordNumber(parser,BasicDataFile.MaximumRecord)
+        ENDIF
+        RequireEnd(parser)
+        dataFile:TransferRecord(writing,recordNumber)
+    END METHOD
+
+    PRIVATE STATIC METHOD ReadRecordNumber(parser AS BasicParser, maximum AS INT64) AS INT64
+        VAR value := parser:Expression(1):AsMbf(24,parser:NumericContext):AsDouble()
+        VAR rounded := Math.Round(value,MidpointRounding.AwayFromZero)
+        IF rounded < 1 .OR. rounded > maximum
+            THROW BasicRuntimeException{63}
+        ENDIF
+        RETURN (INT64)rounded
+    END METHOD
+
+    PRIVATE METHOD ExecuteFileLock(parser AS BasicParser, locking AS LOGIC) AS VOID
+        VAR dataFile := _runtime:Files:GetFile(ReadFileNumber(parser))
+        LOCAL first := 1 AS INT64
+        LOCAL last := 1 AS INT64
+        VAR hasRecords := parser:Match(",")
+        IF hasRecords
+            IF parser:Peek() != "TO"
+                first := ReadRecordNumber(parser,BasicDataFile.MaximumLockRecord)
+            ENDIF
+            last := first
+            IF parser:Match("TO")
+                last := ReadRecordNumber(parser,BasicDataFile.MaximumLockRecord)
+            ENDIF
+        ENDIF
+        RequireEnd(parser)
+        dataFile:SetLock(locking,first,last,hasRecords)
+    END METHOD
 END CLASS

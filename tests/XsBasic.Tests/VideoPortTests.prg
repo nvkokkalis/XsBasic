@@ -7,6 +7,28 @@ NAMESPACE XsBasic.Tests
 
 PUBLIC CLASS VideoPortTests
     [Fact];
+    PUBLIC METHOD CgaModeDefaultsAndRawPortWritesHaveIndependentBiosRegisters() AS VOID
+        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null,BasicVideoProfile.Cga}
+        USING VAR session := BasicSession{terminal}
+        VAR cancel := CancellationToken.None
+        // IBM PC/XT BIOS M7: modes 1,3,4,5,6 use 28,29,2A,2E,1E.
+        // Mode 6 initializes the color select to 3Fh.
+        Assert.True(session:SubmitLine("DEF SEG=0:IF PEEK(&H449)<>3 OR PEEK(&H465)<>&H29 THEN ERROR 5",cancel))
+        Assert.True(session:SubmitLine("WIDTH 40:IF PEEK(&H449)<>1 OR PEEK(&H465)<>&H28 OR PEEK(&H410)<>&H20 THEN ERROR 5",cancel))
+        Assert.True(session:SubmitLine("SCREEN 1,0:COLOR 2,0:KEY OFF:PSET(0,0),1:IF PEEK(&H449)<>4 OR PEEK(&H465)<>&H2A OR PEEK(&H466)<>&H12 THEN ERROR 5",cancel))
+        Assert.True(session:SubmitLine("OUT &H3D9,&H20:OUT &H3D8,&H16:IF PEEK(&H449)<>4 OR PEEK(&H465)<>&H2A OR PEEK(&H466)<>&H12 OR POINT(0,0)<>1 THEN ERROR 5",cancel))
+        Assert.Equal(BasicVideoPalette.Ega[0],terminal:CaptureDisplaySnapshot():Palette[1])
+        Assert.True(session:SubmitLine("OUT &H3D8,&H1E:POKE &H465,0:POKE &H466,0",cancel))
+        Assert.Equal(BasicVideoPalette.Ega[3],terminal:CaptureDisplaySnapshot():Palette[1])
+        Assert.True(session:SubmitLine("IF PEEK(&H465)<>0 OR PEEK(&H466)<>0 OR POINT(0,0)<>1 THEN ERROR 5",cancel))
+        Assert.True(session:SubmitLine("SCREEN 1,1:IF PEEK(&H449)<>5 OR PEEK(&H465)<>&H2E THEN ERROR 5",cancel))
+        Assert.True(session:SubmitLine("SCREEN 2,0:IF PEEK(&H449)<>6 OR PEEK(&H465)<>&H1E OR PEEK(&H466)<>&H3F THEN ERROR 5",cancel))
+        Assert.True(session:SubmitLine("SCREEN 2,1:IF PEEK(&H449)<>6 OR PEEK(&H465)<>&H1E OR PEEK(&H466)<>&H3F THEN ERROR 5",cancel))
+        Assert.True(session:SubmitLine("OUT &H3D9,4:IF PEEK(&H466)<>&H3F THEN ERROR 5",cancel))
+        Assert.Equal(BasicVideoPalette.Ega[4],terminal:CaptureDisplaySnapshot():Palette[1])
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD EgaIndexedPlanesLatchesAndRasterRegisters() AS VOID
         VAR session := BasicSession{TextWriter.Null}
         VAR cancel := CancellationToken.None

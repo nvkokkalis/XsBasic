@@ -1051,11 +1051,13 @@
           "status": "modeled",
           "tests": [
             "XsBasic.Tests.GuestMemoryTests.PokeSharesScalarArrayAndStringPayloadBytes",
-            "XsBasic.Tests.GuestMemoryTests.ProtectedDirectModeCannotAccessGuestBytes"
+            "XsBasic.Tests.GuestMemoryTests.ProtectedDirectModeCannotAccessGuestBytes",
+            "XsBasic.Tests.VideoMemoryTests.BiosVideoShadowRefreshesTheFieldsUsedByBasicOperations",
+            "XsBasic.Tests.PeripheralPortTests.BiosConfigurationIsWritableRamWithIndependentInstalledPorts"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #PEEK",
-            "GWEVAL PEEK; GIODSK PRODIR"
+            "GWEVAL PEEK; GIODSK PRODIR; IBM PC BIOS data area and writable video control words"
           ]
         }
       ]
@@ -1808,7 +1810,8 @@
             "XsBasic.Tests.GuestMemoryTests.MemoryImagesHaveExactHeaderAndUseSegmentOverrideRules",
             "XsBasic.Tests.GuestMemoryTests.SpriteDiskImageCanBeRestoredIntoAnotherNumericArrayType",
             "XsBasic.Tests.ProgramDeviceTransferTests.MemoryImageDeviceReadStopsAtDeclaredLength",
-            "XsBasic.Tests.ProgramDeviceTransferTests.LiveSerialMemoryImageNeedsNoTransportEof"
+            "XsBasic.Tests.ProgramDeviceTransferTests.LiveSerialMemoryImageNeedsNoTransportEof",
+            "XsBasic.Tests.VideoMemoryTests.MemoryImagesRoundTripWritableBiosData"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #BLOAD",
@@ -1830,7 +1833,8 @@
           "tests": [
             "XsBasic.Tests.GuestMemoryTests.MemoryImagesHaveExactHeaderAndUseSegmentOverrideRules",
             "XsBasic.Tests.ProgramDeviceTransferTests.BinaryProgramSavesLeavePrinterBytesUnformatted",
-            "XsBasic.Tests.ProgramDeviceTransferTests.SerialBinarySaveUsesTheExplicitBinOutputOption"
+            "XsBasic.Tests.ProgramDeviceTransferTests.SerialBinarySaveUsesTheExplicitBinOutputOption",
+            "XsBasic.Tests.VideoMemoryTests.MemoryImagesRoundTripWritableBiosData"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #BSAVE",
@@ -4324,11 +4328,13 @@
             "XsBasic.Tests.PeripheralPortTests.ProgrammableTimerAndBasicSoundUseTheSameSpeaker",
             "XsBasic.Tests.PeripheralPortTests.UartAndParallelRegistersShareFileStreamsAndReportBiosAddresses",
             "XsBasic.Tests.PeripheralPortTests.TheSecondUartAndThirdPrinterUseIndependentGuestDevices",
-            "XsBasic.Tests.VideoPortTests.EgaRawPaletteWritesAndDisplayPlaneEnableRecolorSnapshots"
+            "XsBasic.Tests.VideoPortTests.EgaRawPaletteWritesAndDisplayPlaneEnableRecolorSnapshots",
+            "XsBasic.Tests.VideoPortTests.CgaModeDefaultsAndRawPortWritesHaveIndependentBiosRegisters",
+            "XsBasic.Tests.PeripheralPortTests.BiosConfigurationIsWritableRamWithIndependentInstalledPorts"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #OUT",
-            "GWMAIN OUT and IBM register models"
+            "GWMAIN OUT and IBM register models; IBM PC/XT BIOS M7 table and video control data"
           ]
         }
       ],
@@ -4560,11 +4566,14 @@
           "tests": [
             "XsBasic.Tests.GuestMemoryTests.PokeSharesScalarArrayAndStringPayloadBytes",
             "XsBasic.Tests.GuestMemoryTests.StoredPokeRefreshesTheFollowingStatementOnTheSameLine",
-            "XsBasic.Tests.GuestMemoryTests.ProtectedDirectModeCannotAccessGuestBytes"
+            "XsBasic.Tests.GuestMemoryTests.ProtectedDirectModeCannotAccessGuestBytes",
+            "XsBasic.Tests.VideoMemoryTests.BiosVideoShadowRefreshesTheFieldsUsedByBasicOperations",
+            "XsBasic.Tests.VideoMemoryTests.MemoryImagesRoundTripWritableBiosData",
+            "XsBasic.Tests.PeripheralPortTests.BiosConfigurationIsWritableRamWithIndependentInstalledPorts"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #POKE",
-            "GWMAIN POKE; GIODSK PRODIR"
+            "GWMAIN POKE; GIODSK PRODIR; IBM PC BIOS data area and writable video control words"
           ]
         }
       ]
@@ -5323,11 +5332,13 @@
             "XsBasic.Tests.VideoProfileTests.DocumentedEgaMemoryCapacity",
             "XsBasic.Tests.VideoProfileTests.AdapterModeAndHostOptionValidation",
             "XsBasic.Tests.GraphicsScreenTests.ScreenSelectsRealIndexedPagesAndGraphicsText",
-            "XsBasic.Desktop.Tests.PresentationTests.ReferenceModeMatrixRendersActualFrames"
+            "XsBasic.Desktop.Tests.PresentationTests.ReferenceModeMatrixRendersActualFrames",
+            "XsBasic.Tests.VideoMemoryTests.BiosVideoShadowRefreshesTheFieldsUsedByBasicOperations",
+            "XsBasic.Tests.VideoPortTests.CgaModeDefaultsAndRawPortWritesHaveIndependentBiosRegisters"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #SCREEN-statement",
-            "GWSTS SCREEN/GTPRMS; 1989 SCREEN adapter table"
+            "GWSTS SCREEN/GTPRMS; 1989 SCREEN adapter table; IBM PC/XT BIOS M7 mode-set table"
           ]
         },
         {
@@ -5342,11 +5353,13 @@
             "XsBasic.Tests.VideoProfileTests.DocumentedEgaMemoryCapacity",
             "XsBasic.Tests.VideoProfileTests.AdapterModeAndHostOptionValidation",
             "XsBasic.Tests.GraphicsScreenTests.ScreenSelectsRealIndexedPagesAndGraphicsText",
-            "XsBasic.Desktop.Tests.PresentationTests.ReferenceModeMatrixRendersActualFrames"
+            "XsBasic.Desktop.Tests.PresentationTests.ReferenceModeMatrixRendersActualFrames",
+            "XsBasic.Tests.VideoMemoryTests.BiosVideoShadowRefreshesTheFieldsUsedByBasicOperations",
+            "XsBasic.Tests.VideoPortTests.CgaModeDefaultsAndRawPortWritesHaveIndependentBiosRegisters"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #SCREEN-statement",
-            "GWSTS SCREEN/GTPRMS; 1989 SCREEN adapter table"
+            "GWSTS SCREEN/GTPRMS; 1989 SCREEN adapter table; IBM PC/XT BIOS M7 mode-set table"
           ]
         }
       ],

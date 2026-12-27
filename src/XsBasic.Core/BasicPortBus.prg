@@ -78,42 +78,32 @@ INTERNAL SEALED CLASS BasicPortBus
         _video:Write(port,value)
     END METHOD
 
+    INTERNAL METHOD InitializeBiosConfiguration(ram AS BYTE[], initialMode AS BasicDisplayMode) AS VOID
+        // The equipment list, port addresses and memory size are ordinary
+        // BIOS data RAM, initialized from the installed virtual hardware.
+        LOCAL serialCount := 0 AS INT
+        FOR VAR index := 0 UPTO _serial:Length-1
+            IF _serial[index]:Present
+                BasicValueBytes.WriteWord(ram,0x400+index*2,_serial[index]:BaseAddress)
+                serialCount++
+            ENDIF
+        NEXT
+        FOR VAR index := 0 UPTO _printers:Length-1
+            BasicValueBytes.WriteWord(ram,0x408+index*2,_printers[index]:BaseAddress)
+        NEXT
+        VAR displayBits := IIF(initialMode:Profile:IsMonochrome,0x30,IIF(initialMode:Columns == 40,0x10,0x20))
+        VAR deviceBits := (_printers:Length << 6) | 16 | (serialCount << 1)
+        BasicValueBytes.WriteWord(ram,0x410,displayBits | (deviceBits << 8))
+        BasicValueBytes.WriteWord(ram,0x413,ram:Length/1024)
+        BasicValueBytes.WriteWord(ram,0x480,BasicKeyboardBuffer.BufferOffset)
+        BasicValueBytes.WriteWord(ram,0x482,BasicKeyboardBuffer.BufferEnd)
+    END METHOD
+
     INTERNAL METHOD TryReadBiosByte(address AS INT, cancellation AS CancellationToken, value OUT BYTE) AS LOGIC
-        IF _keyboard:TryReadBiosByte(address,cancellation,OUT value) .OR. _clock:TryReadBiosByte(address,OUT value)
-            RETURN TRUE
-        ENDIF
-        LOCAL portAddress := 0 AS INT
-        IF address >= 0x400 .AND. address <= 0x407
-            VAR index := (address-0x400)/2
-            IF index < _serial:Length .AND. _serial[index]:Present
-                portAddress := _serial[index]:BaseAddress
-            ENDIF
-        ELSEIF address >= 0x408 .AND. address <= 0x40F
-            VAR index := (address-0x408)/2
-            IF index < _printers:Length
-                portAddress := _printers[index]:BaseAddress
-            ENDIF
-        ELSEIF address == 0x411
-            VAR count := 0
-            FOREACH uart AS BasicUartRegisters IN _serial
-                IF uart:Present
-                    count++
-                ENDIF
-            NEXT
-            value := (BYTE)((_printers:Length << 6) | 16 | (count << 1))
-            RETURN TRUE
-        ELSE
-            RETURN FALSE
-        ENDIF
-        value := (BYTE)((portAddress >> (8*(address & 1))) & 255)
-        RETURN TRUE
+        RETURN _keyboard:TryReadBiosByte(address,cancellation,OUT value) .OR. _clock:TryReadBiosByte(address,OUT value)
     END METHOD
 
     INTERNAL METHOD TryWriteBiosByte(address AS INT, value AS BYTE, cancellation AS CancellationToken) AS LOGIC
-        IF _keyboard:TryWriteBiosByte(address,value,cancellation) .OR. _clock:TryWriteBiosByte(address,value)
-            RETURN TRUE
-        ENDIF
-        // Installed device addresses and the equipment count are derived.
-        RETURN (address >= 0x400 .AND. address <= 0x40F) .OR. address == 0x411
+        RETURN _keyboard:TryWriteBiosByte(address,value,cancellation) .OR. _clock:TryWriteBiosByte(address,value)
     END METHOD
 END CLASS

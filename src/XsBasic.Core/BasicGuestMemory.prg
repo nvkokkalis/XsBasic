@@ -16,6 +16,7 @@ INTERNAL SEALED CLASS BasicGuestMemory
         _variables := variables
         _video := video
         _ports := ports
+        _ports:InitializeBiosConfiguration(_ram,video:Mode)
     END CONSTRUCTOR
 
     PUBLIC METHOD AcceptProgram() AS VOID

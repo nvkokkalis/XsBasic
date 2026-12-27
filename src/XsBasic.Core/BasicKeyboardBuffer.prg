@@ -6,8 +6,9 @@ NAMESPACE XsBasic.Core
 // The BIOS has sixteen two-byte entries, with one slot left empty.
 // Additional host input is retained until the visible ring has room.
 INTERNAL SEALED CLASS BasicKeyboardBuffer
-    PRIVATE CONST BufferOffset := 0x1E AS INT
+    INTERNAL CONST BufferOffset := 0x1E AS INT
     PRIVATE CONST Capacity := 16 AS INT
+    INTERNAL CONST BufferEnd := BufferOffset+Capacity*2 AS INT
     PRIVATE INITONLY _gate := OBJECT{} AS OBJECT
     PRIVATE INITONLY _keys := BasicKeyStroke[]{Capacity} AS BasicKeyStroke[]
     PRIVATE INITONLY _guestKeys := LOGIC[]{Capacity} AS LOGIC[]
@@ -157,7 +158,7 @@ INTERNAL SEALED CLASS BasicKeyboardBuffer
         Monitor.Enter(_gate)
         TRY
             IF address == 0x41A .OR. address == 0x41C
-                IF value < BufferOffset .OR. value >= BufferOffset+Capacity*2 .OR. (value & 1) != 0
+                IF value < BufferOffset .OR. value >= BufferEnd .OR. (value & 1) != 0
                     RETURN
                 ENDIF
                 VAR index := (value-BufferOffset)/2

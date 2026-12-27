@@ -60,6 +60,8 @@ The Phase 10 binary-transfer increment passes all 677 Debug tests (657 Core and 
 
 The Phase 10 event increment passes all 685 Debug tests (665 Core and 20 desktop), with zero build warnings/errors. BIOS-injected F1 traps work in both keyboard configurations, and suspended PEN/STRIG reads consume their own requests. An actual CLI run returned 1,"Z" after guest F1 injection. BIOS data and CGA registers are next.
 
+The Phase 10 BIOS increment passes all 689 Debug tests (669 Core and 20 desktop), with zero build warnings/errors. A CGA CLI probe verified writable video data, a 640 KiB memory size, stable equipment bits, the M7 mode-set values and independent hardware register writes. The integrated acceptance fixture and final Debug/Release verification are next.
+
 **Next action** — Maintain the reference-tested milestone. When an authentic GW-BASIC 3.23 executable or original hardware becomes available, perform the targeted comparisons in [docs/authentic-comparison.md](docs/authentic-comparison.md), focusing on the 34 remaining reference-dependent form groups and modeled host/device details. Incorporate newly established behavior in tested, individually committed increments.
 
 ## Implementation phases
@@ -177,7 +179,7 @@ Keep the native Windows window as the complete interactive text/graphics termina
 - [x] Use the guest file encoding for binary program and memory-image transfers. Preserve raw FF/FE/FD bytes for printer and finite character-device transfers, distinguish serial BIN from formatted output, and read BLOAD's declared payload without requiring a following EOF.
 - [x] Apply GIOSCN's narrow SCRN: width and CR/LF processing to individual screen bytes, including control characters.
 - [x] Observe guest-injected BIOS keyboard words before macro expansion and event dispatch. Consume suspended PEN/STRIG requests through the corresponding read functions.
-- [ ] Provide writable BIOS configuration and video-data shadows, initialize the conventional-memory size, and use the IBM CGA mode-set register values. Keep adapter state and BIOS bookkeeping consistent through modeled BASIC operations.
+- [x] Provide writable BIOS configuration and video-data shadows, initialize the conventional-memory size, and use the IBM CGA mode-set register values. Keep adapter state and BIOS bookkeeping consistent through modeled BASIC operations.
 - [ ] Extend the acceptance fixture and reference inventory, verify both hosts and all three BAS formats in Debug and Release, and record remaining authentic comparison questions.
 
 ## Architecture improvement throughout
@@ -197,6 +199,8 @@ For each independently testable implementation step:
 Keep failing or incomplete steps open with the observed blocker and next action. Record completed work and verification commands below.
 
 ## Progress and decisions
+
+- 2026-12-27 — Phase 10 BIOS increment (689 Debug tests passed, zero build warnings/errors). Reviewed the IBM BIOS data-area layout and PC/XT M7 mode-set table. Installed-device addresses, equipment bits, memory size and keyboard bounds initialize guest RAM. The video state stores writable BIOS shadow data, refreshing the relevant fields through mode, page, cursor and color operations. Raw ports affect the modeled hardware and rendered frame independently. CGA uses the M7 defaults and mode 6 color select 3Fh. Tests cover BDA image round trips, page/cursor independence, raw register changes and installed-device address stability. Actual Debug CLI returned 640 KiB, retained the equipment word through WIDTH, read the guest cursor POKE, restored the cursor on LOCATE and reported 4,42,18 and 6,30,63 for the applicable CGA mode/control/color fields. Exact firmware effects and SCREEN 0 color-switch interpretation remain authentic comparisons.
 
 - 2026-12-27 — Phase 10 event increment (685 Debug tests passed, zero build warnings/errors). Reviewed GIOKYB POLKEY/KEYTRP and GWSTS PENF/STRIGF/TSTCEV. The BIOS keyboard ring tracks guest-published words and checks them once before macro expansion, with trapped entries consumed in FIFO order. Guest injection works with queued and redirected host input, including mixed words across ring wrap and suspended traps. PEN(0) and even STRIG functions consume their corresponding pending requests as well as device edges. Tests verify independent suspended requests, current-status reads, re-enabling, new events after CONT and normal untrapped macro expansion. The Debug CLI guest-injection probe returned 1,"Z". Handler-less KEY ON and IF GOTO loop scanning have authentic comparison probes.
 

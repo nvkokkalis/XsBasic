@@ -10,6 +10,8 @@ INTERNAL SEALED CLASS BasicVideoPorts
     PRIVATE INITONLY _clock AS TimeProvider
     PRIVATE INITONLY _started AS INT64
     PRIVATE INITONLY _crtc := BYTE[]{25} AS BYTE[]
+    // IBM PC/XT Technical Reference, BIOS M7 table of mode sets.
+    PRIVATE STATIC INITONLY _legacyModes := <BYTE>{0x2C,0x28,0x2D,0x29,0x2A,0x2E,0x1E,0x29} AS BYTE[]
     PRIVATE _crtcIndex AS INT
     PRIVATE _modeControl AS BYTE
     PRIVATE _attributeIndex AS INT
@@ -50,7 +52,7 @@ INTERNAL SEALED CLASS BasicVideoPorts
         IF _memory:Controller != NULL
             _modeControl := (BYTE)(8 | IIF(_video:Mode:IsGraphics,1,0) | IIF(_video:Mode:Profile:IsMonochrome,6,0))
         ELSE
-            _modeControl := (BYTE)IIF(_video:Mode:IsGraphics,IIF(_video:Mode:ScreenMode == 1,0x0A,0x1A) | IIF(colorburst != 0,4,0),0x29)
+            _modeControl := _legacyModes[_video:BiosModeNumber(colorburst)]
         ENDIF
         CursorShapeOverride := FALSE
         SelectPage(visiblePage)

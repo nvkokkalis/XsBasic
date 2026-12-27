@@ -167,11 +167,7 @@ INTERNAL SEALED CLASS BasicKeyboardDevice
         ELSEIF address == 0x417 .OR. address == 0x418
             PollPhysicalKeys(cancellation)
             value := IIF(address == 0x417,_biosFlags,_biosSecondaryFlags)
-        ELSEIF address == 0x480
-            value := 0x1E
-        ELSEIF address == 0x482
-            value := 0x3E
-        ELSEIF address != 0x481 .AND. address != 0x483
+        ELSE
             RETURN FALSE
         ENDIF
         RETURN TRUE
@@ -188,7 +184,7 @@ INTERNAL SEALED CLASS BasicKeyboardDevice
             ELSE
                 _biosSecondaryFlags := value
             ENDIF
-        ELSEIF address < 0x480 .OR. address > 0x483
+        ELSE
             RETURN FALSE
         ENDIF
         RETURN TRUE

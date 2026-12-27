@@ -27,7 +27,8 @@ INTERNAL SEALED CLASS BasicPaletteState
 
     PUBLIC METHOD Reset() AS VOID
         Array.Fill(_hardwareColors,-1)
-        _cgaColorRegister := 0x30
+        // IBM BIOS initializes the high-resolution CGA color select to 3Fh.
+        _cgaColorRegister := IIF(_mode:ScreenMode == 2,0x3F,0x30)
         SWITCH _mode:ScreenMode
         CASE 1
             _mapping := IIF(_colorburst == 0,<INT>{0,11,13,15},<INT>{0,11,12,15})

@@ -142,6 +142,26 @@ PUBLIC CLASS PeripheralPortTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD BiosConfigurationIsWritableRamWithIndependentInstalledPorts() AS VOID
+        VAR printers := BasicPrinters{}
+        USING VAR keyboard := BasicKeyboardQueue{}
+        USING VAR session := SessionWith(PeripheralTestClock{},keyboard,BasicPeripheralInput{},printers,NULL,TRUE)
+        // IBM BIOS equipment, base-memory size and I/O address words are
+        // RAM. Changing them does not relocate the actual installed ports.
+        Submit(session,"DEF SEG=&H40:IF PEEK(&H13)+256*PEEK(&H14)<>640 OR PEEK(&H10)<>&H20 OR PEEK(&H11)<>&HD2 THEN ERROR 5")
+        Submit(session,"WIDTH 40:IF PEEK(&H10)<>&H20 THEN ERROR 5")
+        Submit(session,"POKE 0,42:POKE 1,1:POKE 16,85:POKE 17,3:POKE 19,100:POKE 20,0:POKE &H80,32:POKE &H82,60")
+        Submit(session,"SCREEN 7:IF PEEK(0)<>42 OR PEEK(1)<>1 OR PEEK(16)<>85 OR PEEK(17)<>3 OR PEEK(19)<>100 OR PEEK(20)<>0 THEN ERROR 5")
+        Submit(session,"IF PEEK(&H80)<>32 OR PEEK(&H82)<>60 THEN ERROR 5")
+        Submit(session,e"OPEN \"COM1:9600,N,8,1,BIN\" AS 1:OUT &H3F8,65:IF INPUT$(1,1)<>\"A\" THEN ERROR 5")
+        Submit(session,"CLOSE:OUT &H378,81:OUT &H37A,13:OUT &H37A,12")
+        Assert.Equal(<BYTE>{81},printers:GetPort(1):GetBytes())
+        // The modeled ring remains at its nominal sixteen-word capacity.
+        keyboard:PostCharacter(90)
+        Submit(session,e"IF INKEY$<>\"Z\" THEN ERROR 5")
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD TheSecondUartAndThirdPrinterUseIndependentGuestDevices() AS VOID
         VAR printers := BasicPrinters{}
         USING VAR keyboard := BasicKeyboardQueue{}

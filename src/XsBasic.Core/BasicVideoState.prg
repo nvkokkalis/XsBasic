@@ -68,6 +68,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         SET
             CurrentPage:Row := VALUE
             Ports:BasicCursorChanged(FALSE)
+            RefreshBiosCursor(ActivePage)
         END SET
     END PROPERTY
     PRIVATE PROPERTY _column AS INT
@@ -77,6 +78,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         SET
             CurrentPage:Column := VALUE
             Ports:BasicCursorChanged(FALSE)
+            RefreshBiosCursor(ActivePage)
         END SET
     END PROPERTY
     PUBLIC PROPERTY Width AS INT => _mode:Columns
@@ -410,6 +412,10 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         IF KeyDisplayVisible
             DrawKeyLabels()
         ENDIF
+        RefreshBiosMode()
+        FOR VAR pageNumber := 0 UPTO 7
+            RefreshBiosCursor(pageNumber)
+        NEXT
     END METHOD
 
     PUBLIC PROPERTY Colorburst AS INT
@@ -437,10 +443,12 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
             ChangeGeometry(selected,colorburst,active,visible)
             RETURN
         ENDIF
-        IF (_colorburst == 0) != (colorburst == 0)
+        VAR changingColorburst := (_colorburst == 0) != (colorburst == 0)
+        IF changingColorburst
             Clear(0)
             _pages[active] := BasicVideoPage{_memory,_mode,active,AttributeByte}
             _pages[active]:Row := TopRow
+            RefreshBiosCursor(active)
             _palette:SetColorburst(colorburst)
             _memory:Controller?:Reset(_mode)
             Ports:ResetMode(visible,colorburst)
@@ -453,6 +461,11 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         VisiblePage := visible
         Ports:SelectPage(visible)
         _colorburst := colorburst
+        IF changingColorburst
+            RefreshBiosMode()
+        ELSE
+            RefreshBiosPage()
+        ENDIF
         _lastWasCr := FALSE
         IF KeyDisplayVisible
             DrawKeyLabels()
@@ -502,6 +515,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
             SELF:CursorStart := cursorStart
             SELF:CursorEnd := cursorEnd
             Ports:BasicCursorChanged(TRUE)
+            RefreshBiosCursorShape()
         ENDIF
         _lastWasCr := FALSE
         Revision++
@@ -522,10 +536,12 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
             Border := borderColor
             IF borderSpecified
                 Ports:BasicBorderChanged()
+                RefreshBiosColor()
             ENDIF
         CASE 1
             _palette:SetCgaColor(fore,back,borderColor)
             Background := _palette:BackgroundColorNumber
+            RefreshBiosColor()
         CASE 2
             THROW BasicRuntimeException{5}
         OTHERWISE

@@ -133,7 +133,7 @@ PUBLIC PARTIAL CLASS BasicSession
             // DSKCOM SAVE ,A enters LIST, which returns to direct mode.
             _stopped := TRUE
         ELSE
-            BasicProgramCodec.Save(_program,FilePath(filename),format)
+            BasicProgramCodec.Save(_program,FilePath(filename),format,_variables:Memory:ProgramOrigin)
         ENDIF
     END METHOD
 

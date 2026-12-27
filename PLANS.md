@@ -22,7 +22,9 @@ Phase 4 is complete for the planned advanced graphics and guest-storage implemen
 
 Phase 5 is complete for the planned language-semantics implementation. Debug and Release build with zero warnings/errors and all 310 tests pass (303 Core and 7 Windows presentation). The shared Phase5Language.bas fixture exercises byte-backed functions, strings, DATA and MBF values, nested control frames, error traps and resume, formatting, random values and language-controlled graphics. The native presentation test checks exact printer bytes and actual bitmap colors for every BAS format and math mode. Both Release executables passed six program runs apiece, covering ASCII/FF/FE and the default and /D modes. Interactive CLI and native desktop runs verified rejected and corrected INPUT fields, a stopped error handler, direct ERR/ERL inspection and CONT. Remaining file/device integration and authentic 3.23 differential work are tracked in Phases 6–8.
 
-**Next action:** Plan and implement Phase 6 file storage and device routing, starting with session-owned file-number and OPEN/CLOSE/RESET state, DOS file modes and shared sequential input/output. Build on BasicFieldReader, IBasicOutputDevice, BasicDataSegment and the existing program-transition and error-state services.
+Phase 6 has begun. The session-owned static file workspace, /F and /S configuration, file-number VARPTR and relocatable program memory are verified. Debug builds with zero warnings/errors and all 313 tests pass (306 Core and 7 desktop presentation).
+
+**Next action:** Implement the DOS filesystem, shared file-number state and OPEN/CLOSE/RESET, including access and share modes.
 
 ## Implementation phases
 
@@ -89,9 +91,14 @@ Phase 5 is complete for the planned language-semantics implementation. Debug and
 
 ### Phase 6 — Files and DOS
 
-- [ ] OPEN/CLOSE/RESET, sequential/append/random, EOF/LOC/LOF, WIDTH, PRINT#/WRITE#/INPUT#/LINE INPUT#/INPUT$, FIELD aliases and integration with the Phase 5 LSET/RSET/MID$ assignment operations, GET/PUT records, locks. Reuse the shared keyboard/output-device interfaces and output formatter for applicable devices and files.
-- [ ] CHAIN/COMMON, all program transitions and file-preservation flags.
-- [ ] DOS paths/drives, FILES/NAME/KILL/CHDIR/MKDIR/RMDIR, ENVIRON/ENVIRON$, SHELL service, ERDEV/ERDEV$/EXTERR.
+- [x] Static guest file workspace, /F and /S configuration, file-number VARPTR, relocatable program memory and separate interpreter parameter storage. Inspect MSDOSU, GIO86 and GIODSK.
+- [ ] Session DOS filesystem, drive maps and 8.3 resolution, shared file-number and OPEN/CLOSE/RESET state, access and share modes, common error translation.
+- [ ] Sequential and append files, PRINT#/WRITE#/USING/WIDTH#, INPUT#/LINE INPUT#/INPUT$, EOF/LOC/LOF and screen, keyboard, printer, CONS and NUL device files. Reuse the shared formatter and keyboard interfaces.
+- [ ] Random-access GET/PUT, FIELD descriptors, LSET/RSET/MID$ integration, guest record buffers, shared record cursors, LOCK/UNLOCK and multiple-open behavior.
+- [ ] Program transition and file-retention policies, CHAIN/COMMON variable transfer, MERGE/DELETE and RENUM integration, host cleanup.
+- [ ] FILES/NAME/KILL/CHDIR/MKDIR/RMDIR, ENVIRON/ENVIRON$, ERDEV/ERDEV$/EXTERR.
+- [ ] Configurable SHELL service, shared terminal input/output, child process cancellation and both host integrations.
+- [ ] Integrated Debug/Release, CLI and native desktop verification with ASCII/FF/FE programs, exact data bytes, compatibility evidence and architecture review.
 
 ### Phase 7 — Devices and events
 
@@ -120,6 +127,8 @@ For each independently testable implementation step:
 Keep failing or incomplete steps open with the observed blocker and next action. Record completed work and verification commands below.
 
 ## Progress and decisions
+
+- 2026-12-27 — Static file workspace increment (313 tests passed, zero Debug build warnings/errors). Reviewed MSDOSU FDB layout, GIO86 GETPTR and the later 3.23 static workspace reference. BasicSessionOptions computes the program origin from the 194-byte headers and configured record buffers. Both hosts accept /F, /S, /I and the long options. File-number VARPTR exposes fixed slot addresses, and DEF FN parameter blocks occupy nonoverlapping interpreter storage. Default memory fixtures, custom FRE and VARPTR values, DATA and DEF FN after RENUM, guest writes and emitted FF links passed. A redirected CLI smoke verified the new options. Exact 3.23 work-area offsets, closed-slot contents and later file control block fields remain differential checks. DOS path and OPEN/CLOSE/RESET integration is next.
 
 - 2026-12-27 — Integrated Phase 5 verification (310 tests passed in Debug and Release, zero build warnings/errors). Added tests/Fixtures/Phase5Language.bas and an STA Windows Forms presentation fixture for ASCII/FF/FE programs in both math modes. The language program verifies destination-precision READ and RESTORE, ordinary MID$/LSET/RSET, nested guest functions and collection, VAL, SQR byte payloads, RND, mixed loop/subroutine frames, error-line attribution and retry, PRINT USING rounding and graphics pixel values. The test compares exact CP437 printer bytes and the native raster. Both Release executables passed all six format/math combinations, including /D and --double startup spellings and SYSTEM. Interactive runs through the actual CLI and native window verified INPUT retry and precision, STOP inside an error handler, direct ERR/ERL inspection and CONT through RESUME NEXT. Updated GOALS.md, README.md, the architecture and coverage inventory. Authentic 3.23 differential work, data files/DOS and peripherals remain open. Phase 6 files and DOS are next.
 

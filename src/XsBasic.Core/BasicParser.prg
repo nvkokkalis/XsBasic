@@ -244,21 +244,23 @@ PUBLIC CLASS BasicParser
             VAR encoded := s == "VARPTR$" .OR. Match("$")
             Require("(")
             IF !encoded .AND. Match("#")
-                BasicArithmetic.IntegerValue(Expression(1))
+                VAR fileNumber := BasicArithmetic.IntegerValue(Expression(1))
                 Require(")")
-                THROW BasicRuntimeException{52}
-            ENDIF
-            VAR reference := ReadReference()
-            Require(")")
-            VAR pointer := vars:Pointer(reference)
-            IF encoded
-                VAR key := vars:Key(reference:Name)
-                VAR bytes := BYTE[]{3}
-                bytes[0] := (BYTE)BasicValueBytes.Size(key[key:Length-1])
-                BasicValueBytes.WriteWord(bytes,1,pointer)
-                left := vars:MaterializeTemporary(BasicValue{BasicText.Decode(bytes)})
-            ELSE
+                VAR pointer := vars:Memory:Options:FilePointer(fileNumber)
                 left := BasicValue{BasicValueBytes.SignedWord(pointer),'%'}
+            ELSE
+                VAR reference := ReadReference()
+                Require(")")
+                VAR pointer := vars:Pointer(reference)
+                IF encoded
+                    VAR key := vars:Key(reference:Name)
+                    VAR bytes := BYTE[]{3}
+                    bytes[0] := (BYTE)BasicValueBytes.Size(key[key:Length-1])
+                    BasicValueBytes.WriteWord(bytes,1,pointer)
+                    left := vars:MaterializeTemporary(BasicValue{BasicText.Decode(bytes)})
+                ELSE
+                    left := BasicValue{BasicValueBytes.SignedWord(pointer),'%'}
+                ENDIF
             ENDIF
         ELSEIF s == "FN"
             left := UserFunction()

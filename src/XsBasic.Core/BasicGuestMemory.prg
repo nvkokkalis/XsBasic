@@ -40,7 +40,7 @@ INTERNAL SEALED CLASS BasicGuestMemory
         VAR dataOffset := address-DataBase
         IF dataOffset >= 0 .AND. dataOffset < 65536
             _variables:Memory:Bytes[dataOffset] := value
-            IF dataOffset >= BasicProgramImage.Origin .AND. dataOffset < _variables:Memory:ProgramEnd
+            IF dataOffset >= _variables:Memory:ProgramOrigin .AND. dataOffset < _variables:Memory:ProgramEnd
                 ProgramDirty := TRUE
             ENDIF
             _variables:MemoryWritten(dataOffset)

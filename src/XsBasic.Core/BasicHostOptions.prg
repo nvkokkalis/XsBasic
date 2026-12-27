@@ -1,4 +1,5 @@
 USING System
+USING System.Globalization
 USING System.IO
 NAMESPACE XsBasic.Core
 
@@ -9,11 +10,17 @@ PUBLIC SEALED CLASS BasicHostOptions
     PUBLIC PROPERTY PrinterPath AS STRING? AUTO GET PRIVATE SET
     PUBLIC PROPERTY VideoProfile AS BasicVideoProfile AUTO GET PRIVATE SET := BasicVideoProfile.Ega
     PUBLIC PROPERTY DoubleMath AS LOGIC AUTO GET PRIVATE SET
+    PUBLIC PROPERTY SessionOptions AS BasicSessionOptions AUTO GET PRIVATE SET
 
     PUBLIC CONSTRUCTOR(args AS STRING[])
         VAR index := 0
         VAR videoSpecified := FALSE
         VAR videoMemoryKiB := 0
+        VAR fileCount := BasicSessionOptions.DefaultFileCount
+        VAR recordLength := BasicSessionOptions.DefaultRecordLength
+        VAR filesSpecified := FALSE
+        VAR lengthSpecified := FALSE
+        VAR staticSpecified := FALSE
         DO WHILE index < args:Length
             VAR argument := args[index]
             IF argument == "--double" .OR. String.Equals(argument,"/D",StringComparison.OrdinalIgnoreCase)
@@ -21,6 +28,42 @@ PUBLIC SEALED CLASS BasicHostOptions
                     THROW ArgumentException{"Use --double or /D once."}
                 ENDIF
                 DoubleMath := TRUE
+            ELSEIF argument == "--max-files" .OR. argument:StartsWith("/F:",StringComparison.OrdinalIgnoreCase)
+                IF filesSpecified
+                    THROW ArgumentException{"Use --max-files or /F once."}
+                ENDIF
+                IF argument == "--max-files"
+                    index++
+                    IF index == args:Length
+                        THROW ArgumentException{"Missing maximum file number."}
+                    ENDIF
+                    argument := args[index]
+                ELSE
+                    argument := argument:Substring(3)
+                ENDIF
+                fileCount := ParseLimit(argument)
+                filesSpecified := TRUE
+            ELSEIF argument == "--max-reclen" .OR. argument:StartsWith("/S:",StringComparison.OrdinalIgnoreCase)
+                IF lengthSpecified
+                    THROW ArgumentException{"Use --max-reclen or /S once."}
+                ENDIF
+                IF argument == "--max-reclen"
+                    index++
+                    IF index == args:Length
+                        THROW ArgumentException{"Missing maximum record length."}
+                    ENDIF
+                    argument := args[index]
+                ELSE
+                    argument := argument:Substring(3)
+                ENDIF
+                recordLength := ParseLimit(argument)
+                lengthSpecified := TRUE
+            ELSEIF String.Equals(argument,"/I",StringComparison.OrdinalIgnoreCase)
+                IF staticSpecified
+                    THROW ArgumentException{"Use /I once."}
+                ENDIF
+                // GW-BASIC 3.23 already allocates the file workspace statically.
+                staticSpecified := TRUE
             ELSEIF argument == "--printer"
                 index++
                 IF index == args:Length .OR. PrinterPath != NULL .OR. String.IsNullOrWhiteSpace(args[index])
@@ -42,17 +85,31 @@ PUBLIC SEALED CLASS BasicHostOptions
             ELSEIF ProgramPath == NULL .AND. !argument:StartsWith("--",StringComparison.Ordinal)
                 ProgramPath := argument
             ELSE
-                THROW ArgumentException{"Usage: XsBasic [program.bas] [--double] [--video ega|ega-mono|cga|mda] [--video-memory 64|128|256] [--printer spool.prn]"}
+                THROW ArgumentException{"Usage: XsBasic [program.bas] [--double] [--video ega|ega-mono|cga|mda] [--video-memory 64|128|256] [--printer spool.prn] [--max-files n] [--max-reclen n]"}
             ENDIF
             index++
         ENDDO
         IF videoMemoryKiB != 0
             VideoProfile := BasicVideoProfile.Parse(VideoProfile:Name,videoMemoryKiB)
         ENDIF
+        SessionOptions := BasicSessionOptions{fileCount,recordLength}
         IF ProgramPath != NULL .AND. PrinterPath != NULL .AND. String.Equals(Path.GetFullPath(ProgramPath),Path.GetFullPath(PrinterPath),StringComparison.OrdinalIgnoreCase)
             THROW ArgumentException{"The printer spool must be a different file from the BASIC program."}
         ENDIF
     END CONSTRUCTOR
+
+    PRIVATE STATIC METHOD ParseLimit(text AS STRING) AS INT
+        TRY
+            IF text:StartsWith("&H",StringComparison.OrdinalIgnoreCase)
+                RETURN Convert.ToInt32(text:Substring(2),16)
+            ELSEIF text:StartsWith("&O",StringComparison.OrdinalIgnoreCase)
+                RETURN Convert.ToInt32(text:Substring(2),8)
+            ENDIF
+            RETURN Int32.Parse(text,NumberStyles.Integer,CultureInfo.InvariantCulture)
+        CATCH ex AS Exception WHEN ex IS FormatException .OR. ex IS OverflowException .OR. ex IS ArgumentException
+            THROW ArgumentException{"Invalid numeric file configuration."}
+        END TRY
+    END METHOD
 
     PUBLIC METHOD OpenPrinterStream() AS Stream?
         IF PrinterPath == NULL

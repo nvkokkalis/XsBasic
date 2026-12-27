@@ -19,8 +19,8 @@ END CLASS
 // and its link on the stack, then installs the new function's bindings.
 // These fixed work-area addresses belong to the modeled BASIC segment.
 INTERNAL SEALED CLASS BasicParameterStorage
-    PRIVATE CONST ActiveStart := 0x0D30 AS INT
-    PRIVATE CONST BuildStart := 0x0DA0 AS INT
+    PRIVATE CONST ActiveStart := BasicSessionOptions.ActiveParameters AS INT
+    PRIVATE CONST BuildStart := BasicSessionOptions.BuildParameters AS INT
     PRIVATE CONST Capacity := 100 AS INT
     PRIVATE INITONLY _memory AS BasicDataSegment
     PRIVATE INITONLY _saved := List<BasicSavedParameters>{} AS List<BasicSavedParameters>

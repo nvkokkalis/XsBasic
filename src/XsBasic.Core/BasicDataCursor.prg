@@ -17,14 +17,20 @@ END CLASS
 // DATPTR is a guest program byte position. The cursor is retained when
 // RENUM changes line numbers or POKE alters bytes within the program extent.
 INTERNAL SEALED CLASS BasicDataCursor
-    INTERNAL PROPERTY Position AS INT AUTO GET PRIVATE SET := BasicProgramImage.Origin
+    PRIVATE INITONLY _origin AS INT
+    INTERNAL PROPERTY Position AS INT AUTO GET PRIVATE SET
+
+    INTERNAL CONSTRUCTOR(origin AS INT)
+        _origin := origin
+        Position := origin
+    END CONSTRUCTOR
 
     INTERNAL METHOD Reset() AS VOID
-        Position := BasicProgramImage.Origin
+        Position := _origin
     END METHOD
 
     INTERNAL METHOD Restore(memory AS BasicDataSegment, lineNumber AS INT) AS VOID
-        Position := IIF(lineNumber < 0,BasicProgramImage.Origin,memory:BodyAddress(lineNumber))
+        Position := IIF(lineNumber < 0,_origin,memory:BodyAddress(lineNumber))
     END METHOD
 
     INTERNAL METHOD Commit(following AS INT) AS VOID

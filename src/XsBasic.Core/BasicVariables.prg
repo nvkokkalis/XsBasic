@@ -4,12 +4,12 @@ NAMESPACE XsBasic.Core
 
 PUBLIC CLASS BasicVariables
     // Reserve ten transient descriptors in the interpreter work area.
-    PRIVATE CONST TemporaryStart := 0x0D00 AS INT
+    PRIVATE CONST TemporaryStart := BasicSessionOptions.TemporaryStrings AS INT
     PRIVATE CONST TemporaryScratch := TemporaryStart+30 AS INT
     PRIVATE INITONLY _temporaries := BasicValue[]{10} AS BasicValue[]
     PRIVATE _temporaryCount AS INT
     PRIVATE _scratchActive AS LOGIC
-    INTERNAL PROPERTY Memory AS BasicDataSegment AUTO GET := BasicDataSegment{}
+    INTERNAL PROPERTY Memory AS BasicDataSegment AUTO GET
     INTERNAL PROPERTY Parameters AS BasicParameterStorage AUTO GET
     INTERNAL PROPERTY NumericContext AS BasicNumericContext? AUTO GET SET
     PRIVATE _scalars := Dictionary<STRING,INT>{StringComparer.OrdinalIgnoreCase} AS Dictionary<STRING,INT>
@@ -21,6 +21,11 @@ PUBLIC CLASS BasicVariables
     PRIVATE _storageDirty AS LOGIC
 
     PUBLIC CONSTRUCTOR()
+        SELF(BasicSessionOptions{})
+    END CONSTRUCTOR
+
+    INTERNAL CONSTRUCTOR(options AS BasicSessionOptions)
+        Memory := BasicDataSegment{options}
         Parameters := BasicParameterStorage{Memory}
     END CONSTRUCTOR
 

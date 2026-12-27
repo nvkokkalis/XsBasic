@@ -8,11 +8,11 @@ INTERNAL SEALED CLASS BasicProgramRelocation
     PRIVATE INITONLY _oldImage AS BasicProgramImage
     PRIVATE INITONLY _newImage AS BasicProgramImage
 
-    PUBLIC CONSTRUCTOR(before AS BasicProgram, after AS BasicProgram)
+    PUBLIC CONSTRUCTOR(before AS BasicProgram, after AS BasicProgram, origin AS INT)
         _before := before
         _after := after
-        _oldImage := BasicProgramImage{before}
-        _newImage := BasicProgramImage{after}
+        _oldImage := BasicProgramImage{before,origin}
+        _newImage := BasicProgramImage{after,origin}
     END CONSTRUCTOR
 
     PUBLIC METHOD Map(address AS BasicAddress?) AS BasicAddress?

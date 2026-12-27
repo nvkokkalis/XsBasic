@@ -32,7 +32,7 @@ PUBLIC SEALED PARTIAL CLASS BasicRuntime
         // it and guest writes change the actual formula being evaluated.
         VAR dirty := GuestMemory:ProgramDirty
         VAR source := IIF(dirty,Variables:Memory:ProjectProgram(Program),Program)
-        VAR image := IIF(dirty,BasicProgramImage{source},NULL)
+        VAR image := IIF(dirty,BasicProgramImage{source,Variables:Memory:ProgramOrigin},NULL)
         FOREACH line AS BasicProgramLine IN source:ExecutionLines
             VAR body := IIF(image == NULL,Variables:Memory:BodyAddress(line:Number),image:BodyAddresses[line:Number])
             VAR offset := pointer-body

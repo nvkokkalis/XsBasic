@@ -8,7 +8,7 @@ PUBLIC PARTIAL CLASS BasicSession
             RETURN current
         ENDIF
         VAR projected := _variables:Memory:ProjectProgram(_program)
-        VAR relocation := BasicProgramRelocation{_program,projected}
+        VAR relocation := BasicProgramRelocation{_program,projected,_variables:Memory:ProgramOrigin}
         VAR mapped := relocation:Map(current)
         _continuation := relocation:Map(_continuation)
         _runtime:Errors:Relocate({ address => relocation:Map(address) })

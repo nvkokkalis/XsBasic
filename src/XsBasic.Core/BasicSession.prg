@@ -7,7 +7,7 @@ NAMESPACE XsBasic.Core
 
 PUBLIC PARTIAL CLASS BasicSession
     PRIVATE _program := BasicProgram{} AS BasicProgram
-    PRIVATE INITONLY _variables := BasicVariables{} AS BasicVariables
+    PRIVATE INITONLY _variables AS BasicVariables
     PRIVATE INITONLY _terminal AS BasicTextTerminal
     PRIVATE INITONLY _runtime AS BasicRuntime
     PRIVATE _currentStatement AS BasicAddress?
@@ -15,7 +15,7 @@ PUBLIC PARTIAL CLASS BasicSession
     PRIVATE _currentParser AS BasicParser?
     PRIVATE _pendingEdit AS BasicEditRequest?
     PRIVATE _direct := List<BasicToken>{} AS List<BasicToken>
-    PRIVATE INITONLY _dataCursor := BasicDataCursor{} AS BasicDataCursor
+    PRIVATE INITONLY _dataCursor AS BasicDataCursor
     PRIVATE _stopped AS LOGIC
     PRIVATE _lineNumber := -1 AS INT
     PRIVATE _destination AS BasicAddress?
@@ -40,6 +40,12 @@ PUBLIC PARTIAL CLASS BasicSession
     END CONSTRUCTOR
 
     PUBLIC CONSTRUCTOR(terminal AS BasicTextTerminal, printers AS BasicPrinters, doubleMath AS LOGIC)
+        SELF(terminal,printers,doubleMath,BasicSessionOptions{})
+    END CONSTRUCTOR
+
+    PUBLIC CONSTRUCTOR(terminal AS BasicTextTerminal, printers AS BasicPrinters, doubleMath AS LOGIC, options AS BasicSessionOptions)
+        _variables := BasicVariables{options}
+        _dataCursor := BasicDataCursor{options:ProgramOrigin}
         _terminal := terminal
         _runtime := BasicRuntime{_variables,terminal,printers}
         _runtime:Program := _program

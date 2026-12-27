@@ -144,6 +144,10 @@ PUBLIC STATIC CLASS BasicProgramCodec
     END METHOD
 
     PUBLIC STATIC METHOD Save(program AS BasicProgram, path AS STRING, format AS BasicProgramFormat) AS VOID
+        Save(program,path,format,BasicSessionOptions.DefaultOrigin)
+    END METHOD
+
+    INTERNAL STATIC METHOD Save(program AS BasicProgram, path AS STRING, format AS BasicProgramFormat, origin AS INT) AS VOID
         IF format != BasicProgramFormat.@@Protected
             program:RequireReadable()
         ENDIF
@@ -151,9 +155,9 @@ PUBLIC STATIC CLASS BasicProgramCodec
         CASE BasicProgramFormat.Ascii
             SaveListing(program,path,0,65529,CancellationToken.None)
         CASE BasicProgramFormat.Tokenized
-            BasicDiskFile.WriteBytes(path,BuildBinary(program))
+            BasicDiskFile.WriteBytes(path,BuildBinary(program,origin))
         CASE BasicProgramFormat.@@Protected
-            BasicDiskFile.WriteBytes(path,BasicProtectedProgram.Encode(BuildBinary(program)))
+            BasicDiskFile.WriteBytes(path,BasicProtectedProgram.Encode(BuildBinary(program,origin)))
         OTHERWISE
             THROW ArgumentOutOfRangeException{"format"}
         END SWITCH
@@ -175,8 +179,8 @@ PUBLIC STATIC CLASS BasicProgramCodec
         program:LastLineNumber := last
     END METHOD
 
-    PRIVATE STATIC METHOD BuildBinary(program AS BasicProgram) AS BYTE[]
-        VAR imageBytes := BasicProgramImage{program}:Bytes
+    PRIVATE STATIC METHOD BuildBinary(program AS BasicProgram, origin AS INT) AS BYTE[]
+        VAR imageBytes := BasicProgramImage{program,origin}:Bytes
         VAR bytes := List<BYTE>{imageBytes}
         bytes[0] := 0xFF
         bytes:Add(0x1A)

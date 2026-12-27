@@ -58,6 +58,8 @@ Use `AUTO 10,10` to enter consecutive numbered lines. An asterisk marks an exist
 
 Both hosts accept `--video` to select the adapter profile. The desktop displays the resulting raster and the CLI executes the same graphics commands headlessly with text output.
 
+Use `--max-files 3` or `/F:3` to configure the number of BASIC file slots and `--max-reclen 128` or `/S:128` to configure the maximum record length. Both hosts reserve the static file workspace at startup, and `/I` is accepted for compatibility. The configured workspace determines the program origin, available memory and file-number `VARPTR` addresses.
+
 | Profile | SCREEN modes |
 |---|---|
 | `ega` (default, 64/128/256 KiB) | 0, 1, 2, 7, 8, 9 |

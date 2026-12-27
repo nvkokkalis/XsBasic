@@ -76,7 +76,7 @@ All 255 tests passed in Debug and Release (249 Core, 6 desktop presentation) wit
 
 Remaining work includes:
 
-- The Phase 5 language implementation integrates the guest scalar table, string descriptors, DATA cursor, DEF FN parameter blocks and ordered execution stack. Confirm exact interpreter work-area offsets, garbage-collection ordering and stack-space boundaries against an authentic executable. File-number VARPTR and file buffers belong to Phase 6.
+- The Phase 5 language implementation integrates the guest scalar table, string descriptors, DATA cursor, DEF FN parameter blocks and ordered execution stack. Phase 6 adds the static file workspace, /F and /S capacity, file-number VARPTR and session-dependent program origins. Confirm exact interpreter work-area and closed-slot offsets, garbage-collection ordering and stack-space boundaries against an authentic executable. File I/O and record-buffer contents are the remaining Phase 6 storage work.
 - Confirm authentic odd-width EGA sprite strides, cross-mode transfers and extreme coordinate/array-boundary effects. The implementation uses byte-aligned sprite rows and preserves the encoded horizontal bit count when reading SCREEN 1 sprites.
 - Confirm BIOS video-data shadow fields and write semantics, mode-clearing boundaries, CGA palette defaults, uncommon register configurations and physical retrace/blink timing. The current BIOS video information is derived from the modeled adapter state. Actual mode geometry follows SCREEN and the documented profiles.
 - Complete keyboard, timer, sound and other device ports in Phase 7. Arbitrary machine execution remains outside the milestone boundary.

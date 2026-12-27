@@ -9,28 +9,39 @@ INTERNAL SEALED CLASS BasicDataSegment
     PUBLIC CONST DefaultSegment := 0x13AD AS INT
     PUBLIC CONST MaximumMemory := 65534 AS INT
     PUBLIC CONST ReservedStack := 220 AS INT // OEM.H NUMLEV = 110 words.
+    INTERNAL PROPERTY Options AS BasicSessionOptions AUTO GET
+    PUBLIC PROPERTY ProgramOrigin AS INT => Options:ProgramOrigin
     PUBLIC PROPERTY Bytes AS BYTE[] AUTO GET := BYTE[]{65536}
     PUBLIC PROPERTY TopMemory AS INT AUTO GET PRIVATE SET := MaximumMemory
     PUBLIC PROPERTY StackSize AS INT AUTO GET PRIVATE SET := 512
     PUBLIC PROPERTY StringCeiling AS INT => TopMemory-StackSize-2
-    PUBLIC PROPERTY ProgramEnd AS INT AUTO GET PRIVATE SET := BasicProgramImage.Origin+3
-    PUBLIC PROPERTY ScalarEnd AS INT AUTO GET PRIVATE SET := BasicProgramImage.Origin+3
-    PUBLIC PROPERTY ArrayEnd AS INT AUTO GET PRIVATE SET := BasicProgramImage.Origin+3
+    PUBLIC PROPERTY ProgramEnd AS INT AUTO GET PRIVATE SET
+    PUBLIC PROPERTY ScalarEnd AS INT AUTO GET PRIVATE SET
+    PUBLIC PROPERTY ArrayEnd AS INT AUTO GET PRIVATE SET
     PUBLIC PROPERTY StringBottom AS INT AUTO GET PRIVATE SET := MaximumMemory-512-2
     PUBLIC PROPERTY FreeBytes AS INT => StringBottom-ArrayEnd
     PRIVATE _bodyAddresses := Dictionary<INT,INT>{} AS Dictionary<INT,INT>
+
+    PUBLIC CONSTRUCTOR(options AS BasicSessionOptions)
+        SELF:Options := options
+        ProgramEnd := ProgramOrigin+3
+        ClearData()
+        FOR VAR number := 0 UPTO options:MaxFiles
+            Bytes[options:FileBlock(number)+1] := (BYTE)number
+        NEXT
+    END CONSTRUCTOR
 
     PUBLIC METHOD BodyAddress(lineNumber AS INT) AS INT
         RETURN IIF(_bodyAddresses:TryGetValue(lineNumber,OUT VAR address),address,-1)
     END METHOD
 
     PUBLIC METHOD InstallProgram(program AS BasicProgram, keepVariables AS LOGIC) AS VOID
-        VAR programImage := BasicProgramImage{program}
-        VAR following := BasicProgramImage.Origin+programImage:Bytes:Length
+        VAR programImage := BasicProgramImage{program,ProgramOrigin}
+        VAR following := ProgramOrigin+programImage:Bytes:Length
         IF following > StringCeiling .OR. (keepVariables .AND. following != ProgramEnd)
             THROW BasicRuntimeException{7}
         ENDIF
-        Array.Copy(programImage:Bytes,0,Bytes,BasicProgramImage.Origin,programImage:Bytes:Length)
+        Array.Copy(programImage:Bytes,0,Bytes,ProgramOrigin,programImage:Bytes:Length)
         ProgramEnd := following
         _bodyAddresses := programImage:BodyAddresses
         IF !keepVariables
@@ -45,9 +56,9 @@ INTERNAL SEALED CLASS BasicDataSegment
         VAR projected := BasicProgram{}
         projected:IsProtected := previous:IsProtected
         projected:LastLineNumber := previous:LastLineNumber
-        VAR address := BasicProgramImage.Origin+1
+        VAR address := ProgramOrigin+1
         VAR previousNumber := -1
-        IF Bytes[BasicProgramImage.Origin] != 0
+        IF Bytes[ProgramOrigin] != 0
             THROW BasicRuntimeException{2}
         ENDIF
         TRY
@@ -81,7 +92,7 @@ INTERNAL SEALED CLASS BasicDataSegment
     END METHOD
 
     PUBLIC METHOD AcceptProjection(projected AS BasicProgram) AS VOID
-        _bodyAddresses := BasicProgramImage{projected}:BodyAddresses
+        _bodyAddresses := BasicProgramImage{projected,ProgramOrigin}:BodyAddresses
     END METHOD
 
     PUBLIC METHOD Configure(memoryLimit AS INT, stackBytes AS INT) AS VOID
@@ -153,7 +164,7 @@ INTERNAL SEALED CLASS BasicDataSegment
         ENDIF
         VAR contents := BYTE[]{length}
         Array.Copy(Bytes,pointer,contents,0,length)
-        VAR programAddress := IIF(pointer > BasicProgramImage.Origin .AND. pointer+length <= ProgramEnd,pointer,-1)
+        VAR programAddress := IIF(pointer > ProgramOrigin .AND. pointer+length <= ProgramEnd,pointer,-1)
         RETURN BasicValue{BasicText.Decode(contents),programAddress,address}
     END METHOD
 
@@ -164,7 +175,7 @@ INTERNAL SEALED CLASS BasicDataSegment
         ENDIF
         VAR contents := BasicText.Encode(value:StringValue())
         VAR pointer := value:ProgramStringAddress
-        IF pointer <= BasicProgramImage.Origin .OR. pointer+contents:Length > ProgramEnd
+        IF pointer <= ProgramOrigin .OR. pointer+contents:Length > ProgramEnd
             pointer := 0
             IF contents:Length > 0
                 RequireRoom(contents:Length,stringDescriptors,14)
@@ -196,9 +207,9 @@ INTERNAL SEALED CLASS BasicDataSegment
         IF length == 0
             RETURN
         ENDIF
-        IF pointer > BasicProgramImage.Origin .AND. pointer+length <= ProgramEnd
+        IF pointer > ProgramOrigin .AND. pointer+length <= ProgramEnd
             WriteValue(address,'$',BasicValue{BasicText.Decode(contents)},descriptors)
-        ELSEIF pointer <= BasicProgramImage.Origin .OR. pointer > ArrayEnd
+        ELSEIF pointer <= ProgramOrigin .OR. pointer > ArrayEnd
             Array.Copy(contents,0,Bytes,pointer,length)
         ELSE
             THROW BasicRuntimeException{5}

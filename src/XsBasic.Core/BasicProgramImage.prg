@@ -4,16 +4,15 @@ NAMESPACE XsBasic.Core
 // The in-memory image has the same linked line records as an FF file,
 // preceded by the zero byte at TXTTAB-1 and without the DOS EOF byte.
 INTERNAL SEALED CLASS BasicProgramImage
-    PUBLIC CONST Origin := 0x126D AS INT
     PUBLIC PROPERTY Bytes AS BYTE[] AUTO GET
     PUBLIC PROPERTY BodyAddresses AS Dictionary<INT,INT> AUTO GET
 
-    PUBLIC CONSTRUCTOR(program AS BasicProgram)
+    PUBLIC CONSTRUCTOR(program AS BasicProgram, origin := BasicSessionOptions.DefaultOrigin AS INT)
         VAR encoded := List<BYTE>{}
         encoded:Add(0)
         BodyAddresses := Dictionary<INT,INT>{}
         FOREACH entry AS BasicProgramLine IN program:ExecutionLines
-            VAR address := Origin+encoded:Count
+            VAR address := origin+encoded:Count
             VAR following := address+4+entry:Encoded:Length+1
             IF following > 65534
                 THROW BasicRuntimeException{7}

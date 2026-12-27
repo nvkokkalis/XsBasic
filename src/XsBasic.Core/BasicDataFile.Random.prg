@@ -72,13 +72,41 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
         _recordPosition := 0
         _logicalEof := FALSE
         _lookahead := -1
-        Bytes[Block+55] := (BYTE)(Bytes[Block+55] & 127)
-        Bytes[Block+47] := SectorSize
-        Bytes[Block+48] := SectorSize
-        BasicValueBytes.WriteWord(Bytes,Block+185,RecordLength)
-        BasicValueBytes.WriteWord(Bytes,Block+187,(INT)((position/SectorSize+1) & 65535))
-        BasicValueBytes.WriteWord(Bytes,Block+189,(INT)(recordNumber & 65535))
-        BasicValueBytes.WriteWord(Bytes,Block+192,0)
+        _header:ClearBackup()
+        _header:SetSectorCounts(SectorSize,SectorSize)
+        _header:SetWord(BasicFileWordField.CurrentLocation,recordNumber+1)
+        _header:SetWord(BasicFileWordField.VariableRecordLength,RecordLength)
+        _header:SetWord(BasicFileWordField.LogicalRecord,recordNumber)
+        _header:SetWord(BasicFileWordField.DiskOutputPosition,0)
+        MirrorLastSector(position)
+    END METHOD
+
+    // NXTOPD transfers a logical record through a 128-byte physical buffer.
+    // Preserve known bytes and, when permitted, capture its complete disk
+    // image. An adjacent locked range or write-only handle must not change
+    // the success of the original logical record transfer.
+    PRIVATE METHOD MirrorLastSector(position AS INT64) AS VOID
+        VAR sectorStart := ((position+RecordLength-1)/SectorSize)*SectorSize
+        VAR sector := BYTE[]{SectorSize}
+        IF _sectorStart == sectorStart
+            Array.Copy(Bytes,SectorAddress,sector,0,SectorSize)
+        ENDIF
+        IF _disk != NULL .AND. (GrantedAccess & FileAccess.Read) != 0
+            TRY
+                VAR image := BYTE[]{SectorSize}
+                _disk:ReadAt(sectorStart,image,0,SectorSize)
+                sector := image
+            CATCH ex AS Exception WHEN ex IS IOException .OR. ex IS UnauthorizedAccessException
+                // Only expose the available part of the physical buffer.
+                NOP
+            END TRY
+        ENDIF
+        VAR recordOffset := (INT)Math.Max((INT64)0,sectorStart-position)
+        VAR sectorOffset := (INT)Math.Max((INT64)0,position-sectorStart)
+        Array.Copy(Bytes,RecordAddress+recordOffset,sector,sectorOffset,RecordLength-recordOffset)
+        Array.Copy(sector,0,Bytes,SectorAddress,SectorSize)
+        _sectorStart := sectorStart
+        _header:SetWord(BasicFileWordField.PhysicalRecord,sectorStart/SectorSize+1)
     END METHOD
 
     PRIVATE METHOD TransferSerial(writing AS LOGIC, count AS INT64, cancellation AS CancellationToken) AS VOID
@@ -97,15 +125,18 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
             IF writing
                 _serial:WriteByte(Bytes[RecordAddress+index],cancellation)
             ELSE
-                VAR character := ReadByte(cancellation,TRUE)
+                // GIOCOM COMRND stores COMSIN's AL even when carry signals
+                // ASCII Ctrl+Z. Record reads also retain literal LF bytes.
+                VAR character := IIF(_lookahead >= 0,TakeLookahead(),_serial:ReadByte(cancellation))
                 IF character < 0
                     THROW BasicRuntimeException{62}
                 ENDIF
+                _skipSerialLf := FALSE
                 Bytes[RecordAddress+index] := (BYTE)character
             ENDIF
         NEXT
         _recordPosition := 0
-        BasicValueBytes.WriteWord(Bytes,Block+192,0)
+        _header:SetWord(BasicFileWordField.DiskOutputPosition,0)
         _errors:Clear()
     END METHOD
 

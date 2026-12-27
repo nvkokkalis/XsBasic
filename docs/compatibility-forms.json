@@ -1626,11 +1626,14 @@
           "status": "modeled",
           "tests": [
             "XsBasic.Tests.GuestStorageTests.ScalarsAndArraysUseHistoricalOffsetsAndRelocation",
-            "XsBasic.Tests.FileWorkspaceTests.HistoricalFileConfigurationAndPointers"
+            "XsBasic.Tests.FileWorkspaceTests.HistoricalFileConfigurationAndPointers",
+            "XsBasic.Tests.FileWorkspaceTests.PublishedDeviceNumbersModesAndColumnsAreVisibleThroughVarptr",
+            "XsBasic.Tests.FileWorkspaceTests.SequentialHeaderTracksDriveFcbSectorAndBackedUpByte",
+            "XsBasic.Tests.FileWorkspaceTests.LogicalAndPhysicalRandomRecordsUseTheDocumentedGuestBuffer"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #VARPTR",
-            "GWEVAL VARPT2; BIPTRG PTRGET; MSDOSU FDB layouts"
+            "GWEVAL VARPT2; BIPTRG PTRGET; MSDOSU FDB layouts; Microsoft User's Guide Table 7"
           ]
         }
       ]
@@ -2914,6 +2917,8 @@
           "syntax": "GET [#] com_file_number [, number_bytes]",
           "status": "modeled",
           "tests": [
+            "XsBasic.Tests.SerialTests.AsciiSerialRecordReadsKeepControlBytesAndConsumeBackedUpInput",
+            "XsBasic.Tests.SerialTests.AsciiSerialGetDoesNotDiscardTheDeferredLineFeed",
             "XsBasic.Tests.SerialTests.SerialGetPutAndDirectIoShareTheReceiveBufferAndFieldStorage",
             "XsBasic.Tests.SerialTests.OverflowAndCancelledSerialReadsRetainTheFileAndQueuedData",
             "XsBasic.Tests.ReferenceDeviceFormTests.SerialGetPutDefaultToTheFieldRecordLength",
@@ -4247,6 +4252,17 @@
           "evidence": [
             "PC-BASIC 2.0.7 #OPEN",
             "GIO86 OPEN and file mode dispatch; MSDOSU static workspace; later access/share options"
+          ]
+        },
+        {
+          "syntax": "OPEN KYBD: using default, RANDOM or legacy R mode",
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceTerminalFormTests.DefaultAndLegacyKeyboardOpenModesAreNormalizedToInput",
+            "XsBasic.Tests.FileWorkspaceTests.PublishedDeviceNumbersModesAndColumnsAreVisibleThroughVarptr"
+          ],
+          "evidence": [
+            "GIOKYB KYBOPN converts MD_RND into MD_SQI"
           ]
         }
       ],

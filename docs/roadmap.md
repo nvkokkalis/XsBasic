@@ -33,6 +33,8 @@ Phase 9 implements the manual's separate redirected standard-output state, CP437
 
 The physical CLI editor now synchronizes edited line bodies and cursors to shared video state and accepts prefilled EDIT and syntax-error lines. Actual key-entry checks verify screen queries, AUTO, STOP/CONT and attached-console echo during stdout redirection. The native desktop supplies the full screen-line editor and graphics presentation.
 
+Phase 9 implements the later documented VARPTR(#n) header fields and a guest physical-sector view, including device numbers, append mode, file size, positions and logical/physical record counters. Tests verify sequential lookahead, multi-sector random records, partial-sector access with a neighboring lock, default/legacy KYBD: opens and raw ASCII COM record GET. The earlier source's append and random CURLOC details require authentic comparison. [Microsoft User's Guide Table 7](https://anyflip.com/mrpjd/gwod/basic/301-334)
+
 Phase 8 program-form audit checks the independent complete 182-token table against actual FF records. GWMAIN CHKRES supports the spaced GO TO/GO SUB partial spelling even when the target digits immediately follow. The ASCII reader also recognizes independently numbered mixed-ending physical lines with deletions and colon-leading statements. The per-form inventory links the program/editor and file-codec cases, including documented atomic import behavior and the remaining unusual historical binary layouts.
 ## Detailed coverage inventory
 

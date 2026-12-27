@@ -46,7 +46,9 @@ The Phase 9 redirection increment passed all 617 Debug tests (598 Core and 19 de
 
 The physical-console editor increment passed all 620 Debug tests (601 Core and 19 desktop), zero build warnings/errors, and attached-console editing and redirected stdout checks.
 
-**Next action** — Complete the Phase 9 guest file-control-block, KYBD: and serial record increment.
+The guest file-control-block and device increment passed all 626 Debug tests (607 Core and 19 desktop), zero build warnings/errors, and the new Phase9Corrections.bas CLI fixture.
+
+**Next action** — Complete the Phase 9 graphics page transition, WIDTH border and LOCATE/editor cursor increment.
 
 ## Implementation phases
 
@@ -151,7 +153,7 @@ Each standard entry in [the form inventory](docs/compatibility-forms.json) recor
 
 - [x] Separate actual CLI standard streams and screen state, use explicit CP437 bytes, distinguish DOS logical EOF from physical stream exhaustion, terminate on untrapped redirected Ctrl+Break and verify file closure.
 - [x] Synchronize physical console line editing with the virtual screen, implement prefilled EDIT and syntax-error editing, and verify cursor queries, AUTO and continuation with actual keystrokes.
-- [ ] Introduce a cohesive guest file-control-block layout with documented mode, device, width, position, record and physical-sector fields. Preserve FIELD aliases, file access, sharing and record behavior. Support the legacy and default KYBD: open forms and separate raw serial GET/PUT from sequential EOF processing.
+- [x] Introduce a cohesive guest file-control-block layout with documented mode, device, width, position, record and physical-sector fields. Preserve FIELD aliases, file access, sharing and record behavior. Support the legacy and default KYBD: open forms and separate raw serial GET/PUT from sequential EOF processing.
 - [ ] Preserve unrelated video memory across mode transitions, reset the WIDTH border, handle omitted LOCATE scan lines and graphics cursor visibility, and preserve the text cursor shape during editing.
 - [ ] Make BEEP foreground independently of the PLAY background mode. Retain independently calculated signed MBF arithmetic vectors as regression evidence.
 - [ ] Reconcile the inventory against the local reference headings, link all new cases, and run integrated Debug/Release and both-host acceptance. Update the goal, architecture, reference index and authentic comparison backlog.
@@ -175,6 +177,8 @@ For each independently testable implementation step:
 Keep failing or incomplete steps open with the observed blocker and next action. Record completed work and verification commands below.
 
 ## Progress and decisions
+
+- 2026-12-27 — Phase 9 file-control-block and device increment (626 Debug tests passed, zero build warnings/errors). Reviewed the later Microsoft User's Guide Table 7 against MSDOSU, GIODSK DSKSOT/DSKRND/NXTOPD/PGSUB1 and GIOKYB KYBOPN/GIOCOM COMRND/COMSIN. BasicFileControlBlock centralizes typed byte and word offsets, published mode/device codes, the OS FCB name/drive and size, position, lookahead and record/sector fields. The later table supplies append mode 16 and logical CURLOC after random transfers. Random transfers retain the last physical-sector image where readable and unlocked, with available transferred bytes preserved otherwise. Guest addresses and exact record sizes remain compatible with existing FIELD aliases and locking. Default and legacy RANDOM KYBD: opens become input. Raw serial GET reads Ctrl+Z and LF and consumes a backed-up byte independently of sequential EOF. Tests include a neighboring locked record, device codes, sequential sector counts and both serial input paths. The actual CLI Phase9Corrections.bas run passed with exact 400-byte random data and printer marker. The earlier assembly's append normalization and physical CURLOC implementation differ from the later layout and remain authentic comparison cases.
 
 - 2026-12-27 — Phase 9 physical editor increment (620 Debug tests passed, zero build warnings/errors). Reviewed SCNEDT INLRET/EDIT/ERREDT and SCNDRV logical-line behavior. Added the optional editable console protocol with CP437 body/cursor updates to BasicVideoState, shared control-key mapping, prefilled EDIT and syntax-error editing, and a native CONOUT$ wide-character writer with cursor access. The old console-line protocol still works. Actual CLI keystrokes verified LINE INPUT with POS(0)=7 and SCREEN(1,2)=72 after HELLO, End/backspace replacement of OLD with NEW, syntax-error repair, AUTO interruption, and STOP/CONT followed by SYSTEM. With stdout redirected, the attached physical console echoed HELLO and stdout contained the query result 6,72,"HELLO". A running program interrupted via Ctrl+C with stdout redirected produced Break in 30 and closed its file with bytes PENDING followed by Ctrl+Z. The enclosing cmd.exe reported the Windows Ctrl+C process status. The native terminal remains the full screen-line editor.
 

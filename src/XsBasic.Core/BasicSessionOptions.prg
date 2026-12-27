@@ -11,8 +11,8 @@ PUBLIC SEALED CLASS BasicSessionOptions
     PUBLIC CONST DefaultRecordLength := 128 AS INT
     PUBLIC CONST DefaultMemoryLimit := 65534 AS INT
     INTERNAL CONST WorkspaceSize := 0x0D65 AS INT
-    INTERNAL CONST FileHeaderSize := 194 AS INT
-    INTERNAL CONST ModeOffset := 6 AS INT
+    INTERNAL CONST FileHeaderSize := BasicFileControlBlock.FixedSize AS INT
+    INTERNAL CONST ModeOffset := BasicFileControlBlock.PrefixSize AS INT
     INTERNAL CONST ActiveParameters := 0x0C00 AS INT
     INTERNAL CONST BuildParameters := 0x0C70 AS INT
     INTERNAL CONST TemporaryStrings := 0x0D00 AS INT

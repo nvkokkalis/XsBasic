@@ -28,7 +28,7 @@ INTERNAL SEALED CLASS BasicDataSegment
         ProgramEnd := ProgramOrigin+3
         ClearData()
         FOR VAR number := 0 UPTO options:MaxFiles
-            Bytes[options:FileBlock(number)+1] := (BYTE)number
+            BasicFileControlBlock{SELF,number}:InitializeNumber(number)
         NEXT
     END CONSTRUCTOR
 

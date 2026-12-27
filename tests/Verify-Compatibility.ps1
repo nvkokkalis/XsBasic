@@ -176,7 +176,7 @@ try {
         $cli = Join-Path $repoRoot "src\XsBasic.Cli\bin\$config\net10.0\XsBasic.Cli.exe"
         $desktop = Join-Path $repoRoot "src\XsBasic.Desktop\bin\$config\net10.0-windows\XsBasic.Desktop.exe"
         $encodings = @{}
-        foreach ($fixture in @('Phase5Language', 'Phase6Files', 'Phase6Next', 'Phase7Devices', 'Phase8Profiles')) {
+        foreach ($fixture in @('Phase5Language', 'Phase6Files', 'Phase6Next', 'Phase7Devices', 'Phase8Profiles', 'Phase9Corrections')) {
             $encodings[$fixture] = Convert-FixtureFormats $cli (Join-Path $fixtureRoot "$fixture.bas") (Join-Path $configRoot $fixture)
         }
 
@@ -205,6 +205,12 @@ try {
                 $processRuns++
 
                 Invoke-Fixture $executable $encodings.Phase7Devices[$format] (Join-Path $configRoot "$casePrefix-devices") @('--com1', 'loopback', '--com2', 'loopback', '/C:16') "PHASE7 OK`r`n"
+                $processRuns++
+
+                $correctionCase = Join-Path $configRoot "$casePrefix-corrections"
+                [IO.Directory]::CreateDirectory($correctionCase) | Out-Null
+                Invoke-Fixture $executable $encodings.Phase9Corrections[$format] $correctionCase @('--mount', "A=$correctionCase", '--drive', 'A', '--com1', 'loopback', '/C:16', '/S:256') "PHASE9 OK`r`n"
+                Assert-FileBytes (Join-Path $correctionCase 'REC9.DAT') ([byte[]](@(0) * 200 + @(65) * 200))
                 $processRuns++
 
                 foreach ($profileName in @('mda', 'cga', 'ega', 'ega-mono')) {

@@ -7,8 +7,8 @@ NAMESPACE XsBasic.Core
 // MSDOSU FDB fields and I/O buffers live in the guest data segment. Host
 // handles remain ordinary managed resources associated with each slot.
 INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable, IBasicOutputDevice
-    PRIVATE CONST SectorSize := 128 AS INT
-    PRIVATE INITONLY _memory AS BasicDataSegment
+    PRIVATE CONST SectorSize := BasicFileControlBlock.PhysicalSectorSize AS INT
+    PRIVATE INITONLY _header AS BasicFileControlBlock
     PRIVATE INITONLY _disk AS BasicDiskHandle?
     PRIVATE INITONLY _characterDevice AS IBasicCharacterDevice?
     PRIVATE INITONLY _serial AS BasicSerialConnection?
@@ -22,13 +22,12 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable, IBasicOutput
     INTERNAL PROPERTY Mode AS BasicFileMode AUTO GET
     INTERNAL PROPERTY GrantedAccess AS FileAccess AUTO GET
     INTERNAL PROPERTY RecordLength AS INT AUTO GET
-    INTERNAL PROPERTY Block AS INT AUTO GET
-    INTERNAL PROPERTY SectorAddress AS INT => Block+57
-    INTERNAL PROPERTY RecordAddress AS INT => Block+BasicSessionOptions.FileHeaderSize
-    INTERNAL PROPERTY Bytes AS BYTE[] => _memory:Bytes
+    INTERNAL PROPERTY SectorAddress AS INT => _header:SectorAddress
+    INTERNAL PROPERTY RecordAddress AS INT => _header:RecordAddress
+    INTERNAL PROPERTY Bytes AS BYTE[] => _header:Bytes
 
     INTERNAL CONSTRUCTOR(memory AS BasicDataSegment, number AS INT, spec AS BasicFileSpec, mode AS BasicFileMode, requestedAccess AS FileAccess, recordLength AS INT, disk AS BasicDiskHandle?, terminal AS BasicTextTerminal, printers AS BasicPrinters, errors AS BasicDosErrors, characterDevice := NULL AS IBasicCharacterDevice?, serialConnection := NULL AS BasicSerialConnection?)
-        _memory := memory
+        _header := BasicFileControlBlock{memory,number}
         SELF:Number := number
         SELF:Spec := spec
         SELF:Mode := mode
@@ -40,25 +39,20 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable, IBasicOutput
         _terminal := terminal
         _printers := printers
         _errors := errors
-        Block := memory:Options:FileBlock(number)
-        Array.Clear(Bytes,Block,BasicSessionOptions.FileHeaderSize+memory:Options:MaxRecordLength)
-        Bytes[Block+1] := (BYTE)number
-        Bytes[Block+6] := (BYTE)IIF(mode == BasicFileMode.Append,BasicFileMode.Output,mode)
-        Bytes[Block+53] := 255
-        BasicValueBytes.WriteWord(Bytes,Block+185,recordLength)
+        _header:Initialize(number,spec,mode,recordLength)
         IF spec:Device == BasicFileDevice.Screen
-            Bytes[Block+53] := (BYTE)terminal:Width
+            _header:SetByte(BasicFileByteField.Width,terminal:Width)
+            _header:SetPosition(terminal:Column)
         ELSEIF IsPrinter
-            Bytes[Block+53] := (BYTE)Printer:Width
+            _header:SetByte(BasicFileByteField.Width,Printer:Width)
+            _header:SetPosition(Printer:Column)
+            _header:SetByte(BasicFileByteField.FileEncoding,IIF(spec:DeviceOptions == "BIN",1,0))
         ELSEIF _serial != NULL
-            Bytes[Block+53] := (BYTE)_serial:Width
+            _header:SetByte(BasicFileByteField.Width,_serial:Width)
+            _header:SetPosition(_serial:Column)
+            _header:SetByte(BasicFileByteField.FileEncoding,IIF(_serial:Settings:Binary,1,0))
         ENDIF
         IF spec:Device == BasicFileDevice.Disk
-            Bytes[Block+52] := (BYTE)IIF(spec:Drive == ' ',0,(INT)spec:Drive-(INT)'A'+1)
-            Bytes[Block+7] := Bytes[Block+52]
-            VAR name := BasicDosFileSystem.DosName(Path.GetFileName(spec:HostPath)) ?? ""
-            VAR padded := Path.GetFileNameWithoutExtension(name):PadRight(8)+Path.GetExtension(name):TrimStart('.'):PadRight(3)
-            Array.Copy(BasicText.Encode(padded),0,Bytes,Block+8,11)
             IF _disk != NULL
                 UpdateSize()
                 IF mode == BasicFileMode.Append
@@ -72,8 +66,8 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable, IBasicOutput
 
     PRIVATE METHOD UpdateSize() AS VOID
         VAR length := _disk:Length
-        BasicValueBytes.WriteWord(Bytes,Block+23,(INT)(length & 65535))
-        BasicValueBytes.WriteWord(Bytes,Block+25,(INT)((length >> 16) & 65535))
+        _header:SetWord(BasicFileWordField.FileSizeLow,length)
+        _header:SetWord(BasicFileWordField.FileSizeHigh,length >> 16)
     END METHOD
 
     PRIVATE METHOD PositionForAppend() AS VOID
@@ -96,7 +90,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable, IBasicOutput
             _sectorStart := _position
             _sectorCount := 0
         ENDIF
-        Bytes[Block+47] := (BYTE)_sectorCount
+        _header:SetByte(BasicFileByteField.OriginalCount,_sectorCount)
     END METHOD
 
     INTERNAL METHOD ReadProgramBytes(cancellation AS CancellationToken) AS BYTE[]
@@ -152,7 +146,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable, IBasicOutput
                 _errors:Clear()
             ENDIF
         FINALLY
-            Bytes[Block+6] := 0
+            _header:MarkClosed()
             TRY
                 _disk?:Dispose()
             FINALLY

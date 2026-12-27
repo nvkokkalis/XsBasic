@@ -19,7 +19,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
     PRIVATE PROPERTY IsPrinter AS LOGIC => Spec:Device >= BasicFileDevice.Printer1 .AND. Spec:Device <= BasicFileDevice.Printer3
     INTERNAL PROPERTY IsSerial AS LOGIC => _serial != NULL
     PRIVATE PROPERTY Printer AS BasicPrinterSpool => _printers:GetPort((INT)Spec:Device-(INT)BasicFileDevice.Printer1+1)
-    PUBLIC PROPERTY Width AS INT => IIF(Bytes[Block+53] == 0,255,(INT)Bytes[Block+53])
+    PUBLIC PROPERTY Width AS INT => IIF(_header:ReadByte(BasicFileByteField.Width) == 0,255,_header:ReadByte(BasicFileByteField.Width))
     PUBLIC PROPERTY Column AS INT
         GET
             IF Spec:Device == BasicFileDevice.Screen
@@ -31,7 +31,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
             ELSEIF Spec:Device == BasicFileDevice.ConsoleOutput
                 RETURN 0
             ENDIF
-            RETURN Bytes[Block+56]
+            RETURN _header:ReadByte(BasicFileByteField.OutputPosition)
         END GET
     END PROPERTY
 
@@ -39,7 +39,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
         IF columns < 1 .OR. columns > 255
             THROW BasicRuntimeException{5}
         ENDIF
-        Bytes[Block+53] := (BYTE)columns
+        _header:SetByte(BasicFileByteField.Width,columns)
     END METHOD
 
     INTERNAL METHOD RequireRead() AS VOID
@@ -120,11 +120,11 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
             THROW BasicRuntimeException{54}
         END SWITCH
         IF Spec:Device == BasicFileDevice.Screen .OR. IsPrinter .OR. IsSerial
-            Bytes[Block+56] := (BYTE)(Column & 255)
+            _header:SetPosition(Column)
         ELSEIF character == 13
-            Bytes[Block+56] := 0
+            _header:SetPosition(0)
         ELSEIF character >= 32
-            Bytes[Block+56] := (BYTE)(((INT)Bytes[Block+56]+1) & 255)
+            _header:SetPosition(_header:ReadByte(BasicFileByteField.OutputPosition)+1)
         ENDIF
     END METHOD
 
@@ -141,7 +141,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
         IF _sectorCount == SectorSize
             _location++
         ENDIF
-        Bytes[Block+47] := (BYTE)_sectorCount
+        _header:SetByte(BasicFileByteField.OriginalCount,_sectorCount)
         UpdateLocation()
     END METHOD
 
@@ -161,13 +161,12 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
         _sectorCount := _disk:ReadAt(_sectorStart,Bytes,SectorAddress,SectorSize)
         _errors:Clear()
         _location++
-        Bytes[Block+47] := (BYTE)_sectorCount
-        Bytes[Block+48] := (BYTE)_sectorCount
+        _header:SetSectorCounts(_sectorCount,_sectorCount)
         UpdateLocation()
     END METHOD
 
     PRIVATE METHOD UpdateLocation() AS VOID
-        BasicValueBytes.WriteWord(Bytes,Block+45,(INT)(_location & 65535))
+        _header:SetWord(BasicFileWordField.CurrentLocation,_location)
     END METHOD
 
     PRIVATE METHOD NextRecordByte() AS INT
@@ -176,7 +175,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
         ENDIF
         VAR position := _recordPosition
         _recordPosition++
-        BasicValueBytes.WriteWord(Bytes,Block+192,_recordPosition)
+        _header:SetWord(BasicFileWordField.DiskOutputPosition,_recordPosition)
         RETURN position
     END METHOD
 
@@ -195,7 +194,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
         ENDIF
         VAR character := Bytes[SectorAddress+(INT)(_position-_sectorStart)]
         _position++
-        Bytes[Block+48] := (BYTE)(_sectorStart+_sectorCount-_position)
+        _header:SetByte(BasicFileByteField.RemainingCount,(INT)(_sectorStart+_sectorCount-_position))
         RETURN character
     END METHOD
 
@@ -238,10 +237,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
         RequireRead()
         cancellation.ThrowIfCancellationRequested()
         IF _lookahead >= 0
-            VAR pending := _lookahead
-            _lookahead := -1
-            Bytes[Block+55] := (BYTE)(Bytes[Block+55] & 127)
-            RETURN pending
+            RETURN TakeLookahead()
         ENDIF
         IF _logicalEof
             RETURN -1
@@ -268,18 +264,23 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
         ENDIF
         IF (character == 26 .AND. (!IsSerial .OR. !_serial:Settings:Binary)) .OR. character < 0
             _logicalEof := TRUE
-            Bytes[Block+47] := 0
-            Bytes[Block+48] := 0
+            _header:SetSectorCounts(0,0)
             RETURN -1
         ENDIF
         RETURN character
     END METHOD
 
+    PRIVATE METHOD TakeLookahead() AS INT
+        VAR pending := _lookahead
+        _lookahead := -1
+        _header:ClearBackup()
+        RETURN pending
+    END METHOD
+
     INTERNAL METHOD Pushback(character AS INT) AS VOID
         IF character >= 0
             _lookahead := character
-            Bytes[Block+50] := (BYTE)character
-            Bytes[Block+55] := (BYTE)(Bytes[Block+55] | 128)
+            _header:Backup(character)
         ENDIF
     END METHOD
 

@@ -59,6 +59,11 @@ INTERNAL SEALED CLASS BasicFileTable
         ENDIF
         SWITCH spec:Device
         CASE BasicFileDevice.Keyboard
+            // GIOKYB KYBOPN converts the implicit/random mode to input.
+            IF mode == BasicFileMode.Random .AND. (requestedAccess & FileAccess.Read) != 0
+                mode := BasicFileMode.@@Input
+                requestedAccess := FileAccess.Read
+            ENDIF
             IF mode != BasicFileMode.@@Input
                 THROW BasicRuntimeException{54}
             ENDIF
@@ -92,7 +97,7 @@ INTERNAL SEALED CLASS BasicFileTable
             _slots[number] := BasicDataFile{_memory,number,spec,mode,requestedAccess,recordLength,disk,_terminal,_printers,_errors,characterDevice,serialConnection}
             _errors:Clear()
         CATCH ex AS BasicRuntimeException
-            _memory:Bytes[_memory:Options:FileBlock(number)+6] := 0
+            BasicFileControlBlock{_memory,number}:MarkClosed()
             disk?:Dispose()
             characterDevice?:Dispose()
             serialConnection?:Dispose()
@@ -101,7 +106,7 @@ INTERNAL SEALED CLASS BasicFileTable
             ENDIF
             THROW
         CATCH
-            _memory:Bytes[_memory:Options:FileBlock(number)+6] := 0
+            BasicFileControlBlock{_memory,number}:MarkClosed()
             disk?:Dispose()
             characterDevice?:Dispose()
             serialConnection?:Dispose()

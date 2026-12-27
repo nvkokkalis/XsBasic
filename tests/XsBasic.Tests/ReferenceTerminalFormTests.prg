@@ -258,6 +258,22 @@ PUBLIC CLASS ReferenceTerminalFormTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD DefaultAndLegacyKeyboardOpenModesAreNormalizedToInput() AS VOID
+        // GIOKYB KYBOPN forces the default random mode to sequential input.
+        USING VAR keyboard := BasicKeyboardQueue{}
+        VAR terminal := BasicTextTerminal{keyboard,TextWriter.Null,BasicDisplayPublisher{}}
+        USING VAR session := BasicSession{terminal}
+        keyboard:PostCharacter(75)
+        keyboard:PostCharacter(89)
+        Submit(session,e"OPEN \"KYBD:\" AS #1:IF PEEK(VARPTR(#1))<>1 OR INPUT$(1,#1)<>\"K\" THEN ERROR 5")
+        Submit(session,e"OPEN \"R\",#2,\"KYBD:\":IF PEEK(VARPTR(#2))<>1 OR INPUT$(1,#2)<>\"Y\" THEN ERROR 5")
+        Assert.False(session:SubmitLine(e"OPEN \"KYBD:\" FOR OUTPUT AS #3",CancellationToken.None))
+        Submit(session,"IF ERR<>54 THEN ERROR 5")
+        Assert.False(session:SubmitLine(e"OPEN \"KYBD:\" ACCESS WRITE AS #3",CancellationToken.None))
+        Submit(session,"IF ERR<>54 THEN ERROR 5:CLOSE")
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD CancelledRedirectProbeRetainsThePendingRead() AS VOID
         USING VAR reader := RedirectedTestReader{}
         VAR runtime := BasicRuntime{BasicVariables{},BasicTextTerminal{reader,TextWriter.Null}}

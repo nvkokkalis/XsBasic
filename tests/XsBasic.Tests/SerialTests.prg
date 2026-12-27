@@ -57,6 +57,30 @@ PUBLIC CLASS SerialTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD AsciiSerialRecordReadsKeepControlBytesAndConsumeBackedUpInput() AS VOID
+        // GIOCOM COMRND GETLOP stores COMSIN's returned byte regardless of
+        // the ASCII EOF carry flag. Sequential EOF remains independent.
+        USING VAR session := SessionWith(<STRING>{"--com1","loopback","/C:32"})
+        Submit(session,e"OPEN \"COM1:9600,N,8,1,ASC\" AS #1 LEN=6:FIELD #1,6 AS R$")
+        Submit(session,e"LSET R$=\"A\"+CHR$(26)+CHR$(13)+CHR$(10)+\"BC\":PUT #1")
+        Submit(session,"IF EOF(1)<>0 OR LOC(1)<>6 THEN ERROR 5")
+        Submit(session,e"LSET R$=\"\":GET #1:IF R$<>\"A\"+CHR$(26)+CHR$(13)+CHR$(10)+\"BC\" OR LOC(1)<>0 THEN ERROR 5")
+        Submit(session,e"PRINT #1,\"X\"+CHR$(26)+\"Y\";:IF INPUT$(1,#1)<>\"X\" OR EOF(1)<>-1 THEN ERROR 5")
+        Submit(session,e"GET #1,1:IF LEFT$(R$,1)<>\"Y\" OR EOF(1)<>-1 THEN ERROR 5")
+        Submit(session,"CLOSE")
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD AsciiSerialGetDoesNotDiscardTheDeferredLineFeed() AS VOID
+        USING VAR session := SessionWith(<STRING>{"--com1","loopback","/C:16"})
+        Submit(session,e"OPEN \"COM1:9600,N,8,1,ASC\" AS #1 LEN=2:FIELD #1,2 AS R$")
+        Submit(session,e"PRINT #1,\"Q\"+CHR$(13);:LINE INPUT #1,S$:IF S$<>\"Q\" THEN ERROR 5")
+        Submit(session,e"LSET R$=CHR$(10)+\"Z\":PUT #1:GET #1:IF R$<>CHR$(10)+\"Z\" THEN ERROR 5")
+        Submit(session,e"LSET R$=CHR$(10)+\"W\":PUT #1:IF INPUT$(2,#1)<>CHR$(10)+\"W\" THEN ERROR 5")
+        Submit(session,"CLOSE")
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD FormattedSerialOutputAndLineInputUseThePortWidthAndLfOption() AS VOID
         USING VAR session := SessionWith(<STRING>{"--com1","loopback","/C:32"})
         Submit(session,e"WIDTH \"COM1:\",4:OPEN \"COM1:9600,N,8,1\" AS 1:PRINT #1,\"ABCDE\"")

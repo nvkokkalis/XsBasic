@@ -1,0 +1,3934 @@
+{
+  "referenceSources": [
+    "Microsoft GW-BASIC source (1983), edf82c2ebf6bfe099c2054e0ae125c3efe5769c4",
+    "Microsoft GW-BASIC User's Guide and Reference (1989)",
+    "PC-BASIC documentation 2.0.7 (CC BY-SA 4.0, https://robhagemans.github.io/pcbasic/doc/2.0/PC-BASIC_documentation.html)"
+  ],
+  "statusLegend": {
+    "pending": "Form identified, verification in progress.",
+    "verified": "Reviewed reference evidence and passing tests.",
+    "modeled": "Verified functional model or documented host behavior.",
+    "awaiting-reference": "Reviewed and tested best available behavior. Authentic executable or hardware evidence is required for the remaining detail.",
+    "deferred": "Existing machine-code or OEM compatibility boundary."
+  },
+  "entries": [
+    {
+      "kind": "function",
+      "id": "ABS",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #ABS",
+      "forms": [
+        {
+          "syntax": "y = ABS(x)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "ASC",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #ASC",
+      "forms": [
+        {
+          "syntax": "val = ASC(char)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "ATN",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #ATN",
+      "forms": [
+        {
+          "syntax": "y = ATN(x)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "CDBL",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #CDBL",
+      "forms": [
+        {
+          "syntax": "y = CDBL(x)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "CHR$",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #CHR$",
+      "forms": [
+        {
+          "syntax": "char = CHR$(x)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "CINT",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #CINT",
+      "forms": [
+        {
+          "syntax": "y = CINT(x)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "COS",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #COS",
+      "forms": [
+        {
+          "syntax": "cosine = COS(angle)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "CSNG",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #CSNG",
+      "forms": [
+        {
+          "syntax": "y = CSNG(x)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "CSRLIN",
+      "family": "terminal",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #CSRLIN",
+      "forms": [
+        {
+          "syntax": "y = CSRLIN",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "CVI",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #CVI",
+      "forms": [
+        {
+          "syntax": "y = CVI(s)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "CVS",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #CVS",
+      "forms": [
+        {
+          "syntax": "y = CVS(s)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "CVD",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #CVD",
+      "forms": [
+        {
+          "syntax": "y = CVD(s)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "DATE$-function",
+      "family": "devices",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #DATE$-function",
+      "forms": [
+        {
+          "syntax": "s = DATE$",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "ENVIRON$",
+      "family": "files",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #ENVIRON$",
+      "forms": [
+        {
+          "syntax": "value = ENVIRON[ ]$(x)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "EOF",
+      "family": "files",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #EOF",
+      "forms": [
+        {
+          "syntax": "is_at_end = EOF(file_num)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "ERDEV",
+      "family": "files",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #ERDEV",
+      "forms": [
+        {
+          "syntax": "zero = ERDEV",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "ERDEV$",
+      "family": "files",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #ERDEV$",
+      "forms": [
+        {
+          "syntax": "empty = ERDEV[ ]$",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "ERL",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #ERL",
+      "forms": [
+        {
+          "syntax": "error_line = ERL",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "ERR",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #ERR",
+      "forms": [
+        {
+          "syntax": "error_code = ERR",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "EXP",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #EXP",
+      "forms": [
+        {
+          "syntax": "y = EXP(x)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "EXTERR",
+      "family": "files",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #EXTERR",
+      "forms": [
+        {
+          "syntax": "zero = EXTERR(x)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "FIX",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #FIX",
+      "forms": [
+        {
+          "syntax": "whole = FIX(number)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "FN",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #FN",
+      "forms": [
+        {
+          "syntax": "FNname",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "FNname()",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "FNname(arg,...)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "FRE",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #FRE",
+      "forms": [
+        {
+          "syntax": "free_mem = FRE(x)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "HEX$",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #HEX$",
+      "forms": [
+        {
+          "syntax": "hex_repr = HEX$(x)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "INKEY$",
+      "family": "terminal",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #INKEY$",
+      "forms": [
+        {
+          "syntax": "key = INKEY$",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "INP",
+      "family": "devices",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #INP",
+      "forms": [
+        {
+          "syntax": "code = INP(port)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "INPUT$",
+      "family": "terminal",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #INPUT$",
+      "forms": [
+        {
+          "syntax": "INPUT$(count)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "INPUT$(count,file)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "INPUT$(count,#file)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "INSTR",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #INSTR",
+      "forms": [
+        {
+          "syntax": "INSTR(s,substring)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "INSTR(start,s,substring)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "INT",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #INT",
+      "forms": [
+        {
+          "syntax": "whole = INT(number)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "IOCTL$",
+      "family": "devices",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #IOCTL$",
+      "forms": [
+        {
+          "syntax": "result = IOCTL[ ]$ ([#] file_num)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "LEFT$",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #LEFT$",
+      "forms": [
+        {
+          "syntax": "child = LEFT$(parent, num_chars)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "LEN",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #LEN",
+      "forms": [
+        {
+          "syntax": "length = LEN(string)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "LOC",
+      "family": "files",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #LOC",
+      "forms": [
+        {
+          "syntax": "location = LOC(file_num)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "LOF",
+      "family": "files",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #LOF",
+      "forms": [
+        {
+          "syntax": "length = LOF(file_num)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "LOG",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #LOG",
+      "forms": [
+        {
+          "syntax": "y = LOG(x)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "LPOS",
+      "family": "devices",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #LPOS",
+      "forms": [
+        {
+          "syntax": "position = LPOS(printer_number)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "MID$",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #MID$",
+      "forms": [
+        {
+          "syntax": "MID$(s,start)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "MID$(s,start,length)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "MKD$",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #MKD$",
+      "forms": [
+        {
+          "syntax": "bytes = MKD$(double)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "MKI$",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #MKI$",
+      "forms": [
+        {
+          "syntax": "bytes = MKI$(int)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "MKS$",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #MKS$",
+      "forms": [
+        {
+          "syntax": "bytes = MKS$(single)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "OCT$",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #OCT$",
+      "forms": [
+        {
+          "syntax": "octal = OCT$(x)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "PEEK",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #PEEK",
+      "forms": [
+        {
+          "syntax": "value = PEEK(address)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "PEN",
+      "family": "devices",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #PEN",
+      "forms": [
+        {
+          "syntax": "x = PEN(mode)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "PLAY-function",
+      "family": "devices",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #PLAY-function",
+      "forms": [
+        {
+          "syntax": "length = PLAY(voice)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "PMAP",
+      "family": "graphics",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #PMAP",
+      "forms": [
+        {
+          "syntax": "transformed_coord = PMAP(original_coord, fn)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "POINT-coord",
+      "family": "graphics",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #POINT-coord",
+      "forms": [
+        {
+          "syntax": "coord = POINT(fn)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "POINT-attr",
+      "family": "graphics",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #POINT-attr",
+      "forms": [
+        {
+          "syntax": "attrib = POINT(x, y)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "POS",
+      "family": "terminal",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #POS",
+      "forms": [
+        {
+          "syntax": "pos = POS(dummy)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "RIGHT$",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #RIGHT$",
+      "forms": [
+        {
+          "syntax": "child = RIGHT$(parent, num_chars)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "RND",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #RND",
+      "forms": [
+        {
+          "syntax": "RND",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "RND(x)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "SCREEN-function",
+      "family": "terminal",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #SCREEN-function",
+      "forms": [
+        {
+          "syntax": "SCREEN(row,column)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "SCREEN(row,column,flag)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "SGN",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #SGN",
+      "forms": [
+        {
+          "syntax": "sign = SGN(number)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "SIN",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #SIN",
+      "forms": [
+        {
+          "syntax": "sine = SIN(angle)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "SPACE$",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #SPACE$",
+      "forms": [
+        {
+          "syntax": "spaces = SPACE$(number)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "SQR",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #SQR",
+      "forms": [
+        {
+          "syntax": "root = SQR(number)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "STICK",
+      "family": "devices",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #STICK",
+      "forms": [
+        {
+          "syntax": "pos = STICK(axis)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "STR$",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #STR$",
+      "forms": [
+        {
+          "syntax": "repr = STR$(number)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "STRIG-function",
+      "family": "devices",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #STRIG-function",
+      "forms": [
+        {
+          "syntax": "result = STRIG(mode)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "STRING$",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #STRING$",
+      "forms": [
+        {
+          "syntax": "STRING$(length,code)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "STRING$(length,string)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "TAN",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #TAN",
+      "forms": [
+        {
+          "syntax": "tangent = TAN(angle)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "TIME$-function",
+      "family": "devices",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #TIME$-function",
+      "forms": [
+        {
+          "syntax": "time = TIME$",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "TIMER",
+      "family": "devices",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #TIMER",
+      "forms": [
+        {
+          "syntax": "seconds = TIMER",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "USR",
+      "family": "state",
+      "scope": "machine-code",
+      "reference": "PC-BASIC 2.0.7 #USR",
+      "forms": [
+        {
+          "syntax": "value = USR[n](expr)",
+          "status": "deferred",
+          "tests": [],
+          "evidence": []
+        }
+      ],
+      "note": "Recognize valid syntax and report the deferred execution boundary."
+    },
+    {
+      "kind": "function",
+      "id": "VAL",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #VAL",
+      "forms": [
+        {
+          "syntax": "value = VAL(string)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "VARPTR",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #VARPTR",
+      "forms": [
+        {
+          "syntax": "VARPTR(variable)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "VARPTR(array element)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "VARPTR(#file)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "function",
+      "id": "VARPTR$",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #VARPTR$",
+      "forms": [
+        {
+          "syntax": "VARPTR$(variable)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "VARPTR$(array element)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "AUTO",
+      "family": "program",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #AUTO",
+      "forms": [
+        {
+          "syntax": "AUTO",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "AUTO start",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "AUTO .",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "AUTO [start],increment",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "AUTO start,",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "BEEP",
+      "family": "devices",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #BEEP",
+      "forms": [
+        {
+          "syntax": "BEEP",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "BEEP-switch",
+      "family": "devices",
+      "scope": "OEM",
+      "reference": "PC-BASIC 2.0.7 #BEEP-switch",
+      "forms": [
+        {
+          "syntax": "BEEP {ON|OFF}",
+          "status": "deferred",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "BLOAD",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #BLOAD",
+      "forms": [
+        {
+          "syntax": "BLOAD file_spec [, offset]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "BSAVE",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #BSAVE",
+      "forms": [
+        {
+          "syntax": "BSAVE file_spec, offset, length",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "CALL",
+      "family": "state",
+      "scope": "machine-code",
+      "reference": "PC-BASIC 2.0.7 #CALL",
+      "forms": [
+        {
+          "syntax": "CALL variable[(variables)]",
+          "status": "deferred",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "CALLS variable[(variables)]",
+          "status": "deferred",
+          "tests": [],
+          "evidence": []
+        }
+      ],
+      "note": "Recognize valid syntax. Machine execution remains deferred."
+    },
+    {
+      "kind": "statement",
+      "id": "CHAIN",
+      "family": "files",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #CHAIN",
+      "forms": [
+        {
+          "syntax": "CHAIN file[,line]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "CHAIN file[,line],ALL",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "CHAIN MERGE file[,line][,ALL]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "CHAIN MERGE file[,line][,ALL],DELETE range[,ignored]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "CHDIR",
+      "family": "files",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #CHDIR",
+      "forms": [
+        {
+          "syntax": "CHDIR dir_spec",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "CIRCLE",
+      "family": "graphics",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #CIRCLE",
+      "forms": [
+        {
+          "syntax": "CIRCLE [STEP] (x, y), radius [, [colour] [, [start] [, [end] [, aspect]]]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "CLEAR",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #CLEAR",
+      "forms": [
+        {
+          "syntax": "CLEAR",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "CLEAR expr",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "CLEAR [expr],mem_limit",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "CLEAR [expr],[mem_limit],stack_size",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ],
+      "note": "Fourth video-memory argument is OEM-only."
+    },
+    {
+      "kind": "statement",
+      "id": "CLOSE",
+      "family": "files",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #CLOSE",
+      "forms": [
+        {
+          "syntax": "CLOSE",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "CLOSE [#]file[, [#]file ...]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "CLS",
+      "family": "terminal",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #CLS",
+      "forms": [
+        {
+          "syntax": "CLS [x][,]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "COLOR",
+      "family": "graphics",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #COLOR",
+      "forms": [
+        {
+          "syntax": "COLOR [foreground] [, [background] [, border]]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "COLOR-1",
+      "family": "graphics",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #COLOR-1",
+      "forms": [
+        {
+          "syntax": "COLOR [palette_0] [, palette [, override]]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "COLOR-3-9",
+      "family": "graphics",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #COLOR-3-9",
+      "forms": [
+        {
+          "syntax": "COLOR [foreground] [, palette_0 [, dummy]]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ],
+      "note": "Standard scope includes EGA SCREEN 7–10, even though the peer heading includes OEM modes 3–6."
+    },
+    {
+      "kind": "statement",
+      "id": "COM",
+      "family": "devices",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #COM",
+      "forms": [
+        {
+          "syntax": "COM(port) {ON|OFF|STOP}",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "COMMON",
+      "family": "files",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #COMMON",
+      "forms": [
+        {
+          "syntax": "COMMON",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "COMMON scalar[, ...]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "COMMON array()[, ...]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "COMMON array(index)[, ...]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "CONT",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #CONT",
+      "forms": [
+        {
+          "syntax": "CONT [anything]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "DATA",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #DATA",
+      "forms": [
+        {
+          "syntax": "DATA [const_0] [, [const_1]] ...",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "DATE$-statement",
+      "family": "devices",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #DATE$-statement",
+      "forms": [
+        {
+          "syntax": "DATE$ = date",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "DEF-FN",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #DEF-FN",
+      "forms": [
+        {
+          "syntax": "DEF FNname = expression",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "DEF FNname() = expression",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "DEF FNname(parameters) = expression",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "DEFINT",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #DEFINT",
+      "forms": [
+        {
+          "syntax": "DEFINT letter[-letter][,...]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "DEFSTR letter[-letter][,...]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "DEFSNG letter[-letter][,...]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "DEFDBL letter[-letter][,...]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "DEF-SEG",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #DEF-SEG",
+      "forms": [
+        {
+          "syntax": "DEF SEG",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "DEF SEG=address",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "DEF-USR",
+      "family": "state",
+      "scope": "machine-code",
+      "reference": "PC-BASIC 2.0.7 #DEF-USR",
+      "forms": [
+        {
+          "syntax": "DEF USR[n] = address",
+          "status": "deferred",
+          "tests": [],
+          "evidence": []
+        }
+      ],
+      "note": "Recognize valid definitions. Machine execution remains deferred."
+    },
+    {
+      "kind": "statement",
+      "id": "DELETE",
+      "family": "program",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #DELETE",
+      "forms": [
+        {
+          "syntax": "DELETE line",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "DELETE [low]-[high]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "DELETE .",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "DIM",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #DIM",
+      "forms": [
+        {
+          "syntax": "DIM scalar",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "DIM array(bounds)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "DIM array[bounds]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "DIM name[,name ...]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "DRAW",
+      "family": "graphics",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #DRAW",
+      "forms": [
+        {
+          "syntax": "DRAW gml_string",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "DRAW movement and B/N prefixes",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "DRAW scale/angle/color/paint and string substitutions",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "EDIT",
+      "family": "program",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #EDIT",
+      "forms": [
+        {
+          "syntax": "EDIT line",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "EDIT .",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "ELSE",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #ELSE",
+      "forms": [
+        {
+          "syntax": "ELSE [anything]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "END",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #END",
+      "forms": [
+        {
+          "syntax": "END",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "ENVIRON",
+      "family": "files",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #ENVIRON",
+      "forms": [
+        {
+          "syntax": "ENVIRON \"name=value\"",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "ENVIRON \"name=\"",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "ERASE",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #ERASE",
+      "forms": [
+        {
+          "syntax": "ERASE array_0 [, array_1] ...",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "ERROR",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #ERROR",
+      "forms": [
+        {
+          "syntax": "ERROR error_number",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "FIELD",
+      "family": "files",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #FIELD",
+      "forms": [
+        {
+          "syntax": "FIELD [#]file",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "FIELD [#]file,width AS variable[, ...]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "FILES",
+      "family": "files",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #FILES",
+      "forms": [
+        {
+          "syntax": "FILES [filter_spec]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "FOR",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #FOR",
+      "forms": [
+        {
+          "syntax": "FOR loop_var = start TO stop [STEP step]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "GET-files",
+      "family": "files",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #GET-files",
+      "forms": [
+        {
+          "syntax": "GET [#] file_number [, record_number]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "GET-serial",
+      "family": "devices",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #GET-serial",
+      "forms": [
+        {
+          "syntax": "GET [#] com_file_number [, number_bytes]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "GET-graphics",
+      "family": "graphics",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #GET-graphics",
+      "forms": [
+        {
+          "syntax": "GET (x0, y0) - [STEP] (x1, y1), array_name",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "GOSUB",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #GOSUB",
+      "forms": [
+        {
+          "syntax": "GOSUB line [anything]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "GO SUB line [anything]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "GOTO",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #GOTO",
+      "forms": [
+        {
+          "syntax": "GOTO line [anything]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "GO TO line [anything]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "IF",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #IF",
+      "forms": [
+        {
+          "syntax": "IF expression THEN line",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "IF expression GOTO line",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "IF expression [,] THEN statements [ELSE statements]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "IF expression THEN [line or statements] ELSE [line or statements]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "INPUT",
+      "family": "terminal",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #INPUT",
+      "forms": [
+        {
+          "syntax": "INPUT variables",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "INPUT ;variables",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "INPUT \"prompt\";variables",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "INPUT \"prompt\",variables",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "INPUT-file",
+      "family": "terminal",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #INPUT-file",
+      "forms": [
+        {
+          "syntax": "INPUT # file_num, var_0 [, var_1] ...",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "IOCTL",
+      "family": "devices",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #IOCTL",
+      "forms": [
+        {
+          "syntax": "IOCTL [#] file_num, control_string",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "KEY-list",
+      "family": "terminal",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #KEY-list",
+      "forms": [
+        {
+          "syntax": "KEY ON",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "KEY OFF",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "KEY LIST",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "KEY-def",
+      "family": "terminal",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #KEY-def",
+      "forms": [
+        {
+          "syntax": "KEY key_id, string_value",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "KEY-event",
+      "family": "devices",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #KEY-event",
+      "forms": [
+        {
+          "syntax": "KEY(n) ON",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "KEY(n) OFF",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "KEY(n) STOP",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "KEY-event-def",
+      "family": "devices",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #KEY-event-def",
+      "forms": [
+        {
+          "syntax": "KEY key_id, two_char_string",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "KILL",
+      "family": "files",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #KILL",
+      "forms": [
+        {
+          "syntax": "KILL filter_spec",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "LCOPY",
+      "family": "devices",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #LCOPY",
+      "forms": [
+        {
+          "syntax": "LCOPY",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "LCOPY number",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "LET",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #LET",
+      "forms": [
+        {
+          "syntax": "LET name=expression",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "name=expression",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "LINE",
+      "family": "graphics",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #LINE",
+      "forms": [
+        {
+          "syntax": "LINE (x0,y0)-(x1,y1)[,attribute]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "LINE -[STEP](x,y)[,attribute]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "LINE [STEP](x0,y0)-[STEP](x1,y1)[,attr][,B][,pattern]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "LINE ...,[attr],BF[,pattern]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "LINE-INPUT",
+      "family": "terminal",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #LINE-INPUT",
+      "forms": [
+        {
+          "syntax": "LINE INPUT [;]variable",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "LINE INPUT [;]\"prompt\"{;|,}variable",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "LINE-INPUT-file",
+      "family": "terminal",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #LINE-INPUT-file",
+      "forms": [
+        {
+          "syntax": "LINE INPUT # file_num, string_name",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "LIST",
+      "family": "program",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #LIST",
+      "forms": [
+        {
+          "syntax": "LIST",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "LIST line or .",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "LIST [low]-[high]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "LIST [range],file",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "LLIST",
+      "family": "program",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #LLIST",
+      "forms": [
+        {
+          "syntax": "LLIST",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "LLIST line or .",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "LLIST [low]-[high]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "LOAD",
+      "family": "program",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #LOAD",
+      "forms": [
+        {
+          "syntax": "LOAD file",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "LOAD file,R",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "LOCATE",
+      "family": "terminal",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #LOCATE",
+      "forms": [
+        {
+          "syntax": "LOCATE",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "LOCATE [row][,[column][,[visible][,[start][,[stop][,]]]]]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "LOCK",
+      "family": "files",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #LOCK",
+      "forms": [
+        {
+          "syntax": "LOCK [#]file",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "LOCK [#]file,first",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "LOCK [#]file,[first] TO last",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "LPRINT",
+      "family": "devices",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #LPRINT",
+      "forms": [
+        {
+          "syntax": "LPRINT [print list]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "LPRINT USING format; values",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "LSET",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #LSET",
+      "forms": [
+        {
+          "syntax": "LSET string_name = expression",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "MERGE",
+      "family": "program",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #MERGE",
+      "forms": [
+        {
+          "syntax": "MERGE file_spec",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "MID$-statement",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #MID$-statement",
+      "forms": [
+        {
+          "syntax": "MID$(name,start)=string",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "MID$(name,start,length)=string",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "MKDIR",
+      "family": "files",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #MKDIR",
+      "forms": [
+        {
+          "syntax": "MKDIR dir_spec",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "MOTOR",
+      "family": "devices",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #MOTOR",
+      "forms": [
+        {
+          "syntax": "MOTOR",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "MOTOR number",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "NAME",
+      "family": "files",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #NAME",
+      "forms": [
+        {
+          "syntax": "NAME old_name AS new_name",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "NEW",
+      "family": "program",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #NEW",
+      "forms": [
+        {
+          "syntax": "NEW",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "NEXT",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #NEXT",
+      "forms": [
+        {
+          "syntax": "NEXT",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "NEXT variable",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "NEXT variable[,variable ...]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "NOISE",
+      "family": "devices",
+      "scope": "OEM",
+      "reference": "PC-BASIC 2.0.7 #NOISE",
+      "forms": [
+        {
+          "syntax": "NOISE source, volume, duration",
+          "status": "deferred",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "ON-jump",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #ON-jump",
+      "forms": [
+        {
+          "syntax": "ON selector GOTO targets",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "ON selector GOSUB targets",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "ON-event",
+      "family": "devices",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #ON-event",
+      "forms": [
+        {
+          "syntax": "ON COM(n) GOSUB line",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "ON KEY(n) GOSUB line",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "ON STRIG(n) GOSUB line",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "ON PEN GOSUB line",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "ON PLAY(n) GOSUB line",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "ON TIMER(x) GOSUB line",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "ON-ERROR",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #ON-ERROR",
+      "forms": [
+        {
+          "syntax": "ON ERROR GOTO line",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "ON ERROR GOTO 0",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "OPEN",
+      "family": "files",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #OPEN",
+      "forms": [
+        {
+          "syntax": "OPEN mode,[#]file,spec[,length]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "OPEN spec [FOR mode] [ACCESS access] [SHARED|LOCK lock] AS [#]file [LEN=length]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "OPEN serial spec with positional settings and named options",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ],
+      "note": "Includes serial settings and numbered device files."
+    },
+    {
+      "kind": "statement",
+      "id": "OPTION-BASE",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #OPTION-BASE",
+      "forms": [
+        {
+          "syntax": "OPTION BASE n",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "OUT",
+      "family": "devices",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #OUT",
+      "forms": [
+        {
+          "syntax": "OUT port, value",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "PAINT",
+      "family": "graphics",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #PAINT",
+      "forms": [
+        {
+          "syntax": "PAINT [STEP](x,y)[,attribute[,border]]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "PAINT [STEP](x,y),tile[,border[,background]]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "PALETTE",
+      "family": "graphics",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #PALETTE",
+      "forms": [
+        {
+          "syntax": "PALETTE",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "PALETTE attribute,color",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "PALETTE-USING",
+      "family": "graphics",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #PALETTE-USING",
+      "forms": [
+        {
+          "syntax": "PALETTE USING array(start)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "PALETTE USING array[start]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "PCOPY",
+      "family": "graphics",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #PCOPY",
+      "forms": [
+        {
+          "syntax": "PCOPY src, dst",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "PEN-statement",
+      "family": "devices",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #PEN-statement",
+      "forms": [
+        {
+          "syntax": "PEN {ON|OFF|STOP}",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "PLAY-event",
+      "family": "devices",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #PLAY-event",
+      "forms": [
+        {
+          "syntax": "PLAY {ON|OFF|STOP}",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "PLAY",
+      "family": "devices",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #PLAY",
+      "forms": [
+        {
+          "syntax": "PLAY mml_string",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "PLAY macro parameters and nested string",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ],
+      "note": "Additional voices belong to OEM dialects. Single speaker MML is standard."
+    },
+    {
+      "kind": "statement",
+      "id": "POKE",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #POKE",
+      "forms": [
+        {
+          "syntax": "POKE address, value",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "PSET",
+      "family": "graphics",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #PSET",
+      "forms": [
+        {
+          "syntax": "PSET [STEP](x,y)[,attr]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "PRESET [STEP](x,y)[,attr]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "PRINT",
+      "family": "terminal",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #PRINT",
+      "forms": [
+        {
+          "syntax": "PRINT [list]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "? [list]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "PRINT #file,[list]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "PRINT USING format;values",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "PRINT #file,USING format;values",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "PRINT list with TAB/SPC/separators",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "PUT-files",
+      "family": "files",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #PUT-files",
+      "forms": [
+        {
+          "syntax": "PUT [#] file_number [, record_number]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "PUT-serial",
+      "family": "devices",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #PUT-serial",
+      "forms": [
+        {
+          "syntax": "PUT [#] com_file_number [, number_bytes]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "PUT-graphics",
+      "family": "graphics",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #PUT-graphics",
+      "forms": [
+        {
+          "syntax": "PUT (x,y),array",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "PUT (x,y),array,PSET/ PRESET",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "PUT (x,y),array,AND/OR/XOR",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "RANDOMIZE",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #RANDOMIZE",
+      "forms": [
+        {
+          "syntax": "RANDOMIZE",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "RANDOMIZE seed",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "RANDOMIZE TIMER",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "READ",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #READ",
+      "forms": [
+        {
+          "syntax": "READ var_0 [, var_1] ...",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "REM",
+      "family": "program",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #REM",
+      "forms": [
+        {
+          "syntax": "REM text",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "' text",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "RENUM",
+      "family": "program",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #RENUM",
+      "forms": [
+        {
+          "syntax": "RENUM",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "RENUM new",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "RENUM [new],old",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "RENUM [new],[old],increment",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "RENUM using dot",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "RESET",
+      "family": "files",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #RESET",
+      "forms": [
+        {
+          "syntax": "RESET",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "RESTORE",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #RESTORE",
+      "forms": [
+        {
+          "syntax": "RESTORE",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "RESTORE line",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "RESUME",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #RESUME",
+      "forms": [
+        {
+          "syntax": "RESUME",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "RESUME 0",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "RESUME NEXT",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "RESUME line",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "RETURN",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #RETURN",
+      "forms": [
+        {
+          "syntax": "RETURN",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "RETURN line",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "RMDIR",
+      "family": "files",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #RMDIR",
+      "forms": [
+        {
+          "syntax": "RMDIR dir_spec",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "RSET",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #RSET",
+      "forms": [
+        {
+          "syntax": "RSET string_name = expression",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "RUN",
+      "family": "program",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #RUN",
+      "forms": [
+        {
+          "syntax": "RUN",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "RUN line [anything]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "RUN file",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "RUN file,R",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "SAVE",
+      "family": "program",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #SAVE",
+      "forms": [
+        {
+          "syntax": "SAVE file",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "SAVE file,A",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "SAVE file,P",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "SCREEN-statement",
+      "family": "graphics",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #SCREEN-statement",
+      "forms": [
+        {
+          "syntax": "SCREEN mode",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "SCREEN [mode],[colorburst],[active],[visible]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ],
+      "note": "Fifth erase argument and non-IBM screen modes are outside standard scope."
+    },
+    {
+      "kind": "statement",
+      "id": "SHELL",
+      "family": "files",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #SHELL",
+      "forms": [
+        {
+          "syntax": "SHELL",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "SHELL command",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "SOUND",
+      "family": "devices",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #SOUND",
+      "forms": [
+        {
+          "syntax": "SOUND frequency,duration",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ],
+      "note": "Additional voice and volume arguments belong to OEM dialects."
+    },
+    {
+      "kind": "statement",
+      "id": "SOUND-switch",
+      "family": "devices",
+      "scope": "OEM",
+      "reference": "PC-BASIC 2.0.7 #SOUND-switch",
+      "forms": [
+        {
+          "syntax": "SOUND {ON|OFF}",
+          "status": "deferred",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "STOP",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #STOP",
+      "forms": [
+        {
+          "syntax": "STOP",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "STRIG-switch",
+      "family": "devices",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #STRIG-switch",
+      "forms": [
+        {
+          "syntax": "STRIG {ON|OFF}",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "STRIG-events",
+      "family": "devices",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #STRIG-events",
+      "forms": [
+        {
+          "syntax": "STRIG[ ](button) {ON|OFF|STOP}",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "SWAP",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #SWAP",
+      "forms": [
+        {
+          "syntax": "SWAP var_0, var_1",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "SYSTEM",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #SYSTEM",
+      "forms": [
+        {
+          "syntax": "SYSTEM",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "TERM",
+      "family": "devices",
+      "scope": "OEM",
+      "reference": "PC-BASIC 2.0.7 #TERM",
+      "forms": [
+        {
+          "syntax": "TERM",
+          "status": "deferred",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "TIME$-statement",
+      "family": "devices",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #TIME$-statement",
+      "forms": [
+        {
+          "syntax": "TIME$ = time",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "TIMER-event",
+      "family": "devices",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #TIMER-event",
+      "forms": [
+        {
+          "syntax": "TIMER {ON|OFF|STOP}",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "TRON",
+      "family": "program",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #TRON",
+      "forms": [
+        {
+          "syntax": "TRON",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "TROFF",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "UNLOCK",
+      "family": "files",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #UNLOCK",
+      "forms": [
+        {
+          "syntax": "UNLOCK [#]file",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "UNLOCK [#]file,first",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "UNLOCK [#]file,[first] TO last",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "VIEW",
+      "family": "graphics",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #VIEW",
+      "forms": [
+        {
+          "syntax": "VIEW",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "VIEW [SCREEN](x0,y0)-(x1,y1)[,[fill][,border]]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "VIEW-PRINT",
+      "family": "terminal",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #VIEW-PRINT",
+      "forms": [
+        {
+          "syntax": "VIEW PRINT",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "VIEW PRINT top TO bottom",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "WAIT",
+      "family": "devices",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #WAIT",
+      "forms": [
+        {
+          "syntax": "WAIT port,mask",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "WAIT port,mask,xor",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "WEND",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #WEND",
+      "forms": [
+        {
+          "syntax": "WEND",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "WHILE",
+      "family": "state",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #WHILE",
+      "forms": [
+        {
+          "syntax": "WHILE expr",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "WIDTH",
+      "family": "terminal",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #WIDTH",
+      "forms": [
+        {
+          "syntax": "WIDTH columns",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "WIDTH columns[,rows[,]]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "WIDTH (expression)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "WIDTH-files",
+      "family": "terminal",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #WIDTH-files",
+      "forms": [
+        {
+          "syntax": "WIDTH #file,columns",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "WIDTH device,columns",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "WIDTH LPRINT columns",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "WINDOW",
+      "family": "graphics",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #WINDOW",
+      "forms": [
+        {
+          "syntax": "WINDOW",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "WINDOW [SCREEN](x0,y0)-(x1,y1)",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "statement",
+      "id": "WRITE",
+      "family": "terminal",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #WRITE",
+      "forms": [
+        {
+          "syntax": "WRITE [list]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "WRITE #file,[list]",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "operator",
+      "id": "arithmetic",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #operators",
+      "forms": [
+        {
+          "syntax": "binary + - * / ^",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "operator",
+      "id": "unary",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #operators",
+      "forms": [
+        {
+          "syntax": "unary + - and exponent precedence",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "operator",
+      "id": "integer",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #operators",
+      "forms": [
+        {
+          "syntax": "integer division \\\\ and MOD",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "operator",
+      "id": "relational",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #operators",
+      "forms": [
+        {
+          "syntax": "= <> >< < <= =< > >= =>",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "operator",
+      "id": "logical",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #operators",
+      "forms": [
+        {
+          "syntax": "NOT AND OR XOR EQV IMP",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "operator",
+      "id": "string",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #operators",
+      "forms": [
+        {
+          "syntax": "CP437 concatenation and comparison",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "operator",
+      "id": "precedence",
+      "family": "numeric",
+      "scope": "standard",
+      "reference": "PC-BASIC 2.0.7 #operators",
+      "forms": [
+        {
+          "syntax": "parentheses and equal-precedence left association",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "startup",
+      "id": "filename",
+      "family": "state",
+      "scope": "standard",
+      "reference": "Microsoft GW-BASIC User's Guide, chapter 2.3",
+      "forms": [
+        {
+          "syntax": "startup filename",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "omitted .BAS extension",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "startup",
+      "id": "/F",
+      "family": "state",
+      "scope": "standard",
+      "reference": "Microsoft GW-BASIC User's Guide, chapter 2.3",
+      "forms": [
+        {
+          "syntax": "/F:n",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "startup",
+      "id": "/S",
+      "family": "state",
+      "scope": "standard",
+      "reference": "Microsoft GW-BASIC User's Guide, chapter 2.3",
+      "forms": [
+        {
+          "syntax": "/S:n",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "startup",
+      "id": "/C",
+      "family": "state",
+      "scope": "standard",
+      "reference": "Microsoft GW-BASIC User's Guide, chapter 2.3",
+      "forms": [
+        {
+          "syntax": "/C:n",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "startup",
+      "id": "/I",
+      "family": "state",
+      "scope": "standard",
+      "reference": "Microsoft GW-BASIC User's Guide, chapter 2.3",
+      "forms": [
+        {
+          "syntax": "/I",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "startup",
+      "id": "/D",
+      "family": "state",
+      "scope": "standard",
+      "reference": "Microsoft GW-BASIC User's Guide, chapter 2.3",
+      "forms": [
+        {
+          "syntax": "/D",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "startup",
+      "id": "/M",
+      "family": "state",
+      "scope": "standard",
+      "reference": "Microsoft GW-BASIC User's Guide, chapter 2.3",
+      "forms": [
+        {
+          "syntax": "/M:n",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "/M:n,m",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "/M:,m",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "startup",
+      "id": "redirection",
+      "family": "terminal",
+      "scope": "standard",
+      "reference": "Microsoft GW-BASIC User's Guide, chapter 2.3",
+      "forms": [
+        {
+          "syntax": "redirected standard input",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "redirected standard output",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "append output and EOF",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    },
+    {
+      "kind": "token",
+      "id": "catalog",
+      "family": "program",
+      "scope": "standard",
+      "reference": "IBMRES.ASM and PC-BASIC technical reference token table",
+      "forms": [
+        {
+          "syntax": "one-byte reserved words and symbols",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "FD, FE and FF prefixed tokens",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        },
+        {
+          "syntax": "constant and line-reference encodings",
+          "status": "pending",
+          "tests": [],
+          "evidence": []
+        }
+      ]
+    }
+  ]
+}

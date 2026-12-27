@@ -1,6 +1,6 @@
 # Compatibility coverage
 
-[GOALS.md](../GOALS.md) defines scope. [PLANS.md](../PLANS.md) is the implementation roadmap. Phases 0–6 implement the language, terminal, graphics, program formats, guest storage, data files and DOS services in both hosts. Phase 7 adds clocks, devices, sound, physical input, event trapping and modeled peripheral ports. All 372 tests pass in Debug and Release. Remaining form-level and authentic differential compatibility work is tracked below.
+[GOALS.md](../GOALS.md) defines scope. [PLANS.md](../PLANS.md) is the implementation roadmap. Phases 0–6 implement the language, terminal, graphics, program formats, guest storage, data files and DOS services in both hosts. Phase 7 adds clocks, devices, sound, physical input, event trapping and modeled peripheral ports. All 372 baseline tests pass in Debug and Release. Phase 8 uses the [per-form inventory](compatibility-forms.json) to track reference-derived evidence and test methods for each syntax alternative. The available sources establish the completion criteria; questions requiring authentic hardware or an executable are recorded for later comparison.
 
 | Feature family | Required coverage | Status |
 |---|---|---|

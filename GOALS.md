@@ -31,7 +31,7 @@ Handlers cover all 118 in-scope statement reference entries and all 66 function 
 
 ### Immediate objective
 
-Phases 0–7 are implemented and verified against reference-based tests and runtime smoke programs. Phase 8 audits every in-scope statement and function form, fills remaining behavioral and regression-test gaps, and performs authentic GW-BASIC 3.23 differential verification when the reference executable is available. The [coverage inventory](docs/roadmap.md) records the unresolved historical details. Follow [PLANS.md](PLANS.md).
+Phases 0–7 are implemented and verified against reference-based tests and runtime smoke programs. Phase 8 closes the reference-based compatibility milestone by auditing each syntax form against the later Microsoft manuals, original 1983 assembly and PC-BASIC documentation. The [form inventory](docs/compatibility-forms.json) tracks evidence, test locations and dispositions. The [coverage roadmap](docs/roadmap.md) records remaining historical details. Authentic GW-BASIC 3.23 executable and physical hardware comparisons are follow-up verification when those resources become available. Follow [PLANS.md](PLANS.md).
 
 ### Compatibility boundaries
 
@@ -41,4 +41,4 @@ Phases 0–7 are implemented and verified against reference-based tests and runt
 
 ### Completion criteria
 
-Every in-scope syntax form has reference evidence and passing tests. Programs execute through the CLI and desktop using the same core, with compatible text and pixel screens, input, errors, numeric values, program/data bytes, events and device state. All three program formats work with original protection semantics. No known unresolved in-scope discrepancies remain. Build and test actual X# projects, maintain clean modular architecture and commit each verified implementation step.
+Every in-scope syntax form is reviewed and has reference evidence and passing tests, including documented modeled behavior. Resolve discrepancies established by the available references. Record precisely which historical questions still require an authentic executable or physical hardware, together with the current tested behavior and a reproducible future check. Programs execute through the CLI and desktop using the same core, with compatible text and pixel screens, input, errors, numeric values, program/data bytes, events and device state. All three program formats work with reference-based protection semantics. Build and test actual X# projects, maintain clean modular architecture and commit each verified implementation step. Completion is reference-verified compatibility within the stated boundaries.

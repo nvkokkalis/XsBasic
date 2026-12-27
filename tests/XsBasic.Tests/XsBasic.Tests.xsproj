@@ -7,6 +7,7 @@
     <GenerateProgramFile>false</GenerateProgramFile>
   </PropertyGroup>
   <ItemGroup>
+    <None Include="..\..\docs\compatibility-forms.json" Link="CompatibilityForms.json" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\..\src\XsBasic.Core\XsBasic.Core.xsproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.2" />
     <PackageReference Include="xunit" Version="2.9.3" />

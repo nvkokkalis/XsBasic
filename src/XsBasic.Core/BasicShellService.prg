@@ -163,7 +163,7 @@ INTERNAL SEALED CLASS BasicWindowsShell IMPLEMENTS IBasicShellService
     END METHOD
 
     PRIVATE STATIC METHOD ForwardInput(child AS Process, terminal AS BasicTextTerminal, line AS StringBuilder, interactive AS LOGIC, cancellation AS CancellationToken) AS LOGIC
-        VAR keyText := terminal:Inkey(cancellation)
+        VAR keyText := terminal:ReadShellKey(cancellation)
         IF keyText:Length == 0
             IF terminal:ShellInputEnded
                 CloseInput(child)

@@ -68,7 +68,8 @@ PUBLIC PARTIAL CLASS BasicSession
     END METHOD
 
     PRIVATE METHOD ListDosFiles(listing AS BasicDosListing, cancellation AS CancellationToken) AS VOID
-        IF _terminal:Column != 0
+        VAR device := _terminal:StandardOutput
+        IF device:Column != 0
             NewLine()
         ENDIF
         WriteText(BasicText.Decode(BasicText.EncodeHostText(listing:DirectoryName)))
@@ -84,15 +85,15 @@ PUBLIC PARTIAL CLASS BasicSession
             IF entry:IsDirectory
                 formatted := name:PadRight(8)+" <DIR>"
             ENDIF
-            IF _terminal:Column > 0 .AND. _terminal:Column+formatted:Length >= _terminal:Width
+            IF device:Column > 0 .AND. device:Width != 255 .AND. device:Column+formatted:Length >= device:Width
                 NewLine()
             ENDIF
             WriteText(BasicText.Decode(BasicText.EncodeHostText(formatted))+" ")
-            IF _terminal:Column+14 >= _terminal:Width
+            IF device:Width != 255 .AND. device:Column+14 >= device:Width
                 NewLine()
             ENDIF
         NEXT
-        IF _terminal:Column != 0
+        IF device:Column != 0
             NewLine()
         ENDIF
         WriteText(listing:FreeBytes:ToString(CultureInfo.InvariantCulture)+" Bytes free")

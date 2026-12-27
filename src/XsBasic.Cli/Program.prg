@@ -11,7 +11,16 @@ FUNCTION Start(args AS STRING[]) AS INT
         VAR printers := BasicPrinters{printerStream}
         USING VAR consoleKeys := IIF(Console.IsInputRedirected,BasicConsoleKeySource.OpenAttached(),BasicConsoleKeySource{})
         USING VAR screenOutput := IIF(Console.IsOutputRedirected,BasicAttachedConsole.OpenScreen(),NULL)
-        VAR terminal := BasicTextTerminal{Console.In,Console.Out,options:VideoProfile,consoleKeys,Console.IsInputRedirected,screenOutput}
+        USING VAR redirectedInput := IIF(Console.IsInputRedirected,StreamReader{Console.OpenStandardInput(),BasicText.DosEncoding,FALSE,1024,TRUE},NULL)
+        USING VAR redirectedOutput := IIF(Console.IsOutputRedirected,StreamWriter{Console.OpenStandardOutput(),BasicText.DosEncoding,1024,TRUE},NULL)
+        LOCAL input AS TextReader
+        LOCAL output AS TextWriter
+        input := (TextReader)redirectedInput ?? Console.In
+        output := (TextWriter)redirectedOutput ?? Console.Out
+        IF redirectedOutput != NULL
+            redirectedOutput:AutoFlush := TRUE
+        ENDIF
+        VAR terminal := BasicTextTerminal{input,output,options:VideoProfile,consoleKeys,Console.IsInputRedirected,screenOutput,Console.IsOutputRedirected,TRUE}
         IF options:ProgramPath != NULL
             USING VAR session := BasicSession{terminal,printers,options:DoubleMath,options:SessionOptions}
             USING VAR cancellation := CancellationTokenSource{}
@@ -47,17 +56,13 @@ FUNCTION Start(args AS STRING[]) AS INT
             ENDIF
             runner:RequestBreak()
         }
-        IF consoleKeys != NULL
-            Console.CancelKeyPress += breakHandler
-        ENDIF
+        Console.CancelKeyPress += breakHandler
         TRY
             runner:Run(NULL,CancellationToken.None)
         FINALLY
-            IF consoleKeys != NULL
-                Console.CancelKeyPress -= breakHandler
-            ENDIF
+            Console.CancelKeyPress -= breakHandler
         END TRY
-        RETURN 0
+        RETURN runner:ExitCode
     CATCH ex AS ArgumentException
         Console.Error:WriteLine(ex:Message)
     CATCH ex AS IOException

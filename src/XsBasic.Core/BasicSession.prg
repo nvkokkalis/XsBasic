@@ -25,6 +25,7 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
     PRIVATE _disposed AS LOGIC
     PRIVATE _ownsBellHandler AS LOGIC
     PUBLIC PROPERTY ExitRequested AS LOGIC AUTO GET PRIVATE SET
+    INTERNAL PROPERTY HostExitCode AS INT AUTO GET PRIVATE SET
     PUBLIC PROPERTY PeripheralInput AS BasicPeripheralInput => _runtime:Peripherals:Input
 
     PUBLIC METHOD CanTrapBreak(modifiers AS BYTE) AS LOGIC
@@ -112,6 +113,8 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
         CATCH AS OperationCanceledException
             CancelAuto()
             InterruptExecution()
+        CATCH AS BasicHostInputEndedException
+            AbortHostExecution()
         FINALLY
             _lineNumber := -1
             _runtime:DirectMode := TRUE
@@ -143,6 +146,8 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
             FinishUnhandledError(FileError(ex))
         CATCH AS OperationCanceledException
             InterruptExecution()
+        CATCH AS BasicHostInputEndedException
+            AbortHostExecution()
         FINALLY
             _lineNumber := -1
             _runtime:DirectMode := TRUE
@@ -155,13 +160,32 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
         RETURN FALSE
     END METHOD
 
-    PRIVATE METHOD InterruptExecution() AS VOID
+    INTERNAL METHOD InterruptExecution() AS VOID
+        IF _terminal:HasRedirectedOutput
+            ReportError("Break")
+            AbortHostExecution()
+            RETURN
+        ENDIF
         _runtime:Peripherals:Sound:Stop()
         // BIMISC ENDCON preserves the stored line and statement for CONT.
         IF _restartStatement != NULL
             RememberContinuation(_restartStatement)
             ReportError("Break")
         ENDIF
+    END METHOD
+
+    PRIVATE METHOD AbortHostExecution() AS VOID
+        ExitRequested := TRUE
+        HostExitCode := 1
+        CancelAuto()
+        _continuation := NULL
+        _pendingEdit := NULL
+        _runtime:Peripherals:Sound:Stop()
+        TRY
+            _runtime:Files:CloseAll()
+        CATCH ex AS Exception WHEN ex IS BasicRuntimeException .OR. ex IS IOException .OR. ex IS UnauthorizedAccessException
+            ReportError(FileError(ex):Message)
+        END TRY
     END METHOD
 
     PRIVATE METHOD ClearExecution(preserveFiles := FALSE AS LOGIC) AS VOID
@@ -211,7 +235,7 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
         IF reported >= 0
             message += " in "+reported:ToString(CultureInfo.InvariantCulture)
         ENDIF
-        _terminal:WriteDiagnostic(message,_terminal:Column != 0)
+        _terminal:WriteDiagnostic(message,_terminal:StandardOutput:Column != 0)
     END METHOD
 
     PRIVATE METHOD WriteText(s AS STRING) AS VOID

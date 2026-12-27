@@ -55,7 +55,7 @@ PUBLIC PARTIAL CLASS BasicSession
                     THROW BasicRuntimeException{2}
                 ENDIF
             CATCH AS BasicRuntimeException
-                IF _terminal:Column != 0
+                IF _terminal:StandardOutput:Column != 0
                     NewLine()
                 ENDIF
                 WriteText("?Redo from start")

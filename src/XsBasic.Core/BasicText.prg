@@ -5,6 +5,7 @@ NAMESPACE XsBasic.Core
 PUBLIC STATIC CLASS BasicText
     PRIVATE STATIC INITONLY _encoding := CreateEncoding() AS Encoding
     PRIVATE STATIC INITONLY _hostEncoding := Encoding.GetEncoding(437,EncoderFallback.ReplacementFallback,DecoderFallback.ExceptionFallback) AS Encoding
+    PUBLIC STATIC PROPERTY DosEncoding AS Encoding => _encoding
 
     PRIVATE STATIC METHOD CreateEncoding() AS Encoding
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance)

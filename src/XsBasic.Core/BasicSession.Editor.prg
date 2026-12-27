@@ -183,7 +183,7 @@ PUBLIC PARTIAL CLASS BasicSession
         AcceptProgram(replacement)
         RemapProgramAddresses(numbers)
         FOREACH diagnostic AS STRING IN diagnostics
-            IF _terminal:Column != 0
+            IF _terminal:StandardOutput:Column != 0
                 NewLine()
             ENDIF
             WriteText(diagnostic)

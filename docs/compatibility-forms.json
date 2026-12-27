@@ -6308,6 +6308,7 @@
           "syntax": "redirected standard output",
           "status": "modeled",
           "tests": [
+            "XsBasic.Tests.ReferenceTerminalFormTests.HostRedirectionUsesIndependentColumnsAndScreenMemory",
             "XsBasic.Tests.ReferenceTerminalFormTests.RedirectedEofPreservesLookaheadAcrossInputForms",
             "XsBasic.Tests.ReferenceTerminalFormTests.ExplicitKeyboardAndScreenRemainSeparateFromRedirectedStreams",
             "XsBasic.Tests.ReferenceTerminalFormTests.InteractiveEofZeroAndPhysicalControlZRemainKeyboardInput",
@@ -6324,6 +6325,7 @@
           "syntax": "append output and EOF",
           "status": "modeled",
           "tests": [
+            "XsBasic.Tests.ReferenceTerminalFormTests.DosEndMarkerRemainsProbeableAndNumberedFileEofIsTrappable",
             "XsBasic.Tests.ReferenceTerminalFormTests.RedirectedEofPreservesLookaheadAcrossInputForms",
             "XsBasic.Tests.ReferenceTerminalFormTests.ExplicitKeyboardAndScreenRemainSeparateFromRedirectedStreams",
             "XsBasic.Tests.ReferenceTerminalFormTests.InteractiveEofZeroAndPhysicalControlZRemainKeyboardInput",
@@ -6335,9 +6337,30 @@
             "Microsoft GW-BASIC User's Guide, chapter 2.3",
             "Microsoft GW-BASIC User's Guide 1989, section 2.3 redirection; GIO86 EOF; GIOKYB"
           ]
+        },
+        {
+          "syntax": "read past redirected EOF or physical exhaustion",
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceTerminalFormTests.HostInputExhaustionBypassesBasicErrorHandler",
+            "XsBasic.Tests.ReferenceTerminalFormTests.DosEndMarkerRemainsProbeableAndNumberedFileEofIsTrappable"
+          ],
+          "evidence": [
+            "Microsoft GW-BASIC User's Guide, chapter 2.3; actual CLI raw CP437 and exhaustion acceptance runs"
+          ]
+        },
+        {
+          "syntax": "untrapped Ctrl+Break with redirected stdout",
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceTerminalFormTests.RedirectedBreakClosesOpenFilesImmediately"
+          ],
+          "evidence": [
+            "Microsoft GW-BASIC User's Guide, chapter 2.3"
+          ]
         }
       ],
-      "note": "Shared redirected stream cursor, non-consuming EOF(0), Ctrl+Z and physical EOF, explicit KYBD:/SCRN:/CONS: and duplicated diagnostics. Attached Windows console uses CONIN$/CONOUT$; headless callers share virtual input/output fallback. CLI process-level redirected and attached-console smoke verified."
+      "note": "Explicit CP437 pipes, non-consuming EOF(0), logical Ctrl+Z and physical exhaustion, independent standard output column/width and screen memory, named KYBD:/SCRN:/CONS: and duplicated diagnostics. Forced DOS-style host exit uses hosted status 1. Embedded stream callers retain BASIC EOF errors. Actual CLI acceptance checks high bytes, screen queries, SHELL output and file closure."
     },
     {
       "kind": "token",

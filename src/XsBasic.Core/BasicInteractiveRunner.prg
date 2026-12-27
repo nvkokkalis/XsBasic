@@ -11,6 +11,7 @@ PUBLIC SEALED CLASS BasicInteractiveRunner IMPLEMENTS IDisposable
     PRIVATE INITONLY _gate := OBJECT{} AS OBJECT
     PRIVATE _operation AS CancellationTokenSource?
     PUBLIC PROPERTY PeripheralInput AS BasicPeripheralInput => _session:PeripheralInput
+    PUBLIC PROPERTY ExitCode AS INT => _session:HostExitCode
     PUBLIC METHOD CanTrapBreak(modifiers AS BYTE) AS LOGIC
         RETURN _session:CanTrapBreak(modifiers)
     END METHOD
@@ -96,11 +97,15 @@ PUBLIC SEALED CLASS BasicInteractiveRunner IMPLEMENTS IDisposable
             CATCH AS OperationCanceledException
                 _session:CancelAuto()
                 IF !cancellation:IsCancellationRequested
-                    ShowPrompt()
+                    IF _terminal:HasRedirectedOutput
+                        _session:InterruptExecution()
+                    ELSE
+                        ShowPrompt()
+                    ENDIF
                 ENDIF
             CATCH AS IOException
                 _session:CancelAuto()
-                IF _terminal:Column != 0
+                IF _terminal:StandardOutput:Column != 0
                     _terminal:NewLine()
                 ENDIF
                 _terminal:WriteText(BasicErrors.MessageFor(57))
@@ -130,7 +135,7 @@ PUBLIC SEALED CLASS BasicInteractiveRunner IMPLEMENTS IDisposable
     PRIVATE METHOD ShowPrompt() AS VOID
         // GWMAIN READY calls CRDONZ before the Ok message.
         _terminal:PrepareCommandPrompt()
-        IF _terminal:Column != 0
+        IF _terminal:StandardOutput:Column != 0
             _terminal:NewLine()
         ENDIF
         _terminal:WriteText("Ok")

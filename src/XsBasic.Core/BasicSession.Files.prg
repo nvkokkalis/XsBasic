@@ -105,7 +105,7 @@ PUBLIC PARTIAL CLASS BasicSession
 
     PRIVATE METHOD ReadOutputDevice(parser AS BasicParser) AS IBasicOutputDevice
         IF !parser:Match("#")
-            RETURN _terminal
+            RETURN _terminal:StandardOutput
         ENDIF
         VAR dataFile := _runtime:Files:GetFile(ReadInteger(parser))
         parser:Require(",")

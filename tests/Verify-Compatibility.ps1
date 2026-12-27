@@ -35,7 +35,10 @@ function Invoke-Interpreter {
         [string[]]$Arguments,
         [string]$WorkingDirectory,
         [string]$InputText = '',
-        [hashtable]$EnvironmentEntries = @{}
+        [hashtable]$EnvironmentEntries = @{},
+        [byte[]]$InputBytes,
+        [byte[]]$ExpectedOutputBytes,
+        [int]$ExpectedExitCode = 0
     )
     $settings = New-Object System.Diagnostics.ProcessStartInfo
     $settings.FileName = $Executable
@@ -51,11 +54,15 @@ function Invoke-Interpreter {
         $settings.EnvironmentVariables[$entryName] = [string]$EnvironmentEntries[$entryName]
     }
     $process = [System.Diagnostics.Process]::Start($settings)
+    $outputBuffer = New-Object System.IO.MemoryStream
     try {
-        $outputTask = $process.StandardOutput.ReadToEndAsync()
+        $outputTask = $process.StandardOutput.BaseStream.CopyToAsync($outputBuffer)
         $errorTask = $process.StandardError.ReadToEndAsync()
-        if ($InputText.Length -gt 0) {
-            $process.StandardInput.Write($InputText)
+        if ($null -eq $InputBytes) {
+            $InputBytes = [Text.Encoding]::GetEncoding(437).GetBytes($InputText)
+        }
+        if ($InputBytes.Length -gt 0) {
+            $process.StandardInput.BaseStream.Write($InputBytes, 0, $InputBytes.Length)
         }
         $process.StandardInput.Close()
         if (!$process.WaitForExit(30000)) {
@@ -63,10 +70,16 @@ function Invoke-Interpreter {
             $process.WaitForExit()
             throw "$([IO.Path]::GetFileName($Executable)) timed out in $WorkingDirectory."
         }
-        $outputText = $outputTask.GetAwaiter().GetResult()
+        $outputTask.GetAwaiter().GetResult() | Out-Null
+        $actualBytes = $outputBuffer.ToArray()
+        $outputText = [Text.Encoding]::GetEncoding(437).GetString($actualBytes)
         $errorText = $errorTask.GetAwaiter().GetResult()
-        if ($process.ExitCode -ne 0 -or $errorText.Length -ne 0) {
+        if ($process.ExitCode -ne $ExpectedExitCode -or $errorText.Length -ne 0) {
             throw "Interpreter failed in $WorkingDirectory (exit $($process.ExitCode)). Output: $outputText $errorText"
+        }
+        if ($null -ne $ExpectedOutputBytes -and
+            [Convert]::ToBase64String($actualBytes) -cne [Convert]::ToBase64String($ExpectedOutputBytes)) {
+            throw "Unexpected redirected bytes in $WorkingDirectory. Actual: $([BitConverter]::ToString($actualBytes))"
         }
         return $outputText
     } finally {
@@ -75,6 +88,7 @@ function Invoke-Interpreter {
             $process.WaitForExit()
         }
         $process.Dispose()
+        $outputBuffer.Dispose()
     }
 }
 
@@ -108,7 +122,8 @@ function Invoke-Fixture {
         [string]$CaseDirectory,
         [string[]]$Arguments,
         [string]$ExpectedSpool,
-        [hashtable]$EnvironmentEntries = @{}
+        [hashtable]$EnvironmentEntries = @{},
+        [string]$ExpectedOutputContains = ''
     )
     [IO.Directory]::CreateDirectory($CaseDirectory) | Out-Null
     $spool = Join-Path $CaseDirectory 'OUTPUT.PRN'
@@ -116,7 +131,10 @@ function Invoke-Fixture {
     if ($Arguments.Count -gt 0) {
         $hostArguments += $Arguments
     }
-    Invoke-Interpreter -Executable $Executable -Arguments $hostArguments -WorkingDirectory $CaseDirectory -EnvironmentEntries $EnvironmentEntries | Out-Null
+    $actualOutput = Invoke-Interpreter -Executable $Executable -Arguments $hostArguments -WorkingDirectory $CaseDirectory -EnvironmentEntries $EnvironmentEntries
+    if ($ExpectedOutputContains -and !$actualOutput.Contains($ExpectedOutputContains)) {
+        throw "Expected stdout text absent in $CaseDirectory. Output: $actualOutput"
+    }
     Assert-FileBytes $spool ([Text.Encoding]::ASCII.GetBytes($ExpectedSpool))
 }
 
@@ -175,7 +193,8 @@ try {
                 $fileCase = Join-Path $configRoot "$casePrefix-files"
                 [IO.Directory]::CreateDirectory($fileCase) | Out-Null
                 Copy-Item -LiteralPath $encodings.Phase6Next[$format] -Destination (Join-Path $fileCase 'NEXT.BAS')
-                Invoke-Fixture $executable $encodings.Phase6Files[$format] $fileCase @('--mount', "A=$fileCase", '--drive', 'A', '--shell', $env:ComSpec, '/F:4', '/S:256') "PHASE6 OK`r`n"
+                $shellOutput = if ($hostName -eq 'CLI') { 'PHASE6 SHELL' } else { '' }
+                Invoke-Fixture $executable $encodings.Phase6Files[$format] $fileCase @('--mount', "A=$fileCase", '--drive', 'A', '--shell', $env:ComSpec, '/F:4', '/S:256') "PHASE6 OK`r`n" -ExpectedOutputContains $shellOutput
                 Assert-FileBytes (Join-Path $fileCase 'WORK\TEXT.DAT') ([Text.Encoding]::ASCII.GetBytes("`"A,B`",123`r`n 1.25`r`n" + [char]26))
                 Assert-FileBytes (Join-Path $fileCase 'WORK\REC.DAT') ([byte[]](0,0,0,0,0,0,0,0,65,88,32,32,32,32,32,90))
                 foreach ($absent in @('SEQ.DAT', 'TEMP', 'EMPTY')) {
@@ -214,6 +233,36 @@ try {
         }
         $processRuns++
         Write-Host "$config omitted BAS extension, /M and redirected Ctrl+Z/EOF passed."
+
+        $pipeProgram = Join-Path $redirectCase 'PIPE.BAS'
+        [IO.File]::WriteAllText($pipeProgram, @'
+10 KEY OFF:CLS:WIDTH 40:PRINT STRING$(50,65);:PRINT TAB(60);"B";
+20 IF SCREEN(1,1)<>32 OR POS(0)<>1 OR CSRLIN<>1 THEN ERROR 5
+30 OPEN "SCRN:" FOR OUTPUT AS #1:PRINT #1,"X";:CLOSE #1
+40 IF SCREEN(1,1)<>88 OR POS(0)<>2 THEN ERROR 5
+50 A$=INPUT$(2):IF ASC(A$)<>130 OR ASC(RIGHT$(A$,1))<>255 THEN ERROR 5
+60 IF EOF(0)<>-1 OR INKEY$<>"" THEN ERROR 5
+70 PRINT A$;:SYSTEM
+'@)
+        $expected = [byte[]]([Text.Encoding]::ASCII.GetBytes(('A' * 50) + (' ' * 9) + 'B') + @(130,255))
+        Invoke-Interpreter $cli @($pipeProgram, '--sound', 'off') $redirectCase -InputBytes ([byte[]](130,255,26)) -ExpectedOutputBytes $expected | Out-Null
+        $processRuns++
+
+        $endProgram = Join-Path $redirectCase 'END.BAS'
+        [IO.File]::WriteAllText($endProgram, @'
+10 ON ERROR GOTO 100
+20 OPEN "END.DAT" FOR OUTPUT AS #1:PRINT #1,"PENDING";
+30 PRINT "BEFORE";:A$=INPUT$(1)
+40 PRINT "AFTER":SYSTEM
+100 PRINT "TRAPPED";ERR:RESUME NEXT
+'@)
+        foreach ($dosTerminator in @($true, $false)) {
+            $inputData = if ($dosTerminator) { [byte[]](26) } else { [byte[]]@() }
+            Invoke-Interpreter $cli @($endProgram, '--sound', 'off') $redirectCase -InputBytes $inputData -ExpectedExitCode 1 -ExpectedOutputBytes ([Text.Encoding]::ASCII.GetBytes('BEFORE')) | Out-Null
+            Assert-FileBytes (Join-Path $redirectCase 'END.DAT') ([byte[]]([Text.Encoding]::ASCII.GetBytes('PENDING') + @(26)))
+            $processRuns++
+        }
+        Write-Host "$config CP437 pipes, independent screen state and forced EOF exit passed."
     }
     $completed = $true
     Write-Host "`nAcceptance passed: $processRuns actual interpreter process runs, in addition to the test suites and fixture encoding."

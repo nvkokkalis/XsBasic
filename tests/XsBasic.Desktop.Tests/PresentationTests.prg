@@ -304,6 +304,7 @@ PUBLIC CLASS PresentationTests
                     Assert.False(File.Exists(Path.Combine(workFolder,"SEQ.DAT")))
                     Assert.False(File.Exists(Path.Combine(workFolder,"TEMP")))
                     Assert.False(Directory.Exists(Path.Combine(workFolder,"EMPTY")))
+                    Assert.Equal(80,terminal:ScreenValue(1,1,FALSE))
                     VAR frame := Assert.IsType<BasicIndexedSnapshot>(publisher:Latest)
                     Assert.Equal((BYTE)4,frame:Pixels[100*320+80])
                     Assert.Equal((BYTE)2,frame:Pixels[100*320+240])

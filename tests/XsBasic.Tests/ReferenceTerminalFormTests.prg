@@ -69,6 +69,81 @@ PUBLIC CLASS ReferenceTerminalFormTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD HostRedirectionUsesIndependentColumnsAndScreenMemory() AS VOID
+        // Microsoft User's Guide section 2.3 and GIO86 UPDPOS.
+        USING VAR output := StringWriter{}
+        USING VAR screen := StringWriter{}
+        VAR terminal := BasicTextTerminal{TextReader.Null,output,BasicVideoProfile.Ega,NULL,TRUE,screen,TRUE,TRUE}
+        USING VAR session := BasicSession{terminal}
+        Submit(session,e"KEY OFF:WIDTH 40:CLS:PRINT STRING$(50,65);:PRINT TAB(60);\"B\";")
+        Submit(session,"IF SCREEN(1,1)<>32 OR POS(0)<>1 OR CSRLIN<>1 THEN ERROR 5")
+        Submit(session,e"OPEN \"SCRN:\" FOR OUTPUT AS #1:PRINT #1,\"X\";:CLOSE #1")
+        Submit(session,"IF SCREEN(1,1)<>88 OR POS(0)<>2 THEN ERROR 5")
+        Assert.Equal(String{'A',50}+String{' ',9}+"B",output:ToString())
+        Assert.Equal("X",screen:ToString())
+        Assert.False(session:SubmitLine("ERROR 5",CancellationToken.None))
+        Assert.EndsWith(e"\r\nIllegal function call\r\n",output:ToString())
+        Assert.Equal("X"+Environment.NewLine+"Illegal function call"+Environment.NewLine,screen:ToString())
+    END METHOD
+
+    [Theory];
+    [InlineData("A$=INPUT$(1)",TRUE)];
+    [InlineData("A$=INPUT$(1)",FALSE)];
+    [InlineData("LINE INPUT A$",TRUE)];
+    [InlineData("INPUT A$",FALSE)];
+    [InlineData("RANDOMIZE",TRUE)];
+    [InlineData("X%=EOF(0)",FALSE)];
+    [InlineData("A$=INKEY$",FALSE)];
+    PUBLIC METHOD HostInputExhaustionBypassesBasicErrorHandler(statement AS STRING, dosTerminator AS LOGIC) AS VOID
+        USING VAR output := StringWriter{}
+        VAR input := StringReader{IIF(dosTerminator,((CHAR)26):ToString(),"")}
+        VAR terminal := BasicTextTerminal{input,output,BasicVideoProfile.Ega,NULL,TRUE,NULL,TRUE,TRUE}
+        USING VAR session := BasicSession{terminal}
+        Submit(session,"10 ON ERROR GOTO 100")
+        Submit(session,"20 "+statement)
+        Submit(session,e"30 PRINT \"AFTER\":SYSTEM")
+        Submit(session,e"100 PRINT \"TRAPPED\":RESUME NEXT")
+        Assert.False(session:SubmitLine("RUN",CancellationToken.None))
+        Assert.True(session:ExitRequested)
+        Assert.DoesNotContain("AFTER",output:ToString())
+        Assert.DoesNotContain("TRAPPED",output:ToString())
+        Assert.DoesNotContain("Input past end",output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD DosEndMarkerRemainsProbeableAndNumberedFileEofIsTrappable() AS VOID
+        USING VAR output := StringWriter{}
+        VAR terminal := BasicTextTerminal{StringReader{e"A\x1AIGNORED"},output,BasicVideoProfile.Ega,NULL,TRUE,NULL,TRUE,TRUE}
+        USING VAR session := BasicSession{terminal}
+        Submit(session,e"IF EOF(0)<>0 OR INPUT$(1)<>\"A\" OR EOF(0)<>-1 OR EOF(0)<>-1 OR INKEY$<>\"\" THEN ERROR 5")
+        Submit(session,"10 ON ERROR GOTO 100")
+        Submit(session,e"20 OPEN \"NUL\" FOR INPUT AS #1:A$=INPUT$(1,#1)")
+        Submit(session,"30 SYSTEM")
+        Submit(session,"100 WRITE ERR:RESUME NEXT")
+        Submit(session,"RUN")
+        Assert.Equal(e"62\r\n",output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD RedirectedBreakClosesOpenFilesImmediately() AS VOID
+        VAR filename := Path.Combine(Path.GetTempPath(),Guid.NewGuid():ToString("N")+".DAT")
+        TRY
+            USING VAR output := StringWriter{}
+            VAR terminal := BasicTextTerminal{TextReader.Null,output,BasicVideoProfile.Ega,NULL,TRUE,NULL,TRUE,TRUE}
+            USING VAR session := BasicSession{terminal}
+            Submit(session,e"OPEN \""+filename+e"\" FOR OUTPUT AS #1:PRINT #1,\"PENDING\";")
+            USING VAR cancellation := CancellationTokenSource{}
+            cancellation:Cancel()
+            Assert.False(session:SubmitLine("CONT",cancellation:Token))
+            Assert.True(session:ExitRequested)
+            Assert.Contains("Break",output:ToString())
+            Assert.Equal(BasicText.Encode("PENDING"+((CHAR)26):ToString()),File.ReadAllBytes(filename))
+        FINALLY
+            File.Delete(filename)
+        END TRY
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD InteractiveEofZeroAndPhysicalControlZRemainKeyboardInput() AS VOID
         USING VAR keyboard := BasicKeyboardQueue{}
         VAR terminal := BasicTextTerminal{keyboard,TextWriter.Null,BasicDisplayPublisher{}}

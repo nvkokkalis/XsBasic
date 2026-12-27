@@ -10,6 +10,8 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
     PRIVATE INITONLY _consoleLines AS IBasicConsoleLineSource?
     PRIVATE INITONLY _output AS TextWriter
     PRIVATE INITONLY _screenOutput AS TextWriter
+    PRIVATE INITONLY _redirectedOutput AS BasicRedirectedOutput?
+    PRIVATE INITONLY _hostInputRedirected AS LOGIC
     PRIVATE INITONLY _video AS BasicVideoState
     PRIVATE INITONLY _keyboard AS BasicKeyboardDevice
     PRIVATE INITONLY _inputKeyboard AS BasicKeyboardDevice
@@ -32,6 +34,8 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
     PUBLIC PROPERTY CursorStart AS INT => _video:CursorStart
     PUBLIC PROPERTY CursorEnd AS INT => _video:CursorEnd
     PUBLIC PROPERTY Column AS INT => _video:Column
+    INTERNAL PROPERTY StandardOutput AS IBasicOutputDevice => (IBasicOutputDevice)_redirectedOutput ?? SELF
+    INTERNAL PROPERTY HasRedirectedOutput AS LOGIC => _redirectedOutput != NULL
     PUBLIC PROPERTY CursorColumn AS INT => _video:CursorColumn
     PUBLIC PROPERTY CursorRow AS INT => _video:CursorRow
     PUBLIC PROPERTY Colorburst AS INT => _video:Colorburst
@@ -81,16 +85,25 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
         SELF(NULL,output,keyboard,publisher,profile)
     END CONSTRUCTOR
 
-    PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter, profile AS BasicVideoProfile, consoleKeyboard AS IBasicKeySource?, inputRedirected AS LOGIC, screenOutput := NULL AS TextWriter?)
-        SELF(BasicStreamKeySource{input},output,IIF(inputRedirected,NULL,consoleKeyboard),NULL,profile,NULL,IIF(inputRedirected,consoleKeyboard,NULL),screenOutput)
+    PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter, profile AS BasicVideoProfile, consoleKeyboard AS IBasicKeySource?, inputRedirected AS LOGIC, screenOutput := NULL AS TextWriter?, outputRedirected := FALSE AS LOGIC, hostRedirection := FALSE AS LOGIC)
+        SELF(BasicStreamKeySource{input},output,IIF(inputRedirected,NULL,consoleKeyboard),NULL,profile,NULL,IIF(inputRedirected,consoleKeyboard,NULL),screenOutput,outputRedirected,hostRedirection .AND. inputRedirected)
     END CONSTRUCTOR
 
-    PRIVATE CONSTRUCTOR(streamInput AS BasicStreamKeySource?, output AS TextWriter, keyboard AS IBasicKeySource?, publisher AS BasicDisplayPublisher?, profile AS BasicVideoProfile, clock := NULL AS TimeProvider?, attachedKeyboard := NULL AS IBasicKeySource?, screenOutput := NULL AS TextWriter?)
+    PRIVATE CONSTRUCTOR(streamInput AS BasicStreamKeySource?, output AS TextWriter, keyboard AS IBasicKeySource?, publisher AS BasicDisplayPublisher?, profile AS BasicVideoProfile, clock := NULL AS TimeProvider?, attachedKeyboard := NULL AS IBasicKeySource?, screenOutput := NULL AS TextWriter?, outputRedirected := FALSE AS LOGIC, hostInputRedirected := FALSE AS LOGIC)
         _streamInput := streamInput
         _consoleEcho := streamInput != NULL .AND. keyboard != NULL
         _consoleLines := keyboard ASTYPE IBasicConsoleLineSource
         _output := output
-        _screenOutput := screenOutput ?? output
+        _hostInputRedirected := hostInputRedirected
+        IF outputRedirected
+            _redirectedOutput := BasicRedirectedOutput{output}
+        ENDIF
+        _screenOutput := screenOutput ?? IIF(outputRedirected,TextWriter.Null,output)
+        // A pipe is independent of the physical keyboard, even when the
+        // process has no attached console to supply keyboard events.
+        IF hostInputRedirected .AND. attachedKeyboard == NULL
+            attachedKeyboard := BasicStreamKeySource{TextReader.Null}
+        ENDIF
         _keyboard := BasicKeyboardDevice{keyboard ?? attachedKeyboard ?? streamInput}
         _inputKeyboard := IIF(attachedKeyboard == NULL,_keyboard,BasicKeyboardDevice{streamInput})
         _video := BasicVideoState{_keyboard:FunctionKeys,profile,clock ?? TimeProvider.System}
@@ -119,7 +132,11 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
         ENDIF
         IF _streamInput != NULL
             PublishSnapshot(TRUE)
-            RETURN _streamInput:ReadLine(cancellation)
+            VAR line := _streamInput:ReadLine(cancellation)
+            IF _hostInputRedirected .AND. (line == NULL .OR. _streamInput:PhysicalEnd)
+                THROW BasicHostInputEndedException{}
+            ENDIF
+            RETURN line
         ENDIF
         RETURN BasicScreenEditor{_video,_keyboard,_publisher,SELF:EchoEditorByte}:ReadLine(FALSE,suppressNewline,cancellation)
     END METHOD
@@ -130,7 +147,8 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
             RETURN _consoleLines:ReadBody(255,cancellation,{ token => _keyboard:Read(token) },FALSE)
         ENDIF
         IF _streamInput != NULL
-            RETURN ReadLine(cancellation)
+            _output:Flush()
+            RETURN _streamInput:ReadLine(cancellation)
         ENDIF
         RETURN BasicScreenEditor{_video,_keyboard,_publisher,SELF:EchoEditorByte}:ReadLine(TRUE,FALSE,cancellation)
     END METHOD
@@ -147,11 +165,17 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
             _output:Flush()
             RETURN prompt+_consoleLines:ReadBody(255-prompt:Length,cancellation,{ token => _keyboard:Read(token) },FALSE)
         ENDIF
-        VAR body := ReadLine(cancellation)
+        VAR body := ReadCommandLine(cancellation)
         RETURN IIF(body == NULL,NULL,prompt+body)
     END METHOD
 
     INTERNAL METHOD EndCommandInput(autoEntry AS LOGIC) AS VOID
+        IF _hostInputRedirected
+            IF autoEntry
+                NewLine()
+            ENDIF
+            RETURN
+        ENDIF
         IF _streamInput == NULL .OR. (autoEntry .AND. !_consoleEcho)
             NewLine()
         ELSE
@@ -239,6 +263,12 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
     END METHOD
 
     PUBLIC METHOD Inkey(cancellation AS CancellationToken) AS STRING
+        VAR result := _inputKeyboard:Inkey(cancellation)
+        CheckPhysicalInputEnd()
+        RETURN result
+    END METHOD
+
+    INTERNAL METHOD ReadShellKey(cancellation AS CancellationToken) AS STRING
         RETURN _inputKeyboard:Inkey(cancellation)
     END METHOD
 
@@ -246,7 +276,15 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
     INTERNAL PROPERTY ShellInputEnded AS LOGIC => ShellInputRedirected .AND. _streamInput:IsEof
 
     INTERNAL METHOD StandardInputAtEnd(cancellation AS CancellationToken) AS LOGIC
-        RETURN ShellInputRedirected .AND. _streamInput:AtEnd(cancellation)
+        VAR ended := ShellInputRedirected .AND. _streamInput:AtEnd(cancellation)
+        CheckPhysicalInputEnd()
+        RETURN ended
+    END METHOD
+
+    PRIVATE METHOD CheckPhysicalInputEnd() AS VOID
+        IF _hostInputRedirected .AND. _streamInput:PhysicalEnd
+            THROW BasicHostInputEndedException{}
+        ENDIF
     END METHOD
 
     INTERNAL METHOD SkipShellLineFeed() AS VOID
@@ -261,7 +299,11 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
         ENDIF
         _output:Flush()
         PublishSnapshot(TRUE)
-        RETURN _inputKeyboard:ReadFixed(count,cancellation)
+        TRY
+            RETURN _inputKeyboard:ReadFixed(count,cancellation)
+        CATCH ex AS BasicRuntimeException WHEN _hostInputRedirected .AND. ex:Code == 62
+            THROW BasicHostInputEndedException{}
+        END TRY
     END METHOD
 
     INTERNAL METHOD ReadFileKey(cancellation AS CancellationToken) AS BasicKeyStroke?
@@ -293,15 +335,23 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
             FOR VAR index := 0 UPTO definition:Length-1
                 glyphs[index] := BasicFunctionKeys.ListGlyph(definition[index])
             NEXT
-            _output:Write(BasicText.Decode(glyphs))
-            _video:WriteGlyphBytes(glyphs)
-            EchoToPrinter(BasicText.Decode(glyphs))
+            IF HasRedirectedOutput
+                _redirectedOutput:WriteText(BasicText.Decode(glyphs))
+            ELSE
+                _output:Write(BasicText.Decode(glyphs))
+                _video:WriteGlyphBytes(glyphs)
+                EchoToPrinter(BasicText.Decode(glyphs))
+            ENDIF
             NewLine()
         NEXT
     END METHOD
 
     PUBLIC METHOD WriteText(text AS STRING) AS VOID
-        WriteTerminalText(text,_output)
+        IF HasRedirectedOutput
+            _redirectedOutput:WriteText(text)
+        ELSE
+            WriteTerminalText(text,_output)
+        ENDIF
     END METHOD
 
     INTERNAL METHOD WriteScreen(text AS STRING) AS VOID
@@ -323,14 +373,29 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
     END METHOD
 
     PUBLIC METHOD NewLine() AS VOID
-        _output:WriteLine()
+        IF HasRedirectedOutput
+            _redirectedOutput:NewLine()
+            RETURN
+        ENDIF
+        NewScreenLine(_output)
+    END METHOD
+
+    PRIVATE METHOD NewScreenLine(writer AS TextWriter) AS VOID
+        writer:WriteLine()
         _video:NewLine()
         EchoToPrinter(e"\r\n")
         PublishSnapshot(FALSE)
     END METHOD
 
     INTERNAL METHOD WriteDiagnostic(text AS STRING, startNewLine := FALSE AS LOGIC) AS VOID
-        IF !Object.ReferenceEquals(_screenOutput,_output)
+        IF HasRedirectedOutput
+            IF Column != 0
+                NewScreenLine(_screenOutput)
+            ENDIF
+            WriteScreen(text)
+            NewScreenLine(_screenOutput)
+            _screenOutput:Flush()
+        ELSEIF !Object.ReferenceEquals(_screenOutput,_output)
             IF startNewLine
                 _screenOutput:WriteLine()
             ENDIF

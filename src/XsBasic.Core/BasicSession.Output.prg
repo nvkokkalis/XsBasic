@@ -13,7 +13,7 @@ PUBLIC PARTIAL CLASS BasicSession
             IF printer
                 _runtime:DosErrors:Begin(BasicFileSpec{BasicFileDevice.Printer1})
             ENDIF
-            VAR device := IIF(printer,(IBasicOutputDevice)_runtime:Printers:GetPort(1),(IBasicOutputDevice)_terminal)
+            VAR device := IIF(printer,(IBasicOutputDevice)_runtime:Printers:GetPort(1),_terminal:StandardOutput)
             WriteListing(device,low,high,cancellation)
         ENDIF
     END METHOD

@@ -15,6 +15,7 @@ INTERNAL SEALED CLASS BasicStreamKeySource IMPLEMENTS IBasicKeySource
     PRIVATE _skipLineFeed AS LOGIC
     PRIVATE _eof AS LOGIC
     INTERNAL PROPERTY IsEof AS LOGIC => _eof
+    INTERNAL PROPERTY PhysicalEnd AS LOGIC AUTO GET PRIVATE SET
 
     PUBLIC CONSTRUCTOR(reader AS TextReader)
         _reader := reader
@@ -95,6 +96,7 @@ INTERNAL SEALED CLASS BasicStreamKeySource IMPLEMENTS IBasicKeySource
             // end of stream. Physical keyboard key sources retain Ctrl+Z.
             IF code < 0 .OR. code == 26
                 _eof := TRUE
+                PhysicalEnd := code < 0
                 RETURN -1
             ENDIF
             IF _skipLineFeed
@@ -123,4 +125,9 @@ INTERNAL SEALED CLASS BasicStreamKeySource IMPLEMENTS IBasicKeySource
     PUBLIC METHOD WaitUntilReady(cancellation AS CancellationToken) AS VOID
         cancellation.ThrowIfCancellationRequested()
     END METHOD
+END CLASS
+
+// Exhausting redirected DOS standard input returns to the host. This
+// condition cannot enter a BASIC ON ERROR handler.
+INTERNAL SEALED CLASS BasicHostInputEndedException INHERIT Exception
 END CLASS

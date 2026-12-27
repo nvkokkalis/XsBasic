@@ -40,7 +40,11 @@ Phase 8 device and event forms are audited. Debug builds with zero warnings/erro
 
 Phase 8 is complete for the reference-based milestone. Debug and Release build with zero warnings/errors and all 607 tests pass in each configuration (588 Core and 19 desktop presentation). The inventory contains 335 reviewed standard form groups from 200 entries, with 176 verified, 125 modeled and 34 awaiting-reference dispositions. The eight deferred machine-code and OEM groups remain within the established boundaries. The [acceptance runner](tests/Verify-Compatibility.ps1) passed 146 actual interpreter runs. It covers language, DOS/files, devices and all eight video profile and memory-capacity configurations in both hosts, ASCII/FF/FE formats and both math modes, along with startup /M, default BAS extension and redirected EOF. Core tests resolve the linked reference test methods and desktop tests verify their presentation links and the actual rendered mode matrix. Interactive Release processes also verified native graphics-mode LINE INPUT, STOP/CONT, F1 and Ctrl+Break traps, and attached-console program entry, input, continuation and SYSTEM.
 
-**Next action** — Preserve the reference-based baseline. When an authentic GW-BASIC 3.23 executable or historical hardware becomes available, perform the targeted comparisons in [docs/authentic-comparison.md](docs/authentic-comparison.md). Incorporate newly established behavior through tested, individually committed compatibility increments.
+Phase 9 revisits the reference-based baseline after a second manual audit. The available manuals and source expose differences in redirected console execution, physical console editing, guest file headers and serial records, mode transitions, cursor behavior and foreground BEEP. Resolve these with reference-derived regressions. Continue the authentic comparisons separately when the executable and hardware become available.
+
+The Phase 9 redirection increment passed all 617 Debug tests (598 Core and 19 desktop), zero build warnings/errors, and 76 actual Debug interpreter runs.
+
+**Next action** — Complete the Phase 9 physical CLI editor increment, including prefilled EDIT and screen cursor/data synchronization. Continue through the remaining Phase 9 steps.
 
 ## Implementation phases
 
@@ -141,6 +145,17 @@ Phase 8 is complete for the reference-based milestone. Debug and Release build w
 
 Each standard entry in [the form inventory](docs/compatibility-forms.json) records its syntax alternatives, evidence and tests. Later Microsoft language documentation establishes standard behavior, the original assembly provides implementation details, and the PC-BASIC reference supplies corroboration and explicitly identified differences. Review source conflicts individually. Preserve and test functional hardware models and documented host boundaries. Record authentic-executable-only uncertainties with their current tested behavior and future reproduction. Neither an authentic executable nor a PC-BASIC executable is required for this phase.
 
+### Phase 9 — Second-pass compatibility corrections
+
+- [x] Separate actual CLI standard streams and screen state, use explicit CP437 bytes, distinguish DOS logical EOF from physical stream exhaustion, terminate on untrapped redirected Ctrl+Break and verify file closure.
+- [ ] Synchronize physical console line editing with the virtual screen, implement prefilled EDIT and syntax-error editing, and verify cursor queries, AUTO and continuation with actual keystrokes.
+- [ ] Introduce a cohesive guest file-control-block layout with documented mode, device, width, position, record and physical-sector fields. Preserve FIELD aliases, file access, sharing and record behavior. Support the legacy and default KYBD: open forms and separate raw serial GET/PUT from sequential EOF processing.
+- [ ] Preserve unrelated video memory across mode transitions, reset the WIDTH border, handle omitted LOCATE scan lines and graphics cursor visibility, and preserve the text cursor shape during editing.
+- [ ] Make BEEP foreground independently of the PLAY background mode. Retain independently calculated signed MBF arithmetic vectors as regression evidence.
+- [ ] Reconcile the inventory against the local reference headings, link all new cases, and run integrated Debug/Release and both-host acceptance. Update the goal, architecture, reference index and authentic comparison backlog.
+
+Keep the native Windows window as the complete interactive text/graphics terminal. The CLI supports host-script execution and physical-console line editing. The 1989 manual, earlier Microsoft assembly and local PC-BASIC documentation establish the current corrections. Record any remaining conflict or timing uncertainty for later authentic comparison.
+
 ## Architecture improvement throughout
 
 Keep the language core independent of host I/O. Use cohesive components with explicit responsibilities, typed data, central keyword and error handling, and isolated arithmetic, file, terminal and device services. Prefer straightforward code and meaningful abstractions. Review duplication, coupling, testability and component boundaries after each substantial feature group. Refactor under regression tests and update [architecture](docs/architecture.md) as necessary.
@@ -158,6 +173,8 @@ For each independently testable implementation step:
 Keep failing or incomplete steps open with the observed blocker and next action. Record completed work and verification commands below.
 
 ## Progress and decisions
+
+- 2026-12-27 — Phase 9 redirection increment (617 Debug tests and 76 actual Debug interpreter runs passed, zero build warnings/errors). Reviewed the Microsoft manual chapter 2.3 and GIO86 UPDPOS. Actual CLI output uses its own byte-column counter and explicit CP437 encoding. Named screen output and guest video/keyboard state are independent of pipes. Logical Ctrl+Z remains probeable; an exhausted blocking program read or physical input exhaustion bypasses ON ERROR and closes open files. The hosted forced-exit result is status 1. Untrapped break with redirected stdout uses the same closure path. Regression tests cover independent formatting, screen queries, diagnostics, input forms, numbered-file error handling and break cleanup. The acceptance runner compares raw high CP437 bytes, logical and physical EOF exit, exact closed-file bytes and SHELL stdout. Shared profiles use explicit SCRN: output, and desktop presentation verifies SHELL screen text.
 
 - 2026-12-27 — Phase 8 integrated acceptance complete (607 tests passed in Debug and Release, zero build warnings/errors). Added the Phase8Profiles.bas fixture, native presentation mode matrix, complete inventory consistency checks and repeatable Verify-Compatibility.ps1 runner. The device fixture explicitly reads KYBD: for BIOS-generated characters while standard input is redirected. The profile fixture clears the initial text screen before checking raw display bytes. The runner generated FF/FE fixtures using BASIC SAVE and passed 73 program runs per configuration through both actual hosts, including the language, file, device and adapter matrices, exact file/spool contents and redirected startup. Native interactive window messages verified graphics-mode LINE INPUT, STOP/CONT and configured F1 and Ctrl+Break traps. The actual attached CLI accepted numbered program lines, LINE INPUT and CONT. Both processes reached SYSTEM with exact printer markers. Updated the architecture and reference index and recorded the remaining executable/hardware comparisons in a dedicated backlog. Local verification used the already restored NuGet packages with `powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\Verify-Compatibility.ps1 -NoRestore` because the sandbox blocked normal script execution. This applied only to the verification process.
 

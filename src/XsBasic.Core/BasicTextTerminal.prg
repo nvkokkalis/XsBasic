@@ -324,6 +324,13 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
         PublishSnapshot(FALSE)
     END METHOD
 
+    INTERNAL PROPERTY PaletteEntryCount AS INT => _video:PaletteEntryCount
+
+    INTERNAL METHOD AssignPalette(colors AS INT[]) AS VOID
+        _video:AssignPalette(colors)
+        PublishSnapshot(FALSE)
+    END METHOD
+
     PUBLIC METHOD SetView(first AS INT, last AS INT) AS VOID
         _video:SetView(first,last)
         PublishSnapshot(FALSE)

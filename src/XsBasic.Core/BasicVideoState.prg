@@ -487,6 +487,16 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         Revision++
     END METHOD
 
+    PUBLIC PROPERTY PaletteEntryCount AS INT => _palette:EntryCount
+
+    PUBLIC METHOD AssignPalette(colors AS INT[]) AS VOID
+        _palette:AssignAll(colors)
+        IF _mode:IsGraphics
+            Background := _palette:BackgroundColorNumber
+        ENDIF
+        Revision++
+    END METHOD
+
     PUBLIC METHOD MarkChanged() AS VOID
         Revision++
     END METHOD

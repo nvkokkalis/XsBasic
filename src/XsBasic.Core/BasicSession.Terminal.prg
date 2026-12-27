@@ -50,6 +50,20 @@ PUBLIC PARTIAL CLASS BasicSession
         CASE "PALETTE"
             IF AtEnd(parser)
                 _terminal:ResetPalette()
+            ELSEIF parser:Match("USING")
+                VAR reference := parser:ReadReference()
+                RequireEnd(parser)
+                VAR storage := _variables:ExistingArray(reference:Name)
+                IF storage:Kind != '%'
+                    THROW BasicRuntimeException{13}
+                ENDIF
+                VAR count := _terminal:PaletteEntryCount
+                VAR bytes := storage:ReadBytes(storage:Offset(reference:Indices),count*2)
+                VAR colors := INT[]{count}
+                FOR VAR index := 0 UPTO count-1
+                    colors[index] := BasicValueBytes.SignedWord(BasicValueBytes.ReadWord(bytes,index*2))
+                NEXT
+                _terminal:AssignPalette(colors)
             ELSE
                 VAR attribute := ReadInteger(parser)
                 parser:Require(",")

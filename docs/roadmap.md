@@ -24,7 +24,7 @@
 | Sound | BEEP, SOUND, PLAY, PLAY function and events | Planned |
 | Memory | FRE, DEF SEG, VARPTR, VARPTR$, PEEK, POKE, BLOAD, BSAVE, INP, OUT, WAIT | Planned |
 | Machine code | CALL, CALLS, DEF USR, USR | Deferred per GOALS.md |
-| Graphics | Graphical SCREEN/COLOR, CIRCLE, DRAW, LINE, PAINT, PALETTE, POINT, PMAP, PSET/PRESET, graphical GET/PUT, VIEW, WINDOW | All standard graphics modes have indexed page state, graphical text, palette changes, cursor snapshots, scrolling, WIDTH, CLS, PCOPY and SCREEN queries. PSET/PRESET/POINT, LINE, VIEW/WINDOW/PMAP and viewport clearing have reference-based pixel tests. CIRCLE has exact integer-octant, aspect and wrapped/radial arc fixtures. PAINT has solid, packed CGA and planar EGA tile, clipping and background-pattern fixtures. DRAW movement, prefixes, scale, rotation, paint and variable/nested-string macros tested. Guest pointer substitutions and sprite transfers pending. |
+| Graphics | Graphical SCREEN/COLOR, CIRCLE, DRAW, LINE, PAINT, PALETTE, POINT, PMAP, PSET/PRESET, graphical GET/PUT, VIEW, WINDOW | All standard graphics modes have indexed page state, graphical text, palette changes, cursor snapshots, scrolling, WIDTH, CLS, PCOPY and SCREEN queries. PSET/PRESET/POINT, LINE, VIEW/WINDOW/PMAP, CIRCLE, PAINT and DRAW have reference-based pixel and macro fixtures. GET/PUT byte packing, raster operations and PALETTE USING are tested. Guest pointer substitutions and physical display-memory behavior remain pending. |
 | Binary program files | Tokenized and protected LOAD/SAVE variants | FF/FE codecs, host file execution, all LOAD/RUN/SAVE variants and protection restrictions tested with independent byte fixtures. Exact numeric payloads, link reconstruction and malformed-file validation tested. |
 
 Inventory each statement/function form against the [reference index](references.md) during the relevant phase, including errors, configuration differences, original syntax and dialect-specific variants. Add test references and observed behavior as individual cases are verified. The table is a group-level starting inventory; verify completeness before milestone closure.
@@ -35,7 +35,6 @@ Compared the PC-BASIC reference's 124 statement and 67 function headings with IB
 | Missing group | Statement entries or variants | Function entries |
 |---|---|---|
 | Terminal | KEY event definition/event switch and remaining file/device WIDTH forms | |
-| Graphics | PALETTE USING, graphical GET/PUT | |
 | Program editing | CHAIN, COMMON | |
 | Data files | OPEN, CLOSE, RESET, FIELD, LSET, RSET, MID$ statement, file GET/PUT, INPUT#, LINE INPUT#, LOCK, UNLOCK | EOF, LOC, LOF |
 | DOS | FILES, CHDIR, MKDIR, RMDIR, NAME, KILL, ENVIRON, SHELL | ENVIRON$, ERDEV, ERDEV$, EXTERR |
@@ -50,7 +49,7 @@ All six standard graphics modes have actual indexed page state. The tests exerci
 
 The following details require further authentic GW-BASIC 3.23 differential evidence during advanced graphics and compatibility closure:
 
-- EGA memory-size variants, physical video-memory aliasing across modes and pages, packed sprite formats, `PALETTE USING`, video ports and `VARPTR$` macro substitutions. These build on Phase 4 guest storage.
+- EGA memory-size variants, physical video-memory aliasing across modes and pages, video ports and `VARPTR$` macro substitutions build on Phase 4 guest storage. Graphics GET/PUT and PALETTE USING are implemented and tested with byte-aligned CGA/EGA sprite fixtures, all five raster operations, consecutive palette elements and active/visible pages. The later PC-BASIC prose describes word alignment, while ADVGRP's CGA size calculation and Microsoft's GET size formula establish byte alignment. Authentic EGA odd-width sprite fixtures remain a differential check.
 - Adapter palette defaults and colorburst transitions, monochrome attribute details and actual CRTC blink cadence. The current profiles use modeled refresh-based timing and licensed CP437 glyph masks.
 - Exact WINDOW intermediate MBF arithmetic, extreme coordinate arithmetic, style phase and clipping at historical boundaries, and PMAP/POINT state across screen changes. The implementation uses the source LINLP3 tie rule and the later behavioral reference for byte-valued pixel attributes and filled-box style masks where older manual wording differs.
 - Exact historical BIOS graphics-character recognition for ambiguous glyphs, CIRCLE extreme-radius and angle rounding, unusual preexisting PAINT tile boundaries and DOS paint-queue exhaustion, plus DRAW TA rounding and guest macro-stack limits.

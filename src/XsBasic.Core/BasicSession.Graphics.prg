@@ -7,6 +7,37 @@ PUBLIC PARTIAL CLASS BasicSession
         VAR graphics := _terminal:Graphics
         graphics:RequireGraphics()
         SWITCH keyword
+        CASE "GET"
+            VAR first := ReadGraphicsPoint(parser,graphics:CurrentPoint)
+            parser:Require("-")
+            VAR last := ReadGraphicsPoint(parser,first)
+            parser:Require(",")
+            VAR storage := _variables:ExistingArray(ReadVariableName(parser))
+            RequireEnd(parser)
+            graphics:GetSprite(first,last,storage,cancellation)
+        CASE "PUT"
+            VAR location := ReadGraphicsPoint(parser,graphics:CurrentPoint)
+            parser:Require(",")
+            VAR storage := _variables:ExistingArray(ReadVariableName(parser))
+            VAR action := BasicSpriteAction.Xor
+            IF parser:Match(",")
+                SWITCH parser:Take():ToUpperInvariant()
+                CASE "PSET"
+                    action := BasicSpriteAction.Pset
+                CASE "PRESET"
+                    action := BasicSpriteAction.Preset
+                CASE "AND"
+                    action := BasicSpriteAction.@@And
+                CASE "OR"
+                    action := BasicSpriteAction.@@Or
+                CASE "XOR"
+                    action := BasicSpriteAction.Xor
+                OTHERWISE
+                    THROW BasicRuntimeException{2}
+                END SWITCH
+            ENDIF
+            RequireEnd(parser)
+            graphics:PutSprite(location,storage,action,cancellation)
         CASE "PSET"
         CASE "PRESET"
             VAR location := ReadGraphicsPoint(parser,graphics:CurrentPoint)

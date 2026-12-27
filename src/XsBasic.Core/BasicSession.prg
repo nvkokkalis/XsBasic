@@ -253,6 +253,13 @@ PUBLIC PARTIAL CLASS BasicSession
             CASE "DRAW"
                 parser:Take()
                 ExecuteGraphicsCommand(parser,keyword,cancellation)
+            CASE "GET"
+            CASE "PUT"
+                parser:Take()
+                IF parser:Peek() != "(" .AND. parser:Peek() != "STEP"
+                    THROW BasicRuntimeException{2}
+                ENDIF
+                ExecuteGraphicsCommand(parser,keyword,cancellation)
             CASE "INPUT"
                 parser:Take()
                 ReadConsoleInput(parser,FALSE,cancellation)

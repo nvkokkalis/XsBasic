@@ -15,6 +15,12 @@ INTERNAL SEALED CLASS BasicPaletteState
     END CONSTRUCTOR
 
     PUBLIC PROPERTY BackgroundColorNumber AS INT => _mapping[0]
+    PUBLIC PROPERTY EntryCount AS INT
+        GET
+            RequireEga()
+            RETURN _mapping:Length
+        END GET
+    END PROPERTY
 
     PUBLIC METHOD Reset() AS VOID
         SWITCH _mode:ScreenMode
@@ -51,6 +57,22 @@ INTERNAL SEALED CLASS BasicPaletteState
         IF colorNumber != -1
             _mapping[attribute%_mapping:Length] := colorNumber
         ENDIF
+    END METHOD
+
+    PUBLIC METHOD AssignAll(colors AS INT[]) AS VOID
+        IF colors:Length != EntryCount
+            THROW BasicRuntimeException{5}
+        ENDIF
+        FOREACH colorNumber AS INT IN colors
+            IF colorNumber < -1 .OR. colorNumber >= _mode:ColorCount
+                THROW BasicRuntimeException{5}
+            ENDIF
+        NEXT
+        FOR VAR index := 0 UPTO colors:Length-1
+            IF colors[index] != -1
+                _mapping[index] := colors[index]
+            ENDIF
+        NEXT
     END METHOD
 
     PUBLIC METHOD ResetProgrammable() AS VOID

@@ -91,6 +91,13 @@ PUBLIC CLASS BasicVariables
         RETURN storage
     END METHOD
 
+    INTERNAL METHOD ExistingArray(name AS STRING) AS BasicArrayStorage
+        IF !_arrays:TryGetValue(Key(name),OUT VAR storage)
+            THROW BasicRuntimeException{5}
+        ENDIF
+        RETURN storage
+    END METHOD
+
     PUBLIC METHOD Dimension(reference AS BasicVariableReference) AS VOID
         IF reference:Indices:Length == 0
             RETURN

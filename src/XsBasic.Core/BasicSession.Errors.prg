@@ -7,6 +7,7 @@ PUBLIC PARTIAL CLASS BasicSession
         _runtime:ErrorCode := 0
         _runtime:ErrorLine := 0
         _errorHandlerLine := 0
+        _runtime:Numeric:Trapping := FALSE
         _handlingError := FALSE
         _resumeAddress := NULL
         _resumeNext := NULL
@@ -79,6 +80,7 @@ PUBLIC PARTIAL CLASS BasicSession
             THROW BasicRuntimeException{8}
         ENDIF
         _errorHandlerLine := target
+        _runtime:Numeric:Trapping := target != 0
         IF target == 0 .AND. _handlingError .AND. _trappedError != NULL
             _lineNumber := IIF(_runtime:ErrorLine == 65535,-1,_runtime:ErrorLine)
             THROW _trappedError

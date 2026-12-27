@@ -30,7 +30,7 @@ PUBLIC STATIC CLASS BasicFunctions
             IF args:Count != 1
                 THROW BasicRuntimeException{"Syntax error"}
             ENDIF
-            result := SingleArgument(name,args[0])
+            result := SingleArgument(name,args[0],parser:NumericContext)
         END SWITCH
         RETURN parser.FinishFunction(args,result)
     END METHOD
@@ -83,7 +83,7 @@ PUBLIC STATIC CLASS BasicFunctions
         RETURN BasicValue{text:Substring(count-1,Math.Min(length,text:Length-count+1))}
     END METHOD
 
-    PRIVATE STATIC METHOD SingleArgument(name AS STRING, value AS BasicValue) AS BasicValue
+    PRIVATE STATIC METHOD SingleArgument(name AS STRING, value AS BasicValue, context AS BasicNumericContext) AS BasicValue
         SWITCH name
         CASE "LEN"
             RETURN BasicValue{BasicText.Encode(value:StringValue()):Length,'%'}
@@ -96,13 +96,13 @@ PUBLIC STATIC CLASS BasicFunctions
         CASE "STR$"
             RETURN BasicValue{value:NumberText()}
         CASE "VAL"
-            RETURN ParseVal(value:StringValue())
+            RETURN ParseVal(value:StringValue(),context)
         CASE "MKI$"
-            RETURN BasicValue{BasicText.Decode(BasicValueBytes.EncodeNumeric(value,'%'))}
+            RETURN BasicValue{BasicText.Decode(BasicValueBytes.EncodeNumeric(value,'%',context))}
         CASE "MKS$"
-            RETURN BasicValue{BasicText.Decode(BasicValueBytes.EncodeNumeric(value,'!'))}
+            RETURN BasicValue{BasicText.Decode(BasicValueBytes.EncodeNumeric(value,'!',context))}
         CASE "MKD$"
-            RETURN BasicValue{BasicText.Decode(BasicValueBytes.EncodeNumeric(value,'#'))}
+            RETURN BasicValue{BasicText.Decode(BasicValueBytes.EncodeNumeric(value,'#',context))}
         CASE "CVI"
         CASE "CVS"
         CASE "CVD"
@@ -122,15 +122,15 @@ PUBLIC STATIC CLASS BasicFunctions
             VAR unsignedValue := IIF(n < 0,(INT)n+65536,(INT)n)
             RETURN BasicValue{Convert.ToString(unsignedValue,IIF(name == "HEX$",16,8)):ToUpperInvariant()}
         OTHERWISE
-            RETURN NumericFunction(name,value)
+            RETURN NumericFunction(name,value,context)
         END SWITCH
     END METHOD
 
-    PRIVATE STATIC METHOD ParseVal(text AS STRING) AS BasicValue
+    PRIVATE STATIC METHOD ParseVal(text AS STRING, context AS BasicNumericContext) AS BasicValue
         IF text:Contains((CHAR)28) .OR. text:Contains((CHAR)29) .OR. text:Contains((CHAR)31)
             RETURN BasicValue{0,'#'}
         ENDIF
-        VAR tokens := BasicLexer.Tokenize(text:Replace(" ",""):Replace(e"\t",""))
+        VAR tokens := BasicLexer.Tokenize(text)
         VAR parser := BasicParser{tokens,BasicVariables{},0}
         LOCAL sign := "" AS STRING
         IF parser:Peek() == "+" .OR. parser:Peek() == "-"
@@ -140,19 +140,19 @@ PUBLIC STATIC CLASS BasicFunctions
             RETURN BasicValue{0,'#'}
         ENDIF
         VAR literal := parser:Take()
-        VAR value := IIF(literal:StartsWith("&"),BasicArithmetic.ParseLiteral(literal),BasicValue{BasicMbf.FromDecimal(literal:TrimEnd('!','#','%'),56)})
+        VAR value := BasicNumericInput.Parse(literal,TRUE,context)
         RETURN IIF(sign == "-",BasicArithmetic.Unary("-",value),value)
     END METHOD
 
-    PRIVATE STATIC METHOD NumericFunction(name AS STRING, value AS BasicValue) AS BasicValue
+    PRIVATE STATIC METHOD NumericFunction(name AS STRING, value AS BasicValue, context AS BasicNumericContext) AS BasicValue
         VAR n := value:Numeric()
         SWITCH name
         CASE "CINT"
-            RETURN BasicArithmetic.NumberValue(value,'%')
+            RETURN BasicArithmetic.NumberValue(value,'%',context)
         CASE "CSNG"
-            RETURN BasicArithmetic.NumberValue(value,'!')
+            RETURN BasicArithmetic.NumberValue(value,'!',context)
         CASE "CDBL"
-            RETURN BasicArithmetic.NumberValue(value,'#')
+            RETURN BasicArithmetic.NumberValue(value,'#',context)
         CASE "ABS"
             RETURN IIF(n < 0,BasicArithmetic.Unary("-",value),value)
         CASE "SGN"

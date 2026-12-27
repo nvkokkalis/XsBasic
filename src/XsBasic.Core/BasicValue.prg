@@ -49,10 +49,14 @@ PUBLIC CLASS BasicValue
     END METHOD
 
     PUBLIC METHOD AsMbf(precision AS INT) AS BasicMbf
+        RETURN AsMbf(precision,NULL)
+    END METHOD
+
+    INTERNAL METHOD AsMbf(precision AS INT, context AS BasicNumericContext?) AS BasicMbf
         IF Kind == '$'
             THROW BasicRuntimeException{"Type mismatch"}
         ENDIF
-        RETURN IIF(Floating != NULL,Floating:ConvertPrecision(precision),BasicMbf.FromDouble(Number,precision))
+        RETURN IIF(Floating != NULL,Floating:ConvertPrecision(precision,context),BasicMbf.FromDouble(Number,precision))
     END METHOD
 
     PUBLIC METHOD StringValue() AS STRING

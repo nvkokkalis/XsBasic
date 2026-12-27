@@ -21,6 +21,7 @@ PUBLIC SEALED CLASS BasicRuntime
     PUBLIC PROPERTY Terminal AS BasicTextTerminal AUTO GET
     PUBLIC PROPERTY Printers AS BasicPrinters AUTO GET
     INTERNAL PROPERTY GuestMemory AS BasicGuestMemory AUTO GET
+    INTERNAL PROPERTY Numeric AS BasicNumericContext AUTO GET
     INTERNAL PROPERTY ProgramProtected AS LOGIC AUTO GET SET
     INTERNAL PROPERTY DirectMode AS LOGIC AUTO GET SET := TRUE
     PUBLIC PROPERTY ErrorCode AS INT AUTO GET INTERNAL SET
@@ -44,6 +45,8 @@ PUBLIC SEALED CLASS BasicRuntime
         SELF:Terminal := terminal
         SELF:Printers := printers
         GuestMemory := BasicGuestMemory{variables,terminal:Video}
+        Numeric := BasicNumericContext{terminal}
+        variables:NumericContext := Numeric
     END CONSTRUCTOR
 
     INTERNAL METHOD RequireMemoryAccess() AS VOID
@@ -128,11 +131,11 @@ PUBLIC SEALED CLASS BasicRuntime
         END TRY
     END METHOD
 
-    PRIVATE STATIC METHOD Coerce(value AS BasicValue, kind AS CHAR) AS BasicValue
+    PRIVATE METHOD Coerce(value AS BasicValue, kind AS CHAR) AS BasicValue
         IF kind == '$'
             value:StringValue()
             RETURN value
         ENDIF
-        RETURN BasicArithmetic.NumberValue(value,kind)
+        RETURN BasicArithmetic.NumberValue(value,kind,Numeric)
     END METHOD
 END CLASS

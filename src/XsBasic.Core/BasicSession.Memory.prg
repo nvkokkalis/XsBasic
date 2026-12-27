@@ -20,6 +20,7 @@ PUBLIC PARTIAL CLASS BasicSession
         IF _errorHandlerLine != 0
             VAR handler := relocation:Map(BasicAddress{_errorHandlerLine,0})
             _errorHandlerLine := IIF(handler == NULL,0,handler:LineNumber)
+            _runtime:Numeric:Trapping := _errorHandlerLine != 0
         ENDIF
         VAR returns := _returns:ToArray()
         _returns:Clear()

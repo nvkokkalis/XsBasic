@@ -19,8 +19,12 @@ PUBLIC SEALED CLASS BasicMbf
     END CONSTRUCTOR
 
     PUBLIC STATIC METHOD FromRational(numerator AS BigInteger, denominator AS BigInteger, scale AS INT, precision AS INT) AS BasicMbf
+        RETURN FromRational(numerator,denominator,scale,precision,NULL)
+    END METHOD
+
+    INTERNAL STATIC METHOD FromRational(numerator AS BigInteger, denominator AS BigInteger, scale AS INT, precision AS INT, context AS BasicNumericContext?) AS BasicMbf
         IF denominator.IsZero
-            THROW BasicRuntimeException{"Division by zero"}
+            RETURN Fault(11,numerator.Sign,precision,context)
         ENDIF
         IF numerator.IsZero
             RETURN BasicMbf{BigInteger.Zero,0,precision}
@@ -41,7 +45,7 @@ PUBLIC SEALED CLASS BasicMbf
             RETURN BasicMbf{BigInteger.Zero,0,precision}
         ENDIF
         IF exponent > 126
-            THROW BasicRuntimeException{"Overflow"}
+            RETURN Fault(6,sign,precision,context)
         ENDIF
         VAR shift := precision-1-power
         IF shift >= 0
@@ -59,10 +63,21 @@ PUBLIC SEALED CLASS BasicMbf
             rounded := rounded >> 1
             exponent++
             IF exponent > 126
-                THROW BasicRuntimeException{"Overflow"}
+                RETURN Fault(6,sign,precision,context)
             ENDIF
         ENDIF
         RETURN BasicMbf{rounded*sign,exponent-(precision-1),precision}
+    END METHOD
+
+    INTERNAL STATIC METHOD Fault(code AS INT, sign AS INT, precision AS INT, context AS BasicNumericContext?) AS BasicMbf
+        IF context == NULL
+            THROW BasicRuntimeException{code}
+        ENDIF
+        RETURN context:Recover(code,sign,precision)
+    END METHOD
+
+    INTERNAL STATIC METHOD Maximum(sign AS INT, precision AS INT) AS BasicMbf
+        RETURN BasicMbf{((BigInteger.One << precision)-1)*IIF(sign < 0,-1,1),127-precision,precision}
     END METHOD
 
     PUBLIC STATIC METHOD FromDouble(value AS REAL8, precision AS INT) AS BasicMbf
@@ -157,10 +172,14 @@ PUBLIC SEALED CLASS BasicMbf
     END METHOD
 
     PUBLIC METHOD ConvertPrecision(precision AS INT) AS BasicMbf
+        RETURN ConvertPrecision(precision,NULL)
+    END METHOD
+
+    INTERNAL METHOD ConvertPrecision(precision AS INT, context AS BasicNumericContext?) AS BasicMbf
         IF precision == SELF:Precision
             RETURN SELF
         ENDIF
-        RETURN FromRational(Mantissa,BigInteger.One,Scale,precision)
+        RETURN FromRational(Mantissa,BigInteger.One,Scale,precision,context)
     END METHOD
 
     PUBLIC METHOD Negate() AS BasicMbf
@@ -294,16 +313,28 @@ PUBLIC SEALED CLASS BasicMbf
     END METHOD
 
     PUBLIC METHOD Add(other AS BasicMbf) AS BasicMbf
+        RETURN Add(other,NULL)
+    END METHOD
+
+    INTERNAL METHOD Add(other AS BasicMbf, context AS BasicNumericContext?) AS BasicMbf
         VAR common := Math.Min(Scale,other:Scale)
         VAR sum := (Mantissa << (Scale-common))+(other:Mantissa << (other:Scale-common))
-        RETURN FromRational(sum,BigInteger.One,common,Precision)
+        RETURN FromRational(sum,BigInteger.One,common,Precision,context)
     END METHOD
 
     PUBLIC METHOD Multiply(other AS BasicMbf) AS BasicMbf
-        RETURN FromRational(Mantissa*other:Mantissa,BigInteger.One,Scale+other:Scale,Precision)
+        RETURN Multiply(other,NULL)
+    END METHOD
+
+    INTERNAL METHOD Multiply(other AS BasicMbf, context AS BasicNumericContext?) AS BasicMbf
+        RETURN FromRational(Mantissa*other:Mantissa,BigInteger.One,Scale+other:Scale,Precision,context)
     END METHOD
 
     PUBLIC METHOD Divide(other AS BasicMbf) AS BasicMbf
-        RETURN FromRational(Mantissa,other:Mantissa,Scale-other:Scale,Precision)
+        RETURN Divide(other,NULL)
+    END METHOD
+
+    INTERNAL METHOD Divide(other AS BasicMbf, context AS BasicNumericContext?) AS BasicMbf
+        RETURN FromRational(Mantissa,other:Mantissa,Scale-other:Scale,Precision,context)
     END METHOD
 END CLASS

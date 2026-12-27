@@ -154,9 +154,9 @@ INTERNAL SEALED CLASS BasicDataSegment
         RETURN BasicValue{BasicText.Decode(contents),programAddress}
     END METHOD
 
-    PUBLIC METHOD WriteValue(address AS INT, kind AS CHAR, value AS BasicValue, stringDescriptors AS List<INT>) AS VOID
+    PUBLIC METHOD WriteValue(address AS INT, kind AS CHAR, value AS BasicValue, stringDescriptors AS List<INT>, context := NULL AS BasicNumericContext?) AS VOID
         IF kind != '$'
-            BasicValueBytes.WriteNumeric(Bytes,address,kind,value)
+            BasicValueBytes.WriteNumeric(Bytes,address,kind,value,context)
             RETURN
         ENDIF
         VAR contents := BasicText.Encode(value:StringValue())

@@ -56,7 +56,7 @@ INTERNAL SEALED CLASS BasicProgramTokens
         RETURN IIF(modified,Read(changed,0,OUT NULL),SELF)
     END METHOD
 
-    INTERNAL STATIC METHOD FromSource(source AS STRING) AS BasicProgramTokens
+    INTERNAL STATIC METHOD FromSource(source AS STRING, context := NULL AS BasicNumericContext?) AS BasicProgramTokens
         IF BasicText.Encode(source):Length > BasicLexer.SourceLimit
             THROW BasicRuntimeException{23}
         ENDIF
@@ -75,7 +75,7 @@ INTERNAL SEALED CLASS BasicProgramTokens
             VAR spelling := token:Text:ToUpperInvariant()
             SWITCH token:Kind
             CASE BasicTokenKind.NumberLiteral
-                EncodeNumber(encoded,spelling,token:IsLineReference)
+                EncodeNumber(encoded,spelling,token:IsLineReference,context)
             CASE BasicTokenKind.Keyword
             CASE BasicTokenKind.Operator
                 IF (spelling == "TAB" .OR. spelling == "SPC") .AND. index+1 < tokens:Count .AND. tokens[index+1]:Text == "("
@@ -152,7 +152,7 @@ INTERNAL SEALED CLASS BasicProgramTokens
         ENDIF
     END METHOD
 
-    PRIVATE STATIC METHOD EncodeNumber(bytes AS List<BYTE>, spelling AS STRING, lineReference AS LOGIC) AS VOID
+    PRIVATE STATIC METHOD EncodeNumber(bytes AS List<BYTE>, spelling AS STRING, lineReference AS LOGIC, context AS BasicNumericContext?) AS VOID
         IF lineReference .AND. spelling == "."
             bytes:Add(0x2E)
             RETURN
@@ -165,7 +165,7 @@ INTERNAL SEALED CLASS BasicProgramTokens
             WriteWord(bytes,number)
             RETURN
         ENDIF
-        VAR value := BasicArithmetic.ParseLiteral(spelling)
+        VAR value := BasicArithmetic.ParseLiteral(spelling,context)
         IF spelling:StartsWith("&")
             bytes:Add(IIF(spelling:StartsWith("&H"),(BYTE)0x0C,(BYTE)0x0B))
             WriteWord(bytes,(INT)value:Number & 0xFFFF)

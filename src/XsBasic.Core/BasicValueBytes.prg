@@ -40,17 +40,17 @@ INTERNAL STATIC CLASS BasicValueBytes
         RETURN BasicValue{BasicMbf.FromBytes(encoded)}
     END METHOD
 
-    PUBLIC STATIC METHOD EncodeNumeric(value AS BasicValue, kind AS CHAR) AS BYTE[]
+    PUBLIC STATIC METHOD EncodeNumeric(value AS BasicValue, kind AS CHAR, context := NULL AS BasicNumericContext?) AS BYTE[]
         IF kind == '%'
             VAR encoded := BYTE[]{2}
             WriteWord(encoded,0,BasicArithmetic.IntegerValue(value))
             RETURN encoded
         ENDIF
-        RETURN value:AsMbf(IIF(kind == '!',24,56)):ToBytes()
+        RETURN value:AsMbf(IIF(kind == '!',24,56),context):ToBytes()
     END METHOD
 
-    PUBLIC STATIC METHOD WriteNumeric(bytes AS BYTE[], offset AS INT, kind AS CHAR, value AS BasicValue) AS VOID
-        VAR encoded := EncodeNumeric(value,kind)
+    PUBLIC STATIC METHOD WriteNumeric(bytes AS BYTE[], offset AS INT, kind AS CHAR, value AS BasicValue, context := NULL AS BasicNumericContext?) AS VOID
+        VAR encoded := EncodeNumeric(value,kind,context)
         Array.Copy(encoded,0,bytes,offset,encoded:Length)
     END METHOD
 END CLASS

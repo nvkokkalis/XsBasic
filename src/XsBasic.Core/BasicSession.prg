@@ -62,7 +62,7 @@ PUBLIC PARTIAL CLASS BasicSession
             IF BasicText.Encode(source):Length > BasicLexer.SourceLimit
                 THROW BasicRuntimeException{23}
             ENDIF
-            _direct := BasicProgramTokens.FromSource(source):Tokens
+            _direct := BasicProgramTokens.FromSource(source,_runtime:Numeric):Tokens
             ExecuteFrom(BasicAddress{-1,0},cancellation)
             _runtime:Printers:FinishReady()
             RETURN TRUE
@@ -137,7 +137,7 @@ PUBLIC PARTIAL CLASS BasicSession
         RefreshProgram(NULL)
         VAR replacement := _program:CopyProgram()
         TRY
-            replacement:TryEdit(source)
+            replacement:TryEdit(source,_runtime:Numeric)
         CATCH AS BasicRuntimeException
             _program:LastLineNumber := replacement:LastLineNumber
             THROW

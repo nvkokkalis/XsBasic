@@ -27,7 +27,7 @@ PUBLIC PARTIAL CLASS BasicSession
                 RefreshProgram(NULL)
                 VAR filename := FilePath(parser:Expression(1):StringValue())
                 RequireEnd(parser)
-                ApplyProgramTransition(BasicProgramCodec.Merge(_program,filename),BasicProgramTransition.MergeProgram)
+                ApplyProgramTransition(BasicProgramCodec.Merge(_program,filename,_runtime:Numeric),BasicProgramTransition.MergeProgram)
             CASE "NEW"
                 RequireEnd(parser)
                 ApplyProgramTransition(BasicProgram{},BasicProgramTransition.LoadProgram)
@@ -72,9 +72,9 @@ PUBLIC PARTIAL CLASS BasicSession
         ApplyProgramTransition(LoadProgramFile(filename),transition)
     END METHOD
 
-    PRIVATE STATIC METHOD LoadProgramFile(filename AS STRING) AS BasicProgram
+    PRIVATE METHOD LoadProgramFile(filename AS STRING) AS BasicProgram
         TRY
-            RETURN BasicProgramCodec.Load(filename)
+            RETURN BasicProgramCodec.Load(filename,_runtime:Numeric)
         CATCH AS UnauthorizedAccessException
             THROW BasicRuntimeException{70}
         CATCH AS ArgumentException

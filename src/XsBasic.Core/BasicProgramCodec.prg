@@ -13,6 +13,10 @@ END ENUM
 
 PUBLIC STATIC CLASS BasicProgramCodec
     PUBLIC STATIC METHOD Load(path AS STRING) AS BasicProgram
+        RETURN Load(path,NULL)
+    END METHOD
+
+    INTERNAL STATIC METHOD Load(path AS STRING, context AS BasicNumericContext?) AS BasicProgram
         VAR bytes := File.ReadAllBytes(path)
         IF bytes:Length > 0
             IF bytes[0] == 0xFF
@@ -21,20 +25,20 @@ PUBLIC STATIC CLASS BasicProgramCodec
                 RETURN ReadBinary(BasicProtectedProgram.Decode(bytes),bytes)
             ENDIF
         ENDIF
-        RETURN ReadAscii(bytes,BasicProgram{})
+        RETURN ReadAscii(bytes,BasicProgram{},context)
     END METHOD
 
-    INTERNAL STATIC METHOD Merge(program AS BasicProgram, path AS STRING) AS BasicProgram
+    INTERNAL STATIC METHOD Merge(program AS BasicProgram, path AS STRING, context := NULL AS BasicNumericContext?) AS BasicProgram
         program:RequireReadable()
         VAR bytes := File.ReadAllBytes(path)
         IF bytes:Length > 0 .AND. (bytes[0] == 0xFF .OR. bytes[0] == 0xFE)
             THROW BasicRuntimeException{54}
         ENDIF
         // Replay the ASCII edits on a copy, including numbered deletions.
-        RETURN ReadAscii(bytes,program:CopyProgram())
+        RETURN ReadAscii(bytes,program:CopyProgram(),context)
     END METHOD
 
-    PRIVATE STATIC METHOD ReadAscii(bytes AS BYTE[], program AS BasicProgram) AS BasicProgram
+    PRIVATE STATIC METHOD ReadAscii(bytes AS BYTE[], program AS BasicProgram, context AS BasicNumericContext?) AS BasicProgram
         VAR source := BasicText.Decode(bytes)
         VAR eof := source:IndexOf((CHAR)26)
         IF eof >= 0
@@ -50,11 +54,11 @@ PUBLIC STATIC CLASS BasicProgramCodec
                 IF line == NULL
                     EXIT
                 ENDIF
-                LoadLine(program,line)
+                LoadLine(program,line,context)
             ENDDO
         ELSE
             FOREACH part AS STRING IN source:Split((CHAR)13)
-                LoadLine(program,IIF(part:StartsWith((CHAR)10),part:Substring(1),part))
+                LoadLine(program,IIF(part:StartsWith((CHAR)10),part:Substring(1),part),context)
             NEXT
         ENDIF
         RETURN program
@@ -129,8 +133,8 @@ PUBLIC STATIC CLASS BasicProgramCodec
         ENDDO
     END METHOD
 
-    PRIVATE STATIC METHOD LoadLine(program AS BasicProgram, line AS STRING) AS VOID
-        IF !String.IsNullOrWhiteSpace(line) .AND. !program:TryEdit(line)
+    PRIVATE STATIC METHOD LoadLine(program AS BasicProgram, line AS STRING, context AS BasicNumericContext?) AS VOID
+        IF !String.IsNullOrWhiteSpace(line) .AND. !program:TryEdit(line,context)
             THROW BasicRuntimeException{"Direct statement in file"}
         ENDIF
     END METHOD

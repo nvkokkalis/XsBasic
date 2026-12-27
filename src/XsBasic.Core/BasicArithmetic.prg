@@ -1,5 +1,4 @@
 USING System
-USING System.Globalization
 NAMESPACE XsBasic.Core
 
 // BASIC-specific conversions and operators. Core floating operations use MBF.
@@ -38,38 +37,22 @@ PUBLIC STATIC CLASS BasicArithmetic
     END METHOD
 
     PUBLIC STATIC METHOD NumberValue(value AS BasicValue, kind AS CHAR) AS BasicValue
+        RETURN NumberValue(value,kind,NULL)
+    END METHOD
+
+    INTERNAL STATIC METHOD NumberValue(value AS BasicValue, kind AS CHAR, context AS BasicNumericContext?) AS BasicValue
         IF kind == '%'
             RETURN BasicValue{IntegerValue(value),kind}
         ENDIF
-        RETURN BasicValue{value:AsMbf(IIF(kind == '!',24,56))}
+        RETURN BasicValue{value:AsMbf(IIF(kind == '!',24,56),context)}
     END METHOD
+
     PUBLIC STATIC METHOD ParseLiteral(text AS STRING) AS BasicValue
-        VAR s := text:ToUpperInvariant():Replace(" ",""):Replace(e"\t","")
-        IF s:StartsWith("&")
-            VAR radix := IIF(s:StartsWith("&H"),16,8)
-            VAR start := IIF(s:StartsWith("&H") .OR. s:StartsWith("&O"),2,1)
-            LOCAL n := 0 AS INT
-            FOR VAR index := start UPTO s:Length-1
-                VAR digit := "0123456789ABCDEF":IndexOf(s[index])
-                IF digit < 0 .OR. digit >= radix
-                    THROW BasicRuntimeException{"Syntax error"}
-                ENDIF
-                n := n*radix+digit
-                IF n > 65535
-                    THROW BasicRuntimeException{"Overflow"}
-                ENDIF
-            NEXT
-            RETURN BasicValue{IIF(n > 32767,n-65536,n),'%'}
-        ENDIF
-        VAR explicitDouble := s:EndsWith("#") .OR. s:Contains("D")
-        VAR explicitSingle := s:EndsWith("!") .OR. s:Contains("E")
-        s := s:TrimEnd('!','#','%'):Replace('D','E')
-        IF !explicitDouble .AND. !explicitSingle .AND. Int32.TryParse(s,NumberStyles.Integer,CultureInfo.InvariantCulture,OUT VAR integer) .AND. integer >= -32768 .AND. integer <= 32767
-            RETURN BasicValue{integer,'%'}
-        ENDIF
-        VAR digits := s:Replace(".",""):TrimStart('+','-','0')
-        VAR precision := IIF(explicitDouble .OR. (!explicitSingle .AND. digits:Length > 7),56,24)
-        RETURN BasicValue{BasicMbf.FromDecimal(s,precision)}
+        RETURN BasicNumericInput.Parse(text,FALSE,NULL)
+    END METHOD
+
+    INTERNAL STATIC METHOD ParseLiteral(text AS STRING, context AS BasicNumericContext?) AS BasicValue
+        RETURN BasicNumericInput.Parse(text,FALSE,context)
     END METHOD
 
     PUBLIC STATIC METHOD Unary(op AS STRING, value AS BasicValue) AS BasicValue
@@ -87,6 +70,10 @@ PUBLIC STATIC CLASS BasicArithmetic
     END METHOD
 
     PUBLIC STATIC METHOD Binary(a AS BasicValue, op AS STRING, b AS BasicValue) AS BasicValue
+        RETURN Binary(a,op,b,NULL)
+    END METHOD
+
+    INTERNAL STATIC METHOD Binary(a AS BasicValue, op AS STRING, b AS BasicValue, context AS BasicNumericContext?) AS BasicValue
         IF a:Kind == '$' .AND. b:Kind == '$'
             IF op == "+"
                 IF a:Text:Length+b:Text:Length > 255
@@ -98,7 +85,6 @@ PUBLIC STATIC CLASS BasicArithmetic
         ENDIF
         VAR x := a:Numeric()
         VAR y := b:Numeric()
-        LOCAL n AS REAL8
         VAR kind := IIF(a:Kind == '#' .OR. b:Kind == '#','#',IIF(a:Kind == '%' .AND. b:Kind == '%','%','!'))
         VAR precision := IIF(kind == '#',56,24)
         SWITCH op
@@ -106,36 +92,47 @@ PUBLIC STATIC CLASS BasicArithmetic
         CASE "-"
         CASE "*"
             IF kind != '%'
-                VAR first := a:AsMbf(precision)
-                VAR second := b:AsMbf(precision)
+                VAR first := a:AsMbf(precision,context)
+                VAR second := b:AsMbf(precision,context)
                 IF op == "+"
-                    RETURN BasicValue{first:Add(second)}
+                    RETURN BasicValue{first:Add(second,context)}
                 ELSEIF op == "-"
-                    RETURN BasicValue{first:Add(second:Negate())}
+                    RETURN BasicValue{first:Add(second:Negate(),context)}
                 ENDIF
-                RETURN BasicValue{first:Multiply(second)}
+                RETURN BasicValue{first:Multiply(second,context)}
             ENDIF
-            n := IIF(op == "+",x+y,IIF(op == "-",x-y,x*y))
+            VAR left := (INT)x
+            VAR right := (INT)y
+            VAR n := IIF(op == "+",left+right,IIF(op == "-",left-right,left*right))
             RETURN NumberValue(n,IIF(n < -32768 .OR. n > 32767,'!','%'))
         CASE "/"
-            RETURN BasicValue{a:AsMbf(precision):Divide(b:AsMbf(precision))}
+            RETURN BasicValue{a:AsMbf(precision,context):Divide(b:AsMbf(precision,context),context)}
         CASE "\"
         CASE "MOD"
             VAR ix := IntegerValue(a)
             VAR iy := IntegerValue(b)
-            IF iy == 0
-                THROW BasicRuntimeException{"Division by zero"}
+            IF op == "MOD" .AND. ix == iy
+                // MATH1 IMOD checks equality before checking the divisor.
+                RETURN BasicValue{0,'%'}
             ENDIF
-            n := IIF(op == "\",Math.Truncate((REAL8)ix/iy),ix%iy)
-            RETURN NumberValue(n,'%')
+            IF iy == 0
+                RETURN BasicValue{BasicMbf.Fault(11,Math.Sign(ix),24,context)}
+            ENDIF
+            VAR quotient := IIF(op == "\",ix/iy,ix%iy)
+            // MATH1 IDIV promotes -32768 divided by -1 to single.
+            RETURN NumberValue(quotient,IIF(quotient == 32768,'!','%'))
         CASE "^"
             IF x == 0 .AND. y < 0
-                THROW BasicRuntimeException{"Division by zero"}
+                RETURN BasicValue{BasicMbf.Fault(11,1,24,context)}
             ENDIF
             IF x < 0 .AND. y != Math.Truncate(y)
                 THROW BasicRuntimeException{"Illegal function call"}
             ENDIF
-            RETURN NumberValue(Math.Pow(x,y),'!')
+            VAR powered := Math.Pow(x,y)
+            IF !Double.IsFinite(powered) .OR. Math.Abs(powered) > BasicMbf.Maximum(1,24):AsDouble()
+                RETURN BasicValue{BasicMbf.Fault(6,Math.Sign(powered),24,context)}
+            ENDIF
+            RETURN NumberValue(powered,'!')
         CASE "AND"
             RETURN BasicValue{IntegerValue(a) & IntegerValue(b),'%'}
         CASE "OR"

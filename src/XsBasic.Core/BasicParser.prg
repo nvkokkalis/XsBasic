@@ -13,6 +13,7 @@ PUBLIC CLASS BasicParser
     PRIVATE INITONLY _parameters AS IReadOnlyDictionary<STRING,BasicValue>?
     PRIVATE INITONLY _cancellation AS CancellationToken
     INTERNAL PROPERTY ProgramBodyAddress AS INT AUTO GET SET := -1
+    INTERNAL PROPERTY NumericContext AS BasicNumericContext => _runtime:Numeric
     PUBLIC CONSTRUCTOR(tokens AS List<BasicToken>, vars AS BasicVariables, position AS INT)
         SELF(tokens,BasicRuntime{vars},position)
     END CONSTRUCTOR
@@ -180,7 +181,7 @@ PUBLIC CLASS BasicParser
             VAR address := IIF(ProgramBodyAddress >= 0 .AND. encodedOffset >= 0,ProgramBodyAddress+encodedOffset+1,-1)
             left := BasicValue{s:Substring(1):TrimEnd('"'),address}
         ELSEIF kind == BasicTokenKind.NumberLiteral
-            left := literal ?? BasicArithmetic.ParseLiteral(s)
+            left := literal ?? BasicArithmetic.ParseLiteral(s,_runtime:Numeric)
         ELSEIF kind == BasicTokenKind.Identifier
             VAR reference := ReferenceAfterName(s)
             IF _parameters != NULL .AND. reference:Indices:Length == 0 .AND. _parameters:TryGetValue(vars:Key(reference:Name),OUT VAR parameterValue)
@@ -282,7 +283,7 @@ PUBLIC CLASS BasicParser
         DO WHILE Precedence(Peek()) >= minimum
             VAR op := Take():ToUpperInvariant()
             VAR right := Expression(Precedence(op)+1)
-            VAR result := vars:MaterializeTemporary(BasicArithmetic.Binary(left,op,right))
+            VAR result := vars:MaterializeTemporary(BasicArithmetic.Binary(left,op,right,_runtime:Numeric))
             vars:ReleaseTemporary(right)
             vars:ReleaseTemporary(left)
             left := result

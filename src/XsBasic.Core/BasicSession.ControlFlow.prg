@@ -114,12 +114,12 @@ PUBLIC PARTIAL CLASS BasicSession
             THROW BasicRuntimeException{"Type mismatch"}
         ENDIF
         parser:Require("=")
-        VAR initial := BasicArithmetic.NumberValue(parser:Expression(1),kind)
+        VAR initial := BasicArithmetic.NumberValue(parser:Expression(1),kind,_runtime:Numeric)
         parser:Require("TO")
-        VAR limit := BasicArithmetic.NumberValue(parser:Expression(1),kind)
+        VAR limit := BasicArithmetic.NumberValue(parser:Expression(1),kind,_runtime:Numeric)
         VAR increment := BasicArithmetic.NumberValue(1,kind)
         IF parser:Match("STEP")
-            increment := BasicArithmetic.NumberValue(parser:Expression(1),kind)
+            increment := BasicArithmetic.NumberValue(parser:Expression(1),kind,_runtime:Numeric)
         ENDIF
         RequireEnd(parser)
         _variables:SetValue(name,initial)
@@ -169,7 +169,8 @@ PUBLIC PARTIAL CLASS BasicSession
             ENDIF
             VAR frame := _forLoops[index]
             VAR current := _variables:GetValue(frame:VariableName)
-            _variables:SetValue(frame:VariableName,BasicArithmetic.Binary(current,"+",frame:Increment))
+            VAR updated := BasicArithmetic.Binary(current,"+",frame:Increment,_runtime:Numeric)
+            _variables:SetValue(frame:VariableName,updated)
             IF WithinLimit(_variables:GetValue(frame:VariableName),frame:Limit,frame:Increment)
                 _destination := frame:Body
                 RETURN

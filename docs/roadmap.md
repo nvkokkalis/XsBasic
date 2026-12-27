@@ -5,7 +5,7 @@
 | Feature family | Required coverage | Status |
 |---|---|---|
 | Lexing | Keywords, identifiers, literals, comments, DATA, colon boundaries, line numbers and limits | Shared CP437 source scanner and byte-token execution projection, canonical listing, exact MBF payloads, whitespace in numbers and line references, and independent source/expanded-buffer limits tested. Historical numeric accumulation is next. |
-| Expressions | Precedence, types, comparisons, logical operations, MBF, exact formatting | MBF storage/core operations, precedence and initial free formatting tested; edge rounding pending |
+| Expressions | Precedence, types, comparisons, logical operations, MBF, exact formatting | MBF storage/core operations, staged numeric input, type promotion, signed saturation, trapped faults, precedence and initial free formatting tested. Transcendentals and historical decimal formatting stages pending. |
 | Variables | LET, DEFINT/DEFSNG/DEFDBL/DEFSTR, DIM, OPTION BASE, ERASE, SWAP, COMMON | Contiguous guest scalar/array descriptors and payloads, first-subscript-fastest ordering, relocation, raw MBF copies, string descriptors and garbage collection tested. COMMON and exact function/stack workspace details pending. |
 | String functions | ASC, CHR$, LEN, LEFT$, RIGHT$, MID$, INSTR, SPACE$, STRING$, STR$, VAL | Initial implementation and tests |
 | Numeric functions | ABS, ATN, CDBL, CINT, COS, CSNG, EXP, FIX, HEX$, INT, LOG, OCT$, SGN, SIN, SQR, TAN, RND, RANDOMIZE | Core functions and RND sequence tested; RANDOMIZE edge cases and exact math algorithms pending |

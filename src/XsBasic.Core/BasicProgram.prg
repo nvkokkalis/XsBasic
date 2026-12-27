@@ -69,6 +69,10 @@ PUBLIC CLASS BasicProgram
     END METHOD
 
     PUBLIC METHOD TryEdit(source AS STRING) AS LOGIC
+        RETURN TryEdit(source,NULL)
+    END METHOD
+
+    INTERNAL METHOD TryEdit(source AS STRING, context AS BasicNumericContext?) AS LOGIC
         IF !TryReadNumberedLine(source,OUT VAR number,OUT VAR body)
             RETURN FALSE
         ENDIF
@@ -86,7 +90,7 @@ PUBLIC CLASS BasicProgram
                 THROW BasicRuntimeException{"Undefined line number"}
             ENDIF
         ELSE
-            _lines[number] := BasicProgramLine{number,body}
+            _lines[number] := BasicProgramLine{number,BasicProgramTokens.FromSource(body,context)}
         ENDIF
         LastLineNumber := number
         RETURN TRUE

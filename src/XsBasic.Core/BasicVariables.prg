@@ -7,6 +7,7 @@ PUBLIC CLASS BasicVariables
     PRIVATE CONST TemporaryStart := 0x0D00 AS INT
     PRIVATE INITONLY _temporaries := BasicValue[]{10} AS BasicValue[]
     INTERNAL PROPERTY Memory AS BasicDataSegment AUTO GET := BasicDataSegment{}
+    INTERNAL PROPERTY NumericContext AS BasicNumericContext? AUTO GET SET
     PRIVATE _scalars := Dictionary<STRING,INT>{StringComparer.OrdinalIgnoreCase} AS Dictionary<STRING,INT>
     PRIVATE _arrays := Dictionary<STRING,BasicArrayStorage>{StringComparer.OrdinalIgnoreCase} AS Dictionary<STRING,BasicArrayStorage>
     PRIVATE INITONLY _defaults := <CHAR>{'!','!','!','!','!','!','!','!','!','!','!','!','!','!','!','!','!','!','!','!','!','!','!','!','!','!'} AS CHAR[]
@@ -87,7 +88,7 @@ PUBLIC CLASS BasicVariables
                 Memory:WriteValue(address,kind,value,StringDescriptors())
             ENDIF
         ELSE
-            Memory:WriteValue(address,kind,value,NULL)
+            Memory:WriteValue(address,kind,value,NULL,NumericContext)
         ENDIF
     END METHOD
 

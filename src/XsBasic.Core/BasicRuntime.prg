@@ -66,6 +66,22 @@ PUBLIC SEALED PARTIAL CLASS BasicRuntime
         ENDIF
     END METHOD
 
+    INTERNAL METHOD ReadPen(selector AS INT) AS INT
+        VAR value := Peripherals:ReadPen(selector)
+        IF selector == 0 .AND. Peripherals:PenEnabled .AND. Events:TakeRequest(BasicEventTable.PenSlot)
+            RETURN -1
+        ENDIF
+        RETURN value
+    END METHOD
+
+    INTERNAL METHOD ReadTrigger(selector AS INT) AS INT
+        VAR value := Peripherals:ReadTrigger(selector)
+        IF selector%2 == 0 .AND. Events:TakeRequest(BasicEventTable.FirstTrigger+selector/2)
+            RETURN -1
+        ENDIF
+        RETURN value
+    END METHOD
+
     PUBLIC METHOD ClearLanguageState() AS VOID
         _hostedFunctions:Clear()
         ExecutionStack:Clear()

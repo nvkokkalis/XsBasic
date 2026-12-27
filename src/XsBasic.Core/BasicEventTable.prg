@@ -219,6 +219,15 @@ INTERNAL SEALED CLASS BasicEventTable
         RETURN TRUE
     END METHOD
 
+    INTERNAL METHOD TakeRequest(index AS INT) AS LOGIC
+        // GWSTS TSTCEV returns and clears T_REQ even when a trap is
+        // suspended. PEN(0) and the latched STRIG functions use it.
+        VAR slot := _slots[index]
+        VAR pending := slot:Pending
+        slot:Pending := FALSE
+        RETURN pending
+    END METHOD
+
     INTERNAL METHOD NotifyPlay(previous AS INT, current AS INT) AS VOID
         IF previous == _playThreshold .AND. current < previous
             Request(PlaySlot)

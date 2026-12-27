@@ -229,11 +229,11 @@ PUBLIC CLASS BasicParser
             Require(")")
             SWITCH s
             CASE "PEN"
-                left := BasicValue{_runtime:Peripherals:ReadPen(selector),'%'}
+                left := BasicValue{_runtime:ReadPen(selector),'%'}
             CASE "STICK"
                 left := BasicValue{_runtime:Peripherals:ReadStick(selector),'%'}
             CASE "STRIG"
-                left := BasicValue{_runtime:Peripherals:ReadTrigger(selector),'%'}
+                left := BasicValue{_runtime:ReadTrigger(selector),'%'}
             OTHERWISE
                 THROW BasicRuntimeException{2}
             END SWITCH

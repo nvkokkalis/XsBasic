@@ -619,11 +619,12 @@
           "tests": [
             "XsBasic.Tests.KeyboardTests.InkeyConsumesOneLogicalKeyAndUsesExtendedAscii",
             "XsBasic.Tests.KeyboardTests.KeyboardFunctionsShareQueueAndFixedInputDoesNotEcho",
-            "XsBasic.Tests.ReferenceTerminalFormTests.RedirectedEofPreservesLookaheadAcrossInputForms"
+            "XsBasic.Tests.ReferenceTerminalFormTests.RedirectedEofPreservesLookaheadAcrossInputForms",
+            "XsBasic.Tests.EventTests.GuestBiosKeysPassTrapsOnceBeforeMacroExpansion"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #INKEY$",
-            "GIOKYB INKEY/INKMAP; 1989 User's Guide redirection"
+            "GIOKYB INKEY/INKMAP/POLKEY/KEYTRP; 1989 User's Guide redirection"
           ]
         }
       ]
@@ -1072,11 +1073,12 @@
           "tests": [
             "XsBasic.Tests.PeripheralInputTests.PenTracksCurrentAndLastDownPositionAndConsumesItsLatch",
             "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized",
-            "XsBasic.Tests.ReferenceDeviceFormTests.StoppedPlayAndPhysicalEventLatchesQueueUntilOn"
+            "XsBasic.Tests.ReferenceDeviceFormTests.StoppedPlayAndPhysicalEventLatchesQueueUntilOn",
+            "XsBasic.Tests.EventTests.SuspendedPeripheralReadsConsumeOnlyTheirOwnRequests"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #PEN",
-            "GWSTS PENS/RDPEN/POLPEN"
+            "GWSTS PENS/RDPEN/POLPEN/PENF/TSTCEV"
           ]
         }
       ],
@@ -1436,11 +1438,12 @@
           "tests": [
             "XsBasic.Tests.PeripheralInputTests.JoystickAxesAndTriggerLatchesAreIndependentAndInjectable",
             "XsBasic.Tests.ReferenceDeviceFormTests.StoppedPlayAndPhysicalEventLatchesQueueUntilOn",
-            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized"
+            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized",
+            "XsBasic.Tests.EventTests.SuspendedPeripheralReadsConsumeOnlyTheirOwnRequests"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #STRIG-function",
-            "GWSTS STRIGF/RDTRIG; latch and current status"
+            "GWSTS STRIGF/RDTRIG/TSTCEV; latch and current status"
           ]
         }
       ],
@@ -3268,7 +3271,8 @@
           "tests": [
             "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized",
             "XsBasic.Tests.ReferenceDeviceFormTests.StoppedKeyAndSecondComEventsAreDeliveredWhenReenabled",
-            "XsBasic.Tests.EventTests.KeyTrapsPrecedeMacrosAndReturnToTheInterruptedStatement"
+            "XsBasic.Tests.EventTests.KeyTrapsPrecedeMacrosAndReturnToTheInterruptedStatement",
+            "XsBasic.Tests.EventTests.GuestBiosKeysPassTrapsOnceBeforeMacroExpansion"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #KEY-event",
@@ -3281,7 +3285,8 @@
           "tests": [
             "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized",
             "XsBasic.Tests.ReferenceDeviceFormTests.StoppedKeyAndSecondComEventsAreDeliveredWhenReenabled",
-            "XsBasic.Tests.EventTests.KeyTrapsPrecedeMacrosAndReturnToTheInterruptedStatement"
+            "XsBasic.Tests.EventTests.KeyTrapsPrecedeMacrosAndReturnToTheInterruptedStatement",
+            "XsBasic.Tests.EventTests.GuestBiosKeysPassTrapsOnceBeforeMacroExpansion"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #KEY-event",
@@ -3294,7 +3299,8 @@
           "tests": [
             "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized",
             "XsBasic.Tests.ReferenceDeviceFormTests.StoppedKeyAndSecondComEventsAreDeliveredWhenReenabled",
-            "XsBasic.Tests.EventTests.KeyTrapsPrecedeMacrosAndReturnToTheInterruptedStatement"
+            "XsBasic.Tests.EventTests.KeyTrapsPrecedeMacrosAndReturnToTheInterruptedStatement",
+            "XsBasic.Tests.EventTests.GuestBiosKeysPassTrapsOnceBeforeMacroExpansion"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #KEY-event",
@@ -4103,7 +4109,8 @@
             "XsBasic.Tests.EventTests.PendingEventsWaitUntilTheErrorHandlerResumesAndRespectExplicitOff",
             "XsBasic.Tests.ReferenceDeviceFormTests.StoppedKeyAndSecondComEventsAreDeliveredWhenReenabled",
             "XsBasic.Tests.ReferenceDeviceFormTests.StoppedPlayAndPhysicalEventLatchesQueueUntilOn",
-            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized"
+            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized",
+            "XsBasic.Tests.EventTests.GuestBiosKeysPassTrapsOnceBeforeMacroExpansion"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #ON-event",
@@ -4120,7 +4127,8 @@
             "XsBasic.Tests.EventTests.PendingEventsWaitUntilTheErrorHandlerResumesAndRespectExplicitOff",
             "XsBasic.Tests.ReferenceDeviceFormTests.StoppedKeyAndSecondComEventsAreDeliveredWhenReenabled",
             "XsBasic.Tests.ReferenceDeviceFormTests.StoppedPlayAndPhysicalEventLatchesQueueUntilOn",
-            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized"
+            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized",
+            "XsBasic.Tests.EventTests.SuspendedPeripheralReadsConsumeOnlyTheirOwnRequests"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #ON-event",
@@ -4137,7 +4145,8 @@
             "XsBasic.Tests.EventTests.PendingEventsWaitUntilTheErrorHandlerResumesAndRespectExplicitOff",
             "XsBasic.Tests.ReferenceDeviceFormTests.StoppedKeyAndSecondComEventsAreDeliveredWhenReenabled",
             "XsBasic.Tests.ReferenceDeviceFormTests.StoppedPlayAndPhysicalEventLatchesQueueUntilOn",
-            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized"
+            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized",
+            "XsBasic.Tests.EventTests.SuspendedPeripheralReadsConsumeOnlyTheirOwnRequests"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #ON-event",
@@ -4469,7 +4478,8 @@
           "tests": [
             "XsBasic.Tests.PeripheralInputTests.PenTracksCurrentAndLastDownPositionAndConsumesItsLatch",
             "XsBasic.Tests.ReferenceDeviceFormTests.StoppedPlayAndPhysicalEventLatchesQueueUntilOn",
-            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized"
+            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized",
+            "XsBasic.Tests.EventTests.SuspendedPeripheralReadsConsumeOnlyTheirOwnRequests"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #PEN-statement",
@@ -5473,7 +5483,8 @@
           "tests": [
             "XsBasic.Tests.ReferenceDeviceFormTests.StoppedPlayAndPhysicalEventLatchesQueueUntilOn",
             "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized",
-            "XsBasic.Tests.EventTests.PenSerialJoystickAndPlayEventsFollowTheSharedPriorityTable"
+            "XsBasic.Tests.EventTests.PenSerialJoystickAndPlayEventsFollowTheSharedPriorityTable",
+            "XsBasic.Tests.EventTests.SuspendedPeripheralReadsConsumeOnlyTheirOwnRequests"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #STRIG-events",

@@ -41,6 +41,63 @@ PUBLIC CLASS EventTests
         Submit(session,"IF ERR<>8 THEN ERROR 5")
     END METHOD
 
+    [Theory];
+    [InlineData(FALSE)];
+    [InlineData(TRUE)];
+    PUBLIC METHOD GuestBiosKeysPassTrapsOnceBeforeMacroExpansion(redirected AS LOGIC) AS VOID
+        // GIOKYB POLKEY/KEYTRP checks function keys before queueing
+        // their macro input. Publish words through the BIOS tail pointer,
+        // including a trapped word between ordinary keys across ring wrap.
+        USING VAR keyboard := BasicKeyboardQueue{}
+        VAR terminal := IIF(redirected,BasicTextTerminal{TextReader.Null,TextWriter.Null,BasicVideoProfile.Ega,NULL,TRUE,NULL,TRUE,TRUE},;
+            BasicTextTerminal{keyboard,TextWriter.Null,BasicDisplayPublisher{}})
+        USING VAR session := BasicSession{terminal}
+        Submit(session,e"10 KEY 1,\"MACRO\":ON KEY(1) GOSUB 100:KEY(1) ON")
+        Submit(session,e"20 OPEN \"KYBD:\" FOR INPUT AS 1:DEF SEG=0:POKE &H41A,58:POKE &H41C,58")
+        Submit(session,"30 C%=65:S%=30:GOSUB 200:C%=0:S%=59:GOSUB 200:C%=90:S%=44:GOSUB 200")
+        Submit(session,e"40 IF N%<>1 OR INPUT$(2,1)<>\"AZ\" THEN ERROR 5")
+        Submit(session,"50 IF PEEK(&H41A)<>PEEK(&H41C) THEN ERROR 5")
+        Submit(session,"60 KEY(1) STOP:C%=0:S%=59:GOSUB 200:GOSUB 200:IF N%<>1 THEN ERROR 5")
+        Submit(session,"70 KEY(1) ON:IF N%<>2 THEN ERROR 5")
+        Submit(session,e"80 KEY(1) OFF:GOSUB 200:IF INPUT$(1,1)<>\"M\" OR N%<>2 THEN ERROR 5")
+        Submit(session,"90 CLOSE:END")
+        Submit(session,"100 N%=N%+1:RETURN")
+        Submit(session,"200 P%=PEEK(&H41C):POKE &H400+P%,C%:POKE &H401+P%,S%:POKE &H41C,30+(P%-28) MOD 32:RETURN")
+        Submit(session,"RUN")
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD SuspendedPeripheralReadsConsumeOnlyTheirOwnRequests() AS VOID
+        VAR input := BasicPeripheralInput{}
+        USING VAR keyboard := BasicKeyboardQueue{}
+        USING VAR session := SessionWith(PeripheralTestClock{},keyboard,input)
+        // GWSTS PENF/STRIGF call TSTCEV, which returns and clears T_REQ.
+        // The instantaneous queries leave the pending edges intact.
+        Submit(session,"10 IF PEN(3)<>-1 OR STRIG(1)<>-1 OR STRIG(7)<>-1 THEN ERROR 5")
+        Submit(session,"20 IF PEN(0)<>-1 OR PEN(0)<>0 THEN ERROR 5")
+        Submit(session,"30 IF STRIG(0)<>-1 OR STRIG(0)<>0 THEN ERROR 5")
+        Submit(session,"40 PEN ON:STRIG(0) ON:STRIG(6) ON")
+        Submit(session,"50 IF P%<>0 OR J%<>0 OR K%<>1 THEN ERROR 5")
+        Submit(session,"60 STOP")
+        Submit(session,"70 IF P%<>1 OR J%<>1 OR K%<>1 THEN ERROR 5")
+        Submit(session,"80 END")
+        Submit(session,"100 P%=P%+1:RETURN")
+        Submit(session,"200 J%=J%+1:RETURN")
+        Submit(session,"300 K%=K%+1:RETURN")
+        Submit(session,"ON PEN GOSUB 100:PEN ON:PEN STOP:ON STRIG(0) GOSUB 200:STRIG(0) ON:STRIG(0) STOP")
+        Submit(session,"ON STRIG(6) GOSUB 300:STRIG(6) ON:STRIG(6) STOP")
+        input:PostPen(12,13,2,2,TRUE)
+        input:PostJoystick(0,128,128,TRUE,FALSE)
+        input:PostJoystick(1,128,128,FALSE,TRUE)
+        Submit(session,"GOTO 10")
+        input:ReleasePen()
+        input:PostPen(14,15,2,2,TRUE)
+        input:PostJoystick(0,128,128,FALSE,FALSE)
+        input:PostJoystick(0,128,128,TRUE,FALSE)
+        Submit(session,"CONT")
+        Submit(session,"IF P%<>1 OR J%<>1 OR K%<>1 THEN ERROR 5")
+    END METHOD
+
     [Fact];
     PUBLIC METHOD StoppedTimerCoalescesElapsedPeriodsAndRearmsOnReturn() AS VOID
         VAR clockSource := PeripheralTestClock{}

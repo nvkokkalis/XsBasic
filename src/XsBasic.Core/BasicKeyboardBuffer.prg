@@ -1,3 +1,4 @@
+USING System
 USING System.Collections.Generic
 USING System.Threading
 NAMESPACE XsBasic.Core
@@ -9,6 +10,7 @@ INTERNAL SEALED CLASS BasicKeyboardBuffer
     PRIVATE CONST Capacity := 16 AS INT
     PRIVATE INITONLY _gate := OBJECT{} AS OBJECT
     PRIVATE INITONLY _keys := BasicKeyStroke[]{Capacity} AS BasicKeyStroke[]
+    PRIVATE INITONLY _guestKeys := LOGIC[]{Capacity} AS LOGIC[]
     PRIVATE INITONLY _waiting := Queue<BasicKeyStroke>{} AS Queue<BasicKeyStroke>
     PRIVATE _head AS INT
     PRIVATE _tail AS INT
@@ -28,9 +30,18 @@ INTERNAL SEALED CLASS BasicKeyboardBuffer
         RETURN (index+1)%Capacity
     END METHOD
 
+    PRIVATE STATIC METHOD PreviousSlot(index AS INT) AS INT
+        RETURN (index+Capacity-1)%Capacity
+    END METHOD
+
+    PRIVATE STATIC METHOD IsQueued(index AS INT, head AS INT, tail AS INT) AS LOGIC
+        RETURN (index-head+Capacity)%Capacity < (tail-head+Capacity)%Capacity
+    END METHOD
+
     PRIVATE METHOD FillRing() AS VOID
         DO WHILE _waiting:Count > 0 .AND. NextSlot(_tail) != _head
             _keys[_tail] := _waiting:Dequeue()
+            _guestKeys[_tail] := FALSE
             _tail := NextSlot(_tail)
         ENDDO
     END METHOD
@@ -39,6 +50,45 @@ INTERNAL SEALED CLASS BasicKeyboardBuffer
         Monitor.Enter(_gate)
         TRY
             _waiting:Enqueue(key)
+            FillRing()
+        FINALLY
+            Monitor.Exit(_gate)
+        END TRY
+    END METHOD
+
+    INTERNAL METHOD TrapGuestKeys(trap AS Func<BasicKeyStroke,LOGIC>?) AS VOID
+        Monitor.Enter(_gate)
+        TRY
+            // Host keystrokes have already passed POLKEY's trap check.
+            // A word newly exposed by a BIOS write must pass it once too.
+            LOCAL trapped := 0 AS INT
+            LOCAL slot := _head AS INT
+            DO WHILE slot != _tail
+                IF _guestKeys[slot]
+                    _guestKeys[slot] := FALSE
+                    VAR key := _keys[slot] ?? BasicKeyStroke{(BYTE)0}
+                    IF trap != NULL .AND. trap:Invoke(key)
+                        trapped := trapped | (1 << slot)
+                    ENDIF
+                ENDIF
+                slot := NextSlot(slot)
+            ENDDO
+            IF trapped == 0
+                RETURN
+            ENDIF
+            // Compact accepted entries towards the tail, advancing the
+            // head for consumed traps while retaining the guest's tail.
+            VAR destination := _tail
+            slot := _tail
+            DO WHILE slot != _head
+                slot := PreviousSlot(slot)
+                IF (trapped & (1 << slot)) == 0
+                    destination := PreviousSlot(destination)
+                    _keys[destination] := _keys[slot]
+                    _guestKeys[destination] := FALSE
+                ENDIF
+            ENDDO
+            _head := destination
             FillRing()
         FINALLY
             Monitor.Exit(_gate)
@@ -111,11 +161,18 @@ INTERNAL SEALED CLASS BasicKeyboardBuffer
                     RETURN
                 ENDIF
                 VAR index := (value-BufferOffset)/2
+                VAR oldHead := _head
+                VAR oldTail := _tail
                 IF address == 0x41A
                     _head := index
                 ELSE
                     _tail := index
                 ENDIF
+                FOR VAR queuedSlot := 0 UPTO Capacity-1
+                    IF IsQueued(queuedSlot,_head,_tail) .AND. !IsQueued(queuedSlot,oldHead,oldTail)
+                        _guestKeys[queuedSlot] := TRUE
+                    ENDIF
+                NEXT
                 IF _head == _tail
                     _waiting:Clear()
                 ENDIF
@@ -129,6 +186,7 @@ INTERNAL SEALED CLASS BasicKeyboardBuffer
             VAR character := IIF((address & 1) == 0,value,key:CharacterCode)
             VAR scan := IIF((address & 1) != 0,value,BiosScan(key))
             _keys[slot] := BasicKeyStroke{character,scan,0}
+            _guestKeys[slot] := TRUE
         FINALLY
             Monitor.Exit(_gate)
         END TRY

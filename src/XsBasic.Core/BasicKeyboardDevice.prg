@@ -25,6 +25,7 @@ INTERNAL SEALED CLASS BasicKeyboardDevice
     PUBLIC METHOD Read(cancellation AS CancellationToken) AS BasicKeyStroke?
         DO WHILE TRUE
             WaitUntilReady(cancellation)
+            _pending:TrapGuestKeys(TrapKey)
             VAR pending := TakeExpanded(cancellation)
             IF pending != NULL
                 RETURN pending
@@ -59,6 +60,7 @@ INTERNAL SEALED CLASS BasicKeyboardDevice
         LOCAL key AS BasicKeyStroke?
         DO WHILE TRUE
             WaitUntilReady(cancellation)
+            _pending:TrapGuestKeys(TrapKey)
             key := TakeExpanded(cancellation)
             IF key == NULL
                 _pending:TryDequeue(OUT key)
@@ -119,12 +121,15 @@ INTERNAL SEALED CLASS BasicKeyboardDevice
     END METHOD
 
     INTERNAL METHOD PollPhysicalKeys(cancellation AS CancellationToken) AS VOID
+        WaitUntilReady(cancellation)
+        // Guest ring entries participate in key events even when the
+        // host keyboard is represented by an empty redirected stream.
+        _pending:TrapGuestKeys(TrapKey)
         // Redirected BASIC input is also the command/INPUT stream. Leave
         // those bytes to their normal consumer.
         IF _source IS BasicStreamKeySource
             RETURN
         ENDIF
-        WaitUntilReady(cancellation)
         DO WHILE _pending:Count < 256
             cancellation.ThrowIfCancellationRequested()
             VAR raw := _source:TryRead()

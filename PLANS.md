@@ -26,7 +26,9 @@ Phase 6 is complete for the planned files and DOS implementation. Debug and Rele
 
 Phase 7 is complete for the planned devices, sound, event and guest-port implementation. Debug and Release build with zero warnings/errors and all 372 tests pass (362 Core and 10 desktop presentation). The shared Phase7Devices.bas fixture exercises guest clock, BIOS keyboard injection, both COM units, FIELD transfers, COM/PLAY/TIMER events, PEN/STRIG/STICK, game-port WAIT, BEEP/SOUND/PLAY, PIT speaker programming, parallel printer and event-controlled graphics. Both Release executables passed all three BAS formats with /C:16, two loopback endpoints, exact printer bytes and SYSTEM exit. Native presentation verifies all three event-controlled raster regions. Actual host interaction verified configured F1 and Ctrl+Break traps, unconfigured Ctrl+Break and recovery, native mouse input, physical CLI entry and INPUT, and explicit Windows audio playback. Physical serial and game-controller motion, precise modeled register effects and authentic timing remain Phase 8 work.
 
-**Next action:** Audit numeric expressions, MBF operations and formatting, and the numeric/string function forms with independent byte fixtures and error cases.
+Phase 8 program formats and numeric forms have been audited. Debug builds with zero warnings/errors and all 536 tests pass (526 Core and 10 desktop). Reference fixtures now check exponent boundaries, both MBF mantissa widths, default and /D transcendental results, function arity and error precedence, operator forms and RANDOMIZE prompt handling.
+
+**Next action:** Audit state, control flow and guest storage, implement /M and startup program extension handling, and recognize deferred machine-code syntax.
 
 ## Implementation phases
 
@@ -117,7 +119,7 @@ Phase 7 is complete for the planned devices, sound, event and guest-port impleme
 
 - [x] Establish the per-form compatibility inventory, reference priority, completion criteria and verification baseline.
 - [x] Audit lexing, token encoding, ASCII/FF/FE formats, protected restrictions, line editing and relocation.
-- [ ] Audit numeric expressions, MBF arithmetic and formatting, default and /D functions, conversions and independent reference fixtures.
+- [x] Audit numeric expressions, MBF arithmetic and formatting, default and /D functions, conversions and independent reference fixtures.
 - [ ] Audit variables, strings, DATA and DEF FN, control flow, errors and guest storage. Add the documented /M startup memory configuration and default BAS extension, and recognize deferred machine-code syntax.
 - [ ] Audit text terminal and keyboard/input/output forms, including redirected EOF and named console devices.
 - [ ] Audit graphics and video state across supported adapter modes and capacities, including byte and pixel fixtures.

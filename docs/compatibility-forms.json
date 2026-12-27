@@ -21,9 +21,15 @@
       "forms": [
         {
           "syntax": "y = ABS(x)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.NumericFunctionTypesAndValues",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #ABS",
+            "MATH2.ASM FRCINT/INT/QINT and numeric coercion; GWEVAL.ASM ISFUN"
+          ]
         }
       ]
     },
@@ -36,9 +42,15 @@
       "forms": [
         {
           "syntax": "val = ASC(char)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.NumericFunctionTypesAndValues",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #ASC",
+            "BISTRS.ASM INSTR/LEN1/ASC2/VAL"
+          ]
         }
       ]
     },
@@ -51,11 +63,21 @@
       "forms": [
         {
           "syntax": "y = ATN(x)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "awaiting-reference",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.NumericFunctionTypesAndValues",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors",
+            "XsBasic.Tests.MathCompatibilityTests.SingleTranscendentalsUseTheSourceCoefficientRounding",
+            "XsBasic.Tests.MathCompatibilityTests.OptionalDoubleMathPreservesMathematicalPrecision",
+            "XsBasic.Tests.MathCompatibilityTests.BothStartupSpellingsSelectDoubleMath"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #ATN",
+            "MATH1.ASM/MATH2.ASM single-precision coefficients; DBLTRN configuration"
+          ]
         }
-      ]
+      ],
+      "note": "Default single-precision reference fixtures and mathematical 56-bit /D fixtures pass. Confirm authentic /D last-bit and argument reduction with 3.23."
     },
     {
       "kind": "function",
@@ -66,9 +88,15 @@
       "forms": [
         {
           "syntax": "y = CDBL(x)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.NumericFunctionTypesAndValues",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #CDBL",
+            "MATH2.ASM FRCINT/INT/QINT and numeric coercion; GWEVAL.ASM ISFUN"
+          ]
         }
       ]
     },
@@ -81,9 +109,16 @@
       "forms": [
         {
           "syntax": "char = CHR$(x)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.StringFunctionForms",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors",
+            "XsBasic.Tests.FunctionTests.AllCp437BytesRoundTrip"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #CHR$",
+            "BISTRS.ASM STRNG$/SPACE$/LEFT$/RIGHT$/MID$/PREAM; GWEVAL.ASM ISFUN"
+          ]
         }
       ]
     },
@@ -96,9 +131,15 @@
       "forms": [
         {
           "syntax": "y = CINT(x)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.NumericFunctionTypesAndValues",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #CINT",
+            "MATH2.ASM FRCINT/INT/QINT and numeric coercion; GWEVAL.ASM ISFUN"
+          ]
         }
       ]
     },
@@ -111,11 +152,21 @@
       "forms": [
         {
           "syntax": "cosine = COS(angle)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "awaiting-reference",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.NumericFunctionTypesAndValues",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors",
+            "XsBasic.Tests.MathCompatibilityTests.SingleTranscendentalsUseTheSourceCoefficientRounding",
+            "XsBasic.Tests.MathCompatibilityTests.OptionalDoubleMathPreservesMathematicalPrecision",
+            "XsBasic.Tests.MathCompatibilityTests.BothStartupSpellingsSelectDoubleMath"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #COS",
+            "MATH1.ASM/MATH2.ASM single-precision coefficients; DBLTRN configuration"
+          ]
         }
-      ]
+      ],
+      "note": "Default single-precision reference fixtures and mathematical 56-bit /D fixtures pass. Confirm authentic /D last-bit and argument reduction with 3.23."
     },
     {
       "kind": "function",
@@ -126,9 +177,15 @@
       "forms": [
         {
           "syntax": "y = CSNG(x)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.NumericFunctionTypesAndValues",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #CSNG",
+            "MATH2.ASM FRCINT/INT/QINT and numeric coercion; GWEVAL.ASM ISFUN"
+          ]
         }
       ]
     },
@@ -156,9 +213,17 @@
       "forms": [
         {
           "syntax": "y = CVI(s)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.NumericFunctionTypesAndValues",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors",
+            "XsBasic.Tests.ReferenceNumericFormTests.PackedValuesHaveExactReferenceBytes",
+            "XsBasic.Tests.FunctionTests.DoublePackPreservesLowBits"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #CVI",
+            "DSKCOM.ASM CVI/CVS/CVD; MATH2.ASM floating conversion"
+          ]
         }
       ]
     },
@@ -171,9 +236,17 @@
       "forms": [
         {
           "syntax": "y = CVS(s)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.NumericFunctionTypesAndValues",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors",
+            "XsBasic.Tests.ReferenceNumericFormTests.PackedValuesHaveExactReferenceBytes",
+            "XsBasic.Tests.FunctionTests.DoublePackPreservesLowBits"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #CVS",
+            "DSKCOM.ASM CVI/CVS/CVD; MATH2.ASM floating conversion"
+          ]
         }
       ]
     },
@@ -186,9 +259,17 @@
       "forms": [
         {
           "syntax": "y = CVD(s)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.NumericFunctionTypesAndValues",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors",
+            "XsBasic.Tests.ReferenceNumericFormTests.PackedValuesHaveExactReferenceBytes",
+            "XsBasic.Tests.FunctionTests.DoublePackPreservesLowBits"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #CVD",
+            "DSKCOM.ASM CVI/CVS/CVD; MATH2.ASM floating conversion"
+          ]
         }
       ]
     },
@@ -306,11 +387,21 @@
       "forms": [
         {
           "syntax": "y = EXP(x)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "awaiting-reference",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.NumericFunctionTypesAndValues",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors",
+            "XsBasic.Tests.MathCompatibilityTests.SingleTranscendentalsUseTheSourceCoefficientRounding",
+            "XsBasic.Tests.MathCompatibilityTests.OptionalDoubleMathPreservesMathematicalPrecision",
+            "XsBasic.Tests.MathCompatibilityTests.BothStartupSpellingsSelectDoubleMath"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #EXP",
+            "MATH1.ASM/MATH2.ASM single-precision coefficients; DBLTRN configuration"
+          ]
         }
-      ]
+      ],
+      "note": "Default single-precision reference fixtures and mathematical 56-bit /D fixtures pass. Confirm authentic /D last-bit and argument reduction with 3.23."
     },
     {
       "kind": "function",
@@ -336,9 +427,15 @@
       "forms": [
         {
           "syntax": "whole = FIX(number)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.NumericFunctionTypesAndValues",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #FIX",
+            "MATH2.ASM FRCINT/INT/QINT and numeric coercion; GWEVAL.ASM ISFUN"
+          ]
         }
       ]
     },
@@ -393,9 +490,15 @@
       "forms": [
         {
           "syntax": "hex_repr = HEX$(x)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.StringFunctionForms",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #HEX$",
+            "BISTRS.ASM STRNG$/SPACE$/LEFT$/RIGHT$/MID$/PREAM; GWEVAL.ASM ISFUN"
+          ]
         }
       ]
     },
@@ -465,15 +568,27 @@
       "forms": [
         {
           "syntax": "INSTR(s,substring)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.NumericFunctionTypesAndValues",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #INSTR",
+            "BISTRS.ASM INSTR/LEN1/ASC2/VAL"
+          ]
         },
         {
           "syntax": "INSTR(start,s,substring)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.NumericFunctionTypesAndValues",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #INSTR",
+            "BISTRS.ASM INSTR/LEN1/ASC2/VAL"
+          ]
         }
       ]
     },
@@ -486,9 +601,15 @@
       "forms": [
         {
           "syntax": "whole = INT(number)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.NumericFunctionTypesAndValues",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #INT",
+            "MATH2.ASM FRCINT/INT/QINT and numeric coercion; GWEVAL.ASM ISFUN"
+          ]
         }
       ]
     },
@@ -516,9 +637,15 @@
       "forms": [
         {
           "syntax": "child = LEFT$(parent, num_chars)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.StringFunctionForms",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #LEFT$",
+            "BISTRS.ASM STRNG$/SPACE$/LEFT$/RIGHT$/MID$/PREAM; GWEVAL.ASM ISFUN"
+          ]
         }
       ]
     },
@@ -531,9 +658,15 @@
       "forms": [
         {
           "syntax": "length = LEN(string)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.NumericFunctionTypesAndValues",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #LEN",
+            "BISTRS.ASM INSTR/LEN1/ASC2/VAL"
+          ]
         }
       ]
     },
@@ -576,11 +709,21 @@
       "forms": [
         {
           "syntax": "y = LOG(x)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "awaiting-reference",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.NumericFunctionTypesAndValues",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors",
+            "XsBasic.Tests.MathCompatibilityTests.SingleTranscendentalsUseTheSourceCoefficientRounding",
+            "XsBasic.Tests.MathCompatibilityTests.OptionalDoubleMathPreservesMathematicalPrecision",
+            "XsBasic.Tests.MathCompatibilityTests.BothStartupSpellingsSelectDoubleMath"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #LOG",
+            "MATH1.ASM/MATH2.ASM single-precision coefficients; DBLTRN configuration"
+          ]
         }
-      ]
+      ],
+      "note": "Default single-precision reference fixtures and mathematical 56-bit /D fixtures pass. Confirm authentic /D last-bit and argument reduction with 3.23."
     },
     {
       "kind": "function",
@@ -606,15 +749,27 @@
       "forms": [
         {
           "syntax": "MID$(s,start)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.StringFunctionForms",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #MID$",
+            "BISTRS.ASM STRNG$/SPACE$/LEFT$/RIGHT$/MID$/PREAM; GWEVAL.ASM ISFUN"
+          ]
         },
         {
           "syntax": "MID$(s,start,length)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.StringFunctionForms",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #MID$",
+            "BISTRS.ASM STRNG$/SPACE$/LEFT$/RIGHT$/MID$/PREAM; GWEVAL.ASM ISFUN"
+          ]
         }
       ]
     },
@@ -627,9 +782,17 @@
       "forms": [
         {
           "syntax": "bytes = MKD$(double)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.NumericFunctionTypesAndValues",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors",
+            "XsBasic.Tests.ReferenceNumericFormTests.PackedValuesHaveExactReferenceBytes",
+            "XsBasic.Tests.FunctionTests.DoublePackPreservesLowBits"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #MKD$",
+            "DSKCOM.ASM CVI/CVS/CVD; MATH2.ASM floating conversion"
+          ]
         }
       ]
     },
@@ -642,9 +805,17 @@
       "forms": [
         {
           "syntax": "bytes = MKI$(int)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.NumericFunctionTypesAndValues",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors",
+            "XsBasic.Tests.ReferenceNumericFormTests.PackedValuesHaveExactReferenceBytes",
+            "XsBasic.Tests.FunctionTests.DoublePackPreservesLowBits"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #MKI$",
+            "DSKCOM.ASM CVI/CVS/CVD; MATH2.ASM floating conversion"
+          ]
         }
       ]
     },
@@ -657,9 +828,17 @@
       "forms": [
         {
           "syntax": "bytes = MKS$(single)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.NumericFunctionTypesAndValues",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors",
+            "XsBasic.Tests.ReferenceNumericFormTests.PackedValuesHaveExactReferenceBytes",
+            "XsBasic.Tests.FunctionTests.DoublePackPreservesLowBits"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #MKS$",
+            "DSKCOM.ASM CVI/CVS/CVD; MATH2.ASM floating conversion"
+          ]
         }
       ]
     },
@@ -672,9 +851,15 @@
       "forms": [
         {
           "syntax": "octal = OCT$(x)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.StringFunctionForms",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #OCT$",
+            "BISTRS.ASM STRNG$/SPACE$/LEFT$/RIGHT$/MID$/PREAM; GWEVAL.ASM ISFUN"
+          ]
         }
       ]
     },
@@ -792,9 +977,15 @@
       "forms": [
         {
           "syntax": "child = RIGHT$(parent, num_chars)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.StringFunctionForms",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #RIGHT$",
+            "BISTRS.ASM STRNG$/SPACE$/LEFT$/RIGHT$/MID$/PREAM; GWEVAL.ASM ISFUN"
+          ]
         }
       ]
     },
@@ -807,15 +998,31 @@
       "forms": [
         {
           "syntax": "RND",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.UserFunctionAndRandomTests.DefaultSequenceAndRepeatAreDeterministic",
+            "XsBasic.Tests.UserFunctionAndRandomTests.NegativeSeedUsesMantissaAndRandomizeUsesHighWord",
+            "XsBasic.Tests.UserFunctionAndRandomTests.RunResetsRandomSequence",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #RND",
+            "MATH1.ASM RNDA/RNDC; GWDATA.ASM RNDCOP"
+          ]
         },
         {
           "syntax": "RND(x)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.UserFunctionAndRandomTests.DefaultSequenceAndRepeatAreDeterministic",
+            "XsBasic.Tests.UserFunctionAndRandomTests.NegativeSeedUsesMantissaAndRandomizeUsesHighWord",
+            "XsBasic.Tests.UserFunctionAndRandomTests.RunResetsRandomSequence",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #RND",
+            "MATH1.ASM RNDA/RNDC; GWDATA.ASM RNDCOP"
+          ]
         }
       ]
     },
@@ -849,9 +1056,15 @@
       "forms": [
         {
           "syntax": "sign = SGN(number)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.NumericFunctionTypesAndValues",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #SGN",
+            "MATH2.ASM FRCINT/INT/QINT and numeric coercion; GWEVAL.ASM ISFUN"
+          ]
         }
       ]
     },
@@ -864,11 +1077,21 @@
       "forms": [
         {
           "syntax": "sine = SIN(angle)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "awaiting-reference",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.NumericFunctionTypesAndValues",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors",
+            "XsBasic.Tests.MathCompatibilityTests.SingleTranscendentalsUseTheSourceCoefficientRounding",
+            "XsBasic.Tests.MathCompatibilityTests.OptionalDoubleMathPreservesMathematicalPrecision",
+            "XsBasic.Tests.MathCompatibilityTests.BothStartupSpellingsSelectDoubleMath"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #SIN",
+            "MATH1.ASM/MATH2.ASM single-precision coefficients; DBLTRN configuration"
+          ]
         }
-      ]
+      ],
+      "note": "Default single-precision reference fixtures and mathematical 56-bit /D fixtures pass. Confirm authentic /D last-bit and argument reduction with 3.23."
     },
     {
       "kind": "function",
@@ -879,9 +1102,15 @@
       "forms": [
         {
           "syntax": "spaces = SPACE$(number)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.StringFunctionForms",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #SPACE$",
+            "BISTRS.ASM STRNG$/SPACE$/LEFT$/RIGHT$/MID$/PREAM; GWEVAL.ASM ISFUN"
+          ]
         }
       ]
     },
@@ -894,11 +1123,21 @@
       "forms": [
         {
           "syntax": "root = SQR(number)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "awaiting-reference",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.NumericFunctionTypesAndValues",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors",
+            "XsBasic.Tests.MathCompatibilityTests.SingleTranscendentalsUseTheSourceCoefficientRounding",
+            "XsBasic.Tests.MathCompatibilityTests.OptionalDoubleMathPreservesMathematicalPrecision",
+            "XsBasic.Tests.MathCompatibilityTests.BothStartupSpellingsSelectDoubleMath"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #SQR",
+            "MATH1.ASM/MATH2.ASM single-precision coefficients; DBLTRN configuration"
+          ]
         }
-      ]
+      ],
+      "note": "Default single-precision reference fixtures and mathematical 56-bit /D fixtures pass. Confirm authentic /D last-bit and argument reduction with 3.23."
     },
     {
       "kind": "function",
@@ -924,9 +1163,16 @@
       "forms": [
         {
           "syntax": "repr = STR$(number)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.StringFunctionForms",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors",
+            "XsBasic.Tests.FunctionTests.StringAndFormatFunctions"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #STR$",
+            "BISTRS.ASM STRNG$/SPACE$/LEFT$/RIGHT$/MID$/PREAM; GWEVAL.ASM ISFUN"
+          ]
         }
       ]
     },
@@ -954,15 +1200,27 @@
       "forms": [
         {
           "syntax": "STRING$(length,code)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.StringFunctionForms",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #STRING$",
+            "BISTRS.ASM STRNG$/SPACE$/LEFT$/RIGHT$/MID$/PREAM; GWEVAL.ASM ISFUN"
+          ]
         },
         {
           "syntax": "STRING$(length,string)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.StringFunctionForms",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #STRING$",
+            "BISTRS.ASM STRNG$/SPACE$/LEFT$/RIGHT$/MID$/PREAM; GWEVAL.ASM ISFUN"
+          ]
         }
       ]
     },
@@ -975,11 +1233,21 @@
       "forms": [
         {
           "syntax": "tangent = TAN(angle)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "awaiting-reference",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.NumericFunctionTypesAndValues",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors",
+            "XsBasic.Tests.MathCompatibilityTests.SingleTranscendentalsUseTheSourceCoefficientRounding",
+            "XsBasic.Tests.MathCompatibilityTests.OptionalDoubleMathPreservesMathematicalPrecision",
+            "XsBasic.Tests.MathCompatibilityTests.BothStartupSpellingsSelectDoubleMath"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #TAN",
+            "MATH1.ASM/MATH2.ASM single-precision coefficients; DBLTRN configuration"
+          ]
         }
-      ]
+      ],
+      "note": "Default single-precision reference fixtures and mathematical 56-bit /D fixtures pass. Confirm authentic /D last-bit and argument reduction with 3.23."
     },
     {
       "kind": "function",
@@ -1036,9 +1304,16 @@
       "forms": [
         {
           "syntax": "value = VAL(string)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.NumericFunctionTypesAndValues",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors",
+            "XsBasic.Tests.FunctionTests.ValUsesTheNumericPrefixAndPreservesExplicitTypes"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #VAL",
+            "BISTRS.ASM INSTR/LEN1/ASC2/VAL"
+          ]
         }
       ]
     },
@@ -3115,23 +3390,45 @@
       "forms": [
         {
           "syntax": "RANDOMIZE",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "awaiting-reference",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.RandomizePromptRetriesInvalidTextAndReportsOverflow",
+            "XsBasic.Tests.UserFunctionAndRandomTests.RandomizeDoubleIgnoresTheLowFourBytesAndRetainsTheSeedLowByte",
+            "XsBasic.Tests.PeripheralClockTests.ClockValidationPreservesTheCurrentValueAndTimerUsesMbfTicks"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #RANDOMIZE",
+            "GWMAIN.ASM RANDOM/INPRAG/STRNDS; MATH1.ASM RNDMN2"
+          ]
         },
         {
           "syntax": "RANDOMIZE seed",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "awaiting-reference",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.RandomizePromptRetriesInvalidTextAndReportsOverflow",
+            "XsBasic.Tests.UserFunctionAndRandomTests.RandomizeDoubleIgnoresTheLowFourBytesAndRetainsTheSeedLowByte",
+            "XsBasic.Tests.PeripheralClockTests.ClockValidationPreservesTheCurrentValueAndTimerUsesMbfTicks"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #RANDOMIZE",
+            "GWMAIN.ASM RANDOM/INPRAG/STRNDS; MATH1.ASM RNDMN2"
+          ]
         },
         {
           "syntax": "RANDOMIZE TIMER",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "awaiting-reference",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.RandomizePromptRetriesInvalidTextAndReportsOverflow",
+            "XsBasic.Tests.UserFunctionAndRandomTests.RandomizeDoubleIgnoresTheLowFourBytesAndRetainsTheSeedLowByte",
+            "XsBasic.Tests.PeripheralClockTests.ClockValidationPreservesTheCurrentValueAndTimerUsesMbfTicks"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #RANDOMIZE",
+            "GWMAIN.ASM RANDOM/INPRAG/STRNDS; MATH1.ASM RNDMN2"
+          ]
         }
-      ]
+      ],
+      "note": "The later reference covers seed mixing for non-integer expressions. The older assembly forces integers; exact 3.23 seed coercion remains a differential probe."
     },
     {
       "kind": "statement",
@@ -3951,11 +4248,21 @@
       "forms": [
         {
           "syntax": "binary + - * / ^",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "awaiting-reference",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.OperatorFormsAndPrecedence",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors",
+            "XsBasic.Tests.MbfTests.ExactRationalArithmeticUsesAllMantissaBits",
+            "XsBasic.Tests.MathCompatibilityTests.SingleTranscendentalsUseTheSourceCoefficientRounding",
+            "XsBasic.Tests.MathCompatibilityTests.OptionalDoubleMathPreservesMathematicalPrecision"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #operators",
+            "GWEVAL.ASM OPTAB/FRMEVL/DOMIN/NOTER; MATH1.ASM IDIV/IMOD; GWDATA.ASM precedence table"
+          ]
         }
-      ]
+      ],
+      "note": "Integer and MBF arithmetic and default-power source fixtures pass. Exact 3.23 /D and intermediate guard-bit rounding need authentic differential evidence."
     },
     {
       "kind": "operator",
@@ -3966,9 +4273,15 @@
       "forms": [
         {
           "syntax": "unary + - and exponent precedence",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.OperatorFormsAndPrecedence",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #operators",
+            "GWEVAL.ASM OPTAB/FRMEVL/DOMIN/NOTER; MATH1.ASM IDIV/IMOD; GWDATA.ASM precedence table"
+          ]
         }
       ]
     },
@@ -3981,9 +4294,15 @@
       "forms": [
         {
           "syntax": "integer division \\\\ and MOD",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.OperatorFormsAndPrecedence",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #operators",
+            "GWEVAL.ASM OPTAB/FRMEVL/DOMIN/NOTER; MATH1.ASM IDIV/IMOD; GWDATA.ASM precedence table"
+          ]
         }
       ]
     },
@@ -3996,9 +4315,15 @@
       "forms": [
         {
           "syntax": "= <> >< < <= =< > >= =>",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.OperatorFormsAndPrecedence",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #operators",
+            "GWEVAL.ASM OPTAB/FRMEVL/DOMIN/NOTER; MATH1.ASM IDIV/IMOD; GWDATA.ASM precedence table"
+          ]
         }
       ]
     },
@@ -4011,9 +4336,15 @@
       "forms": [
         {
           "syntax": "NOT AND OR XOR EQV IMP",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.OperatorFormsAndPrecedence",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #operators",
+            "GWEVAL.ASM OPTAB/FRMEVL/DOMIN/NOTER; MATH1.ASM IDIV/IMOD; GWDATA.ASM precedence table"
+          ]
         }
       ]
     },
@@ -4026,9 +4357,15 @@
       "forms": [
         {
           "syntax": "CP437 concatenation and comparison",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.OperatorFormsAndPrecedence",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #operators",
+            "GWEVAL.ASM OPTAB/FRMEVL/DOMIN/NOTER; MATH1.ASM IDIV/IMOD; GWDATA.ASM precedence table"
+          ]
         }
       ]
     },
@@ -4041,9 +4378,15 @@
       "forms": [
         {
           "syntax": "parentheses and equal-precedence left association",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceNumericFormTests.OperatorFormsAndPrecedence",
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #operators",
+            "GWEVAL.ASM OPTAB/FRMEVL/DOMIN/NOTER; MATH1.ASM IDIV/IMOD; GWDATA.ASM precedence table"
+          ]
         }
       ]
     },

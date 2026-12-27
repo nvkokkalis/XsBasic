@@ -14,22 +14,42 @@ PUBLIC STATIC CLASS BasicFunctions
     PUBLIC STATIC METHOD Evaluate(name AS STRING, parser AS BasicParser) AS BasicValue
         parser:Require("(")
         VAR args := List<BasicValue>{}
-        REPEAT
-            args:Add(parser:Expression(1))
-        UNTIL !parser:Match(",")
-        parser:Require(")")
+        args:Add(parser:Expression(1))
         LOCAL result AS BasicValue
         SWITCH name
         CASE "LEFT$"
         CASE "RIGHT$"
         CASE "MID$"
+            parser:Require(",")
+            args[0]:StringValue()
+            args:Add(parser:Expression(1))
+            ByteArgument(args[1],IIF(name == "MID$",1,0))
+            IF name == "MID$" .AND. parser:Match(",")
+                args:Add(parser:Expression(1))
+            ENDIF
+            parser:Require(")")
+            result := StringFunction(name,args)
         CASE "INSTR"
+            // BISTRS INSTR chooses its two- or three-argument form by
+            // the first argument's type, before evaluating later operands.
+            IF args[0]:Kind != '$'
+                ByteArgument(args[0],1)
+                parser:Require(",")
+                args:Add(parser:Expression(1))
+                args[1]:StringValue()
+            ENDIF
+            parser:Require(",")
+            args:Add(parser:Expression(1))
+            parser:Require(")")
+            result := StringFunction(name,args)
         CASE "STRING$"
+            ByteArgument(args[0],0)
+            parser:Require(",")
+            args:Add(parser:Expression(1))
+            parser:Require(")")
             result := StringFunction(name,args)
         OTHERWISE
-            IF args:Count != 1
-                THROW BasicRuntimeException{"Syntax error"}
-            ENDIF
+            parser:Require(")")
             result := SingleArgument(name,args[0],parser:NumericContext)
         END SWITCH
         RETURN parser.FinishFunction(args,result)
@@ -52,9 +72,6 @@ PUBLIC STATIC CLASS BasicFunctions
     END METHOD
 
     PRIVATE STATIC METHOD StringFunction(name AS STRING, args AS List<BasicValue>) AS BasicValue
-        IF args:Count < 2 .OR. args:Count > 3 .OR. (args:Count == 3 .AND. name != "MID$" .AND. name != "INSTR")
-            THROW BasicRuntimeException{"Syntax error"}
-        ENDIF
         IF name == "STRING$"
             VAR repeatCount := ByteArgument(args[0],0)
             VAR code := IIF(args[1]:Kind == '$',FirstByte(args[1]),(BYTE)ByteArgument(args[1],0))

@@ -26,6 +26,34 @@ PUBLIC CLASS MbfTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD ExponentLimitsAndRoundingCarryAreByteExact() AS VOID
+        // MATH2 NORMS/NORMD and ROUND: normalized exponents 1..255,
+        // a hidden high mantissa bit, and carry into the next exponent.
+        Assert.Equal(<BYTE>{0,0,0,1},BasicMbf.FromRational(BigInteger.One,BigInteger.One,-128,24):ToBytes())
+        Assert.Equal(<BYTE>{0,0,0,0},BasicMbf.FromRational(BigInteger.One,BigInteger.One,-129,24):ToBytes())
+        Assert.Equal(<BYTE>{0,0,0,255},BasicMbf.FromRational(BigInteger.One,BigInteger.One,126,24):ToBytes())
+        Assert.Equal(6,Assert.Throws<BasicRuntimeException>({ => BasicMbf.FromRational(BigInteger.One,BigInteger.One,127,24) }):Code)
+        VAR singleDenominator := BigInteger.One << 24
+        Assert.Equal(<BYTE>{0,0,0,130},BasicMbf.FromRational(singleDenominator*2-1,singleDenominator,0,24):ToBytes())
+        VAR doubleDenominator := BigInteger.One << 56
+        Assert.Equal(<BYTE>{0,0,0,0,0,0,0,129},BasicMbf.FromRational(doubleDenominator+1,doubleDenominator,0,56):ToBytes())
+        Assert.Equal(<BYTE>{2,0,0,0,0,0,0,129},BasicMbf.FromRational(doubleDenominator+3,doubleDenominator,0,56):ToBytes())
+        Assert.Equal(<BYTE>{0,0,0,0,0,0,128,130},BasicMbf.FromRational(-(doubleDenominator*2-1),doubleDenominator,0,56):ToBytes())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD ExactRationalArithmeticUsesAllMantissaBits() AS VOID
+        VAR third := BasicArithmetic.Binary(BasicValue{1,'%'}, "/", BasicValue{3,'%'})
+        Assert.Equal(<BYTE>{171,170,42,127},third:Floating:ToBytes())
+        VAR doubleThird := BasicArithmetic.Binary(BasicValue{1,'#'}, "/", BasicValue{3,'%'})
+        Assert.Equal(<BYTE>{171,170,170,170,170,170,42,127},doubleThird:Floating:ToBytes())
+        VAR product := BasicArithmetic.Binary(BasicValue{1.5,'!'}, "*", BasicValue{1.25,'!'})
+        Assert.Equal(<BYTE>{0,0,112,129},product:Floating:ToBytes())
+        VAR cancelled := BasicArithmetic.Binary(product,"+",BasicValue{-1.875,'!'})
+        Assert.Equal(<BYTE>{0,0,0,0},cancelled:Floating:ToBytes())
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD DoublePrecisionRetainsBitsBeyondIeeeDouble() AS VOID
         VAR precise := BasicValue{BasicMbf.FromBytes(<BYTE>{1,0,0,0,0,0,0,129})}
         VAR one := BasicValue{1,'#'}

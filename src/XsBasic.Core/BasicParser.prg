@@ -157,6 +157,11 @@ PUBLIC CLASS BasicParser
     END METHOD
 
     PRIVATE METHOD EvaluateExpression(minimum AS INT) AS BasicValue
+        // GWEVAL EVAL tests CHRGTR's end-of-statement flag before
+        // attempting to recognize an operand.
+        IF AtStatementEnd()
+            THROW BasicRuntimeException{22}
+        ENDIF
         LOCAL left AS BasicValue
         VAR kind := PeekKind()
         VAR literal := IIF(Position < Tokens:Count,Tokens[Position]:LiteralValue,NULL)

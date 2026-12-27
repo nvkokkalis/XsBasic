@@ -31,6 +31,9 @@ PUBLIC CLASS MathCompatibilityTests
     [InlineData("SQR(2)","65DEF933F3043581")];
     [InlineData("EXP(1)","4BBBA25854F82D82")];
     [InlineData("SIN(1)","70674878A46A5780")];
+    [InlineData("COS(1)","5D34A87D40510A80")];
+    [InlineData("TAN(1)","2E1DF7E522594781")];
+    [InlineData("2^.5","65DEF933F3043581")];
     [InlineData("ATN(1)","C26821A2DA0F4980")];
     [InlineData("LOG(2)","7ACFD1F717723180")];
     PUBLIC METHOD OptionalDoubleMathPreservesMathematicalPrecision(source AS STRING, expected AS STRING) AS VOID

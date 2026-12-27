@@ -56,12 +56,13 @@ PUBLIC STATIC CLASS BasicArithmetic
     END METHOD
 
     PUBLIC STATIC METHOD Unary(op AS STRING, value AS BasicValue) AS BasicValue
+        // EVAL skips the unary plus token, including on string operands.
+        IF op == "+"
+            RETURN value
+        ENDIF
         VAR n := value:Numeric()
         IF op == "NOT"
             RETURN BasicValue{~IntegerValue(value),'%'}
-        ENDIF
-        IF op == "+"
-            RETURN value
         ENDIF
         IF value:Floating != NULL
             RETURN BasicValue{value:Floating:Negate()}

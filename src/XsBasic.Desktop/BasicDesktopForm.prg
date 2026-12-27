@@ -9,7 +9,7 @@ USING System.Windows.Forms
 USING XsBasic.Core
 NAMESPACE XsBasic.Desktop
 
-PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form
+PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form IMPLEMENTS IMessageFilter
     PRIVATE INITONLY _filename AS STRING?
     PRIVATE INITONLY _keyboard := BasicKeyboardQueue{} AS BasicKeyboardQueue
     PRIVATE INITONLY _physicalKeyboard AS BasicPhysicalKeyboard
@@ -22,6 +22,7 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form
     PRIVATE _worker AS Task?
     PRIVATE _shutdownRequested AS LOGIC
     PRIVATE _disposing AS LOGIC
+    PRIVATE _inputFilterAttached AS LOGIC
     PRIVATE _lastScanCode AS BYTE
     PRIVATE _lastModifiers AS BYTE
     PRIVATE _lastTrapModifiers AS BYTE
@@ -71,9 +72,51 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form
         IF _shutdownRequested
             RETURN
         ENDIF
+        Application.AddMessageFilter(SELF)
+        _inputFilterAttached := TRUE
         _display:Focus()
         _worker := Task.Factory.StartNew({ => _runner:Run(_filename,_shutdown:Token) },CancellationToken.None,TaskCreationOptions.LongRunning,TaskScheduler.Default)
         _timer:Start()
+    END METHOD
+
+    // Intercept the keypad sequence before WinForms translates either
+    // the digit makes or the terminating Alt release into Unicode text.
+    // Ordinary keyboard messages still go through the form's key handlers.
+    PUBLIC METHOD PreFilterMessage(msg REF Message) AS LOGIC
+        VAR down := msg:Msg == 0x100 .OR. msg:Msg == 0x104
+        IF !down .AND. msg:Msg != 0x101 .AND. msg:Msg != 0x105
+            RETURN FALSE
+        ENDIF
+        IF !SELF:IsHandleCreated .OR. (msg:HWnd != SELF:Handle .AND. (!_display:IsHandleCreated .OR. msg:HWnd != _display:Handle))
+            RETURN FALSE
+        ENDIF
+        VAR virtualKey := (INT)msg:WParam:ToInt64()
+        VAR details := msg:LParam:ToInt64()
+        VAR scan := (BYTE)((details >> 16) & 255)
+        IF scan == 0
+            scan := BasicKeyMap.PhysicalScanCode(virtualKey)
+        ENDIF
+        VAR modifiers := ModifierFlags(Control.ModifierKeys)
+        IF (details & 0x20000000) != 0
+            modifiers := (BYTE)(modifiers | BasicKeyMap.AltModifier)
+        ENDIF
+        IF !down .AND. BasicKeyMap.IsAltKey(virtualKey)
+            modifiers := (BYTE)(modifiers & (255 ~ BasicKeyMap.AltModifier))
+        ENDIF
+        VAR flags := ReadTrapModifiers(modifiers,(details & 0x1000000) != 0)
+        VAR physical := BasicKeyStroke{0,scan,modifiers,0,flags,!down,TRUE}
+        IF _physicalKeyboard:HandleAltCode(virtualKey,physical,Math.Max(1,(INT)(details & 65535)))
+            _lastScanCode := scan
+            _lastModifiers := modifiers
+            _lastTrapModifiers := flags
+            RETURN TRUE
+        ENDIF
+        RETURN FALSE
+    END METHOD
+
+    PROTECTED OVERRIDE METHOD OnDeactivate(e AS EventArgs) AS VOID
+        _physicalKeyboard:Reset()
+        SUPER:OnDeactivate(e)
     END METHOD
 
     PRIVATE METHOD OnDisplayTick(sender AS OBJECT?, e AS EventArgs) AS VOID
@@ -98,7 +141,7 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form
     PROTECTED OVERRIDE METHOD ProcessCmdKey(msg REF Message, keyData AS Keys) AS LOGIC
         VAR code := keyData & Keys.KeyCode
         VAR controlPressed := (keyData & Keys.Control) != Keys.None
-        _lastModifiers := (BYTE)(IIF((keyData & Keys.Shift) != Keys.None,1,0) | IIF(controlPressed,4,0) | IIF((keyData & Keys.Alt) != Keys.None,8,0))
+        _lastModifiers := ModifierFlags(keyData)
         _lastScanCode := (BYTE)((msg:LParam:ToInt64() >> 16) & 255)
         _lastTrapModifiers := ReadTrapModifiers(_lastModifiers,(msg:LParam:ToInt64() & 0x1000000) != 0)
         IF code == Keys.Cancel .OR. (controlPressed .AND. (code == Keys.Pause .OR. code == Keys.Scroll))
@@ -130,6 +173,10 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form
         RETURN SUPER:ProcessCmdKey(REF msg,keyData)
     END METHOD
 
+    PRIVATE STATIC METHOD ModifierFlags(keyData AS Keys) AS BYTE
+        RETURN (BYTE)(IIF((keyData & Keys.Shift) != Keys.None,1,0) | IIF((keyData & Keys.Control) != Keys.None,4,0) | IIF((keyData & Keys.Alt) != Keys.None,8,0))
+    END METHOD
+
     PRIVATE STATIC METHOD ReadTrapModifiers(modifiers AS BYTE, extended AS LOGIC) AS BYTE
         VAR shifts := IIF(GetKeyState(0xA0) < 0,2,0) | IIF(GetKeyState(0xA1) < 0,1,0)
         IF (modifiers & 1) != 0 .AND. shifts == 0
@@ -145,7 +192,7 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form
             scan := (BYTE)(MapVirtualKey((DWORD)e:KeyCode,0) & 255)
         ENDIF
         IF scan != 0
-            VAR modifiers := (BYTE)(IIF(e:Shift,1,0) | IIF(e:Control,4,0) | IIF(e:Alt,8,0))
+            VAR modifiers := ModifierFlags(e:KeyData)
             VAR flags := ReadTrapModifiers(modifiers,(_lastTrapModifiers & 128) != 0 .AND. scan == _lastScanCode)
             VAR physical := BasicKeyStroke{0,scan,modifiers,0,flags,TRUE,TRUE}
             IF !_physicalKeyboard:HandleControlKey((INT)e:KeyCode,physical)
@@ -186,6 +233,10 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form
     PROTECTED OVERRIDE METHOD Dispose(disposing AS LOGIC) AS VOID
         IF disposing .AND. !_disposing
             _disposing := TRUE
+            IF _inputFilterAttached
+                Application.RemoveMessageFilter(SELF)
+                _inputFilterAttached := FALSE
+            ENDIF
             _timer:Stop()
             _timer:Dispose()
             RequestShutdown()

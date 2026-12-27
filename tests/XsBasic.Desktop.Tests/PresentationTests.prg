@@ -7,6 +7,7 @@ USING System.Runtime.ExceptionServices
 USING System.Threading
 USING System.Reflection
 USING System.Text.Json
+USING System.Windows.Forms
 USING Xunit
 USING XsBasic.Core
 USING XsBasic.Desktop
@@ -35,6 +36,33 @@ INTERNAL SEALED CLASS DeviceFixtureClock INHERIT TimeProvider
 END CLASS
 
 PUBLIC CLASS PresentationTests
+    [Fact];
+    PUBLIC METHOD NativeAltKeypadMessagesAreConsumedBeforeUnicodeTranslation() AS VOID
+        RunOnSta({ =>
+            USING VAR form := BasicDesktopForm{NULL}
+            VAR handle := form:Handle
+            // Dedicated enhanced Home is not a keypad digit.
+            VAR navigation := Message.Create(handle,0x104,IntPtr{0x24},IntPtr{0x21470001})
+            Assert.False(form:PreFilterMessage(REF navigation))
+            FOREACH digit AS INT IN <INT>{1,3,0}
+                VAR scan := BasicKeyMap.PhysicalScanCode(0x60+digit)
+                VAR details := 0x20000001 | ((INT)scan << 16)
+                VAR down := Message.Create(handle,0x104,IntPtr{0x60+digit},IntPtr{details})
+                Assert.True(form:PreFilterMessage(REF down))
+                VAR released := Message.Create(handle,0x105,IntPtr{0x60+digit},IntPtr{(INT64)((DWORD)details | 0xC0000000U)})
+                Assert.True(form:PreFilterMessage(REF released))
+            NEXT
+            VAR altRelease := Message.Create(handle,0x105,IntPtr{0x12},IntPtr{(INT64)0xE0380001U})
+            Assert.True(form:PreFilterMessage(REF altRelease))
+            VAR field := typeof(BasicDesktopForm):GetField("_keyboard",BindingFlags.Instance | BindingFlags.NonPublic)
+            Assert.NotNull(field)
+            VAR keyboard := Assert.IsType<BasicKeyboardQueue>(field:GetValue(form))
+            VAR terminal := BasicTextTerminal{keyboard,TextWriter.Null,BasicDisplayPublisher{}}
+            Assert.Equal(BasicText.Decode(<BYTE>{130}),terminal:Inkey(CancellationToken.None))
+            Assert.Equal("",terminal:Inkey(CancellationToken.None))
+        })
+    END METHOD
+
     [Fact];
     PUBLIC METHOD ContinuedProgramsAndSerialRecoveryRenderInEveryFormat() AS VOID
         RunOnSta({ =>

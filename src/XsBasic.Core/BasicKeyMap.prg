@@ -7,6 +7,23 @@ PUBLIC STATIC CLASS BasicKeyMap
     PUBLIC CONST ShiftModifier := 1 AS BYTE
     PUBLIC CONST ControlModifier := 4 AS BYTE
     PUBLIC CONST AltModifier := 8 AS BYTE
+    PRIVATE STATIC INITONLY KeypadScans := <BYTE>{0x52,0x4F,0x50,0x51,0x4B,0x4C,0x4D,0x47,0x48,0x49} AS BYTE[]
+
+    PUBLIC STATIC METHOD IsAltKey(virtualKey AS INT) AS LOGIC
+        RETURN virtualKey == 0x12 .OR. virtualKey == 0xA4 .OR. virtualKey == 0xA5
+    END METHOD
+
+    PUBLIC STATIC METHOD NumericKeypadDigit(virtualKey AS INT, scan AS BYTE, extended AS LOGIC) AS INT
+        // Num Lock may change a keypad digit's virtual key to navigation.
+        // The separate enhanced navigation keys have the extended bit.
+        IF extended
+            RETURN -1
+        ENDIF
+        IF virtualKey >= 0x60 .AND. virtualKey <= 0x69
+            RETURN virtualKey-0x60
+        ENDIF
+        RETURN Array.IndexOf(KeypadScans,scan)
+    END METHOD
 
     PUBLIC STATIC METHOD ControlAction(virtualKey AS INT, modifiers AS BYTE) AS BasicKeyboardAction?
         VAR controlled := (modifiers & ControlModifier) != 0
@@ -188,6 +205,12 @@ PUBLIC STATIC CLASS BasicKeyMap
     END METHOD
 
     PUBLIC STATIC METHOD PhysicalScanCode(key AS INT) AS BYTE
+        IF key >= 0x60 .AND. key <= 0x69
+            RETURN KeypadScans[key-0x60]
+        ENDIF
+        IF IsAltKey(key)
+            RETURN 0x38
+        ENDIF
         IF key >= 0x70 .AND. key <= 0x79
             RETURN (BYTE)(59+key-0x70)
         ENDIF

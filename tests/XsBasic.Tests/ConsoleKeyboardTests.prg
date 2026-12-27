@@ -77,4 +77,94 @@ PUBLIC CLASS ConsoleKeyboardTests
         Assert.EndsWith("0"+Environment.NewLine,output:ToString())
         Assert.Equal("",terminal:Inkey(cancellation))
     END METHOD
+
+    PRIVATE STATIC METHOD AltDigits(keyboard AS BasicConsoleKeyboard, digits AS STRING, numLock AS LOGIC) AS VOID
+        VAR state := (DWORD)IIF(numLock,34,2)
+        VAR navigation := <WORD>{0x2D,0x23,0x28,0x22,0x25,0x0C,0x27,0x24,0x26,0x21}
+        keyboard:PostRecord(KeyRecord(0x12,0x38,state))
+        FOREACH character AS CHAR IN digits
+            VAR digit := (INT)character-(INT)'0'
+            VAR scan := BasicKeyMap.PhysicalScanCode(0x60+digit)
+            VAR virtualKey := (WORD)IIF(numLock,0x60+digit,navigation[digit])
+            keyboard:PostRecord(KeyRecord(virtualKey,scan,state))
+            keyboard:PostRecord(KeyRecord(virtualKey,scan,state,0,FALSE))
+        NEXT
+    END METHOD
+
+    [Theory];
+    [InlineData("130",130,TRUE)];
+    [InlineData("255",255,FALSE)];
+    [InlineData("65",65,FALSE)];
+    [InlineData("256",0,TRUE)];
+    [InlineData("257",1,TRUE)];
+    PUBLIC METHOD AltKeypadDecimalUsesCp437InsteadOfHostComposition(digits AS STRING, expected AS INT, numLock AS LOGIC) AS VOID
+        USING VAR keyboard := BasicConsoleKeyboard{}
+        VAR terminal := BasicTextTerminal{keyboard:Queue,TextWriter.Null,BasicDisplayPublisher{}}
+        VAR cancellation := CancellationToken.None
+        AltDigits(keyboard,digits,numLock)
+        Assert.Equal("",terminal:Inkey(cancellation))
+        // A Windows-composed character may accompany the Alt release.
+        // The physical digits determine the CP437 byte, even when the
+        // Unicode result on the host's code page differs.
+        keyboard:PostRecord(KeyRecord(0x12,0x38,0,0x03B1,FALSE))
+        VAR actual := terminal:Inkey(cancellation)
+        Assert.Equal(IIF(expected == 0,"",BasicText.Decode(<BYTE>{(BYTE)expected})),actual)
+        keyboard:PostRecord(KeyRecord(0x5A,0x2C,0,90))
+        Assert.Equal("Z",terminal:Inkey(cancellation))
+        Assert.Equal("",terminal:Inkey(cancellation))
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD AltDecimalPreservesPhysicalMetadataAndNumericRepeatCounts() AS VOID
+        USING VAR keyboard := BasicConsoleKeyboard{}
+        VAR terminal := BasicTextTerminal{keyboard:Queue,TextWriter.Null,BasicDisplayPublisher{}}
+        USING VAR session := BasicSession{terminal}
+        VAR cancellation := CancellationToken.None
+        keyboard:PostRecord(KeyRecord(0x12,0x38,2))
+        keyboard:PostRecord(KeyRecord(0x61,0x4F,2,0,TRUE,3))
+        Assert.True(session:SubmitLine("DEF SEG=0:IF (PEEK(&H417) AND 8)<>8 THEN ERROR 5",cancellation))
+        keyboard:PostRecord(KeyRecord(0x12,0x38,0,0,FALSE))
+        Assert.True(session:SubmitLine("IF (PEEK(&H417) AND 8)<>0 OR INP(&H60)<>&HB8 THEN ERROR 5",cancellation))
+        Assert.True(session:SubmitLine("IF PEEK(&H400+PEEK(&H41A))<>111 OR PEEK(&H401+PEEK(&H41A))<>0 THEN ERROR 5",cancellation))
+        Assert.Equal("o",terminal:ReadFixed(1,cancellation))
+        Assert.Equal("",terminal:Inkey(cancellation))
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD AltDecimalInputReachesEditorAndComposedOnlyConsoleRecords() AS VOID
+        USING VAR keyboard := BasicConsoleKeyboard{}
+        VAR terminal := BasicTextTerminal{keyboard:Queue,TextWriter.Null,BasicDisplayPublisher{}}
+        VAR cancellation := CancellationToken.None
+        AltDigits(keyboard,"130",TRUE)
+        keyboard:PostRecord(KeyRecord(0x12,0x38,0,233,FALSE))
+        keyboard:PostRecord(KeyRecord(13,0x1C,0,13))
+        Assert.Equal(BasicText.Decode(<BYTE>{130}),terminal:ReadCommandLine(cancellation))
+        // A console host can supply Alt's composed release without digits.
+        keyboard:PostRecord(KeyRecord(0x12,0x38,0,233,FALSE))
+        Assert.Equal(BasicText.Decode(<BYTE>{130}),terminal:ReadFixed(1,cancellation))
+        Assert.Equal("",terminal:Inkey(cancellation))
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD AltDecimalDoesNotCaptureTopRowEnhancedKeysOrAltGr() AS VOID
+        USING VAR keyboard := BasicConsoleKeyboard{}
+        VAR terminal := BasicTextTerminal{keyboard:Queue,TextWriter.Null,BasicDisplayPublisher{}}
+        VAR cancellation := CancellationToken.None
+        AltDigits(keyboard,"13",TRUE)
+        keyboard:PostRecord(KeyRecord(0x50,0x19,2))
+        keyboard:PostRecord(KeyRecord(0x12,0x38,0,233,FALSE))
+        Assert.Equal(BasicText.Decode(<BYTE>{0,0x19}),terminal:Inkey(cancellation))
+        Assert.Equal("",terminal:Inkey(cancellation))
+        keyboard:PostRecord(KeyRecord(0x31,0x02,2))
+        keyboard:PostRecord(KeyRecord(0x24,0x47,258))
+        keyboard:PostRecord(KeyRecord(0x61,0x4F,10,64))
+        keyboard:PostRecord(KeyRecord(0x12,0x38,0,0,FALSE))
+        Assert.Equal(BasicText.Decode(<BYTE>{0,0x78}),terminal:Inkey(cancellation))
+        Assert.Equal("@",terminal:Inkey(cancellation))
+        Assert.Equal("",terminal:Inkey(cancellation))
+        AltDigits(keyboard,"13",TRUE)
+        keyboard:DiscardPending()
+        keyboard:PostRecord(KeyRecord(0x12,0x38,0,0,FALSE))
+        Assert.Equal("",terminal:Inkey(cancellation))
+    END METHOD
 END CLASS

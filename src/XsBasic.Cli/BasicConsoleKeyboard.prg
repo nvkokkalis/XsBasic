@@ -32,6 +32,9 @@ INTERNAL SEALED CLASS BasicConsoleKeyboard IMPLEMENTS IDisposable
         ENDIF
         VAR state := inputRecord:ControlState
         VAR scan := (BYTE)(inputRecord:ScanCode & 255)
+        IF scan == 0
+            scan := BasicKeyMap.PhysicalScanCode(inputRecord:VirtualKey)
+        ENDIF
         VAR down := inputRecord:KeyDown != 0
         IF scan == 0x2A .OR. scan == 0x36
             VAR shiftBit := (BYTE)IIF(scan == 0x2A,2,1)
@@ -40,16 +43,26 @@ INTERNAL SEALED CLASS BasicConsoleKeyboard IMPLEMENTS IDisposable
         VAR modifiers := (BYTE)(IIF((state & 16) != 0,1,0) | IIF((state & 12) != 0,4,0) | IIF((state & 3) != 0,8,0))
         VAR flags := (BYTE)((modifiers & 12) | IIF((state & 16) != 0,IIF(_shiftMask == 0,3,_shiftMask),0) | IIF((state & 64) != 0,16,0) | IIF((state & 32) != 0,32,0) | IIF((state & 128) != 0,64,0) | IIF((state & 256) != 0,128,0))
         VAR metadata := BasicKeyStroke{0,scan,modifiers,0,flags,!down,TRUE}
-        IF _physical:HandleControlKey(inputRecord:VirtualKey,metadata)
+        VAR repetitions := Math.Max(1,(INT)inputRecord:RepeatCount)
+        IF _physical:HandleAltCode(inputRecord:VirtualKey,metadata,repetitions) .OR. _physical:HandleControlKey(inputRecord:VirtualKey,metadata)
             RETURN
         ENDIF
         IF !down
             Queue:Post(metadata)
+            // Some console hosts deliver only the composed Unicode
+            // character with the Alt release. Raw keypad records above
+            // take precedence and consume any duplicate composition.
+            IF BasicKeyMap.IsAltKey(inputRecord:VirtualKey) .AND. inputRecord:UnicodeCharacter != 0 .AND. (modifiers & BasicKeyMap.ControlModifier) == 0
+                VAR composed := BasicKeyMap.CharacterKey((CHAR)inputRecord:UnicodeCharacter,0,0)
+                IF composed != NULL
+                    Queue:Post(composed)
+                ENDIF
+            ENDIF
             RETURN
         ENDIF
         VAR translated := BasicKeyMap.FromKey(inputRecord:VirtualKey,(CHAR)inputRecord:UnicodeCharacter,modifiers,scan)
         VAR key := translated?:WithPhysicalMetadata(flags) ?? metadata
-        FOR VAR index := 1 UPTO Math.Max(1,(INT)inputRecord:RepeatCount)
+        FOR VAR index := 1 UPTO repetitions
             PostKey(key,inputRecord:VirtualKey)
         NEXT
     END METHOD

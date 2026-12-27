@@ -35,6 +35,18 @@ PUBLIC PARTIAL CLASS BasicSession
             CASE "LLIST"
                 ListProgram(parser,keyword == "LLIST",cancellation)
                 _stopped := TRUE
+            CASE "DELETE"
+                ReadProgramRange(parser,OUT VAR low,OUT VAR high)
+                RequireEnd(parser)
+                _program:DeleteRange(low,high)
+                ClearExecution()
+                _stopped := TRUE
+            CASE "RENUM"
+                RenumberProgram(parser)
+                _stopped := TRUE
+            CASE "EDIT"
+                EditProgram(parser)
+                _stopped := TRUE
             END SWITCH
         CATCH AS UnauthorizedAccessException
             THROW BasicRuntimeException{70}
@@ -85,6 +97,9 @@ PUBLIC PARTIAL CLASS BasicSession
     PRIVATE METHOD ApplyProgramTransition(program AS BasicProgram, transition AS BasicProgramTransition) AS VOID
         _program := program
         _destination := NULL
+        IF transition != BasicProgramTransition.MergeProgram
+            _traceEnabled := FALSE
+        ENDIF
         ClearExecution()
         IF transition == BasicProgramTransition.RunProgram .OR. transition == BasicProgramTransition.RunKeepingFiles
             StartProgram(-1)

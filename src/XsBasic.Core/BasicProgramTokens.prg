@@ -17,6 +17,35 @@ INTERNAL SEALED CLASS BasicProgramTokens
         SELF:Tokens := BasicLexer.Tokenize(source,literals)
     END CONSTRUCTOR
 
+    INTERNAL METHOD RenumberReferences(oldNumber AS INT, numbers AS IReadOnlyDictionary<INT,INT>, diagnostics AS List<STRING>) AS BasicProgramTokens
+        VAR changed := BYTE[]{Bytes:Length+1}
+        Array.Copy(Bytes,changed,Bytes:Length)
+        LOCAL inChain := FALSE AS LOGIC
+        FOR VAR index := 0 UPTO Tokens:Count-1
+            VAR token := Tokens[index]
+            IF token:Kind == BasicTokenKind.Keyword .AND. token:Text == "CHAIN"
+                inChain := TRUE
+            ELSEIF token:Text == ":" .OR. token:Text == "ELSE"
+                inChain := FALSE
+            ENDIF
+            IF token:LineReferenceOffset < 0 .OR. inChain
+                LOOP
+            ENDIF
+            VAR position := token:LineReferenceOffset+1
+            VAR target := ReadWord(changed,position)
+            IF target == 0 .AND. index >= 2 .AND. Tokens[index-1]:Text == "GOTO" .AND. Tokens[index-2]:Text == "ERROR"
+                LOOP
+            ENDIF
+            IF numbers:TryGetValue(target,OUT VAR replacement)
+                changed[position] := (BYTE)(replacement & 255)
+                changed[position+1] := (BYTE)(replacement >> 8)
+            ELSE
+                diagnostics:Add("Undefined line "+target:ToString(CultureInfo.InvariantCulture)+" in "+oldNumber:ToString(CultureInfo.InvariantCulture))
+            ENDIF
+        NEXT
+        RETURN Read(changed,0,OUT NULL)
+    END METHOD
+
     INTERNAL STATIC METHOD FromSource(source AS STRING) AS BasicProgramTokens
         VAR encoded := List<BYTE>{}
         VAR endOfText := source:IndexOfAny(<CHAR>{(CHAR)0,(CHAR)26})

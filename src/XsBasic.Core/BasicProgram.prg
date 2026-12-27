@@ -21,11 +21,15 @@ PUBLIC SEALED CLASS BasicProgramLine
         SELF:Number := number
         _body := body
     END CONSTRUCTOR
+
+    INTERNAL METHOD Renumber(numbers AS IReadOnlyDictionary<INT,INT>, diagnostics AS List<STRING>) AS BasicProgramLine
+        RETURN BasicProgramLine{numbers[Number],_body:RenumberReferences(Number,numbers,diagnostics)}
+    END METHOD
 END CLASS
 
 PUBLIC CLASS BasicProgram
     PRIVATE CONST NumberedLinePattern := "^\s*([0-9]+)(.*)$" AS STRING
-    PRIVATE INITONLY _lines := SortedDictionary<INT,BasicProgramLine>{} AS SortedDictionary<INT,BasicProgramLine>
+    PRIVATE _lines := SortedDictionary<INT,BasicProgramLine>{} AS SortedDictionary<INT,BasicProgramLine>
     PUBLIC PROPERTY LastLineNumber AS INT AUTO GET INTERNAL SET
     PUBLIC PROPERTY IsProtected AS LOGIC AUTO GET INTERNAL SET
 
@@ -64,19 +68,15 @@ PUBLIC CLASS BasicProgram
     END METHOD
 
     PUBLIC METHOD TryEdit(source AS STRING) AS LOGIC
-        VAR matched := Regex.Match(source,NumberedLinePattern,RegexOptions.Singleline)
-        IF !matched:Success
+        IF !TryReadNumberedLine(source,OUT VAR number,OUT VAR body)
             RETURN FALSE
         ENDIF
         RequireReadable()
-        IF !Int32.TryParse(matched:Groups[1]:Value, OUT VAR number) .OR. number > 65529
-            THROW BasicRuntimeException{"Syntax error"}
-        ENDIF
         IF BasicText.Encode(source):Length > 255
             THROW BasicRuntimeException{23}
         ENDIF
-        VAR body := matched:Groups[2]:Value
-        IF body:StartsWith(' ')
+        // MAINBX removes one space except for the special line-zero case.
+        IF number != 0 .AND. body:StartsWith(' ')
             body := body:Substring(1)
         ENDIF
         IF String.IsNullOrWhiteSpace(body)
@@ -87,6 +87,20 @@ PUBLIC CLASS BasicProgram
             _lines[number] := BasicProgramLine{number,body}
         ENDIF
         LastLineNumber := number
+        RETURN TRUE
+    END METHOD
+
+    INTERNAL STATIC METHOD TryReadNumberedLine(source AS STRING, number OUT INT, body OUT STRING) AS LOGIC
+        VAR matched := Regex.Match(source,NumberedLinePattern,RegexOptions.Singleline)
+        number := 0
+        body := ""
+        IF !matched:Success
+            RETURN FALSE
+        ENDIF
+        IF !Int32.TryParse(matched:Groups[1]:Value,NumberStyles.None,CultureInfo.InvariantCulture,OUT number) .OR. number > 65529
+            THROW BasicRuntimeException{2}
+        ENDIF
+        body := matched:Groups[2]:Value
         RETURN TRUE
     END METHOD
 
@@ -108,6 +122,49 @@ PUBLIC CLASS BasicProgram
         result:LastLineNumber := LastLineNumber
         result:IsProtected := IsProtected
         RETURN result
+    END METHOD
+
+    INTERNAL METHOD DeleteRange(low AS INT, high AS INT) AS VOID
+        VAR numbers := List<INT>{}
+        FOREACH entry AS BasicProgramLine IN ExecutionLines
+            IF entry:Number >= low .AND. entry:Number <= high
+                numbers:Add(entry:Number)
+            ENDIF
+        NEXT
+        IF numbers:Count == 0
+            THROW BasicRuntimeException{5}
+        ENDIF
+        FOREACH number AS INT IN numbers
+            _lines:Remove(number)
+        NEXT
+    END METHOD
+
+    INTERNAL METHOD Renumber(first AS INT, old AS INT, increment AS INT, diagnostics AS List<STRING>) AS Dictionary<INT,INT>
+        VAR numbers := Dictionary<INT,INT>{}
+        LOCAL nextNumber := first AS INT
+        FOREACH entry AS BasicProgramLine IN ExecutionLines
+            IF entry:Number < old
+                IF entry:Number >= first
+                    THROW BasicRuntimeException{5}
+                ENDIF
+                numbers:Add(entry:Number,entry:Number)
+            ELSE
+                IF nextNumber > 65529
+                    THROW BasicRuntimeException{5}
+                ENDIF
+                numbers:Add(entry:Number,nextNumber)
+                nextNumber += increment
+            ENDIF
+        NEXT
+        VAR replacement := SortedDictionary<INT,BasicProgramLine>{}
+        FOREACH entry AS BasicProgramLine IN ExecutionLines
+            VAR updated := entry:Renumber(numbers,diagnostics)
+            replacement:Add(updated:Number,updated)
+        NEXT
+        // Preserve the protected flag and DOT, as RESEQ does. The original
+        // records remain intact until the complete new numbering is valid.
+        _lines := replacement
+        RETURN numbers
     END METHOD
 
     INTERNAL STATIC METHOD IsNumberedLine(source AS STRING) AS LOGIC

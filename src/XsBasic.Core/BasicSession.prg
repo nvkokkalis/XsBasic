@@ -24,6 +24,7 @@ PUBLIC PARTIAL CLASS BasicSession
     PRIVATE _lineNumber := -1 AS INT
     PRIVATE _destination AS BasicAddress?
     PRIVATE _continuation AS BasicAddress?
+    PRIVATE _traceEnabled AS LOGIC
     PRIVATE INITONLY _returns := Stack<BasicAddress>{} AS Stack<BasicAddress>
     PRIVATE INITONLY _forLoops := List<BasicForFrame>{} AS List<BasicForFrame>
     PRIVATE INITONLY _whileLoops := List<BasicWhileFrame>{} AS List<BasicWhileFrame>
@@ -158,14 +159,14 @@ PUBLIC PARTIAL CLASS BasicSession
         IF following == NULL
             RETURN NULL
         ENDIF
-        RETURN BasicAddress{following:Number,0}
+        RETURN BasicAddress{following:Number,0,0,TRUE}
     END METHOD
 
     PRIVATE METHOD JumpLine(number AS INT) AS VOID
         IF _program:FindLine(number) == NULL
             THROW BasicRuntimeException{"Undefined line number"}
         ENDIF
-        _destination := BasicAddress{number,0}
+        _destination := BasicAddress{number,0,0,TRUE}
     END METHOD
 
     PRIVATE METHOD ExecuteFrom(first AS BasicAddress, cancellation AS CancellationToken) AS VOID
@@ -178,6 +179,9 @@ PUBLIC PARTIAL CLASS BasicSession
             _currentStatement := address
             _terminal:WaitUntilReady(cancellation)
             TRY
+                IF _traceEnabled .AND. address:EntersLine
+                    WriteText("["+address:LineNumber:ToString(CultureInfo.InvariantCulture)+"]")
+                ENDIF
                 Execute(TokensAt(address),address:TokenIndex,address:NextItemsToSkip,cancellation)
             CATCH ex AS BasicRuntimeException
                 IF !TrapError(ex)
@@ -318,6 +322,9 @@ PUBLIC PARTIAL CLASS BasicSession
             CASE "NEW"
             CASE "LIST"
             CASE "LLIST"
+            CASE "DELETE"
+            CASE "RENUM"
+            CASE "EDIT"
                 parser:Take()
                 ExecuteProgramCommand(keyword,parser,cancellation)
                 IF _stopped .OR. _destination != NULL
@@ -376,13 +383,11 @@ PUBLIC PARTIAL CLASS BasicSession
             CASE "WEND"
                 parser:Take()
                 EndWhile(parser,statementStart)
-            CASE "EDIT"
+            CASE "TRON"
+            CASE "TROFF"
                 parser:Take()
-                VAR target := ReadListingLineNumber(parser)
                 RequireEnd(parser)
-                RequestEdit(target,0,FALSE)
-                _stopped := TRUE
-                RETURN
+                _traceEnabled := keyword == "TRON"
             CASE "CLEAR"
                 parser:Take()
                 RequireEnd(parser)

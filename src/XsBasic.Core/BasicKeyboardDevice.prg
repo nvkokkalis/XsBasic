@@ -6,7 +6,7 @@ NAMESPACE XsBasic.Core
 // The same logical keystrokes feed the editor and both keyboard functions.
 INTERNAL SEALED CLASS BasicKeyboardDevice
     PRIVATE INITONLY _source AS IBasicKeySource
-    PRIVATE INITONLY _queue AS BasicKeyboardQueue?
+    PRIVATE INITONLY _actionSource AS IBasicKeyboardActionSource?
     PRIVATE INITONLY _expanded := Queue<BasicKeyStroke>{} AS Queue<BasicKeyStroke>
     PRIVATE INITONLY _pending := BasicKeyboardBuffer{} AS BasicKeyboardBuffer
     PRIVATE INITONLY _gate := OBJECT{} AS OBJECT
@@ -19,7 +19,7 @@ INTERNAL SEALED CLASS BasicKeyboardDevice
 
     PUBLIC CONSTRUCTOR(source AS IBasicKeySource)
         _source := source
-        _queue := source ASTYPE BasicKeyboardQueue
+        _actionSource := source ASTYPE IBasicKeyboardActionSource
     END CONSTRUCTOR
 
     PUBLIC METHOD Read(cancellation AS CancellationToken) AS BasicKeyStroke?
@@ -101,8 +101,8 @@ INTERNAL SEALED CLASS BasicKeyboardDevice
     PUBLIC METHOD WaitUntilReady(cancellation AS CancellationToken) AS VOID
         cancellation.ThrowIfCancellationRequested()
         _source:WaitUntilReady(cancellation)
-        IF _queue != NULL
-            DO WHILE _queue:TryReadAction(OUT VAR action)
+        IF _actionSource != NULL
+            DO WHILE _actionSource:TryReadAction(OUT VAR action)
                 cancellation.ThrowIfCancellationRequested()
                 ActionHandler?:Invoke(action)
             ENDDO

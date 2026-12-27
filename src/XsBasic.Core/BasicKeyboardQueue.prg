@@ -6,6 +6,7 @@ NAMESPACE XsBasic.Core
 PUBLIC ENUM BasicKeyboardAction
     TogglePrinterEcho
     PrintScreen
+    Pause
 END ENUM
 
 PUBLIC SEALED CLASS BasicKeyStroke
@@ -57,6 +58,10 @@ PUBLIC INTERFACE IBasicKeySource
     METHOD WaitUntilReady(cancellation AS CancellationToken) AS VOID
 END INTERFACE
 
+PUBLIC INTERFACE IBasicKeyboardActionSource
+    METHOD TryReadAction(action OUT BasicKeyboardAction) AS LOGIC
+END INTERFACE
+
 // Physical consoles can edit an automatic-line body with cancellable key
 // reads. The native terminal and redirected input use their existing readers.
 PUBLIC INTERFACE IBasicConsoleLineSource
@@ -77,21 +82,34 @@ PUBLIC INTERFACE IBasicBoundedConsoleLineSource INHERIT IBasicEditableConsoleLin
 END INTERFACE
 
 // A host posts keys without waiting. The interpreter is the sole consumer.
-PUBLIC SEALED CLASS BasicKeyboardQueue IMPLEMENTS IBasicKeySource, IDisposable
+PUBLIC SEALED CLASS BasicKeyboardQueue IMPLEMENTS IBasicKeySource, IBasicKeyboardActionSource, IDisposable
     PRIVATE INITONLY _keys := BlockingCollection<BasicKeyStroke>{} AS BlockingCollection<BasicKeyStroke>
     PRIVATE INITONLY _ready := ManualResetEventSlim{TRUE} AS ManualResetEventSlim
     PRIVATE INITONLY _gate := OBJECT{} AS OBJECT
     PRIVATE INITONLY _actions := ConcurrentQueue<BasicKeyboardAction>{} AS ConcurrentQueue<BasicKeyboardAction>
+    PUBLIC PROPERTY IsPaused AS LOGIC => !_ready:IsSet
 
     PUBLIC METHOD Post(key AS BasicKeyStroke) AS LOGIC
+        RETURN Post(key,FALSE)
+    END METHOD
+
+    // Break and cancellation keys remain available even during a pause.
+    PUBLIC METHOD PostInterrupt(key AS BasicKeyStroke) AS LOGIC
+        RETURN Post(key,TRUE)
+    END METHOD
+
+    PRIVATE METHOD Post(key AS BasicKeyStroke, interrupt AS LOGIC) AS LOGIC
         Monitor.Enter(_gate)
         TRY
             IF !_ready:IsSet
-                IF key:IsRelease .OR. key:IsPhysicalOnly
+                IF interrupt
+                    _ready:Set()
+                ELSEIF key:IsRelease .OR. key:IsPhysicalOnly
+                    RETURN TRUE
+                ELSE
+                    _ready:Set()
                     RETURN TRUE
                 ENDIF
-                _ready:Set()
-                RETURN TRUE
             ENDIF
             RETURN _keys:TryAdd(key)
         CATCH AS InvalidOperationException
@@ -111,6 +129,10 @@ PUBLIC SEALED CLASS BasicKeyboardQueue IMPLEMENTS IBasicKeySource, IDisposable
             IF _keys:IsAddingCompleted
                 RETURN FALSE
             ENDIF
+            IF action == BasicKeyboardAction.Pause
+                _ready:Reset()
+                RETURN TRUE
+            ENDIF
             IF !_ready:IsSet
                 _ready:Set()
                 RETURN TRUE
@@ -123,7 +145,7 @@ PUBLIC SEALED CLASS BasicKeyboardQueue IMPLEMENTS IBasicKeySource, IDisposable
         END TRY
     END METHOD
 
-    INTERNAL METHOD TryReadAction(action OUT BasicKeyboardAction) AS LOGIC
+    PUBLIC METHOD TryReadAction(action OUT BasicKeyboardAction) AS LOGIC
         RETURN _actions:TryDequeue(OUT action)
     END METHOD
 
@@ -146,14 +168,7 @@ PUBLIC SEALED CLASS BasicKeyboardQueue IMPLEMENTS IBasicKeySource, IDisposable
     END METHOD
 
     PUBLIC METHOD Pause() AS VOID
-        Monitor.Enter(_gate)
-        TRY
-            IF !_keys:IsAddingCompleted
-                _ready:Reset()
-            ENDIF
-        FINALLY
-            Monitor.Exit(_gate)
-        END TRY
+        PostAction(BasicKeyboardAction.Pause)
     END METHOD
 
     PUBLIC METHOD WaitUntilReady(cancellation AS CancellationToken) AS VOID

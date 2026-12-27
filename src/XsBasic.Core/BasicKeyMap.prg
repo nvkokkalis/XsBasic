@@ -8,6 +8,22 @@ PUBLIC STATIC CLASS BasicKeyMap
     PUBLIC CONST ControlModifier := 4 AS BYTE
     PUBLIC CONST AltModifier := 8 AS BYTE
 
+    PUBLIC STATIC METHOD ControlAction(virtualKey AS INT, modifiers AS BYTE) AS BasicKeyboardAction?
+        VAR controlled := (modifiers & ControlModifier) != 0
+        IF virtualKey == 0x2C // Print Screen
+            IF controlled
+                RETURN BasicKeyboardAction.TogglePrinterEcho
+            ELSEIF (modifiers & ShiftModifier) != 0
+                RETURN BasicKeyboardAction.PrintScreen
+            ENDIF
+        ELSEIF virtualKey == 0x13 .AND. !controlled
+            RETURN BasicKeyboardAction.Pause
+        ELSEIF controlled .AND. (modifiers & AltModifier) == 0 .AND. (virtualKey == 0x90 .OR. virtualKey == 'S')
+            RETURN BasicKeyboardAction.Pause
+        ENDIF
+        RETURN NULL
+    END METHOD
+
     PUBLIC STATIC METHOD EditorCode(key AS BasicKeyStroke) AS INT
         IF !key:IsExtended
             RETURN key:CharacterCode
@@ -194,6 +210,11 @@ PUBLIC STATIC CLASS BasicKeyMap
             RETURN (BYTE)navigation
         ENDIF
         SWITCH key
+        CASE 0x13 // Pause
+        CASE 0x90 // Num Lock
+            RETURN 0x45
+        CASE 0x2C // Print Screen
+            RETURN 0x37
         CASE '0'
             RETURN 11
         CASE 8

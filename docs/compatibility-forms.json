@@ -622,13 +622,16 @@
           "tests": [
             "XsBasic.Tests.KeyboardTests.InkeyConsumesOneLogicalKeyAndUsesExtendedAscii",
             "XsBasic.Tests.KeyboardTests.KeyboardFunctionsShareQueueAndFixedInputDoesNotEcho",
+            "XsBasic.Tests.ConsoleKeyboardTests.PhysicalConsolePauseConsumesResumeKey",
+            "XsBasic.Tests.ConsoleKeyboardTests.ConsoleCancellationKeyRemainsAvailableWhilePaused",
+            "XsBasic.Tests.ConsoleKeyboardTests.PhysicalConsolePrinterControlsFireOnceAndKeepKeysOutOfInput",
             "XsBasic.Tests.ReferenceTerminalFormTests.RedirectedEofPreservesLookaheadAcrossInputForms",
             "XsBasic.Tests.EventTests.GuestBiosKeysPassTrapsOnceBeforeMacroExpansion",
             "XsBasic.Tests.EventTests.BloadCompletesTheGuestKeyboardBlockBeforeTrappingKeys"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #INKEY$",
-            "GIOKYB INKEY/INKMAP/POLKEY/KEYTRP; 1989 User's Guide redirection"
+            "GIOKYB INKEY/INKMAP/POLKEY/KEYTRP/CNTCCN; 1989 User's Guide redirection and later physical keyboard controls"
           ]
         }
       ]
@@ -672,6 +675,7 @@
           "tests": [
             "XsBasic.Tests.KeyboardTests.InputFunctionValidatesCountAndFileNumberAndReportsEof",
             "XsBasic.Tests.KeyboardTests.KeyboardFunctionsShareQueueAndFixedInputDoesNotEcho",
+            "XsBasic.Tests.ConsoleKeyboardTests.PhysicalConsolePauseConsumesResumeKey",
             "XsBasic.Tests.SequentialFileTests.FileWidthNumericPrefixesAndNestedFixedInput",
             "XsBasic.Tests.ReferenceTerminalFormTests.ExplicitKeyboardAndScreenRemainSeparateFromRedirectedStreams"
           ],

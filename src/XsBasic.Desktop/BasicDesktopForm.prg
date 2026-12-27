@@ -12,6 +12,7 @@ NAMESPACE XsBasic.Desktop
 PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form
     PRIVATE INITONLY _filename AS STRING?
     PRIVATE INITONLY _keyboard := BasicKeyboardQueue{} AS BasicKeyboardQueue
+    PRIVATE INITONLY _physicalKeyboard AS BasicPhysicalKeyboard
     PRIVATE INITONLY _publisher := BasicDisplayPublisher{} AS BasicDisplayPublisher
     PRIVATE INITONLY _shutdown := CancellationTokenSource{} AS CancellationTokenSource
     PRIVATE INITONLY _runner AS BasicInteractiveRunner
@@ -24,7 +25,6 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form
     PRIVATE _lastScanCode AS BYTE
     PRIVATE _lastModifiers AS BYTE
     PRIVATE _lastTrapModifiers AS BYTE
-    PRIVATE _printScreenHandled AS LOGIC
     PUBLIC PROPERTY ExitCode AS INT AUTO GET PRIVATE SET
 
     [DllImport("user32.dll")];
@@ -51,6 +51,7 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form
     PUBLIC CONSTRUCTOR(filename AS STRING?, printers AS BasicPrinters, profile AS BasicVideoProfile, doubleMath AS LOGIC, options AS BasicSessionOptions)
         SUPER()
         _filename := filename
+        _physicalKeyboard := BasicPhysicalKeyboard{_keyboard}
         VAR terminal := BasicTextTerminal{_keyboard,TextWriter.Null,_publisher,profile}
         _runner := BasicInteractiveRunner{terminal,printers,doubleMath,options}
         _display:PenInput := _runner:PeripheralInput
@@ -100,15 +101,10 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form
         _lastModifiers := (BYTE)(IIF((keyData & Keys.Shift) != Keys.None,1,0) | IIF(controlPressed,4,0) | IIF((keyData & Keys.Alt) != Keys.None,8,0))
         _lastScanCode := (BYTE)((msg:LParam:ToInt64() >> 16) & 255)
         _lastTrapModifiers := ReadTrapModifiers(_lastModifiers,(msg:LParam:ToInt64() & 0x1000000) != 0)
-        IF code == Keys.PrintScreen .AND. PostPrintScreen(keyData)
-            _printScreenHandled := TRUE
-            _keyboard:Post(BasicKeyStroke{0,IIF(_lastScanCode == 0,(BYTE)55,_lastScanCode),_lastModifiers,0,_lastTrapModifiers,FALSE,TRUE})
-            RETURN TRUE
-        ENDIF
         IF code == Keys.Cancel .OR. (controlPressed .AND. (code == Keys.Pause .OR. code == Keys.Scroll))
             VAR breakModifiers := ReadTrapModifiers(4,FALSE)
             IF _runner:CanTrapBreak(breakModifiers)
-                _keyboard:Post(BasicKeyStroke{0,70,4,0,breakModifiers,FALSE,TRUE})
+                _keyboard:PostInterrupt(BasicKeyStroke{0,70,4,0,breakModifiers,FALSE,TRUE})
             ELSE
                 _runner:RequestBreak()
             ENDIF
@@ -118,8 +114,9 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form
             _runner:RequestBreak()
             RETURN TRUE
         ENDIF
-        IF code == Keys.Pause .OR. (controlPressed .AND. (code == Keys.NumLock .OR. code == Keys.S))
-            _keyboard:Pause()
+        VAR scan := IIF(_lastScanCode == 0,BasicKeyMap.PhysicalScanCode((INT)code),_lastScanCode)
+        VAR physical := BasicKeyStroke{0,scan,_lastModifiers,0,_lastTrapModifiers,FALSE,TRUE}
+        IF _physicalKeyboard:HandleControlKey((INT)code,physical)
             RETURN TRUE
         ENDIF
         VAR translated := BasicKeyMap.FromKey((INT)code,(CHAR)0,_lastModifiers,_lastScanCode)
@@ -141,15 +138,6 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form
         RETURN (BYTE)((modifiers & 12) | shifts | IIF((GetKeyState(0x91) & 1) != 0,16,0) | IIF((GetKeyState(0x90) & 1) != 0,32,0) | IIF((GetKeyState(0x14) & 1) != 0,64,0) | IIF(extended,128,0))
     END METHOD
 
-    PRIVATE METHOD PostPrintScreen(keyData AS Keys) AS LOGIC
-        IF (keyData & Keys.Control) != Keys.None
-            RETURN _keyboard:PostAction(BasicKeyboardAction.TogglePrinterEcho)
-        ELSEIF (keyData & Keys.Shift) != Keys.None
-            RETURN _keyboard:PostAction(BasicKeyboardAction.PrintScreen)
-        ENDIF
-        RETURN FALSE
-    END METHOD
-
     PROTECTED OVERRIDE METHOD OnKeyUp(e AS KeyEventArgs) AS VOID
         SUPER:OnKeyUp(e)
         VAR scan := BasicKeyMap.PhysicalScanCode((INT)e:KeyCode)
@@ -159,13 +147,10 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form
         IF scan != 0
             VAR modifiers := (BYTE)(IIF(e:Shift,1,0) | IIF(e:Control,4,0) | IIF(e:Alt,8,0))
             VAR flags := ReadTrapModifiers(modifiers,(_lastTrapModifiers & 128) != 0 .AND. scan == _lastScanCode)
-            _keyboard:Post(BasicKeyStroke{0,scan,modifiers,0,flags,TRUE,TRUE})
-        ENDIF
-        IF e:KeyCode == Keys.PrintScreen
-            IF !_printScreenHandled
-                PostPrintScreen(e:KeyData)
+            VAR physical := BasicKeyStroke{0,scan,modifiers,0,flags,TRUE,TRUE}
+            IF !_physicalKeyboard:HandleControlKey((INT)e:KeyCode,physical)
+                _keyboard:Post(physical)
             ENDIF
-            _printScreenHandled := FALSE
         ENDIF
     END METHOD
 

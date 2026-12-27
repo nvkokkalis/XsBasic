@@ -2,6 +2,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="..\XsBasic.Core\XsBasic.Core.xsproj" />
+    <InternalsVisibleTo Include="XsBasic.Tests" />
   </ItemGroup>
   <PropertyGroup>
     <Name>ConsoleApplication</Name>

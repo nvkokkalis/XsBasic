@@ -63,7 +63,7 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 | BasicDisplaySnapshot | Immutable text or indexed-pixel frame data |
 | BasicFrameRenderer | Convert snapshots to native-size ARGB rasters |
 | BasicDisplayPublisher | Atomically publish immutable frames, coalescing screen mutations at 30 Hz |
-| BasicKeyboardQueue | Transfer CP437 keystrokes to the interpreter with cancellable reads |
+| BasicKeyboardQueue / BasicPhysicalKeyboard | Transfer CP437 keystrokes and physical keyboard controls through a cancellable queue. Share pause/resume and printer control behavior across Windows hosts. |
 | BasicKeyboardDevice / BasicKeyboardBuffer / IBasicKeySource | Share logical keystrokes, physical scan status and the BIOS ring between guest memory, raw input functions and the line editor |
 | BasicKeyMap | Translate host keys and modifiers into IBM scan codes and e-ASCII values |
 | BasicFunctionKeys | Store session-owned soft-key definitions and provide status-label and editor shortcut mappings |
@@ -92,6 +92,8 @@ The ASCII codec scans historical DOS logical lines before tokenization and treat
 BasicProgram determines numbered-edit emptiness from the same tokenized body used for stored execution. Ordinary edits and ASCII imports delete empty entries, while AUTO advances its line number and DOT with the installed program image preserved. A nonempty AUTO edit uses the normal transactional program replacement path.
 
 The terminal supports stream I/O and a concurrent keyboard queue. Stream fixtures provide deterministic transcripts. On the interpreter thread the screen editor assembles logical lines directly from page-owned cells, extents and line terminators, reflows edited rows within the scrolling region and protects program input prompts. The interactive runner owns a cancellation token for each prompt and command, so the host can interrupt execution or blocked input without ending the interpreter session. Cancellation is also checked between statements and propagated through expressions and user functions. Program-line EDIT and automatic syntax-error editing communicate an edit request to the runner.
+
+BasicPhysicalKeyboard recognizes Pause, Ctrl+NumLock, the Ctrl+S alias and printer keyboard controls. BasicConsoleKeyboard translates Windows console records, including make/release metadata and ordinary key repetition, into BasicKeyboardQueue. The physical CLI pumps bounded input batches at readiness checkpoints and continues polling with cancellation during a pause. Both keyboard sources expose the optional IBasicKeyboardActionSource protocol for printer actions, including wakeups during blocked input. The resume key is consumed, repeated Pause remains suspended, and Print Screen make/release pairs trigger a single action. Windows console handling can consume Pause and its resume key before a record reaches BASIC.
 
 Logical-line editing uses the current physical-row end to distinguish an overwrite-mode linefeed from a split at the insert cursor. Explicit LF consumes a terminator row after a completely filled row, preserving screen and graphics cell coordinates through reflow and scrolling. Tab insertion and the source-defined insert-cancelling controls use the shared editor state.
 

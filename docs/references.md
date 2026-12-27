@@ -59,6 +59,8 @@ For advanced graphics, inspect ADVGRP GPUTG/GTARRY, GENGRP SCANN/XDELT/YDELT, BI
 
 For DRAW and PLAY macro grammar, inspect MACLNG FETCHR/FETCHZ, VALSC3 and SCNVAR for space skipping, repeated signs, raw VARPTR$ values and the terminated 40-character reference buffer. GWSTS PLYNU3 calls VALSC2 for literal note lengths. The local PC-BASIC PLAY entry corroborates literal note lengths and specifies single semicolon command separators.
 
+For physical keyboard controls, inspect GIOKYB POLKEY/CNTCCN and the local PC-BASIC keyboard editing/execution sections for Pause, resume-key consumption and Ctrl/Shift+PrintScreen. The earlier GIOKYB KYBLOC/KYBLOF report the BASIC queue count and free space, while the later LOC reference specifies zero for KYBD:. The authentic comparison backlog retains the queue-count question.
+
 The [compatibility forms inventory](compatibility-forms.json) records the source evidence, tested behavior and disposition for each syntax form. The [authentic comparison backlog](authentic-comparison.md) gives reproducible probes for historical behavior that requires a running 3.23 executable or original device.
 
 For continued program lines and screen editing, inspect SCNEDT DSKCHI/OUTCH2, GWLIST LISPRT and SCNDRV LTABIL/LFEED/LFWRAP/CTLITB. Chapter 4 of the local Microsoft guide describes Insert+Tab and Ctrl+Enter. Its communications appendix describes full-queue errors and input retry. Searchable copies are available under the [screen editor chapter](https://gw-basic.netlify.app/files/tuts/gw-man/chapter%204) and [communications appendix](https://gw-basic.netlify.app/files/tuts/gw-man/appendix%20f).

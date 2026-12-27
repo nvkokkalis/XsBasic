@@ -2,32 +2,16 @@ USING System
 USING System.Text
 USING System.Threading
 USING System.Runtime.InteropServices
-USING System.Collections.Concurrent
 USING Microsoft.Win32.SafeHandles
 USING XsBasic.Core
 NAMESPACE XsBasic.Cli
 
-[StructLayout(LayoutKind.Sequential)];
-INTERNAL STRUCT BasicConsoleInputRecord
-    PUBLIC EventType AS WORD
-    PUBLIC Padding AS WORD
-    PUBLIC KeyDown AS INT
-    PUBLIC RepeatCount AS WORD
-    PUBLIC VirtualKey AS WORD
-    PUBLIC ScanCode AS WORD
-    PUBLIC UnicodeCharacter AS WORD
-    PUBLIC ControlState AS DWORD
-END STRUCT
-
 // The physical console's line editor and keyboard functions share native
 // key records, including release and modifier state. Redirected streams use
 // BasicStreamKeySource and keep their original line-reading behavior.
-INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicConsoleLineSource, IBasicBoundedConsoleLineSource, IDisposable
+INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicKeyboardActionSource, IBasicConsoleLineSource, IBasicBoundedConsoleLineSource, IDisposable
     PRIVATE INITONLY _gate := OBJECT{} AS OBJECT
-    PRIVATE _repeated AS BasicKeyStroke?
-    PRIVATE _repeatCount AS INT
-    PRIVATE _shiftMask AS BYTE
-    PRIVATE INITONLY _hostKeys := ConcurrentQueue<BasicKeyStroke>{} AS ConcurrentQueue<BasicKeyStroke>
+    PRIVATE INITONLY _keyboard := BasicConsoleKeyboard{} AS BasicConsoleKeyboard
     PRIVATE INITONLY _attached AS SafeFileHandle?
     PRIVATE INITONLY _screen AS BasicConsoleScreen?
 
@@ -56,51 +40,52 @@ INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicCo
     END METHOD
 
     PUBLIC METHOD Dispose() AS VOID
+        _keyboard:Dispose()
         _attached?:Dispose()
     END METHOD
 
     PUBLIC METHOD TryRead() AS BasicKeyStroke?
         Monitor.Enter(_gate)
         TRY
-            IF _hostKeys:TryDequeue(OUT VAR hostKey)
-                RETURN hostKey
-            ENDIF
-            IF _repeatCount > 0
-                _repeatCount--
-                RETURN _repeated
-            ENDIF
-            IF OperatingSystem.IsWindows()
-                VAR handle := IIF(_attached == NULL,GetStdHandle(-10),_attached:DangerousGetHandle())
-                IF GetNumberOfConsoleInputEvents(handle,OUT VAR available)
-                    DO WHILE available > 0
-                        IF !ReadConsoleInputW(handle,OUT VAR inputRecord,1,OUT VAR actual) .OR. actual == 0
-                            RETURN NULL
-                        ENDIF
-                        IF inputRecord:EventType == 1
-                            VAR rawKey := Translate(inputRecord)
-                            _repeated := rawKey
-                            _repeatCount := Math.Max(0,(INT)inputRecord:RepeatCount-1)
-                            RETURN rawKey
-                        ENDIF
-                        IF !GetNumberOfConsoleInputEvents(handle,OUT available)
-                            RETURN NULL
-                        ENDIF
-                    ENDDO
-                    RETURN NULL
-                ENDIF
-            ENDIF
-            IF _attached != NULL
-                RETURN NULL
-            ENDIF
-            IF !Console.KeyAvailable
-                RETURN NULL
-            ENDIF
-            VAR key := Console.ReadKey(TRUE)
-            VAR flags := (BYTE)(IIF((key:Modifiers & ConsoleModifiers.Shift) != 0,1,0) | IIF((key:Modifiers & ConsoleModifiers.Control) != 0,4,0) | IIF((key:Modifiers & ConsoleModifiers.Alt) != 0,8,0))
-            RETURN BasicKeyMap.FromKey((INT)key:Key,key:KeyChar,flags,0)
+            PumpInput(CancellationToken.None,FALSE)
+            RETURN _keyboard:Queue:TryRead()
         FINALLY
             Monitor.Exit(_gate)
         END TRY
+    END METHOD
+
+    // Read a bounded batch so control actions are noticed even when BASIC
+    // is executing statements without consuming ordinary keyboard input.
+    PRIVATE METHOD PumpInput(cancellation AS CancellationToken, discard AS LOGIC) AS LOGIC
+        IF OperatingSystem.IsWindows()
+            VAR handle := IIF(_attached == NULL,GetStdHandle(-10),_attached:DangerousGetHandle())
+            IF GetNumberOfConsoleInputEvents(handle,OUT VAR available)
+                LOCAL readAny := FALSE AS LOGIC
+                FOR VAR index := 1 UPTO (INT)Math.Min(available,256U)
+                    cancellation.ThrowIfCancellationRequested()
+                    IF !ReadConsoleInputW(handle,OUT VAR inputRecord,1,OUT VAR actual) .OR. actual == 0
+                        EXIT
+                    ENDIF
+                    readAny := TRUE
+                    IF !discard
+                        _keyboard:PostRecord(inputRecord)
+                    ENDIF
+                NEXT
+                RETURN readAny
+            ENDIF
+        ENDIF
+        IF _attached == NULL .AND. Console.KeyAvailable
+            VAR key := Console.ReadKey(TRUE)
+            IF !discard
+                _keyboard:PostConsoleKey(key)
+            ENDIF
+            RETURN TRUE
+        ENDIF
+        RETURN FALSE
+    END METHOD
+
+    PUBLIC METHOD TryReadAction(action OUT BasicKeyboardAction) AS LOGIC
+        RETURN _keyboard:Queue:TryReadAction(OUT action)
     END METHOD
 
     INTERNAL METHOD BreakStroke() AS BasicKeyStroke
@@ -112,29 +97,12 @@ INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicCo
     END METHOD
 
     INTERNAL METHOD PostHostKey(key AS BasicKeyStroke) AS VOID
-        _hostKeys:Enqueue(key)
-    END METHOD
-
-    PRIVATE METHOD Translate(inputRecord AS BasicConsoleInputRecord) AS BasicKeyStroke
-        VAR state := inputRecord:ControlState
-        VAR scan := (BYTE)(inputRecord:ScanCode & 255)
-        VAR down := inputRecord:KeyDown != 0
-        IF scan == 0x2A .OR. scan == 0x36
-            VAR shiftBit := (BYTE)IIF(scan == 0x2A,2,1)
-            _shiftMask := (BYTE)IIF(down,_shiftMask | shiftBit,_shiftMask & (255 ~ shiftBit))
-        ENDIF
-        VAR modifiers := (BYTE)(IIF((state & 16) != 0,1,0) | IIF((state & 12) != 0,4,0) | IIF((state & 3) != 0,8,0))
-        VAR physical := (BYTE)((modifiers & 12) | IIF((state & 16) != 0,IIF(_shiftMask == 0,3,_shiftMask),0) | IIF((state & 64) != 0,16,0) | IIF((state & 32) != 0,32,0) | IIF((state & 128) != 0,64,0) | IIF((state & 256) != 0,128,0))
-        IF !down
-            RETURN BasicKeyStroke{0,scan,modifiers,0,physical,TRUE,TRUE}
-        ENDIF
-        VAR translated := BasicKeyMap.FromKey(inputRecord:VirtualKey,(CHAR)inputRecord:UnicodeCharacter,modifiers,scan)
-        RETURN translated?:WithPhysicalMetadata(physical) ?? BasicKeyStroke{0,scan,modifiers,0,physical,FALSE,TRUE}
+        _keyboard:Queue:PostInterrupt(key)
     END METHOD
 
     PUBLIC METHOD Read(cancellation AS CancellationToken) AS BasicKeyStroke?
         DO WHILE TRUE
-            cancellation.ThrowIfCancellationRequested()
+            WaitUntilReady(cancellation)
             VAR key := TryRead()
             IF key != NULL
                 RETURN key
@@ -146,9 +114,9 @@ INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicCo
     PUBLIC METHOD DiscardPending() AS VOID
         Monitor.Enter(_gate)
         TRY
-            _repeatCount := 0
-            DO WHILE TryRead() != NULL
-                _repeatCount := 0
+            _keyboard:DiscardPending()
+            DO WHILE PumpInput(CancellationToken.None,TRUE)
+                NOP
             ENDDO
         FINALLY
             Monitor.Exit(_gate)
@@ -156,7 +124,19 @@ INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicCo
     END METHOD
 
     PUBLIC METHOD WaitUntilReady(cancellation AS CancellationToken) AS VOID
-        cancellation.ThrowIfCancellationRequested()
+        DO WHILE TRUE
+            cancellation.ThrowIfCancellationRequested()
+            Monitor.Enter(_gate)
+            TRY
+                PumpInput(cancellation,FALSE)
+                IF !_keyboard:Queue:IsPaused
+                    RETURN
+                ENDIF
+            FINALLY
+                Monitor.Exit(_gate)
+            END TRY
+            cancellation:WaitHandle:WaitOne(15)
+        ENDDO
     END METHOD
 
     PUBLIC METHOD ReadBody(maximumLength AS INT, cancellation AS CancellationToken, readKey AS Func<CancellationToken,BasicKeyStroke?>, suppressEnter AS LOGIC) AS STRING

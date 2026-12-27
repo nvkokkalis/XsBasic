@@ -9,6 +9,7 @@
   <ItemGroup>
     <None Include="..\..\docs\compatibility-forms.json" Link="CompatibilityForms.json" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\..\src\XsBasic.Core\XsBasic.Core.xsproj" />
+    <ProjectReference Include="..\..\src\XsBasic.Cli\XsBasic.Cli.xsproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.2" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" PrivateAssets="all" />

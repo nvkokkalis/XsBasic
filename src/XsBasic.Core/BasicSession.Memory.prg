@@ -12,6 +12,7 @@ PUBLIC PARTIAL CLASS BasicSession
         VAR mapped := relocation:Map(current)
         _continuation := relocation:Map(_continuation)
         _runtime:Errors:Relocate({ address => relocation:Map(address) })
+        _runtime:Events:Relocate({ address => relocation:Map(address) })
         _runtime:ExecutionStack:Relocate({ address => relocation:Map(address) })
         _variables:Memory:AcceptProjection(projected)
         AcceptProgram(projected)

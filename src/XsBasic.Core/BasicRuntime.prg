@@ -16,6 +16,7 @@ PUBLIC SEALED PARTIAL CLASS BasicRuntime
     INTERNAL PROPERTY DosEnvironment AS BasicDosEnvironment AUTO GET := BasicDosEnvironment{}
     INTERNAL PROPERTY Files AS BasicFileTable AUTO GET
     INTERNAL PROPERTY Peripherals AS BasicPeripheralServices AUTO GET
+    INTERNAL PROPERTY Events AS BasicEventTable AUTO GET
     PUBLIC PROPERTY ErrorCode AS INT => Errors:Code
     PUBLIC PROPERTY ErrorLine AS INT => Errors:Line
     PUBLIC PROPERTY Random AS BasicRandom AUTO GET := BasicRandom{}
@@ -37,9 +38,18 @@ PUBLIC SEALED PARTIAL CLASS BasicRuntime
         ExecutionStack := BasicExecutionStack{variables:Memory}
         Numeric := BasicNumericContext{terminal,Errors}
         Peripherals := BasicPeripheralServices{variables:Memory:Options:Peripherals,DosErrors}
+        Events := BasicEventTable{variables:Memory:Options:Peripherals:ClockSource}
+        ExecutionStack:EventFrameRemoved := { index => Events:ReturnFromHandler(index) }
+        terminal:Keyboard:TrapKey := { key => !DirectMode .AND. Events:HandleKey(key) }
+        Peripherals:Sound:QueueDecreased := { previous,current =>
+            IF !DirectMode
+                Events:NotifyPlay(previous,current)
+            ENDIF
+        }
         TRY
             Files := BasicFileTable{variables:Memory,DosErrors,terminal,printers,Peripherals:Serial}
         CATCH
+            terminal:Keyboard:TrapKey := NULL
             Peripherals:Dispose()
             THROW
         END TRY
@@ -56,6 +66,7 @@ PUBLIC SEALED PARTIAL CLASS BasicRuntime
     PUBLIC METHOD ClearLanguageState() AS VOID
         _hostedFunctions:Clear()
         ExecutionStack:Clear()
+        Events:Reset()
         Errors:Reset()
         Random:Reset()
         Terminal:Graphics:ResetDrawing()

@@ -2,6 +2,7 @@ USING System
 USING System.Text
 USING System.Threading
 USING System.Runtime.InteropServices
+USING System.Collections.Concurrent
 USING XsBasic.Core
 NAMESPACE XsBasic.Cli
 
@@ -25,6 +26,7 @@ INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicCo
     PRIVATE _repeated AS BasicKeyStroke?
     PRIVATE _repeatCount AS INT
     PRIVATE _shiftMask AS BYTE
+    PRIVATE INITONLY _hostKeys := ConcurrentQueue<BasicKeyStroke>{} AS ConcurrentQueue<BasicKeyStroke>
 
     [DllImport("kernel32.dll",SetLastError := TRUE)];
     PRIVATE STATIC EXTERN METHOD GetStdHandle(number AS INT) AS IntPtr
@@ -36,6 +38,9 @@ INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicCo
     PUBLIC METHOD TryRead() AS BasicKeyStroke?
         Monitor.Enter(_gate)
         TRY
+            IF _hostKeys:TryDequeue(OUT VAR hostKey)
+                RETURN hostKey
+            ENDIF
             IF _repeatCount > 0
                 _repeatCount--
                 RETURN _repeated
@@ -69,6 +74,18 @@ INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicCo
         FINALLY
             Monitor.Exit(_gate)
         END TRY
+    END METHOD
+
+    INTERNAL METHOD BreakStroke() AS BasicKeyStroke
+        VAR flags := (BYTE)4
+        IF OperatingSystem.IsWindows()
+            flags := (BYTE)(4 | IIF(Console.NumberLock,32,0) | IIF(Console.CapsLock,64,0))
+        ENDIF
+        RETURN BasicKeyStroke{0,70,4,0,flags,FALSE,TRUE}
+    END METHOD
+
+    INTERNAL METHOD PostHostKey(key AS BasicKeyStroke) AS VOID
+        _hostKeys:Enqueue(key)
     END METHOD
 
     PRIVATE METHOD Translate(inputRecord AS BasicConsoleInputRecord) AS BasicKeyStroke

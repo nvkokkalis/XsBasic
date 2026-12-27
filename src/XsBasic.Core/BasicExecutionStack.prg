@@ -14,15 +14,17 @@ END CLASS
 
 INTERNAL SEALED CLASS BasicReturnFrame INHERIT BasicControlFrame
     INTERNAL PROPERTY Address AS BasicAddress AUTO GET
+    INTERNAL PROPERTY EventIndex AS INT AUTO GET
 
-    INTERNAL CONSTRUCTOR(address AS BasicAddress)
+    INTERNAL CONSTRUCTOR(address AS BasicAddress, eventIndex := -1 AS INT)
         SUPER(8)
         SELF:Address := address
+        SELF:EventIndex := eventIndex
     END CONSTRUCTOR
 
     INTERNAL OVERRIDE METHOD Relocate(map AS Func<BasicAddress,BasicAddress?>) AS BasicControlFrame?
         VAR mapped := map(Address)
-        RETURN IIF(mapped == NULL,NULL,BasicReturnFrame{mapped})
+        RETURN IIF(mapped == NULL,NULL,BasicReturnFrame{mapped,EventIndex})
     END METHOD
 END CLASS
 
@@ -75,6 +77,7 @@ INTERNAL SEALED CLASS BasicExecutionStack
     PRIVATE _persistentBytes AS INT
     PRIVATE _transientBytes AS INT
     INTERNAL PROPERTY Depth AS INT => _frames:Count
+    INTERNAL PROPERTY EventFrameRemoved AS Action<INT>? AUTO GET SET
 
     INTERNAL CONSTRUCTOR(memory AS BasicDataSegment)
         _memory := memory
@@ -102,6 +105,10 @@ INTERNAL SEALED CLASS BasicExecutionStack
 
     INTERNAL METHOD Truncate(depth AS INT) AS VOID
         FOR VAR index := _frames:Count-1 DOWNTO depth
+            VAR frame := _frames[index] ASTYPE BasicReturnFrame
+            IF frame != NULL .AND. frame:EventIndex >= 0
+                EventFrameRemoved?:Invoke(frame:EventIndex)
+            ENDIF
             _persistentBytes -= _frames[index]:Size
             _frames:RemoveAt(index)
         NEXT

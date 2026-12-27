@@ -105,7 +105,16 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form
             _keyboard:Post(BasicKeyStroke{0,IIF(_lastScanCode == 0,(BYTE)55,_lastScanCode),_lastModifiers,0,_lastTrapModifiers,FALSE,TRUE})
             RETURN TRUE
         ENDIF
-        IF code == Keys.Cancel .OR. (controlPressed .AND. (code == Keys.C .OR. code == Keys.Pause .OR. code == Keys.Scroll))
+        IF code == Keys.Cancel .OR. (controlPressed .AND. (code == Keys.Pause .OR. code == Keys.Scroll))
+            VAR breakModifiers := ReadTrapModifiers(4,FALSE)
+            IF _runner:CanTrapBreak(breakModifiers)
+                _keyboard:Post(BasicKeyStroke{0,70,4,0,breakModifiers,FALSE,TRUE})
+            ELSE
+                _runner:RequestBreak()
+            ENDIF
+            RETURN TRUE
+        ENDIF
+        IF controlPressed .AND. code == Keys.C
             _runner:RequestBreak()
             RETURN TRUE
         ENDIF

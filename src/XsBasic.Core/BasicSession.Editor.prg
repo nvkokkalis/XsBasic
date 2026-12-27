@@ -205,6 +205,7 @@ PUBLIC PARTIAL CLASS BasicSession
             _restartStatement := RemapAddress(_restartStatement,numbers)
         ENDIF
         _runtime:Errors:Relocate({ address => RemapAddress(address,numbers) })
+        _runtime:Events:Relocate({ address => RemapAddress(address,numbers) })
         _runtime:ExecutionStack:Relocate({ address => RemapAddress(address,numbers) })
     END METHOD
 

@@ -11,6 +11,9 @@ PUBLIC SEALED CLASS BasicInteractiveRunner IMPLEMENTS IDisposable
     PRIVATE INITONLY _gate := OBJECT{} AS OBJECT
     PRIVATE _operation AS CancellationTokenSource?
     PUBLIC PROPERTY PeripheralInput AS BasicPeripheralInput => _session:PeripheralInput
+    PUBLIC METHOD CanTrapBreak(modifiers AS BYTE) AS LOGIC
+        RETURN _session:CanTrapBreak(modifiers)
+    END METHOD
 
     PUBLIC CONSTRUCTOR(terminal AS BasicTextTerminal)
         SELF(terminal,BasicPrinters{})

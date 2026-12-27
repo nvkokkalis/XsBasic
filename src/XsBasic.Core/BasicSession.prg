@@ -21,10 +21,15 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
     PRIVATE _destination AS BasicAddress?
     PRIVATE _continuation AS BasicAddress?
     PRIVATE _traceEnabled AS LOGIC
-    PUBLIC PROPERTY ExitRequested AS LOGIC AUTO GET PRIVATE SET
-    PUBLIC PROPERTY PeripheralInput AS BasicPeripheralInput => _runtime:Peripherals:Input
+    PRIVATE _skipEventCheckpoint AS LOGIC
     PRIVATE _disposed AS LOGIC
     PRIVATE _ownsBellHandler AS LOGIC
+    PUBLIC PROPERTY ExitRequested AS LOGIC AUTO GET PRIVATE SET
+    PUBLIC PROPERTY PeripheralInput AS BasicPeripheralInput => _runtime:Peripherals:Input
+
+    PUBLIC METHOD CanTrapBreak(modifiers AS BYTE) AS LOGIC
+        RETURN !_runtime:DirectMode .AND. _runtime:Events:CanTrapBreak(modifiers)
+    END METHOD
 
     PUBLIC CONSTRUCTOR(output AS TextWriter)
         SELF(TextReader.Null,output)
@@ -41,6 +46,7 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
             IF _ownsBellHandler
                 _terminal:BellHandler := NULL
             ENDIF
+            _terminal:Keyboard:TrapKey := NULL
             _runtime:Peripherals:Dispose()
         END TRY
     END METHOD
@@ -166,6 +172,7 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
         _runtime:ClearLanguageState()
         _dataCursor:Reset()
         _continuation := NULL
+        _skipEventCheckpoint := FALSE
     END METHOD
 
     PRIVATE METHOD TryEditProgram(source AS STRING) AS LOGIC
@@ -306,12 +313,20 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
             ENDIF
             VAR statementStart := parser:Position
             _currentStatement := BasicAddress{_lineNumber,statementStart,nextItemsToSkip}
-            IF !inlineBranch
+            VAR checkpoint := !inlineBranch
+            IF checkpoint
                 _restartStatement := _currentStatement
             ENDIF
             inlineBranch := FALSE
             _terminal:PublishSnapshot(FALSE)
             _terminal:WaitUntilReady(cancellation)
+            IF checkpoint .AND. _lineNumber >= 0
+                IF _skipEventCheckpoint
+                    _skipEventCheckpoint := FALSE
+                ELSEIF DispatchEvent(cancellation)
+                    RETURN
+                ENDIF
+            ENDIF
             VAR keyword := IIF(parser:PeekKind() == BasicTokenKind.Identifier,"",parser:Peek())
             SWITCH keyword
             CASE "OPEN"
@@ -370,9 +385,13 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
                 _runtime:Peripherals:Sound:Sound(frequency,duration,cancellation)
             CASE "PLAY"
                 parser:Take()
-                VAR music := parser:Expression(1):StringValue()
-                RequireEnd(parser)
-                _runtime:Peripherals:Music:Play(music,_runtime,cancellation)
+                IF IsTrapSwitch(parser:Peek())
+                    _runtime:Events:SetSwitch(BasicEventTable.PlaySlot,ReadTrapSwitch(parser))
+                ELSE
+                    VAR music := parser:Expression(1):StringValue()
+                    RequireEnd(parser)
+                    _runtime:Peripherals:Music:Play(music,_runtime,cancellation)
+                ENDIF
             CASE "IOCTL"
                 parser:Take()
                 VAR controlFile := _runtime:Files:GetFile(ReadFileNumber(parser))
@@ -388,22 +407,16 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
                 RequireEnd(parser)
             CASE "PEN"
                 parser:Take()
-                IF parser:Match("ON")
-                    RequireEnd(parser)
-                    _runtime:Peripherals:SetPen(TRUE)
-                ELSEIF parser:Match("OFF")
-                    RequireEnd(parser)
-                    _runtime:Peripherals:SetPen(FALSE)
-                ELSE
-                    parser:Require("STOP")
-                    RequireEnd(parser)
-                ENDIF
+                ExecutePenSwitch(parser)
             CASE "STRIG"
                 parser:Take()
-                IF !parser:Match("ON")
-                    parser:Require("OFF")
-                ENDIF
-                RequireEnd(parser)
+                ExecuteStrigSwitch(parser)
+            CASE "COM"
+                parser:Take()
+                ExecuteComSwitch(parser)
+            CASE "TIMER"
+                parser:Take()
+                _runtime:Events:SetSwitch(BasicEventTable.TimerSlot,ReadTrapSwitch(parser))
             CASE "SCREEN"
             CASE "PCOPY"
             CASE "CLS"
@@ -590,7 +603,7 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
                 parser:Take()
                 IF parser:Match("ERROR")
                     OnError(parser)
-                ELSE
+                ELSEIF !ExecuteOnEvent(parser)
                     CalculatedJump(parser)
                 ENDIF
             CASE "ERROR"

@@ -9,13 +9,24 @@ FUNCTION Start(args AS STRING[]) AS INT
         VAR options := BasicHostOptions{args,!Console.IsInputRedirected .AND. !Console.IsOutputRedirected}
         USING VAR printerStream := options:OpenPrinterStream()
         VAR printers := BasicPrinters{printerStream}
-        VAR terminal := IIF(Console.IsInputRedirected,BasicTextTerminal{Console.In,Console.Out,options:VideoProfile},BasicTextTerminal{Console.In,Console.Out,BasicConsoleKeySource{},options:VideoProfile})
+        LOCAL consoleKeys := NULL AS BasicConsoleKeySource?
+        IF !Console.IsInputRedirected
+            consoleKeys := BasicConsoleKeySource{}
+        ENDIF
+        VAR terminal := IIF(consoleKeys == NULL,BasicTextTerminal{Console.In,Console.Out,options:VideoProfile},BasicTextTerminal{Console.In,Console.Out,consoleKeys,options:VideoProfile})
         IF options:ProgramPath != NULL
             USING VAR session := BasicSession{terminal,printers,options:DoubleMath,options:SessionOptions}
             USING VAR cancellation := CancellationTokenSource{}
             LOCAL cancelHandler AS ConsoleCancelEventHandler
             cancelHandler := { sender,eventArgs =>
                 eventArgs:Cancel := TRUE
+                IF eventArgs:SpecialKey == ConsoleSpecialKey.ControlBreak .AND. consoleKeys != NULL
+                    VAR key := consoleKeys:BreakStroke()
+                    IF session:CanTrapBreak(key:TrapModifiers)
+                        consoleKeys:PostHostKey(key)
+                        RETURN
+                    ENDIF
+                ENDIF
                 cancellation:Cancel()
             }
             Console.CancelKeyPress += cancelHandler
@@ -29,6 +40,13 @@ FUNCTION Start(args AS STRING[]) AS INT
         LOCAL breakHandler AS ConsoleCancelEventHandler
         breakHandler := { sender, eventArgs =>
             eventArgs:Cancel := TRUE
+            IF eventArgs:SpecialKey == ConsoleSpecialKey.ControlBreak .AND. consoleKeys != NULL
+                VAR key := consoleKeys:BreakStroke()
+                IF runner:CanTrapBreak(key:TrapModifiers)
+                    consoleKeys:PostHostKey(key)
+                    RETURN
+                ENDIF
+            ENDIF
             runner:RequestBreak()
         }
         IF !Console.IsInputRedirected

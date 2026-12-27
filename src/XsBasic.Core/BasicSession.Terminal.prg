@@ -4,7 +4,11 @@ NAMESPACE XsBasic.Core
 
 PUBLIC PARTIAL CLASS BasicSession
     PRIVATE METHOD ExecuteKeyCommand(parser AS BasicParser, cancellation AS CancellationToken) AS VOID
-        IF parser:Match("ON")
+        IF parser:Match("(")
+            VAR number := ReadInteger(parser)
+            parser:Require(")")
+            _runtime:Events:SetKeySwitch(number,ReadTrapSwitch(parser))
+        ELSEIF parser:Match("ON")
             RequireEnd(parser)
             _terminal:SetKeyDisplay(TRUE)
         ELSEIF parser:Match("OFF")
@@ -18,7 +22,11 @@ PUBLIC PARTIAL CLASS BasicSession
             parser:Require(",")
             VAR definition := parser:Expression(1):StringValue()
             RequireEnd(parser)
-            _terminal:DefineKey(number,definition)
+            IF number >= 1 .AND. number <= 10
+                _terminal:DefineKey(number,definition)
+            ELSE
+                _runtime:Events:DefineKey(number,definition)
+            ENDIF
         ENDIF
     END METHOD
 

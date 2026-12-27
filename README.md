@@ -75,6 +75,8 @@ Both hosts accept `--shell "$env:ComSpec"` to enable `SHELL` using the Windows c
 
 Use the right mouse button inside the desktop terminal to operate the light pen after `PEN ON`. `PEN(n)` reports current and latched positions in the BASIC screen geometry. Both hosts accept `--joysticks` to sample Windows game controllers through `STICK` and `STRIG`. The default virtual joystick state is centered with released triggers.
 
+`ON KEY`, `ON COM`, `ON TIMER`, `ON PLAY`, `ON PEN` and `ON STRIG` register event subroutines. Their corresponding ON/OFF/STOP commands control dispatch at stored statement boundaries. `KEY 15` through `KEY 20` define two-byte modifier/scan-code traps, including Ctrl+Break. Configured key handlers take precedence over function-key macros during program execution. RETURN resumes the interrupted statement.
+
 | Profile | SCREEN modes |
 |---|---|
 | `ega` (default, 64/128/256 KiB) | 0, 1, 2, 7, 8, 9 |

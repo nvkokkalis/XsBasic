@@ -45,7 +45,8 @@ INTERNAL SEALED PARTIAL CLASS BasicGraphicsState
     PUBLIC METHOD PutSprite(location AS BasicPixelPoint, storage AS BasicArrayStorage, action AS BasicSpriteAction, cancellation AS CancellationToken) AS VOID
         RequireSpritePoint(location:X,location:Y)
         VAR header := storage:ReadBytes(0,4)
-        VAR width := BasicValueBytes.ReadWord(header,0)
+        VAR encodedWidth := BasicValueBytes.ReadWord(header,0)
+        VAR width := encodedWidth
         VAR height := BasicValueBytes.ReadWord(header,2)
         IF Mode:ScreenMode == 1
             width /= 2
@@ -56,7 +57,9 @@ INTERNAL SEALED PARTIAL CLASS BasicGraphicsState
         RequireSpritePoint(location:X+width-1,location:Y+height-1)
         VAR packing := BasicPixelPacking{Mode}
         VAR stride := packing:PlaneStride(width)
-        VAR rowSize := packing:RowSize(width)
+        // ADVGRP PUT2 gives the original horizontal bit count to PGINIT.
+        // A sprite imported from a different mode can have an odd bit count.
+        VAR rowSize := IIF(Mode:ScreenMode == 1,(encodedWidth+7)/8,packing:RowSize(width))
         VAR bytes := storage:ReadBytes(4,rowSize*height)
         FOR VAR row := 0 UPTO height-1
             IF row%16 == 0

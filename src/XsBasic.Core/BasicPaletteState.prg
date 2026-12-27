@@ -17,6 +17,7 @@ INTERNAL SEALED CLASS BasicPaletteState
     END CONSTRUCTOR
 
     PUBLIC PROPERTY BackgroundColorNumber AS INT => _mapping[0]
+    PUBLIC PROPERTY CgaColorRegister AS INT => _cgaColorRegister
     PUBLIC PROPERTY EntryCount AS INT
         GET
             RequireEga()

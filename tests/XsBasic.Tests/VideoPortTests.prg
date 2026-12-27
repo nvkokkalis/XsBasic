@@ -104,6 +104,7 @@ PUBLIC CLASS VideoPortTests
         VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null,BasicVideoProfile.Cga}
         VAR session := BasicSession{terminal}
         VAR cancel := CancellationToken.None
+        Assert.True(session:SubmitLine("SCREEN 1:DEF SEG=0:COLOR 2,0:IF PEEK(&H466)<>&H12 THEN ERROR 5",cancel))
         Assert.True(session:SubmitLine("SCREEN 1:KEY OFF:PSET(0,0),1:OUT &H3D9,&H12",cancel))
         Assert.Equal(BasicVideoPalette.Ega[2],terminal:CaptureDisplaySnapshot():Palette[0])
         Assert.Equal(BasicVideoPalette.Ega[10],terminal:CaptureDisplaySnapshot():Palette[1])

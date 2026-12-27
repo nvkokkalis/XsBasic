@@ -161,6 +161,38 @@ PUBLIC CLASS PresentationTests
         })
     END METHOD
 
+    [Fact];
+    PUBLIC METHOD SpriteAndRawPlaneChangesReachTheNativeControlInAllFormats() AS VOID
+        RunOnSta({ =>
+            VAR program := BasicProgram{}
+            program:TryEdit("10 SCREEN 7:KEY OFF:DIM A%(40):LINE (0,0)-(15,7),4,BF:GET(0,0)-(15,7),A%")
+            program:TryEdit("20 SCREEN 7,,1,1:PUT(40,40),A%,PSET:DEF SEG=&HA000:OUT &H3C4,2:OUT &H3C5,1:FOR Y%=0 TO 7:POKE 9797+Y%*40,&HFF:NEXT Y%")
+            program:TryEdit("30 Q%=INP(&H3DA):OUT &H3C0,4:OUT &H3C0,2:OUT &H3C0,&H20:END")
+            VAR filename := Path.Combine(Path.GetTempPath(),Guid.NewGuid():ToString("N")+".BAS")
+            TRY
+                USING VAR display := BasicDisplayControl{}
+                display:Size := Size{660,500}
+                FOREACH format AS BasicProgramFormat IN <BasicProgramFormat>{BasicProgramFormat.Ascii,BasicProgramFormat.Tokenized,BasicProgramFormat.@@Protected}
+                    BasicProgramCodec.Save(program,filename,format)
+                    VAR publisher := BasicDisplayPublisher{}
+                    VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null,publisher,BasicVideoProfile.Parse("ega",64)}
+                    VAR session := BasicSession{terminal}
+                    Assert.True(session:RunFile(filename,CancellationToken.None))
+                    VAR frame := Assert.IsType<BasicIndexedSnapshot>(publisher:Latest)
+                    Assert.Equal((BYTE)5,frame:Pixels[40*320+40])
+                    Assert.Equal((BYTE)4,frame:Pixels[40*320+50])
+                    display:PresentFrame(frame,TRUE,FALSE)
+                    USING VAR raster := DrawDisplay(display)
+                    // Sample the interior of each multi-row sprite region.
+                    Assert.Equal(BasicVideoPalette.Ega[5],raster:GetPixel(100,116):ToArgb())
+                    Assert.Equal(BasicVideoPalette.Ega[2],raster:GetPixel(112,116):ToArgb())
+                NEXT
+            FINALLY
+                File.Delete(filename)
+            END TRY
+        })
+    END METHOD
+
     PRIVATE STATIC METHOD DrawDisplay(display AS BasicDisplayControl) AS Bitmap
         VAR canvas := Bitmap{display:Width,display:Height}
         display:DrawToBitmap(canvas,Rectangle{Point.Empty,display:Size})

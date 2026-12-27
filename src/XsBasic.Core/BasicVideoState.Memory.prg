@@ -105,6 +105,10 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
             value := 3
         CASE 0x465
             value := Ports:ModeControl
+        CASE 0x466
+            IF _mode:Profile:Adapter == BasicVideoAdapter.Cga
+                value := (BYTE)IIF(_mode:ScreenMode == 0,Border,_palette:CgaColorRegister)
+            ENDIF
         CASE 0x484
             value := (BYTE)(_mode:Rows-1)
         CASE 0x485

@@ -70,6 +70,26 @@ PUBLIC CLASS GuestMemoryTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD SpriteDiskImageCanBeRestoredIntoAnotherNumericArrayType() AS VOID
+        VAR filename := Path.Combine(Path.GetTempPath(),"xsbasic-sprite-"+Guid.NewGuid():ToString("N")+".bin")
+        TRY
+            VAR session := BasicSession{TextWriter.Null}
+            VAR cancel := CancellationToken.None
+            VAR quoted := e"\""+filename+e"\""
+            Assert.True(session:SubmitLine("SCREEN 7:KEY OFF:DIM A!(20),B%(40):LINE(0,0)-(15,7),4,BF:GET(0,0)-(15,7),A!",cancel))
+            Assert.True(session:SubmitLine("BSAVE "+quoted+",VARPTR(A!(0)),68:BLOAD "+quoted+",VARPTR(B%(0))",cancel))
+            VAR bytes := File.ReadAllBytes(filename)
+            Assert.Equal(76,bytes:Length)
+            Assert.Equal((BYTE)16,bytes[7])
+            Assert.Equal((BYTE)8,bytes[9])
+            Assert.Equal((BYTE)255,bytes[15])
+            Assert.True(session:SubmitLine("PUT (40,40),B%,PSET:IF POINT(40,40)<>4 OR POINT(55,47)<>4 OR POINT(56,47)<>0 THEN ERROR 5",cancel))
+        FINALLY
+            File.Delete(filename)
+        END TRY
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD MacroPointersConsumeBinaryBytesWithoutCaseConversion() AS VOID
         VAR session := BasicSession{TextWriter.Null}
         VAR cancel := CancellationToken.None

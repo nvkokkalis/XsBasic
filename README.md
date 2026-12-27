@@ -4,7 +4,7 @@ XsBasic is an X# implementation targeting GW-BASIC 3.23 compatibility. The first
 
 ## Development status
 
-Runnable interpreter with CLI and native Windows Forms hosts. Direct arithmetic, numbered lines, variables, arrays, control flow, DATA/READ/RESTORE and program editing have implemented handlers. The native terminal supports standard text and graphics modes, logical screen-line editing, function-key macros, `INKEY$`, `INPUT$`, `PRINT USING` and virtual printer output. Phase 2 graphics primitives and Phase 3 program formats and editing are implemented. Both hosts load and run ASCII, tokenized and protected BAS files, and all 217 tests pass in Debug and Release. See [PLANS.md](PLANS.md) for current status and remaining compatibility work.
+Runnable interpreter with CLI and native Windows Forms hosts. Direct arithmetic, numbered lines, variables, arrays, control flow, DATA/READ/RESTORE and program editing have implemented handlers. The native terminal supports standard text and graphics modes, logical screen-line editing, function-key macros, `INKEY$`, `INPUT$`, `PRINT USING` and virtual printer output. Phase 4 advanced graphics and guest storage is complete, including packed sprites, memory-image files, shared video memory, video ports and configurable EGA capacity. Both hosts run ASCII, tokenized and protected BAS files. All 255 tests pass in Debug and Release, and both Release hosts passed integrated sprite and memory programs on the supported adapter profiles. See [PLANS.md](PLANS.md) for current status and remaining compatibility work.
 
 ## Prerequisites and development
 

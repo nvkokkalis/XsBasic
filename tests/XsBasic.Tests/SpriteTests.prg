@@ -55,6 +55,17 @@ PUBLIC CLASS SpriteTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD CrossModePutConsumesTheOriginalHeaderBitCount() AS VOID
+        VAR session := BasicSession{TextWriter.Null}
+        VAR cancel := CancellationToken.None
+        // A SCREEN 2 image nine pixels wide stores two bytes per row.
+        // In SCREEN 1 those bits are interpreted as four complete pixels,
+        // but the second row still starts after the original two bytes.
+        Assert.True(session:SubmitLine("SCREEN 2:KEY OFF:DIM A%(3):PSET(8,0),1:LINE (0,1)-(7,1),1:GET(0,0)-(8,1),A%",cancel))
+        Assert.True(session:SubmitLine("SCREEN 1:PUT(0,0),A%,PSET:IF POINT(0,0)<>0 OR POINT(0,1)<>3 OR POINT(3,1)<>3 THEN ERROR 5",cancel))
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD PaletteUsingFollowsContiguousIntegerElements() AS VOID
         VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null}
         VAR session := BasicSession{terminal}

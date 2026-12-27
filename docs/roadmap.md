@@ -1,6 +1,6 @@
 # Compatibility coverage
 
-[GOALS.md](../GOALS.md) defines scope. [PLANS.md](../PLANS.md) is the implementation roadmap. Phases 2 and 3 graphics primitives, program formats and editing run through the CLI and native Windows Forms host, and all 217 tests pass in Debug and Release. Coverage of the overall milestone remains partial.
+[GOALS.md](../GOALS.md) defines scope. [PLANS.md](../PLANS.md) is the implementation roadmap. Phase 4 advanced graphics and guest storage builds on the implemented text/graphics terminal, program formats and editing in both hosts. All 255 tests pass in Debug and Release. Coverage of the overall milestone remains partial.
 
 | Feature family | Required coverage | Status |
 |---|---|---|
@@ -24,13 +24,13 @@
 | Sound | BEEP, SOUND, PLAY, PLAY function and events | Planned |
 | Memory | FRE, DEF SEG, VARPTR, VARPTR$, PEEK, POKE, BLOAD, BSAVE, INP, OUT, WAIT | Guest data segment, CLEAR/FRE, variable pointers, DEF SEG, PEEK/POKE, FD images, guarded program self-edits and physical video mappings tested. Indexed EGA registers, CGA controls, CRTC display start/cursor, nominal retrace and cancellable WAIT are implemented. Keyboard/game/sound and other device ports remain Phase 7. |
 | Machine code | CALL, CALLS, DEF USR, USR | Deferred per GOALS.md |
-| Graphics | Graphical SCREEN/COLOR, CIRCLE, DRAW, LINE, PAINT, PALETTE, POINT, PMAP, PSET/PRESET, graphical GET/PUT, VIEW, WINDOW | Standard MDA/CGA/EGA modes share packed display memory with drawing and snapshots. Text, palette changes, cursor snapshots, scrolling, WIDTH, CLS, PCOPY and SCREEN queries are tested. GET/PUT, DRAW pointer substitutions and PALETTE USING have byte and pixel fixtures. EGA 64/128/256 KiB capacities, page strides and aliases are tested. Video controller registers are next. |
+| Graphics | Graphical SCREEN/COLOR, CIRCLE, DRAW, LINE, PAINT, PALETTE, POINT, PMAP, PSET/PRESET, graphical GET/PUT, VIEW, WINDOW | Standard MDA/CGA/EGA modes share packed display memory with drawing, video ports and snapshots. Text, palette changes, cursor snapshots, scrolling, WIDTH, CLS, PCOPY and SCREEN queries are tested. GET/PUT, DRAW pointer substitutions and PALETTE USING have byte and pixel fixtures. EGA 64/128/256 KiB capacities, page strides and aliases are tested. Native bitmap fixtures cover integrated sprite, plane and palette changes. |
 | Binary program files | Tokenized and protected LOAD/SAVE variants | FF/FE codecs, host file execution, all LOAD/RUN/SAVE variants and protection restrictions tested with independent byte fixtures. Exact numeric payloads, link reconstruction and malformed-file validation tested. |
 
 Inventory each statement/function form against the [reference index](references.md) during the relevant phase, including errors, configuration differences, original syntax and dialect-specific variants. Add test references and observed behavior as individual cases are verified. The table is a group-level starting inventory; verify completeness before milestone closure.
-## Detailed audit through Phase 3
+## Detailed audit through Phase 4
 
-Compared the PC-BASIC reference's 124 statement and 67 function headings with IBMRES.ASM and current dispatch. Excluding four OEM-only statement entries and two machine-code statement entries, initial handlers cover 68 of 118 entries after Phase 3, with 50 remaining. The five added statement entries are AUTO, DELETE, MERGE, RENUM and the combined TRON/TROFF entry. Excluding USR, 46 of 66 function entries have handlers and 20 are missing. The 172 standard word-token names and 10 symbolic tokens match the reference inventory. Existing handlers still require form-level verification.
+Compared the PC-BASIC reference's 124 statement and 67 function headings with IBMRES.ASM and current dispatch. Excluding four OEM-only statement entries and two machine-code statement entries, initial handlers cover 77 of 118 entries after Phase 4, with 41 remaining. Phase 4 added nine statement entries (graphical GET and PUT, PALETTE USING, DEF SEG, POKE, BLOAD, BSAVE, OUT and WAIT) and five function entries (FRE, VARPTR, VARPTR$, PEEK and INP). Excluding USR, 51 of 66 function entries have handlers and 15 are missing. The 172 standard word-token names and 10 symbolic tokens match the reference inventory. Existing handlers still require form-level verification.
 
 | Missing group | Statement entries or variants | Function entries |
 |---|---|---|
@@ -46,7 +46,7 @@ Protected and tokenized forms of LOAD/SAVE/RUN are implemented. CALL/CALLS, DEF 
 
 All six standard graphics modes have actual indexed page state. The tests exercise reference-derived pixel fixtures, mode/page transitions, programmable palettes, graphical text recognition and editing, line/circle geometry, patterned flood fills, DRAW macros and cancellation. The same renderer presents real interpreter frames in the Windows Forms tests. Native process smoke programs verified SCREEN 7, 8 and 9 on EGA color, SCREEN 10 pseudocolor blinking on EGA monochrome, SCREEN 1/2 on CGA and reverse-video text on MDA. CLI ASCII programs ran using all four profiles.
 
-The following details require further authentic GW-BASIC 3.23 differential evidence during advanced graphics and compatibility closure:
+The following details require further authentic GW-BASIC 3.23 differential evidence during language semantics and compatibility closure:
 
 - EGA 64/128/256 KiB profiles, packed CGA memory, EGA plane/page aliasing and indexed controller registers share storage with BASIC raster operations. Tests verify plane reads/writes, latches, set/reset and color-compare, CRTC display-start/cursor, raw palettes, mutable fonts, CGA controls and modeled retrace. Exact BIOS mode-clearing boundaries, uncommon register combinations and physical timing remain differential checks. Graphics GET/PUT, PALETTE USING and binary `VARPTR$` DRAW substitutions have byte and pixel fixtures. PC-BASIC describes word alignment, while ADVGRP's CGA calculation and Microsoft's GET size formula establish byte alignment. Authentic EGA odd-width fixtures remain a differential check.
 - Adapter palette defaults and colorburst transitions, monochrome attribute details and actual CRTC blink cadence. The current profiles use modeled refresh-based timing and licensed CP437 glyph masks.
@@ -67,3 +67,18 @@ Remaining work and compatibility decisions:
 - Imports validate the complete program before replacing or merging it. This deliberately preserves the current program across a malformed import, including when historical ASCII LOAD/MERGE would have applied some lines before reporting an error. Saves serialize fully before replacing the destination.
 - The binary reader reconstructs nonzero line links, accepts the documented protected EOF conventions and rejects invalid stored records, internal pointer tokens and line numbers above 65529. Authentic fixtures for unusual trailing padding, hidden high-numbered records and alternative memory origins remain compatibility-closure work.
 - Reference-derived RENUM relocates retained execution addresses and leaves numeric data, comments and external CHAIN targets intact. Exact suspended execution, dot, error-trap and protected metadata corner cases, AUTO boundary behavior, trace entry timing and remaining screen-editor differences require authentic 3.23 comparison in Phase 8.
+
+## Phase 4 verification and remaining guest-memory details
+
+The local assembly's array and pointer routines, graphics sprite routines, memory-image commands and protected-access checks support the byte-level fixtures. IBM EGA register and memory descriptions and the later language reference support the capacity, plane and palette behavior. Tests verify array packing and relocation, descriptors, string compaction, guest program edits, overlapping segment addresses, FD image headers and EOF, GET/PUT raster operations, PALETTE USING, CRTC display/cursor addresses, mutable fonts, raw plane reads/writes and WAIT completion/cancellation. The integrated fixture reloads a sprite saved from a single-precision array into an integer array and draws it using the same packed bytes. The native STA test renders real program frames with raw plane writes and palette changes in all three BAS formats.
+
+All 255 tests passed in Debug and Release (249 Core, 6 desktop presentation) with zero build warnings/errors. Each Release executable passed 14 smoke runs. The EGA color programs ran in ASCII, FF and FE formats at 64, 128 and 256 KiB, validated pixels, copied sprites through an FD file, saved and restored a raw plane byte, switched pages and waited for retrace. Additional runs verified EGA monochrome text at 64 KiB, SCREEN 10 at 128/256 KiB, CGA even/odd graphics-bank addressing and MDA text bytes. Every run reached its printer success marker and exited with SYSTEM. The EGA color runs also verified exact 76-byte sprite and nine-byte plane image sizes and their expected header/payload bytes.
+
+Remaining work includes:
+
+- Confirm exact interpreter work-area offsets, temporary string descriptors, garbage-collection ordering, DEF FN parameter storage and execution-stack limits. Phase 5 will integrate the existing guest storage with the remaining language semantics. File-number VARPTR and file buffers belong to Phase 6.
+- Confirm authentic odd-width EGA sprite strides, cross-mode transfers and extreme coordinate/array-boundary effects. The implementation uses byte-aligned sprite rows and preserves the encoded horizontal bit count when reading SCREEN 1 sprites.
+- Confirm BIOS video-data shadow fields and write semantics, mode-clearing boundaries, CGA palette defaults, uncommon register configurations and physical retrace/blink timing. The current BIOS video information is derived from the modeled adapter state. Actual mode geometry follows SCREEN and the documented profiles.
+- Complete keyboard, timer, sound and other device ports in Phase 7. Arbitrary machine execution remains outside the milestone boundary.
+
+Authentic 3.23 differential verification remains open in Phase 8 because the local reference collection contains the 1983 source and later manuals but no runnable 3.23 executable.

@@ -6,6 +6,22 @@ USING XsBasic.Core
 NAMESPACE XsBasic.Tests
 
 PUBLIC CLASS ProgramCodecTests
+    [Fact];
+    PUBLIC METHOD AsciiImportsReplayNormalizedEmptyNumberedEdits() AS VOID
+        VAR filename := TemporaryPath()
+        TRY
+            VAR discarded := BasicText.Decode(<BYTE>{130})
+            File.WriteAllBytes(filename,BasicText.Encode(e"10 PRINT 7\r\n10 "+discarded+e"\r\n20 END\r\n"+((CHAR)26):ToString()))
+            VAR program := BasicProgramCodec.Load(filename)
+            Assert.Null(program:GetLine(10))
+            Assert.Equal("END",program:GetLine(20):Source)
+            File.WriteAllBytes(filename,BasicText.Encode(e"10 "+discarded+e"\r\n"+((CHAR)26):ToString()))
+            Assert.Equal(8,Assert.Throws<BasicRuntimeException>({ => BasicProgramCodec.Load(filename) }):Code)
+        FINALLY
+            File.Delete(filename)
+        END TRY
+    END METHOD
+
     [Theory];
     [InlineData(e"\n",TRUE)];
     [InlineData(e"\n\r",TRUE)];

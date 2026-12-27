@@ -35,7 +35,7 @@ Phase 10 corrected binary program and memory-image transfers, narrow SCRN: contr
 
 ### Milestone status
 
-The Phase 11 audit identified remaining reference-backed program-transfer, logical-line, numbered-edit, terminal-editor and serial receive behavior. The transfer and historical ASCII continuation increments pass 710 Debug tests. The remaining Phase 11 tasks and verification sequence are recorded in [PLANS.md](PLANS.md).
+The Phase 11 audit identified remaining reference-backed program-transfer, logical-line, numbered-edit, terminal-editor and serial receive behavior. The transfer, historical ASCII continuation and normalized numbered-edit increments pass 718 Debug tests. The remaining Phase 11 tasks and verification sequence are recorded in [PLANS.md](PLANS.md).
 
 The reference-based acceptance criteria are met through Phase 10. The [acceptance runner](tests/Verify-Compatibility.ps1) passed 192 actual interpreter runs in Debug and Release, covering both hosts, all three BAS formats, both math modes, all eight video profile and memory-capacity configurations, exact printer and data-file bytes, redirected CP437 input/output and forced host exit. The X# review scanner reported zero findings in the 29 changed X# files. Earlier Release interaction checks passed native graphics-mode LINE INPUT with POS and SCREEN queries, STOP/CONT, configured F1 and Ctrl+Break traps, and attached-console program entry, prefilled EDIT, input and continuation. All planned implementation steps and their regressions are complete within the reference-based milestone scope.
 

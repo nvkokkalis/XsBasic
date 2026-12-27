@@ -82,14 +82,9 @@ PUBLIC PARTIAL CLASS BasicSession
             body := body:Substring(1)
         ENDIF
         VAR following := number+_autoIncrement
-        IF String.IsNullOrWhiteSpace(body)
-            // MAIN preserves an existing line on empty automatic input.
-            _program:LastLineNumber := number
-            IF following > 65529
-                THROW BasicRuntimeException{8}
-            ENDIF
-        ELSE
-            TryEditProgram(number:ToString(CultureInfo.InvariantCulture)+body)
+        TryEditProgram(number:ToString(CultureInfo.InvariantCulture)+body,TRUE,OUT VAR emptyBody)
+        IF emptyBody .AND. following > 65529
+            THROW BasicRuntimeException{8}
         ENDIF
         ClearExecution()
         _autoLine := IIF(following > 65529,-1,following)

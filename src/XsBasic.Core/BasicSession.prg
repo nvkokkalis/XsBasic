@@ -91,7 +91,7 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
                 AcceptAutoLine(source)
                 RETURN TRUE
             ENDIF
-            IF TryEditProgram(source)
+            IF TryEditProgram(source,FALSE,OUT NULL)
                 RETURN TRUE
             ENDIF
             IF BasicText.Encode(source):Length > BasicLexer.SourceLimit
@@ -199,19 +199,26 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
         _skipEventCheckpoint := FALSE
     END METHOD
 
-    PRIVATE METHOD TryEditProgram(source AS STRING) AS LOGIC
+    PRIVATE METHOD TryEditProgram(source AS STRING, automatic AS LOGIC, emptyBody OUT LOGIC) AS LOGIC
+        emptyBody := FALSE
         IF !BasicProgram.IsNumberedLine(source)
             RETURN FALSE
         ENDIF
         RefreshProgram(NULL)
         VAR replacement := _program:CopyProgram()
         TRY
-            replacement:TryEdit(source,_runtime:Numeric)
+            replacement:TryEdit(source,_runtime:Numeric,automatic,OUT emptyBody)
         CATCH AS BasicRuntimeException
             _program:LastLineNumber := replacement:LastLineNumber
             THROW
         END TRY
-        ReplaceEditedProgram(replacement)
+        IF automatic .AND. emptyBody
+            // An empty AUTO entry advances DOT without replacing the
+            // installed program or its guest image.
+            _program:LastLineNumber := replacement:LastLineNumber
+        ELSE
+            ReplaceEditedProgram(replacement)
+        ENDIF
         RETURN TRUE
     END METHOD
 

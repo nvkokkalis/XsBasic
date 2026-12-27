@@ -171,7 +171,7 @@ PUBLIC STATIC CLASS BasicProgramCodec
         IF line:Length > BasicLexer.SourceLimit
             THROW BasicRuntimeException{23}
         ENDIF
-        IF !String.IsNullOrWhiteSpace(line) .AND. !program:TryEdit(line,context)
+        IF !String.IsNullOrWhiteSpace(line) .AND. !program:TryEdit(line,context,FALSE,OUT NULL)
             THROW BasicRuntimeException{"Direct statement in file"}
         ENDIF
     END METHOD

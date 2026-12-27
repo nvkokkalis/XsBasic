@@ -8,6 +8,24 @@ NAMESPACE XsBasic.Tests
 
 PUBLIC CLASS AutoEditorTests
     [Fact];
+    PUBLIC METHOD AutoPreservesExistingLinesWhenTheTokenizerDiscardsInput() AS VOID
+        USING VAR output := StringWriter{}
+        USING VAR session := BasicSession{output}
+        Submit(session,e"10 PRINT \"KEEP\"")
+        Submit(session,"AUTO 10,5")
+        Submit(session,"10*"+BasicText.Decode(<BYTE>{130}))
+        Submit(session,"15 "+BasicText.Decode(<BYTE>{1}))
+        Submit(session,e"20 PRINT \"NEW\"")
+        USING VAR cancellation := CancellationTokenSource{}
+        cancellation:Cancel()
+        Assert.False(session:SubmitLine("",cancellation:Token))
+        Submit(session,"LIST")
+        Submit(session,"RUN")
+        VAR nl := Environment.NewLine
+        Assert.Equal(e"10 PRINT \"KEEP\""+nl+e"20 PRINT \"NEW\""+nl+"KEEP"+nl+"NEW"+nl,output:ToString())
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD AutoWithoutArgumentsAndExplicitStartUseDefaultIncrement() AS VOID
         VAR script := e"AUTO\nPRINT \"A\"\n"+((CHAR)3):ToString()+e"\nAUTO 30\nPRINT \"B\"\n"+((CHAR)3):ToString()+e"\nLIST\nSYSTEM\n"
         USING VAR input := StringReader{script}

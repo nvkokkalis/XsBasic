@@ -1693,11 +1693,13 @@
             "XsBasic.Tests.AutoEditorTests.StreamAutoPreservesExistingLinesAndRemembersIncrement",
             "XsBasic.Tests.AutoEditorTests.AutoDefaultsAndLineNumberLimits",
             "XsBasic.Tests.AutoEditorTests.NativeAutoAllowsEditingTheGeneratedNumber",
-            "XsBasic.Tests.AutoEditorTests.NativeBreakDiscardsTheUnsubmittedAutoEntry"
+            "XsBasic.Tests.AutoEditorTests.NativeBreakDiscardsTheUnsubmittedAutoEntry",
+            "XsBasic.Tests.AutoEditorTests.AutoPreservesExistingLinesWhenTheTokenizerDiscardsInput"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #AUTO",
-            "GWMAIN AUTO/MAIN and SCNEDT EDTBRK"
+            "GWMAIN AUTO/MAIN and SCNEDT EDTBRK",
+            "GWMAIN EDENT/CRUNCH/CHRGTR tests normalized emptiness before applying an AUTO edit"
           ]
         },
         {
@@ -1708,11 +1710,13 @@
             "XsBasic.Tests.AutoEditorTests.StreamAutoPreservesExistingLinesAndRemembersIncrement",
             "XsBasic.Tests.AutoEditorTests.AutoDefaultsAndLineNumberLimits",
             "XsBasic.Tests.AutoEditorTests.NativeAutoAllowsEditingTheGeneratedNumber",
-            "XsBasic.Tests.AutoEditorTests.NativeBreakDiscardsTheUnsubmittedAutoEntry"
+            "XsBasic.Tests.AutoEditorTests.NativeBreakDiscardsTheUnsubmittedAutoEntry",
+            "XsBasic.Tests.AutoEditorTests.AutoPreservesExistingLinesWhenTheTokenizerDiscardsInput"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #AUTO",
-            "GWMAIN AUTO/MAIN and SCNEDT EDTBRK"
+            "GWMAIN AUTO/MAIN and SCNEDT EDTBRK",
+            "GWMAIN EDENT/CRUNCH/CHRGTR tests normalized emptiness before applying an AUTO edit"
           ]
         },
         {
@@ -1723,11 +1727,13 @@
             "XsBasic.Tests.AutoEditorTests.StreamAutoPreservesExistingLinesAndRemembersIncrement",
             "XsBasic.Tests.AutoEditorTests.AutoDefaultsAndLineNumberLimits",
             "XsBasic.Tests.AutoEditorTests.NativeAutoAllowsEditingTheGeneratedNumber",
-            "XsBasic.Tests.AutoEditorTests.NativeBreakDiscardsTheUnsubmittedAutoEntry"
+            "XsBasic.Tests.AutoEditorTests.NativeBreakDiscardsTheUnsubmittedAutoEntry",
+            "XsBasic.Tests.AutoEditorTests.AutoPreservesExistingLinesWhenTheTokenizerDiscardsInput"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #AUTO",
-            "GWMAIN AUTO/MAIN and SCNEDT EDTBRK"
+            "GWMAIN AUTO/MAIN and SCNEDT EDTBRK",
+            "GWMAIN EDENT/CRUNCH/CHRGTR tests normalized emptiness before applying an AUTO edit"
           ]
         },
         {
@@ -1738,11 +1744,13 @@
             "XsBasic.Tests.AutoEditorTests.StreamAutoPreservesExistingLinesAndRemembersIncrement",
             "XsBasic.Tests.AutoEditorTests.AutoDefaultsAndLineNumberLimits",
             "XsBasic.Tests.AutoEditorTests.NativeAutoAllowsEditingTheGeneratedNumber",
-            "XsBasic.Tests.AutoEditorTests.NativeBreakDiscardsTheUnsubmittedAutoEntry"
+            "XsBasic.Tests.AutoEditorTests.NativeBreakDiscardsTheUnsubmittedAutoEntry",
+            "XsBasic.Tests.AutoEditorTests.AutoPreservesExistingLinesWhenTheTokenizerDiscardsInput"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #AUTO",
-            "GWMAIN AUTO/MAIN and SCNEDT EDTBRK"
+            "GWMAIN AUTO/MAIN and SCNEDT EDTBRK",
+            "GWMAIN EDENT/CRUNCH/CHRGTR tests normalized emptiness before applying an AUTO edit"
           ]
         },
         {
@@ -1753,11 +1761,13 @@
             "XsBasic.Tests.AutoEditorTests.StreamAutoPreservesExistingLinesAndRemembersIncrement",
             "XsBasic.Tests.AutoEditorTests.AutoDefaultsAndLineNumberLimits",
             "XsBasic.Tests.AutoEditorTests.NativeAutoAllowsEditingTheGeneratedNumber",
-            "XsBasic.Tests.AutoEditorTests.NativeBreakDiscardsTheUnsubmittedAutoEntry"
+            "XsBasic.Tests.AutoEditorTests.NativeBreakDiscardsTheUnsubmittedAutoEntry",
+            "XsBasic.Tests.AutoEditorTests.AutoPreservesExistingLinesWhenTheTokenizerDiscardsInput"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #AUTO",
-            "GWMAIN AUTO/MAIN and SCNEDT EDTBRK"
+            "GWMAIN AUTO/MAIN and SCNEDT EDTBRK",
+            "GWMAIN EDENT/CRUNCH/CHRGTR tests normalized emptiness before applying an AUTO edit"
           ]
         }
       ]
@@ -3679,13 +3689,15 @@
             "XsBasic.Tests.ProgramDeviceTransferTests.AsciiDeviceProgramsKeepTheirLogicalEofAndStopAtIt",
             "XsBasic.Tests.ProgramDeviceTransferTests.AsciiProgramLoadingOverridesTheSerialFileCode",
             "XsBasic.Tests.ProgramCodecTests.DosContinuedLinesAreOneLogicalRecord",
-            "XsBasic.Tests.ProgramCodecTests.AsciiLogicalLineLimitCountsDecodedContinuationBytes"
+            "XsBasic.Tests.ProgramCodecTests.AsciiLogicalLineLimitCountsDecodedContinuationBytes",
+            "XsBasic.Tests.ProgramCodecTests.AsciiImportsReplayNormalizedEmptyNumberedEdits"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LOAD",
             "DSKCOM LOAD/MERGE and GIO86 PRGFIL/FSTLOD/SCDBIN, GIOCOM COMSIN",
             "DSKCOM MAINGO/SCDASC and GIOCOM COMSIN select ASCII before reading past the program marker",
-            "SCNEDT DSKCHI distinguishes hard CR and soft LF and checks BUFLEN"
+            "SCNEDT DSKCHI distinguishes hard CR and soft LF and checks BUFLEN",
+            "GWMAIN EDENT/CRUNCH/CHRGTR applies numbered edits after tokenization"
           ]
         },
         {
@@ -3870,13 +3882,15 @@
             "XsBasic.Tests.ProgramCommandTests.ProtectedCommandSavesPreserveBothProtectionAndDestination",
             "XsBasic.Tests.ProgramDeviceTransferTests.MergeRejectsTheBinaryMarkerWithoutReadingTheBody",
             "XsBasic.Tests.ProgramCodecTests.DosContinuedLinesAreOneLogicalRecord",
-            "XsBasic.Tests.ProgramCodecTests.AsciiLogicalLineLimitCountsDecodedContinuationBytes"
+            "XsBasic.Tests.ProgramCodecTests.AsciiLogicalLineLimitCountsDecodedContinuationBytes",
+            "XsBasic.Tests.ProgramCodecTests.AsciiImportsReplayNormalizedEmptyNumberedEdits"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #MERGE",
             "DSKCOM MERGE and GWMAIN MAIN",
             "DSKCOM OKGET2 detects FF/FE on the first byte",
-            "SCNEDT DSKCHI distinguishes hard CR and soft LF and checks BUFLEN"
+            "SCNEDT DSKCHI distinguishes hard CR and soft LF and checks BUFLEN",
+            "GWMAIN EDENT/CRUNCH/CHRGTR applies numbered edits after tokenization"
           ]
         }
       ],
@@ -6499,14 +6513,17 @@
             "XsBasic.Tests.ProgramTokenTests.TokenBufferAllowsExpansionBeyondTheSourceLimit",
             "XsBasic.Tests.ProgramTokenTests.SpacedGoFormsAcceptAdjacentLineNumbers",
             "XsBasic.Tests.ProgramTokenTests.ExecutionRetainsEncodedTokenBoundariesEvenWhenListingJoinsThem",
-            "XsBasic.Tests.ProgramCodecTests.MalformedBinaryFilesRaiseBadFileMode"
+            "XsBasic.Tests.ProgramCodecTests.MalformedBinaryFilesRaiseBadFileMode",
+            "XsBasic.Tests.ProgramEditingTests.NumberedEditsDetermineEmptinessAfterCrunching",
+            "XsBasic.Tests.ProgramEditingTests.NormalizedNumberedEditsRetainColonCommentsAndLiteralBytes"
           ],
           "evidence": [
             "IBMRES.ASM and PC-BASIC technical reference token table",
             "IBMRES reserved-word lists",
             "GWMAIN CRUNCH/LINRES/CHKRES",
             "GWLIST BUFLIN/NUMLIN",
-            "PC-BASIC #reserved-words"
+            "PC-BASIC #reserved-words",
+            "GWMAIN CRUNCH normalizes control bytes and discards high-bit bytes outside literals"
           ]
         },
         {

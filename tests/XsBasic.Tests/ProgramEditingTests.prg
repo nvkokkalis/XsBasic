@@ -6,6 +6,37 @@ USING XsBasic.Core
 NAMESPACE XsBasic.Tests
 
 PUBLIC CLASS ProgramEditingTests
+    [Theory];
+    [InlineData(0)];
+    [InlineData(1)];
+    [InlineData(7)];
+    [InlineData(130)];
+    [InlineData(255)];
+    PUBLIC METHOD NumberedEditsDetermineEmptinessAfterCrunching(value AS INT) AS VOID
+        // GWMAIN EDENT/CHRGTR tests the tokenized line for emptiness.
+        VAR program := BasicProgram{}
+        Assert.True(program:TryEdit("10 PRINT 7"))
+        VAR source := "10 "+BasicText.Decode(<BYTE>{(BYTE)value})
+        Assert.True(program:TryEdit(source))
+        Assert.Null(program:GetLine(10))
+        Assert.Equal(8,Assert.Throws<BasicRuntimeException>({ => program:TryEdit(source) }):Code)
+        Assert.Equal(10,program:LastLineNumber)
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD NormalizedNumberedEditsRetainColonCommentsAndLiteralBytes() AS VOID
+        VAR program := BasicProgram{}
+        VAR character := BasicText.Decode(<BYTE>{130})
+        Assert.True(program:TryEdit("10 :"+character))
+        Assert.True(program:TryEdit("20 REM "+character))
+        Assert.True(program:TryEdit("30 DATA "+character))
+        Assert.True(program:TryEdit(e"40 PRINT \""+character+e"\""))
+        Assert.Equal(":",program:GetLine(10):Source)
+        Assert.Equal("REM "+character,program:GetLine(20):Source)
+        Assert.Equal("DATA "+character,program:GetLine(30):Source)
+        Assert.Equal(e"PRINT \""+character+e"\"",program:GetLine(40):Source)
+    END METHOD
+
     [Fact];
     PUBLIC METHOD ListingAndRenumberingUseBothDotBoundsAndRetainEventTargets() AS VOID
         USING VAR output := StringWriter{}

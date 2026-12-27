@@ -69,10 +69,11 @@ PUBLIC CLASS BasicProgram
     END METHOD
 
     PUBLIC METHOD TryEdit(source AS STRING) AS LOGIC
-        RETURN TryEdit(source,NULL)
+        RETURN TryEdit(source,NULL,FALSE,OUT NULL)
     END METHOD
 
-    INTERNAL METHOD TryEdit(source AS STRING, context AS BasicNumericContext?) AS LOGIC
+    INTERNAL METHOD TryEdit(source AS STRING, context AS BasicNumericContext?, automatic AS LOGIC, emptyBody OUT LOGIC) AS LOGIC
+        emptyBody := FALSE
         IF !TryReadNumberedLine(source,OUT VAR number,OUT VAR body)
             RETURN FALSE
         ENDIF
@@ -84,15 +85,19 @@ PUBLIC CLASS BasicProgram
         IF number != 0 .AND. body:StartsWith(' ')
             body := body:Substring(1)
         ENDIF
-        IF String.IsNullOrWhiteSpace(body)
-            IF !_lines:Remove(number)
-                LastLineNumber := number
+        // MAINBX/EDENT call CRUNCH and CHRGTR before testing for a blank
+        // numbered line. Discarded high-bit bytes and normalized controls
+        // can leave an empty body even when the source was nonempty.
+        VAR tokens := BasicProgramTokens.FromSource(body,context)
+        emptyBody := tokens:Tokens:Count == 0
+        LastLineNumber := number
+        IF emptyBody
+            IF !automatic .AND. !_lines:Remove(number)
                 THROW BasicRuntimeException{"Undefined line number"}
             ENDIF
         ELSE
-            _lines[number] := BasicProgramLine{number,BasicProgramTokens.FromSource(body,context)}
+            _lines[number] := BasicProgramLine{number,tokens}
         ENDIF
-        LastLineNumber := number
         RETURN TRUE
     END METHOD
 

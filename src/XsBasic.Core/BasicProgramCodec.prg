@@ -50,10 +50,11 @@ PUBLIC STATIC CLASS BasicProgramCodec
         IF eof >= 0
             source := source:Substring(0,eof)
         ENDIF
-        // DOS ASCII files use CR/LF between stored lines; a bare LF can be
-        // a Ctrl+Enter continuation. Modern LF and mixed-ending files are
-        // also accepted when their physical lines are independently numbered.
-        IF !source:Contains((CHAR)13) .OR. (eof < 0 .AND. IsNumberedPhysicalFile(source))
+        // DSKCHI distinguishes hard CR endings from LF continuations.
+        // OUTCH2 serializes a soft break as LF CR LF. Keep accepting modern
+        // LF and independently numbered mixed-ending files without a DOS
+        // EOF or explicit continuation sequence.
+        IF !source:Contains((CHAR)13) .OR. (eof < 0 .AND. !source:Contains(e"\n\r") .AND. IsNumberedPhysicalFile(source))
             USING VAR reader := StringReader{source}
             DO WHILE TRUE
                 VAR line := reader:ReadLine()
@@ -63,11 +64,40 @@ PUBLIC STATIC CLASS BasicProgramCodec
                 LoadLine(program,line,context)
             ENDDO
         ELSE
-            FOREACH part AS STRING IN source:Split((CHAR)13)
-                LoadLine(program,IIF(part:StartsWith((CHAR)10),part:Substring(1),part),context)
-            NEXT
+            ReadDosLines(source,program,context)
         ENDIF
         RETURN program
+    END METHOD
+
+    PRIVATE STATIC METHOD ReadDosLines(source AS STRING, program AS BasicProgram, context AS BasicNumericContext?) AS VOID
+        VAR line := StringBuilder{}
+        FOR VAR index := 0 UPTO source:Length-1
+            VAR character := source[index]
+            IF character == (CHAR)13
+                LoadLine(program,line:ToString(),context)
+                line:Clear()
+                LOOP
+            ENDIF
+            IF character == (CHAR)10
+                // Accept the OUTCH2 spelling as one logical LF, including
+                // devices that suppress its final LF after the CR. Older
+                // bare LF listings also remain readable.
+                IF index+1 < source:Length .AND. source[index+1] == (CHAR)13
+                    index++
+                    IF index+1 < source:Length .AND. source[index+1] == (CHAR)10
+                        index++
+                    ENDIF
+                ENDIF
+                IF line:Length == 0
+                    LOOP
+                ENDIF
+            ENDIF
+            line:Append(character)
+            IF line:Length > BasicLexer.SourceLimit
+                THROW BasicRuntimeException{23}
+            ENDIF
+        NEXT
+        LoadLine(program,line:ToString(),context)
     END METHOD
 
     PRIVATE STATIC METHOD ReadBinary(bytes AS BYTE[], originalBytes AS BYTE[]) AS BasicProgram
@@ -138,6 +168,9 @@ PUBLIC STATIC CLASS BasicProgramCodec
     END METHOD
 
     PRIVATE STATIC METHOD LoadLine(program AS BasicProgram, line AS STRING, context AS BasicNumericContext?) AS VOID
+        IF line:Length > BasicLexer.SourceLimit
+            THROW BasicRuntimeException{23}
+        ENDIF
         IF !String.IsNullOrWhiteSpace(line) .AND. !program:TryEdit(line,context)
             THROW BasicRuntimeException{"Direct statement in file"}
         ENDIF
@@ -186,12 +219,17 @@ PUBLIC STATIC CLASS BasicProgramCodec
         FOREACH entry AS BasicProgramLine IN program:Lines
             cancellation.ThrowIfCancellationRequested()
             IF entry:Number >= low .AND. entry:Number <= high
-                contents:Append(entry:Listing):Append(e"\r\n")
+                contents:Append(FileListing(entry)):Append(e"\r\n")
                 last := entry:Number
             ENDIF
         NEXT
         contents:Append((CHAR)26)
         RETURN BasicText.Encode(contents:ToString())
+    END METHOD
+
+    INTERNAL STATIC METHOD FileListing(entry AS BasicProgramLine) AS STRING
+        // GWLIST LISPRT calls SCNEDT OUTCH1/2 for file destinations.
+        RETURN entry:Listing:Replace(e"\n",e"\n\r\n")
     END METHOD
 
     PRIVATE STATIC METHOD BuildBinary(program AS BasicProgram, origin AS INT) AS BYTE[]

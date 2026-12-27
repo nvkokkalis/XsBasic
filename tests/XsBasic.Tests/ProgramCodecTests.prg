@@ -6,6 +6,74 @@ USING XsBasic.Core
 NAMESPACE XsBasic.Tests
 
 PUBLIC CLASS ProgramCodecTests
+    [Theory];
+    [InlineData(e"\n",TRUE)];
+    [InlineData(e"\n\r",TRUE)];
+    [InlineData(e"\n\r\n",TRUE)];
+    [InlineData(e"\n\r\n",FALSE)];
+    PUBLIC METHOD DosContinuedLinesAreOneLogicalRecord(continuation AS STRING, explicitEof AS LOGIC) AS VOID
+        // DSKCHI ignores the CR after a soft LF. OUTCH2 emits LF CR LF;
+        // devices with CR-only output may omit its following LF.
+        VAR filename := TemporaryPath()
+        TRY
+            VAR source := "10 PRINT 1+"+continuation+e"2\r\n20 IF 1 THEN"+continuation+e"40\r\n30 ERROR 5\r\n40 PRINT \"OK\"\r\n50 END\r\n"
+            IF explicitEof
+                source += ((CHAR)26):ToString()+"UNREAD"
+            ENDIF
+            File.WriteAllBytes(filename,BasicText.Encode(source))
+            VAR program := BasicProgramCodec.Load(filename)
+            Assert.Equal(e"PRINT 1+\n2",program:GetLine(10):Source)
+            Assert.Equal(e"IF 1 THEN\n40",program:GetLine(20):Source)
+            Assert.Null(program:GetLine(2))
+            Assert.Equal(e"PRINT \"OK\"",program:GetLine(40):Source)
+            USING VAR output := StringWriter{}
+            USING VAR session := BasicSession{output}
+            Assert.True(session:RunFile(filename,CancellationToken.None))
+            Assert.Equal(" 3 "+Environment.NewLine+"OK"+Environment.NewLine,output:ToString())
+        FINALLY
+            File.Delete(filename)
+        END TRY
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD AsciiListingSerializesSoftBreaksAndRoundTripsLogicalBytes() AS VOID
+        VAR program := BasicProgram{}
+        Assert.True(program:TryEdit(e"10 PRINT \"A\nB\""))
+        Assert.True(program:TryEdit(e"20 REM before\n\nAfter"))
+        Assert.True(program:TryEdit(e"30 REM trailing\n"))
+        Assert.True(program:TryEdit("40 END"))
+        VAR filename := TemporaryPath()
+        TRY
+            // OUTCH2's expansion occurs before each hard CR/LF ending.
+            VAR expected := BasicText.Encode(e"10 PRINT \"A\n\r\nB\"\r\n20 REM before\n\r\n\n\r\nAfter\r\n30 REM trailing\n\r\n\r\n40 END\r\n"+((CHAR)26):ToString())
+            BasicProgramCodec.SaveAscii(program,filename)
+            Assert.Equal(expected,File.ReadAllBytes(filename))
+            VAR loaded := BasicProgramCodec.Load(filename)
+            FOREACH entry AS BasicProgramLine IN program:Lines
+                Assert.Equal(entry:Source,loaded:GetLine(entry:Number):Source)
+            NEXT
+            BasicProgramCodec.SaveAscii(loaded,filename)
+            Assert.Equal(expected,File.ReadAllBytes(filename))
+        FINALLY
+            File.Delete(filename)
+        END TRY
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD AsciiLogicalLineLimitCountsDecodedContinuationBytes() AS VOID
+        VAR filename := TemporaryPath()
+        TRY
+            VAR prefix := "10 REM "+String{'X',246}
+            VAR source := prefix+e"\n\r\nY"
+            File.WriteAllBytes(filename,BasicText.Encode(source+e"\r\n"+((CHAR)26):ToString()))
+            Assert.Equal(String{'X',246}+e"\nY",BasicProgramCodec.Load(filename):GetLine(10):Source:Substring(4))
+            File.WriteAllBytes(filename,BasicText.Encode(source+e"Z\r\n"+((CHAR)26):ToString()))
+            Assert.Equal(23,Assert.Throws<BasicRuntimeException>({ => BasicProgramCodec.Load(filename) }):Code)
+        FINALLY
+            File.Delete(filename)
+        END TRY
+    END METHOD
+
     [Fact];
     PUBLIC METHOD MixedModernLineEndingsRetainNumberedDeletesAndColonStatements() AS VOID
         VAR filename := TemporaryPath()

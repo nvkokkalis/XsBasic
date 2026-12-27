@@ -3558,11 +3558,13 @@
           "tests": [
             "XsBasic.Tests.ProgramCommandTests.ListingRangesUseFileAndPrinterDestinationsAndUpdateDot",
             "XsBasic.Tests.ProgramEditingTests.DeleteSupportsRangesDotAndEmptyRangeErrors",
-            "XsBasic.Tests.ProgramTokenTests.ListingExpandsTokensAndPreservesLiteralText"
+            "XsBasic.Tests.ProgramTokenTests.ListingExpandsTokensAndPreservesLiteralText",
+            "XsBasic.Tests.ProgramCommandTests.FileAndPrinterListingsExpandSoftBreaksWhileScreenListingsRetainThem"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LIST",
-            "GWLIST LIST/BUFLIN"
+            "GWLIST LIST/BUFLIN",
+            "GWLIST LISPRT and SCNEDT OUTCH1/OUTCH2"
           ]
         },
         {
@@ -3597,11 +3599,13 @@
           "tests": [
             "XsBasic.Tests.ProgramCommandTests.ListingRangesUseFileAndPrinterDestinationsAndUpdateDot",
             "XsBasic.Tests.ProgramEditingTests.DeleteSupportsRangesDotAndEmptyRangeErrors",
-            "XsBasic.Tests.ProgramTokenTests.ListingExpandsTokensAndPreservesLiteralText"
+            "XsBasic.Tests.ProgramTokenTests.ListingExpandsTokensAndPreservesLiteralText",
+            "XsBasic.Tests.ProgramCommandTests.FileAndPrinterListingsExpandSoftBreaksWhileScreenListingsRetainThem"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LIST",
-            "GWLIST LIST/BUFLIN"
+            "GWLIST LIST/BUFLIN",
+            "GWLIST LISPRT and SCNEDT OUTCH1/OUTCH2"
           ]
         }
       ],
@@ -3619,11 +3623,13 @@
           "status": "verified",
           "tests": [
             "XsBasic.Tests.ProgramEditingTests.ListingAndRenumberingUseBothDotBoundsAndRetainEventTargets",
-            "XsBasic.Tests.ProgramCommandTests.ListingRangesUseFileAndPrinterDestinationsAndUpdateDot"
+            "XsBasic.Tests.ProgramCommandTests.ListingRangesUseFileAndPrinterDestinationsAndUpdateDot",
+            "XsBasic.Tests.ProgramCommandTests.FileAndPrinterListingsExpandSoftBreaksWhileScreenListingsRetainThem"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LLIST",
-            "GWLIST LIST and GIOLPT LPTSOT"
+            "GWLIST LIST and GIOLPT LPTSOT",
+            "GWLIST LISPRT and SCNEDT OUTCH1/OUTCH2"
           ]
         },
         {
@@ -3671,12 +3677,15 @@
             "XsBasic.Tests.ProgramDeviceTransferTests.BinaryDeviceInputIsBoundedByTheProgramWorkspace",
             "XsBasic.Tests.ProgramDeviceTransferTests.CancelledContinuousBinaryProgramInputReleasesSlotZero",
             "XsBasic.Tests.ProgramDeviceTransferTests.AsciiDeviceProgramsKeepTheirLogicalEofAndStopAtIt",
-            "XsBasic.Tests.ProgramDeviceTransferTests.AsciiProgramLoadingOverridesTheSerialFileCode"
+            "XsBasic.Tests.ProgramDeviceTransferTests.AsciiProgramLoadingOverridesTheSerialFileCode",
+            "XsBasic.Tests.ProgramCodecTests.DosContinuedLinesAreOneLogicalRecord",
+            "XsBasic.Tests.ProgramCodecTests.AsciiLogicalLineLimitCountsDecodedContinuationBytes"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LOAD",
             "DSKCOM LOAD/MERGE and GIO86 PRGFIL/FSTLOD/SCDBIN, GIOCOM COMSIN",
-            "DSKCOM MAINGO/SCDASC and GIOCOM COMSIN select ASCII before reading past the program marker"
+            "DSKCOM MAINGO/SCDASC and GIOCOM COMSIN select ASCII before reading past the program marker",
+            "SCNEDT DSKCHI distinguishes hard CR and soft LF and checks BUFLEN"
           ]
         },
         {
@@ -3689,12 +3698,15 @@
             "XsBasic.Tests.ProgramCommandTests.MergeReplaysEditsAndFailedImportsPreserveTheProgram",
             "XsBasic.Tests.ProgramDeviceTransferTests.BinaryProgramsReadThroughEmbeddedControlZOnFiniteDevices",
             "XsBasic.Tests.ProgramDeviceTransferTests.AsciiDeviceProgramsKeepTheirLogicalEofAndStopAtIt",
-            "XsBasic.Tests.ProgramDeviceTransferTests.AsciiProgramLoadingOverridesTheSerialFileCode"
+            "XsBasic.Tests.ProgramDeviceTransferTests.AsciiProgramLoadingOverridesTheSerialFileCode",
+            "XsBasic.Tests.ProgramCodecTests.DosContinuedLinesAreOneLogicalRecord",
+            "XsBasic.Tests.ProgramCodecTests.AsciiLogicalLineLimitCountsDecodedContinuationBytes"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LOAD",
             "DSKCOM LOAD/MERGE and GIO86 PRGFIL/FSTLOD/SCDBIN, GIOCOM COMSIN",
-            "DSKCOM MAINGO/SCDASC and GIOCOM COMSIN select ASCII before reading past the program marker"
+            "DSKCOM MAINGO/SCDASC and GIOCOM COMSIN select ASCII before reading past the program marker",
+            "SCNEDT DSKCHI distinguishes hard CR and soft LF and checks BUFLEN"
           ]
         }
       ],
@@ -3856,12 +3868,15 @@
           "tests": [
             "XsBasic.Tests.ProgramCommandTests.MergeReplaysEditsAndFailedImportsPreserveTheProgram",
             "XsBasic.Tests.ProgramCommandTests.ProtectedCommandSavesPreserveBothProtectionAndDestination",
-            "XsBasic.Tests.ProgramDeviceTransferTests.MergeRejectsTheBinaryMarkerWithoutReadingTheBody"
+            "XsBasic.Tests.ProgramDeviceTransferTests.MergeRejectsTheBinaryMarkerWithoutReadingTheBody",
+            "XsBasic.Tests.ProgramCodecTests.DosContinuedLinesAreOneLogicalRecord",
+            "XsBasic.Tests.ProgramCodecTests.AsciiLogicalLineLimitCountsDecodedContinuationBytes"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #MERGE",
             "DSKCOM MERGE and GWMAIN MAIN",
-            "DSKCOM OKGET2 detects FF/FE on the first byte"
+            "DSKCOM OKGET2 detects FF/FE on the first byte",
+            "SCNEDT DSKCHI distinguishes hard CR and soft LF and checks BUFLEN"
           ]
         }
       ],
@@ -5256,12 +5271,15 @@
             "XsBasic.Tests.ProgramCommandTests.SaveLoadAndRunFormsUseAllProgramFormats",
             "XsBasic.Tests.ProgramTokenTests.OversizedLineReferencesAreSyntaxErrors",
             "XsBasic.Tests.ProgramCodecTests.ProtectedProgramRunsDataAndBranchesWithoutExposingSource",
-            "XsBasic.Tests.ProgramDeviceTransferTests.AsciiProgramLoadingOverridesTheSerialFileCode"
+            "XsBasic.Tests.ProgramDeviceTransferTests.AsciiProgramLoadingOverridesTheSerialFileCode",
+            "XsBasic.Tests.ProgramCodecTests.DosContinuedLinesAreOneLogicalRecord",
+            "XsBasic.Tests.ProgramCodecTests.AsciiLogicalLineLimitCountsDecodedContinuationBytes"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #RUN",
             "GWMAIN RUN and DSKCOM LOAD",
-            "DSKCOM MAINGO/SCDASC"
+            "DSKCOM MAINGO/SCDASC",
+            "SCNEDT DSKCHI distinguishes hard CR and soft LF and checks BUFLEN"
           ]
         },
         {
@@ -5311,12 +5329,16 @@
             "XsBasic.Tests.ProgramCodecTests.TokenizedFileMatchesReferenceBytes",
             "XsBasic.Tests.ProgramCodecTests.ProtectedFixtureAndHistoricalEofVariants",
             "XsBasic.Tests.ProgramCodecTests.ProtectedLongRecordMatchesTheReferenceCounterCycles",
-            "XsBasic.Tests.ProgramDeviceTransferTests.AsciiSaveForcesAsciiEncodingAndDeviceEof"
+            "XsBasic.Tests.ProgramDeviceTransferTests.AsciiSaveForcesAsciiEncodingAndDeviceEof",
+            "XsBasic.Tests.ProgramCodecTests.AsciiListingSerializesSoftBreaksAndRoundTripsLogicalBytes",
+            "XsBasic.Tests.ProgramCommandTests.FileAndPrinterListingsExpandSoftBreaksWhileScreenListingsRetainThem",
+            "XsBasic.Tests.ProgramDeviceTransferTests.SerialAsciiSaveRoundTripsContinuedLines"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #SAVE",
             "DSKCOM SAVE and GIODSK PENCOD/PROSAV",
-            "DSKCOM GOODSV/SCDASC and GIOCOM COMCLS"
+            "DSKCOM GOODSV/SCDASC and GIOCOM COMCLS",
+            "SCNEDT OUTCH1/OUTCH2 and GWLIST LISPRT expand soft LF for file listings"
           ]
         },
         {

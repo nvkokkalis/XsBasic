@@ -288,4 +288,26 @@ PUBLIC CLASS ProgramDeviceTransferTests
         Assert.True(device:Closed)
     END METHOD
 
+    [Theory];
+    [InlineData("BIN,LF","3130205052494E5420312B0A0D0A320D0A1A")];
+    [InlineData("BIN","3130205052494E5420312B0A0D320D1A")];
+    PUBLIC METHOD SerialAsciiSaveRoundTripsContinuedLines(settings AS STRING, expected AS STRING) AS VOID
+        VAR outputDevice := TestProgramDevice{<BYTE>{}}
+        VAR inputDevice := TestProgramDevice{Convert.FromHexString(expected),TRUE}
+        VAR endpoints := Dictionary<INT,Func<BasicSerialSettings,INT,IBasicSerialEndpoint>>{}
+        VAR devices := Queue<TestProgramDevice>{}
+        devices:Enqueue(outputDevice)
+        devices:Enqueue(inputDevice)
+        endpoints:Add(1,{ parameters,capacity => devices:Dequeue() })
+        VAR options := BasicSessionOptions{3,128,NULL,' ',NULL,BasicPeripheralOptions{NULL,NULL,32,endpoints}}
+        USING VAR output := StringWriter{}
+        USING VAR session := BasicSession{BasicTextTerminal{TextReader.Null,output},BasicPrinters{},FALSE,options}
+        Submit(session,e"10 PRINT 1+\n2")
+        Submit(session,e"SAVE \"COM1:9600,N,8,1,"+settings+e"\",A")
+        Assert.Equal(Convert.FromHexString(expected),outputDevice:Written:ToArray())
+        Assert.True(outputDevice:Closed)
+        Submit(session,e"RUN \"COM1:9600,N,8,1,BIN\"")
+        Assert.True(inputDevice:Closed)
+        Assert.Equal(" 3 "+Environment.NewLine,output:ToString())
+    END METHOD
 END CLASS

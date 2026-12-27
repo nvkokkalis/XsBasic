@@ -7,6 +7,30 @@ NAMESPACE XsBasic.Tests
 
 PUBLIC CLASS ProgramCommandTests
     [Fact];
+    PUBLIC METHOD FileAndPrinterListingsExpandSoftBreaksWhileScreenListingsRetainThem() AS VOID
+        VAR filename := TemporaryBase()+".ASC"
+        TRY
+            USING VAR output := StringWriter{}
+            VAR printers := BasicPrinters{}
+            USING VAR session := BasicSession{BasicTextTerminal{TextReader.Null,output},printers}
+            Submit(session,e"10 PRINT 1+\n2")
+            Submit(session,"LIST")
+            Assert.Equal(e"10 PRINT 1+\n2"+Environment.NewLine,output:ToString())
+            Submit(session,"LIST ,"+Quoted(filename))
+            VAR listing := BasicText.Encode(e"10 PRINT 1+\n\r\n2\r\n")
+            Assert.Equal(BasicText.Encode(e"10 PRINT 1+\n\r\n2\r\n"+((CHAR)26):ToString()),File.ReadAllBytes(filename))
+            Submit(session,"SAVE "+Quoted(filename)+",A")
+            Assert.Equal(BasicText.Encode(e"10 PRINT 1+\n\r\n2\r\n"+((CHAR)26):ToString()),File.ReadAllBytes(filename))
+            Submit(session,"LLIST")
+            Assert.Equal(listing,printers:GetPort(1):GetBytes())
+            Submit(session,e"LIST ,\"LPT2:\"")
+            Assert.Equal(listing,printers:GetPort(2):GetBytes())
+        FINALLY
+            File.Delete(filename)
+        END TRY
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD SaveLoadAndRunFormsUseAllProgramFormats() AS VOID
         VAR basename := TemporaryBase()
         VAR binary := basename+".BAS"

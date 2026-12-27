@@ -14,7 +14,7 @@ PUBLIC PARTIAL CLASS BasicSession
                 _runtime:DosErrors:Begin(BasicFileSpec{BasicFileDevice.Printer1})
             ENDIF
             VAR device := IIF(printer,(IBasicOutputDevice)_runtime:Printers:GetPort(1),_terminal:StandardOutput)
-            WriteListing(device,low,high,cancellation)
+            WriteListing(device,low,high,cancellation,printer)
         ENDIF
     END METHOD
 
@@ -25,16 +25,16 @@ PUBLIC PARTIAL CLASS BasicSession
             _runtime:Files:WriteProgram(spec,content,FALSE,cancellation)
             _program:LastLineNumber := last
         ELSE
-            _runtime:Files:WriteDevice(spec,{ device => WriteListing(BasicFileOutput{device,cancellation},low,high,cancellation) },forceAscii)
+            _runtime:Files:WriteDevice(spec,{ device => WriteListing(BasicFileOutput{device,cancellation},low,high,cancellation,TRUE) },forceAscii)
         ENDIF
     END METHOD
 
-    PRIVATE METHOD WriteListing(device AS IBasicOutputDevice, low AS INT, high AS INT, cancellation AS CancellationToken) AS VOID
+    PRIVATE METHOD WriteListing(device AS IBasicOutputDevice, low AS INT, high AS INT, cancellation AS CancellationToken, fileListing AS LOGIC) AS VOID
         FOREACH entry AS BasicProgramLine IN _program:Lines
             cancellation.ThrowIfCancellationRequested()
             IF entry:Number >= low .AND. entry:Number <= high
                 _program:LastLineNumber := entry:Number
-                device:WriteText(entry:Listing)
+                device:WriteText(IIF(fileListing,BasicProgramCodec.FileListing(entry),entry:Listing))
                 device:NewLine()
             ENDIF
         NEXT

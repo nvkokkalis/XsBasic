@@ -6,7 +6,7 @@ XsBasic is an X# implementation targeting GW-BASIC 3.23 compatibility. The first
 
 Runnable interpreter with CLI and native Windows Forms hosts. The native terminal supports standard text and graphics modes, screen-line editing, function-key macros, `INKEY$`, `INPUT$`, formatted output and a virtual printer. Phases 0–5 implement program editing, all three BAS formats, advanced graphics and guest storage, historical MBF numeric processing, string operations, DATA/INPUT, byte-backed DEF FN parameter scopes, an ordered control stack and error/continuation handling. Phase 6 adds data files, CHAIN/COMMON, DOS services and configurable SHELL. Phase 7 adds clocks, communications, sound, light pen and joystick input, event trapping and modeled guest peripheral ports.
 
-Phase 8 completes the reference-based compatibility milestone. All 335 standard syntax form groups have reference evidence and passing tests, including all 118 in-scope statement and 66 function entries. Debug and Release build with zero warnings/errors, with 607 passing tests (588 Core and 19 desktop presentation) in each configuration. Both hosts passed integrated language, file, device and graphics fixtures in ASCII, tokenized and protected formats, totaling 146 interpreter process runs. Exact historical behavior still requires comparisons with an authentic GW-BASIC 3.23 executable and relevant hardware. See [PLANS.md](PLANS.md), the [coverage roadmap](docs/roadmap.md) and the [comparison backlog](docs/authentic-comparison.md).
+Phases 8 and 9 complete the reference-based compatibility milestone, including the second-pass corrections for CLI redirection and editing, file headers and serial records, graphics pages and cursors, and foreground BEEP. All 339 standard syntax form groups have reference evidence and passing tests, including all 118 in-scope statement and 66 function entries. Debug and Release build with zero warnings/errors, with 668 passing tests (648 Core and 20 desktop presentation) in each configuration. Both hosts passed integrated language, file, device and graphics fixtures in ASCII, tokenized and protected formats, totaling 168 interpreter process runs. Exact historical behavior still requires comparisons with an authentic GW-BASIC 3.23 executable and relevant hardware. See [PLANS.md](PLANS.md), the [coverage roadmap](docs/roadmap.md) and the [comparison backlog](docs/authentic-comparison.md).
 
 ## Prerequisites and development
 
@@ -18,13 +18,13 @@ dotnet build XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 -p:UseSh
 dotnet test XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 --no-build --no-restore
 ```
 
-Run the end-to-end [compatibility acceptance script](tests/Verify-Compatibility.ps1) to build and test in both configurations, generate FF and FE program files from the ASCII fixtures, and verify exact printer and data-file bytes through both executables.
+Run the end-to-end [compatibility acceptance script](tests/Verify-Compatibility.ps1) to build and test in both configurations, generate FF and FE program files from the ASCII fixtures, reconcile headings against the local reference when present, and verify exact printer, data-file and redirected CP437 bytes through both executables.
 
 ```powershell
 powershell -NoProfile -File .\tests\Verify-Compatibility.ps1
 ```
 
-Use `-Configuration Release` or `-Configuration Debug` to run a single configuration, and `-NoRestore` when the required NuGet packages are already restored. The script runs the language, DOS/file, device and adapter profile fixtures in isolated working directories and keeps those directories on a failure for inspection. See [the authentic comparison backlog](docs/authentic-comparison.md) for reproduction probes requiring an actual GW-BASIC 3.23 executable or historical hardware.
+Use `-Configuration Release` or `-Configuration Debug` to run a single configuration, and `-NoRestore` when the required NuGet packages are already restored. The script runs the language, DOS/file, device, adapter profile and second-pass correction fixtures in isolated working directories and retains those ignored directories on a failure for inspection. See [the authentic comparison backlog](docs/authentic-comparison.md) for reproduction probes requiring an actual GW-BASIC 3.23 executable or historical hardware.
 
 ### Run the interpreter
 
@@ -81,7 +81,7 @@ Both hosts accept `--com1 loopback` and `--com2 loopback` for virtual communicat
 
 `FILES`, `CHDIR`, `MKDIR`, `RMDIR`, `NAME` and `KILL` operate on the session's DOS drives. `ENVIRON` and `ENVIRON$` manage the session environment, and `EXTERR`, `ERDEV` and `ERDEV$` expose modeled DOS and device errors.
 
-Both hosts accept `--shell "$env:ComSpec"` to enable `SHELL` using the Windows command interpreter. `SHELL "command"` executes a command and returns to BASIC. `SHELL` opens an interactive subshell, and `EXIT` returns to BASIC. The child uses the session's working directory and environment and runs with the host's filesystem access. Output appears in the active terminal, and Ctrl+Break cancels the running child. With redirected BASIC input, one-shot commands preserve the BASIC input stream. Use command-level input redirection for the child, or interactive `SHELL` to supply subshell commands from the stream. The default configuration leaves `SHELL` disabled.
+Both hosts accept `--shell "$env:ComSpec"` to enable `SHELL` using the Windows command interpreter. `SHELL "command"` executes a command and returns to BASIC. `SHELL` opens an interactive subshell, and `EXIT` returns to BASIC. The child uses the session's working directory and environment and runs with the host's filesystem access. Child output uses BASIC standard output, including CLI redirection, and Ctrl+Break cancels the running child. With redirected BASIC input, one-shot commands preserve the BASIC input stream. Use command-level input redirection for the child, or interactive `SHELL` to supply subshell commands from the stream. The default configuration leaves `SHELL` disabled.
 
 The CLI supports CP437 standard input and output redirection and append through the host shell. Redirected output has its own output column and unlimited width. `EOF(0)` tests redirected input without consuming the next character, and Ctrl+Z marks its logical end. Physical exhaustion during program input or a blocking read past the logical end exits the CLI with status 1 and closes open files. An untrapped Ctrl+Break with redirected stdout also exits. Explicit `KYBD:` and `SCRN:` files use the attached Windows console when available, or independent guest keyboard and video state otherwise. Diagnostics reach both stdout and the screen.
 

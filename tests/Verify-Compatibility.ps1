@@ -138,7 +138,31 @@ function Invoke-Fixture {
     Assert-FileBytes $spool ([Text.Encoding]::ASCII.GetBytes($ExpectedSpool))
 }
 
-$inventory = Get-Content -LiteralPath (Join-Path $repoRoot 'docs\compatibility-forms.json') -Raw | ConvertFrom-Json
+function Assert-ReferenceHeadingCatalog {
+    param($Inventory, [string]$ReferencePath)
+    if (!(Test-Path -LiteralPath $ReferencePath -PathType Leaf)) {
+        Write-Host 'Local PC-BASIC HTML is unavailable. Checking the committed inventory and test links.'
+        return
+    }
+    $html = Get-Content -LiteralPath $ReferencePath -Raw -Encoding UTF8
+    foreach ($kind in @('statement', 'function')) {
+        $sectionPattern = '(?is)<h3[^>]*\bid="' + $kind + 's"[^>]*>[\s\S]*?(?=<h[1-3](?:\s|>))'
+        $section = [regex]::Match($html, $sectionPattern)
+        if (!$section.Success) {
+            throw "Could not locate the $kind section in the local reference."
+        }
+        $headings = @([regex]::Matches($section.Value, '(?i)<h4[^>]*\bid="([^"]+)"') | ForEach-Object { $_.Groups[1].Value })
+        $ids = @($Inventory.entries | Where-Object kind -eq $kind | ForEach-Object id)
+        $differences = @(Compare-Object -ReferenceObject $headings -DifferenceObject $ids -CaseSensitive)
+        if ($headings.Count -ne $ids.Count -or $differences.Count -ne 0) {
+            throw "Reference $kind heading mismatch: $($differences | Out-String)"
+        }
+        Write-Host "Reference $kind headings match all $($headings.Count) inventory entries."
+    }
+}
+
+$inventory = Get-Content -LiteralPath (Join-Path $repoRoot 'docs\compatibility-forms.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+Assert-ReferenceHeadingCatalog $inventory (Join-Path $repoRoot 'legacy\references\PC-BASIC_documentation.html')
 $formCount = 0
 $standardCount = 0
 foreach ($entry in $inventory.entries) {
@@ -154,7 +178,7 @@ foreach ($entry in $inventory.entries) {
 }
 Write-Host "Reference inventory: $standardCount standard forms, $formCount total forms."
 
-$runRoot = Join-Path $repoRoot ('.phase8-verify-' + [Guid]::NewGuid().ToString('N'))
+$runRoot = Join-Path $repoRoot ('.compatibility-verify-' + [Guid]::NewGuid().ToString('N'))
 [IO.Directory]::CreateDirectory($runRoot) | Out-Null
 $completed = $false
 $processRuns = 0
@@ -268,6 +292,18 @@ try {
             Assert-FileBytes (Join-Path $redirectCase 'END.DAT') ([byte[]]([Text.Encoding]::ASCII.GetBytes('PENDING') + @(26)))
             $processRuns++
         }
+        $commands = @'
+10 ON ERROR GOTO 100
+20 PRINT "BEFORE";:A$=INPUT$(1)
+30 PRINT "AFTER":SYSTEM
+100 PRINT "TRAPPED";ERR:RESUME NEXT
+RUN
+'@
+        $commands += "`r`n" + [char]26
+        Invoke-Interpreter $cli @('--sound', 'off') $redirectCase -InputText $commands -ExpectedExitCode 1 -ExpectedOutputBytes ([Text.Encoding]::ASCII.GetBytes("XsBasic`r`nOk`r`nBEFORE")) | Out-Null
+        $processRuns++
+        Invoke-Interpreter $cli @('--sound', 'off') $redirectCase -InputText "PRINT 1`r`n" -ExpectedOutputBytes ([Text.Encoding]::ASCII.GetBytes("XsBasic`r`nOk`r`n 1 `r`nOk`r`n")) | Out-Null
+        $processRuns++
         Write-Host "$config CP437 pipes, independent screen state and forced EOF exit passed."
     }
     $completed = $true
@@ -277,7 +313,7 @@ try {
         $resolvedRunRoot = (Resolve-Path -LiteralPath $runRoot).Path
         $repoPrefix = $repoRoot.TrimEnd('\') + '\'
         if (!$resolvedRunRoot.StartsWith($repoPrefix, [StringComparison]::OrdinalIgnoreCase) -or
-            [IO.Path]::GetFileName($resolvedRunRoot) -notlike '.phase8-verify-*') {
+            [IO.Path]::GetFileName($resolvedRunRoot) -notlike '.compatibility-verify-*') {
             throw "Refusing to remove a directory outside the verification workspace: $resolvedRunRoot"
         }
         Remove-Item -LiteralPath $resolvedRunRoot -Recurse -Force

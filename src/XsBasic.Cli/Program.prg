@@ -16,7 +16,7 @@ FUNCTION Start(args AS STRING[]) AS INT
         LOCAL input AS TextReader
         LOCAL output AS TextWriter
         input := (TextReader)redirectedInput ?? Console.In
-        output := (TextWriter)redirectedOutput ?? Console.Out
+        output := (TextWriter)redirectedOutput ?? (TextWriter)screenOutput ?? Console.Out
         IF redirectedOutput != NULL
             redirectedOutput:AutoFlush := TRUE
         ENDIF

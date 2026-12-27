@@ -52,7 +52,9 @@ The video and cursor increment passed all 631 Debug tests (611 Core and 20 deskt
 
 The sound and independent arithmetic increment passed all 668 Debug tests (648 Core and 20 desktop), including 144 fixed signed MBF operation results.
 
-**Next action** — Complete Phase 9 inventory reconciliation, architecture review and integrated Debug/Release acceptance, then update the milestone status.
+Phase 9 is complete. Debug and Release build with zero warnings/errors and all 668 tests pass in each configuration (648 Core and 20 desktop presentation). All 124 statement and 67 function heading identifiers match the local reference, including 118 standard statement and 66 standard function entries. The inventory contains 339 standard form groups with 177 verified, 128 modeled and 34 awaiting-reference dispositions, plus eight deferred groups. The acceptance runner passed 168 actual program runs, including the Phase 9 file/device/video/sound fixture in all three formats and both hosts, raw CP437 pipes, forced host exit with file closure and normal interactive script EOF. Release native input/cursor and event interaction and attached CLI editing/continuation passed.
+
+**Next action** — Maintain the reference-tested milestone. When an authentic GW-BASIC 3.23 executable or original hardware becomes available, perform the targeted comparisons in [docs/authentic-comparison.md](docs/authentic-comparison.md), focusing on the 34 remaining reference-dependent form groups and modeled host/device details. Incorporate newly established behavior in tested, individually committed increments.
 
 ## Implementation phases
 
@@ -160,7 +162,7 @@ Each standard entry in [the form inventory](docs/compatibility-forms.json) recor
 - [x] Introduce a cohesive guest file-control-block layout with documented mode, device, width, position, record and physical-sector fields. Preserve FIELD aliases, file access, sharing and record behavior. Support the legacy and default KYBD: open forms and separate raw serial GET/PUT from sequential EOF processing.
 - [x] Preserve unrelated video memory across mode transitions, reset the WIDTH border, handle omitted LOCATE scan lines and graphics cursor visibility, and preserve the text cursor shape during editing.
 - [x] Make BEEP foreground independently of the PLAY background mode. Retain independently calculated signed MBF arithmetic vectors as regression evidence.
-- [ ] Reconcile the inventory against the local reference headings, link all new cases, and run integrated Debug/Release and both-host acceptance. Update the goal, architecture, reference index and authentic comparison backlog.
+- [x] Reconcile the inventory against the local reference headings, link all new cases, and run integrated Debug/Release and both-host acceptance. Update the goal, architecture, reference index and authentic comparison backlog.
 
 Keep the native Windows window as the complete interactive text/graphics terminal. The CLI supports host-script execution and physical-console line editing. The 1989 manual, earlier Microsoft assembly and local PC-BASIC documentation establish the current corrections. Record any remaining conflict or timing uncertainty for later authentic comparison.
 
@@ -181,6 +183,8 @@ For each independently testable implementation step:
 Keep failing or incomplete steps open with the observed blocker and next action. Record completed work and verification commands below.
 
 ## Progress and decisions
+
+- 2026-12-27 — Phase 9 integrated acceptance complete (668 tests passed in Debug and Release, zero build warnings/errors). The X# review scanner inspected 42 changed X# files with no automated findings. The acceptance runner now compares exact statement and function heading identifiers with the local HTML when available, verifies raw CP437 output and exit behavior, and runs Phase9Corrections.bas in both hosts and all BAS formats. All 84 actual interpreter runs per configuration passed, with exact printer/data bytes and the expanded CGA and EGA graphics checks. A Release native-window smoke verified graphics LINE INPUT with POS(0)=10 and SCREEN(1,5)=72, STOP/CONT, F1 and configured Ctrl+Break traps, and SYSTEM with exact spool output. The Release attached CLI verified prefilled EDIT, LINE INPUT with POS(0)=7 and SCREEN(1,2)=72, STOP/CONT and SYSTEM. Final review also uses the wide-character attached console writer for ordinary physical output and preserves forced snapshot publication before redirected command reads. Updated GOALS.md, README, architecture, references, inventory and the authentic comparison backlog. The reference-based milestone is complete with the available source/manual evidence. Authentic DOS/device and last-bit comparisons remain tracked.
 
 - 2026-12-27 — Phase 9 sound and arithmetic increment (668 Debug tests passed, zero build warnings/errors). Reviewed GWSTS BEEPS/DOSND/JDNOTE and MATH2 normalization/rounding routines. BEEP uses the foreground drain path independently of MMODE, finishing preceding finite tones, replacing an indefinite active tone and waiting for the 250 ms beep while retaining the background setting. The OEM DONOTE queue implementation is absent from the source; exact queue preemption remains an authentic timing question. Added 18 signed operand pairs per MBF precision, with four expected operation results each from an independent exact-rational calculation. The 36 theory cases execute through CV/MK and BASIC binary expressions and cover all mantissa bits, ties, cancellation, exponent gaps and underflow. The actual Phase9Corrections.bas fixture and its desktop presentation test now exercise foreground BEEP and subsequent background SOUND.
 

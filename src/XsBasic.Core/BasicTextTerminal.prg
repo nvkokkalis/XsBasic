@@ -159,6 +159,7 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
         ENDIF
         IF _streamInput != NULL
             _output:Flush()
+            PublishSnapshot(TRUE)
             RETURN _streamInput:ReadLine(cancellation)
         ENDIF
         RETURN BasicScreenEditor{_video,_keyboard,_publisher,SELF:EchoEditorByte}:ReadLine(TRUE,FALSE,cancellation)

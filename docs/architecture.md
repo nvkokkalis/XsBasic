@@ -27,7 +27,8 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 | BasicPeripheralOptions / BasicPeripheralServices / BasicClock | Configure and own per-session devices, including an injectable monotonic guest clock |
 | BasicDosFileSystem / BasicDosErrors | Resolve DOS paths and devices within a session and translate host I/O errors |
 | BasicDosEnvironment | Own the inherited and BASIC-modified environment entries with historical lookup and enumeration |
-| BasicFileTable / BasicDataFile / BasicDiskHandle | Own file-number slots, guest file blocks and shared host file leases |
+| BasicFileTable / BasicDataFile / BasicDiskHandle | Own numbered file slots, logical data transfers and shared host file leases |
+| BasicFileControlBlock | Own the documented guest file-header layout and shared physical/record buffer addresses |
 | IBasicCharacterDevice / IBasicDeviceControl / BasicFileOutput | Route registered character drivers and optional control strings through numbered files and propagate statement cancellation to the shared formatter |
 | BasicSerialPorts / BasicSerialConnection / IBasicSerialEndpoint | Resolve serial settings, own the live per-port connection, share receive state with numbered communications files and expose virtual or configured Windows transport |
 | IBasicShellService / BasicWindowsShell | Run the configured command interpreter with session environment, shared terminal I/O and cancellation |
@@ -44,7 +45,8 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 | BasicSession.Files / BasicSession.Chain / BasicSession.Dos | Parse file and DOS commands, apply FIELD and file-retention policies, transfer COMMON values and dispatch shell execution |
 | BasicSession.Memory | Parse memory commands and enforce protected-program and execution-image rules |
 | BasicSession.ControlFlow / BasicSession.Errors | Dispatch conditional and loop control, error traps and execution continuation |
-| BasicTextTerminal | Provide stream I/O and terminal operations through the video state |
+| BasicTextTerminal | Coordinate standard streams, named screen and keyboard devices, editing and video state |
+| BasicRedirectedOutput / BasicStreamKeySource | Maintain independent redirected output formatting and the shared cancellable input cursor |
 | BasicVideoProfile | Select the standard adapter's supported screen modes, memory and display geometry |
 | BasicVideoState | Own page selection, screen geometry, cursor, colors and mutation revisions |
 | BasicVideoMemory | Own packed adapter memory, CGA banks, EGA planes and text/font storage |
@@ -70,6 +72,7 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 | BasicUsingFormatter | Scan PRINT USING fields, format values and preserve literal output before errors |
 | BasicPrinters / BasicPrinterSpool | Maintain virtual printer widths and columns, byte output and ready-state flushing |
 | BasicInteractiveRunner | Share the command prompt, session lifecycle and break handling between hosts |
+| BasicConsoleScreen / BasicConsoleKeySource (CLI) | Own attached-console output, cursor position, physical keyboard and editable line bodies |
 | BasicDisplayControl (Desktop) | Own the reusable GDI bitmap and present frames at the display aspect ratio |
 | BasicDesktopForm (Desktop) | Own the interpreter worker, input events, UI refresh timer and shutdown lifecycle |
 | BasicProgramCodec | Validate and read/write ASCII, FF tokenized and FE protected programs |
@@ -116,6 +119,8 @@ BasicGuestMemory translates segment and offset addresses into the BASIC data seg
 BasicPortBus owns the modeled peripheral register interfaces. INP, OUT and WAIT route through the bus, with the original video dispatcher handling adapter-specific addresses. BasicKeyboardBuffer preserves a 16-word BIOS ring and queued host input, retaining actual scan/character words before macro expansion. Valid guest head/tail and buffer writes operate on the same ring used by keyboard functions. BasicClock exposes BIOS time-of-day counts and midnight rollover alongside the BASIC date and time. The bus derives installed-device base addresses from configured serial units and virtual printers. LPT1 starts at 378h in the color/EGA profiles and 3BCh in the MDA profile.
 
 BasicPitChannel models counter access modes, divisor reloads, nominal countdowns and latched reads. BasicTimerPorts connects timer 2 and its gate/data-enable bits to BasicSoundEngine. High-level tone transitions set the modeled speaker registers, and raw timer programming can replace scheduled tones. BasicGamePort latches calibrated axes at OUT 201h and samples the same live buttons as STRIG. BasicUartRegisters synchronizes its initial register state from an open COM connection and shares its byte stream, while guest line-control and divisor writes update the modeled register state. BasicParallelPort delivers raw bytes to the existing printer spool on strobe assertion. UART configuration and register timing remain functional models with host transport owned by the configured endpoint.
+
+BasicSoundEngine's session clock owns the active tone and bounded queue. BEEP uses the foreground drain path independently of the PLAY background setting; the output sink receives immutable tones and preserves device playback ownership. Independent rational MBF vectors exercise CV/MK and actual BASIC arithmetic at both precisions, complementing the source-based rounding and transcendental fixtures.
 
 The output formatter works with an output device's column, width and text writes. Screen output uses BasicTextTerminal. Printer output uses per-session virtual LPT1–LPT3 state with a default in-memory spool and an optional caller-provided byte stream. PRINT USING scans format fields as values are evaluated and uses BasicDecimalOutput for staged MBF digit extraction in fixed and scientific formats. Printer controls are dispatched on the interpreter thread, so screen copies and echo share the same video state and printer device. The host command-line option `--printer` explicitly appends LPT1 output to a chosen CP437 spool file. Numbered data and device files use the same formatter and output contract.
 

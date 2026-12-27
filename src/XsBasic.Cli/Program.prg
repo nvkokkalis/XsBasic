@@ -12,7 +12,18 @@ FUNCTION Start(args AS STRING[]) AS INT
         VAR terminal := IIF(Console.IsInputRedirected,BasicTextTerminal{Console.In,Console.Out,options:VideoProfile},BasicTextTerminal{Console.In,Console.Out,BasicConsoleKeySource{},options:VideoProfile})
         IF options:ProgramPath != NULL
             USING VAR session := BasicSession{terminal,printers,options:DoubleMath,options:SessionOptions}
-            RETURN IIF(session:RunFile(options:ProgramPath,CancellationToken.None),0,1)
+            USING VAR cancellation := CancellationTokenSource{}
+            LOCAL cancelHandler AS ConsoleCancelEventHandler
+            cancelHandler := { sender,eventArgs =>
+                eventArgs:Cancel := TRUE
+                cancellation:Cancel()
+            }
+            Console.CancelKeyPress += cancelHandler
+            TRY
+                RETURN IIF(session:RunFile(options:ProgramPath,cancellation:Token),0,1)
+            FINALLY
+                Console.CancelKeyPress -= cancelHandler
+            END TRY
         ENDIF
         VAR runner := BasicInteractiveRunner{terminal,printers,options:DoubleMath,options:SessionOptions}
         LOCAL breakHandler AS ConsoleCancelEventHandler

@@ -27,15 +27,22 @@ INTERNAL SEALED CLASS BasicProgramTokens
         VAR changed := BYTE[]{Bytes:Length+1}
         Array.Copy(Bytes,changed,Bytes:Length)
         LOCAL inChain := FALSE AS LOGIC
+        LOCAL chainDelete := FALSE AS LOGIC
         LOCAL modified := FALSE AS LOGIC
         FOR VAR index := 0 UPTO Tokens:Count-1
             VAR token := Tokens[index]
             IF token:Kind == BasicTokenKind.Keyword .AND. token:Text == "CHAIN"
                 inChain := TRUE
+                chainDelete := FALSE
+            ELSEIF inChain .AND. token:Kind == BasicTokenKind.Keyword .AND. token:Text == "DELETE"
+                chainDelete := TRUE
             ELSEIF token:Text == ":" .OR. token:Text == "ELSE"
                 inChain := FALSE
+                chainDelete := FALSE
+            ELSEIF inChain .AND. token:Text == ","
+                chainDelete := FALSE
             ENDIF
-            IF token:LineReferenceOffset < 0 .OR. inChain
+            IF token:LineReferenceOffset < 0 .OR. (inChain .AND. !chainDelete)
                 LOOP
             ENDIF
             VAR position := token:LineReferenceOffset+1

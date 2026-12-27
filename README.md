@@ -42,8 +42,9 @@ Enter BASIC commands or numbered program lines in the desktop window. Use arrow 
 | `SAVE "DEMO",A` | CP437 text program with DOS line endings |
 | `SAVE "DEMO",P` | Protected program (`FE`) |
 | `LOAD "DEMO"` | Replace the current program |
-| `LOAD "DEMO",R` or `RUN "DEMO",R` | Load and immediately execute |
+| `LOAD "DEMO",R` or `RUN "DEMO",R` | Load and immediately execute while retaining open data files |
 | `MERGE "DEMO"` | Overlay an ASCII program |
+| `CHAIN "DEMO"` / `CHAIN MERGE "DEMO",,ALL` | Transfer selected variables or all variables and run the replacement or overlay program |
 | `LIST 10-100,"DEMO"` | Write the selected lines to an ASCII file |
 | `RENUM 100,,10` | Renumber the program and its line references |
 

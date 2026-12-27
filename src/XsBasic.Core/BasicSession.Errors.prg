@@ -118,6 +118,7 @@ PUBLIC PARTIAL CLASS BasicSession
         IF isBreak
             ReportError("Break")
         ELSE
+            _runtime:Files:CloseAll()
             _runtime:Errors:LeaveHandler(FALSE)
         ENDIF
         _stopped := TRUE

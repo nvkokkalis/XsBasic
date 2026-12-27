@@ -142,7 +142,10 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
         ENDIF
     END METHOD
 
-    PRIVATE METHOD ClearExecution() AS VOID
+    PRIVATE METHOD ClearExecution(preserveFiles := FALSE AS LOGIC) AS VOID
+        IF !preserveFiles
+            _runtime:Files:CloseAll()
+        ENDIF
         _variables:Clear()
         _runtime:ClearLanguageState()
         _dataCursor:Reset()
@@ -166,9 +169,11 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
     END METHOD
 
     PRIVATE METHOD ReplaceEditedProgram(replacement AS BasicProgram) AS VOID
-        _variables:Memory:InstallProgram(replacement,FALSE)
+        VAR prepared := _variables:Memory:PrepareProgram(replacement,FALSE)
+        _runtime:Files:CloseAll()
+        _variables:Memory:InstallPrepared(prepared,FALSE)
         AcceptProgram(replacement)
-        ClearExecution()
+        ClearExecution(TRUE)
     END METHOD
 
     PRIVATE METHOD AcceptProgram(replacement AS BasicProgram) AS VOID
@@ -378,6 +383,9 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
                 IF parser:PeekKind() == BasicTokenKind.DataText
                     parser:Take()
                 ENDIF
+            CASE "COMMON"
+                parser:Take()
+                SkipCommonStatement(parser)
             CASE "LET"
                 parser:Take()
                 AssignValue(parser)
@@ -459,6 +467,7 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
             CASE "LOAD"
             CASE "SAVE"
             CASE "MERGE"
+            CASE "CHAIN"
             CASE "NEW"
             CASE "LIST"
             CASE "LLIST"
@@ -544,6 +553,7 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
             CASE "SYSTEM"
                 parser:Take()
                 RequireEnd(parser)
+                _runtime:Files:CloseAll()
                 SELF:ExitRequested := TRUE
                 RETURN
             OTHERWISE

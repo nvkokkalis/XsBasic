@@ -36,17 +36,39 @@ INTERNAL SEALED CLASS BasicDataSegment
     END METHOD
 
     PUBLIC METHOD InstallProgram(program AS BasicProgram, keepVariables AS LOGIC) AS VOID
+        InstallPrepared(PrepareProgram(program,keepVariables),keepVariables)
+    END METHOD
+
+    INTERNAL METHOD PrepareProgram(program AS BasicProgram, keepVariables AS LOGIC) AS BasicProgramImage
         VAR programImage := BasicProgramImage{program,ProgramOrigin}
         VAR following := ProgramOrigin+programImage:Bytes:Length
         IF following > StringCeiling .OR. (keepVariables .AND. following != ProgramEnd)
             THROW BasicRuntimeException{7}
         ENDIF
+        RETURN programImage
+    END METHOD
+
+    INTERNAL METHOD InstallPrepared(programImage AS BasicProgramImage, keepVariables AS LOGIC) AS VOID
         Array.Copy(programImage:Bytes,0,Bytes,ProgramOrigin,programImage:Bytes:Length)
-        ProgramEnd := following
+        ProgramEnd := ProgramOrigin+programImage:Bytes:Length
         _bodyAddresses := programImage:BodyAddresses
         IF !keepVariables
             ClearData()
         ENDIF
+    END METHOD
+
+    // CHAIN prepares a complete replacement in a separate segment. Transfer
+    // its live program, variables and strings while retaining the fixed file
+    // workspace and any guest bytes outside the language allocation.
+    INTERNAL METHOD AdoptLanguage(source AS BasicDataSegment) AS VOID
+        Array.Copy(source:Bytes,ProgramOrigin,Bytes,ProgramOrigin,source:ArrayEnd-ProgramOrigin)
+        VAR stringBytes := source:StringCeiling-source:StringBottom
+        Array.Copy(source:Bytes,source:StringBottom+1,Bytes,source:StringBottom+1,stringBytes)
+        ProgramEnd := source:ProgramEnd
+        ScalarEnd := source:ScalarEnd
+        ArrayEnd := source:ArrayEnd
+        StringBottom := source:StringBottom
+        _bodyAddresses := source:_bodyAddresses
     END METHOD
 
     PUBLIC METHOD ProjectProgram(previous AS BasicProgram) AS BasicProgram

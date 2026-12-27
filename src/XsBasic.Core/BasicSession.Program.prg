@@ -4,8 +4,7 @@ USING System.Threading
 NAMESPACE XsBasic.Core
 
 // DSKCOM distinguishes ordinary replacement, RUN, and the ,R forms.
-// The transition carries the file-preservation policy for the Phase 6
-// data-file service, while all replacements clear language state now.
+// The transition carries the file-retention policy for program replacement.
 INTERNAL ENUM BasicProgramTransition
     LoadProgram
     RunProgram
@@ -29,6 +28,8 @@ PUBLIC PARTIAL CLASS BasicSession
                 RequireEnd(parser)
                 _program:RequireReadable()
                 ApplyProgramTransition(BasicProgramCodec.Merge(_program,_runtime:Files:ReadProgram(spec,cancellation),_runtime:Numeric),BasicProgramTransition.MergeProgram)
+            CASE "CHAIN"
+                ExecuteChain(parser,cancellation)
             CASE "NEW"
                 RequireEnd(parser)
                 ApplyProgramTransition(BasicProgram{},BasicProgramTransition.LoadProgram)
@@ -90,14 +91,18 @@ PUBLIC PARTIAL CLASS BasicSession
     END METHOD
 
     PRIVATE METHOD ApplyProgramTransition(program AS BasicProgram, transition AS BasicProgramTransition) AS VOID
-        _variables:Memory:InstallProgram(program,FALSE)
+        VAR prepared := _variables:Memory:PrepareProgram(program,FALSE)
+        IF transition != BasicProgramTransition.RunKeepingFiles
+            _runtime:Files:CloseAll()
+        ENDIF
+        _variables:Memory:InstallPrepared(prepared,FALSE)
         AcceptProgram(program)
         _destination := NULL
         IF transition != BasicProgramTransition.MergeProgram
             _traceEnabled := FALSE
             CancelAuto()
         ENDIF
-        ClearExecution()
+        ClearExecution(TRUE)
         IF transition == BasicProgramTransition.RunProgram .OR. transition == BasicProgramTransition.RunKeepingFiles
             StartProgram(-1)
         ELSE

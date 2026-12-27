@@ -112,6 +112,8 @@ PUBLIC PARTIAL CLASS BasicSession
     END METHOD
 
     PRIVATE METHOD ExecuteClear(parser AS BasicParser) AS VOID
+        // BIMISC CLEAR closes the files before processing memory arguments.
+        _runtime:Files:CloseAll()
         VAR memory := _variables:Memory
         VAR memoryLimit := memory:TopMemory
         VAR stackBytes := memory:StackSize
@@ -137,6 +139,6 @@ PUBLIC PARTIAL CLASS BasicSession
         IF changedLimits
             memory:Configure(memoryLimit,stackBytes)
         ENDIF
-        ClearExecution()
+        ClearExecution(TRUE)
     END METHOD
 END CLASS

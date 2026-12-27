@@ -22,9 +22,9 @@ Phase 4 is complete for the planned advanced graphics and guest-storage implemen
 
 Phase 5 is complete for the planned language-semantics implementation. Debug and Release build with zero warnings/errors and all 310 tests pass (303 Core and 7 Windows presentation). The shared Phase5Language.bas fixture exercises byte-backed functions, strings, DATA and MBF values, nested control frames, error traps and resume, formatting, random values and language-controlled graphics. The native presentation test checks exact printer bytes and actual bitmap colors for every BAS format and math mode. Both Release executables passed six program runs apiece, covering ASCII/FF/FE and the default and /D modes. Interactive CLI and native desktop runs verified rejected and corrected INPUT fields, a stopped error handler, direct ERR/ERL inspection and CONT. Remaining file/device integration and authentic 3.23 differential work are tracked in Phases 6–8.
 
-Phase 6 has verified the file workspace, DOS paths, OPEN/CLOSE/RESET, sharing, sequential/append/random I/O, FIELD aliases, file-position functions, terminal-backed files and record locking. Debug builds with zero warnings/errors and all 325 tests pass (318 Core and 7 desktop presentation).
+Phase 6 has verified the file workspace, DOS paths, file I/O and sharing, FIELD aliases, terminal-backed files, record locks, program-transition retention and CHAIN/COMMON. Debug builds with zero warnings/errors and all 331 tests pass (324 Core and 7 desktop presentation).
 
-**Next action:** Integrate file-retention policies with program transitions and implement CHAIN/COMMON.
+**Next action:** Complete DOS directory operations, session environment and extended/device error registers.
 
 ## Implementation phases
 
@@ -95,7 +95,7 @@ Phase 6 has verified the file workspace, DOS paths, OPEN/CLOSE/RESET, sharing, s
 - [x] Session DOS filesystem, drive maps and 8.3 resolution, shared file-number and OPEN/CLOSE/RESET state, access and share modes, common error translation.
 - [x] Sequential and append files, PRINT#/WRITE#/USING/WIDTH#, INPUT#/LINE INPUT#/INPUT$, EOF/LOC/LOF and screen, keyboard, printer, CONS and NUL device files. Reuse the shared formatter and keyboard interfaces.
 - [x] Random-access GET/PUT, FIELD descriptors, LSET/RSET/MID$ integration, guest record buffers, shared record cursors, LOCK/UNLOCK and multiple-open behavior.
-- [ ] Program transition and file-retention policies, CHAIN/COMMON variable transfer, MERGE/DELETE and RENUM integration, host cleanup.
+- [x] Program transition and file-retention policies, CHAIN/COMMON variable transfer, MERGE/DELETE and RENUM integration, host cleanup.
 - [ ] FILES/NAME/KILL/CHDIR/MKDIR/RMDIR, ENVIRON/ENVIRON$, ERDEV/ERDEV$/EXTERR.
 - [ ] Configurable SHELL service, shared terminal input/output, child process cancellation and both host integrations.
 - [ ] Integrated Debug/Release, CLI and native desktop verification with ASCII/FF/FE programs, exact data bytes, compatibility evidence and architecture review.
@@ -127,6 +127,8 @@ For each independently testable implementation step:
 Keep failing or incomplete steps open with the observed blocker and next action. Record completed work and verification commands below.
 
 ## Progress and decisions
+
+- 2026-12-27 — Program transitions and CHAIN/COMMON increment (331 tests passed, zero Debug build warnings/errors). Reviewed DSKCOM CHNENT/OKGETM, BIMISC CLEARC/ENDS1, GWMAIN PRGEND, FIVEO CHAIN/COMMON/CHNRET and the later CHAIN/COMMON/RUN/LOAD references. Program replacements validate before closing files and installing the prepared image. LOAD/RUN ,R and both CHAIN forms retain numbered files, while ordinary edits, RUN/LOAD, CLEAR, END and SYSTEM close them. CHAIN scans COMMON at stored statement entries, stages selected scalar/array records with exact MBF bytes, detaches program strings and preserves fixed FIELD pointers. MERGE retains default types and surviving earlier DEF FN definitions under ALL. RENUM changes local CHAIN DELETE references. Tests cover all BAS formats, OPTION BASE, COMMON selection, FIELD and numeric payload transfer, overlay functions, delete ranges, failed imports, memory-allocation rollback and missing-start installation. A mounted CLI chained-file smoke wrote the expected record. Authentic definition-relocation and transition error-order details remain tracked. DOS directory and environment commands are next.
 
 - 2026-12-27 — Random-file and record-lock increment (325 tests passed, zero Debug build warnings/errors). Reviewed DSKCOM FIELD/LOPFLD, GIODSK DSKRND/FOVCHK and the later GET, PUT, FIELD and LOCK references. FIELD writes three-byte descriptors pointing into the guest record buffer, including overlapping scalar/array aliases. GET/PUT use one-based single-precision record numbers, reset the shared record cursor, zero-fill short GETs and preserve raw bytes. Ordinary LET detaches a field variable, while MID$/LSET/RSET and direct guest writes mutate the aliased buffer. File leases track exact lock ranges and enforce Windows native locks and same-session compatible opens. Tests cover sparse and partial records, guest pointers, GC, SWAP, close/reopen, raw random-buffer I/O, read/write access and matching locks. Two actual CLI processes verified that a shared locked record raises Permission Denied while another record remains readable. Exact 3.23 header-counter encodings, field lifetime and lock/EOF corner cases remain differential checks. CHAIN and program transitions are next.
 

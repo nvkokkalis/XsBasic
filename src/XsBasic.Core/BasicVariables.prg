@@ -2,7 +2,7 @@ USING System
 USING System.Collections.Generic
 NAMESPACE XsBasic.Core
 
-PUBLIC CLASS BasicVariables
+PUBLIC PARTIAL CLASS BasicVariables
     // Reserve ten transient descriptors in the interpreter work area.
     PRIVATE CONST TemporaryStart := BasicSessionOptions.TemporaryStrings AS INT
     PRIVATE CONST TemporaryScratch := TemporaryStart+30 AS INT

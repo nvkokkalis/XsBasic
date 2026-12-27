@@ -8,6 +8,7 @@
     <GenerateProgramFile>false</GenerateProgramFile>
   </PropertyGroup>
   <ItemGroup>
+    <None Include="..\Fixtures\Phase5Language.bas" Link="Fixtures\Phase5Language.bas" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\..\src\XsBasic.Desktop\XsBasic.Desktop.xsproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.2" />
     <PackageReference Include="xunit" Version="2.9.3" />

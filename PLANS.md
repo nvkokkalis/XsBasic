@@ -20,7 +20,9 @@ Phase 3 is complete for the planned program formats and editing implementation. 
 
 Phase 4 is complete for the planned advanced graphics and guest-storage implementation. Debug and Release build with zero warnings/errors, and all 255 tests pass (249 Core and 6 Windows presentation). Both Release executables passed nine EGA color runs apiece, covering ASCII/FF/FE programs at 64/128/256 KiB, and five additional profile runs apiece, covering EGA monochrome at each capacity, CGA and MDA. The programs verified sprite and raw-memory graphics, binary memory images, retrace waits, printer markers and SYSTEM. The native presentation tests also verify that actual sprite, plane and palette changes reach the rendered bitmap in every BAS format. Remaining authentic hardware, workspace and language semantics are tracked in the later phases.
 
-**Next action:** Verify the integrated Phase 5 implementation in Debug and Release, exercise both hosts and all three BAS formats, and update the milestone baseline and Phase 6 entry point.
+Phase 5 is complete for the planned language-semantics implementation. Debug and Release build with zero warnings/errors and all 310 tests pass (303 Core and 7 Windows presentation). The shared Phase5Language.bas fixture exercises byte-backed functions, strings, DATA and MBF values, nested control frames, error traps and resume, formatting, random values and language-controlled graphics. The native presentation test checks exact printer bytes and actual bitmap colors for every BAS format and math mode. Both Release executables passed six program runs apiece, covering ASCII/FF/FE and the default and /D modes. Interactive CLI and native desktop runs verified rejected and corrected INPUT fields, a stopped error handler, direct ERR/ERL inspection and CONT. Remaining file/device integration and authentic 3.23 differential work are tracked in Phases 6–8.
+
+**Next action:** Plan and implement Phase 6 file storage and device routing, starting with session-owned file-number and OPEN/CLOSE/RESET state, DOS file modes and shared sequential input/output. Build on BasicFieldReader, IBasicOutputDevice, BasicDataSegment and the existing program-transition and error-state services.
 
 ## Implementation phases
 
@@ -83,7 +85,7 @@ Phase 4 is complete for the planned advanced graphics and guest-storage implemen
 - [x] Shared ordered execution stack, loop matching and all ordinary control-flow forms, including relocatable return and loop addresses.
 - [x] Byte-backed DEF FN definitions, parameter blocks, nested invocation and garbage collection.
 - [x] Error and execution lifecycle, ERR/ERL, ON ERROR, RESUME, CLEAR, STOP/END/CONT and interruption.
-- [ ] Integrated Debug/Release, CLI and native desktop verification in ASCII/FF/FE formats, compatibility review and milestone documentation.
+- [x] Integrated Debug/Release, CLI and native desktop verification in ASCII/FF/FE formats, compatibility review and milestone documentation.
 
 ### Phase 6 — Files and DOS
 
@@ -118,6 +120,8 @@ For each independently testable implementation step:
 Keep failing or incomplete steps open with the observed blocker and next action. Record completed work and verification commands below.
 
 ## Progress and decisions
+
+- 2026-12-27 — Integrated Phase 5 verification (310 tests passed in Debug and Release, zero build warnings/errors). Added tests/Fixtures/Phase5Language.bas and an STA Windows Forms presentation fixture for ASCII/FF/FE programs in both math modes. The language program verifies destination-precision READ and RESTORE, ordinary MID$/LSET/RSET, nested guest functions and collection, VAL, SQR byte payloads, RND, mixed loop/subroutine frames, error-line attribution and retry, PRINT USING rounding and graphics pixel values. The test compares exact CP437 printer bytes and the native raster. Both Release executables passed all six format/math combinations, including /D and --double startup spellings and SYSTEM. Interactive runs through the actual CLI and native window verified INPUT retry and precision, STOP inside an error handler, direct ERR/ERL inspection and CONT through RESUME NEXT. Updated GOALS.md, README.md, the architecture and coverage inventory. Authentic 3.23 differential work, data files/DOS and peripherals remain open. Phase 6 files and DOS are next.
 
 - 2026-12-27 — Errors and continuation increment (309 tests passed, zero Debug build warnings/errors). Reviewed GWMAIN ERROR/ERESET/ERRMOR/ERRESM/RESUME/IFS/GONE2/PRGEND, BIMISC OMERR/STKERR/STOPRG/ENDST/ENDCON/CONT/CLEARC and the later ERR/ERL/CONT reference. BasicErrorState owns the numbered registers, configured handler and active fault, with a reported line independent of the saved statement and syntax-editor position. ON ERROR GOTO 0 reissues the original fault, nested handler errors report their own location, direct traps resume the direct statement stream and inline IF retries use the saved statement boundary. Actual OMERR clears persistent control frames, while explicit ERROR 7 uses the ordinary error path. STOP and breaks retain the active trap and continuation, END leaves the trap, and stored errors and implicit program end establish continuation positions. Direct inspection preserves the stored continuation, and stored CONT raises error 17 according to the later reference. CLEAR resets registers, handlers, frames and continuation. Tests cover unknown codes, direct syntax registers, inline branch resume, stopped and renumbered handlers, original fault retry, distinct memory-error paths and implicit end. Exact syntax-editor register clearing and unusual direct-buffer reuse remain authentic 3.23 differential work. Integrated Phase 5 verification is next.
 

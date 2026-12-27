@@ -193,6 +193,41 @@ PUBLIC CLASS PresentationTests
         })
     END METHOD
 
+    [Fact];
+    PUBLIC METHOD LanguageSemanticsReachNativePixelsAndPrinterInEveryProgramFormat() AS VOID
+        RunOnSta({ =>
+            VAR fixture := Path.Combine(AppContext.BaseDirectory,"Fixtures","Phase5Language.bas")
+            VAR program := BasicProgramCodec.Load(fixture)
+            VAR filename := Path.Combine(Path.GetTempPath(),Guid.NewGuid():ToString("N")+".BAS")
+            TRY
+                USING VAR display := BasicDisplayControl{}
+                display:Size := Size{660,500}
+                FOREACH format AS BasicProgramFormat IN <BasicProgramFormat>{BasicProgramFormat.Ascii,BasicProgramFormat.Tokenized,BasicProgramFormat.@@Protected}
+                    BasicProgramCodec.Save(program,filename,format)
+                    FOREACH doubleMath AS LOGIC IN <LOGIC>{FALSE,TRUE}
+                        USING VAR spool := MemoryStream{}
+                        VAR publisher := BasicDisplayPublisher{}
+                        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null,publisher}
+                        VAR session := BasicSession{terminal,BasicPrinters{spool},doubleMath}
+                        Assert.True(session:RunFile(filename,CancellationToken.None))
+                        VAR expected := IIF(doubleMath,"PHASE5 DOUBLE","PHASE5 SINGLE")+e"\r\n0.02\r\nAAABBAAA\r\n .5\r\n"
+                        Assert.Equal(BasicText.Encode(expected),spool:ToArray())
+                        VAR frame := Assert.IsType<BasicIndexedSnapshot>(publisher:Latest)
+                        VAR secondColor := IIF(doubleMath,3,2)
+                        Assert.Equal((BYTE)4,frame:Pixels[100*320+80])
+                        Assert.Equal((BYTE)secondColor,frame:Pixels[100*320+240])
+                        display:PresentFrame(frame,TRUE,FALSE)
+                        USING VAR raster := DrawDisplay(display)
+                        Assert.Equal(BasicVideoPalette.Ega[4],raster:GetPixel(100,100):ToArgb())
+                        Assert.Equal(BasicVideoPalette.Ega[secondColor],raster:GetPixel(500,100):ToArgb())
+                    NEXT
+                NEXT
+            FINALLY
+                File.Delete(filename)
+            END TRY
+        })
+    END METHOD
+
     PRIVATE STATIC METHOD DrawDisplay(display AS BasicDisplayControl) AS Bitmap
         VAR canvas := Bitmap{display:Width,display:Height}
         display:DrawToBitmap(canvas,Rectangle{Point.Empty,display:Size})

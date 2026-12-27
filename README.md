@@ -4,7 +4,7 @@ XsBasic is an X# implementation targeting GW-BASIC 3.23 compatibility. The first
 
 ## Development status
 
-Runnable interpreter with CLI and native Windows Forms hosts. Direct arithmetic, numbered lines, variables, arrays, control flow, DATA/READ/RESTORE and program editing have implemented handlers. The native terminal supports standard text and graphics modes, logical screen-line editing, function-key macros, `INKEY$`, `INPUT$`, `PRINT USING` and virtual printer output. Phase 4 advanced graphics and guest storage is complete, including packed sprites, memory-image files, shared video memory, video ports and configurable EGA capacity. Both hosts run ASCII, tokenized and protected BAS files. All 255 tests pass in Debug and Release, and both Release hosts passed integrated sprite and memory programs on the supported adapter profiles. See [PLANS.md](PLANS.md) for current status and remaining compatibility work.
+Runnable interpreter with CLI and native Windows Forms hosts. The native terminal supports standard text and graphics modes, screen-line editing, function-key macros, `INKEY$`, `INPUT$`, formatted output and a virtual printer. Phases 0–5 implement program editing, all three BAS formats, advanced graphics and guest storage, historical MBF numeric processing, string operations, DATA/INPUT, byte-backed DEF FN parameter scopes, an ordered control stack and error/continuation handling. All 310 tests pass in Debug and Release, and both Release hosts passed the integrated language fixture in ASCII, tokenized and protected formats and both math modes. Phase 6 data files and DOS services are next. See [PLANS.md](PLANS.md) for current status and remaining compatibility work.
 
 ## Prerequisites and development
 
@@ -77,7 +77,7 @@ PAINT (320,175),2,10
 PALETTE 2,42
 ```
 
-The guest data and display memory supports `DEF SEG`, `PEEK`, `POKE`, `VARPTR`, `VARPTR$`, `FRE`, `CLEAR`, `BLOAD` and `BSAVE`. `INP`, `OUT` and `WAIT` support the modeled video ports, including EGA planes, palettes, font selection and display timing. Remaining language semantics, keyboard events, data files, CHAIN/COMMON, peripherals and authentic historical compatibility checks are tracked in the plan.
+The guest data and display memory supports `DEF SEG`, `PEEK`, `POKE`, `VARPTR`, `VARPTR$`, `FRE`, `CLEAR`, `BLOAD` and `BSAVE`. `INP`, `OUT` and `WAIT` support the modeled video ports, including EGA planes, palettes, font selection and display timing. The language core supports ordinary `MID$` assignment, `LSET` and `RSET`, `DEF FN`, `ON ERROR`, `RESUME`, `STOP` and `CONT`. Data files, CHAIN/COMMON, DOS and device services, keyboard events and authentic historical compatibility checks are tracked in the plan.
 
 ## Project layout
 

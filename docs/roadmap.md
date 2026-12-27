@@ -38,6 +38,8 @@ Protected and tokenized forms of LOAD/SAVE/RUN are implemented. CALL/CALLS, DEF 
 
 ## Phase 2 verification and remaining graphics compatibility work
 
+Phase 8 adds reference-derived sprite header and packed/planar row bytes, all five PUT operations, page copying and visibility, numeric palette and bracket-index PALETTE USING, and guest text-memory checks across the full supported mode/capacity matrix. POINT preserves logical coordinates across a transition to text mode. The EGA palette limits are taken from the [Microsoft PALETTE reference](https://gw-basic.netlify.app/files/tuts/gw-man/palette). A 128 KiB EGA monochrome CLI run verified SCREEN 10, sprite transfers and POINT. The inventory flags bare COLOR and large SCREEN 1 background values where the later manual and behavioral reference differ. The original source includes an ADVERR stub for VIEW/WINDOW/PMAP, so exact transform rounding and PMAP mode-change persistence are retained as authentic comparison questions.
+
 All six standard graphics modes have actual indexed page state. The tests exercise reference-derived pixel fixtures, mode/page transitions, programmable palettes, graphical text recognition and editing, line/circle geometry, patterned flood fills, DRAW macros and cancellation. The same renderer presents real interpreter frames in the Windows Forms tests. Native process smoke programs verified SCREEN 7, 8 and 9 on EGA color, SCREEN 10 pseudocolor blinking on EGA monochrome, SCREEN 1/2 on CGA and reverse-video text on MDA. CLI ASCII programs ran using all four profiles.
 
 The following details require further authentic GW-BASIC 3.23 differential evidence during language semantics and compatibility closure:

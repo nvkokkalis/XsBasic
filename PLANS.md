@@ -32,7 +32,9 @@ The state and startup forms have also been audited. Debug builds with zero warni
 
 Phase 8 text and input forms are audited. Debug builds with zero warnings/errors and all 555 tests pass (545 Core and 10 desktop). Redirected standard input now shares a non-consuming EOF(0) probe with INPUT, LINE INPUT, INPUT$ and INKEY$, ending at Ctrl+Z or the physical end of stream. Explicit KYBD:/SCRN:/CONS: and keyboard traps use the attached console while standard streams are redirected. Actual CLI process tests verified the redirected EOF boundary and attached-console keyboard X plus redirected Y, producing XY on standard output.
 
-**Next action:** Audit graphics and video state through all applicable adapter modes and capacities, including byte and pixel fixtures.
+Phase 8 graphics forms have been audited. Debug builds with zero warnings/errors and all 584 tests pass (574 Core and 10 desktop). New fixtures verify actual GET bytes, every PUT operation, page isolation, palette assignment and text/video-memory aliases in all 19 graphics-mode/profile combinations and all eight text profiles. POINT retains the previous graphics window coordinates in text mode. The form inventory records authentic questions about historical COLOR, PMAP, CIRCLE, DRAW and PAINT behavior.
+
+**Next action:** Audit numbered file, DOS path, record, sharing, lock, lifecycle and shell forms and error precedence.
 
 ## Implementation phases
 
@@ -126,7 +128,7 @@ Phase 8 text and input forms are audited. Debug builds with zero warnings/errors
 - [x] Audit numeric expressions, MBF arithmetic and formatting, default and /D functions, conversions and independent reference fixtures.
 - [x] Audit variables, strings, DATA and DEF FN, control flow, errors and guest storage. Add the documented /M startup memory configuration and default BAS extension, and recognize deferred machine-code syntax.
 - [x] Audit text terminal and keyboard/input/output forms, including redirected EOF and named console devices.
-- [ ] Audit graphics and video state across supported adapter modes and capacities, including byte and pixel fixtures.
+- [x] Audit graphics and video state across supported adapter modes and capacities, including byte and pixel fixtures.
 - [ ] Audit file and DOS forms, record boundaries, error precedence, file lifecycle and host services.
 - [ ] Audit clocks, printer, serial, sound, physical input, events and guest peripheral ports with deterministic fixtures.
 - [ ] Integrated Debug/Release and both-executable acceptance in all BAS formats, architecture review, reproducible verification runner and milestone documentation.

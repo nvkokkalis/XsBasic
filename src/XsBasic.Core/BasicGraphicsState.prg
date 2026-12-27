@@ -78,8 +78,10 @@ INTERNAL SEALED PARTIAL CLASS BasicGraphicsState
     END METHOD
 
     PUBLIC METHOD ResetMode() AS VOID
-        _window := NULL
         IF Mode:IsGraphics
+            // POINT(fn) can still report the last graphics coordinates in
+            // text mode. A newly selected graphics mode resets the window.
+            _window := NULL
             _viewport := BasicPixelBounds{0,0,Mode:PixelWidth-1,Mode:PixelHeight-1}
             _relativeView := FALSE
             ResetDrawing()

@@ -1015,11 +1015,18 @@
       "forms": [
         {
           "syntax": "transformed_coord = PMAP(original_coord, fn)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "awaiting-reference",
+          "tests": [
+            "XsBasic.Tests.GraphicsDrawingTests.WindowMapsCartesianAndScreenCoordinates",
+            "XsBasic.Tests.ReferenceGraphicsFormTests.LastLogicalGraphicsCoordinatesSurviveTextMode"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #PMAP",
+            "Later 3.23 PMAP/WINDOW reference; GWSTS 1983 ADVERR stub"
+          ]
         }
-      ]
+      ],
+      "note": "Integer and logical coordinate fixtures pass. Exact 3.23 MBF transform rounding and PMAP persistence after previous WINDOW/mode changes remain an authentic probe."
     },
     {
       "kind": "function",
@@ -1030,11 +1037,19 @@
       "forms": [
         {
           "syntax": "coord = POINT(fn)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.GraphicsDrawingTests.PointAndStepPreserveGraphicsAccumulator",
+            "XsBasic.Tests.GraphicsDrawingTests.CoordinateExpressionsSeeThePrecedingStatementPoint",
+            "XsBasic.Tests.ReferenceGraphicsFormTests.LastLogicalGraphicsCoordinatesSurviveTextMode"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #POINT-coord",
+            "GENGRP SCANN; later POINT(fn) reference"
+          ]
         }
-      ]
+      ],
+      "note": "Last viewport and logical coordinates remain queryable in text mode; entering another graphics mode resets the transform."
     },
     {
       "kind": "function",
@@ -1045,9 +1060,16 @@
       "forms": [
         {
           "syntax": "attrib = POINT(x, y)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.GraphicsDrawingTests.PointAndStepPreserveGraphicsAccumulator",
+            "XsBasic.Tests.GraphicsDrawingTests.ViewFillBorderClippingAndClsUseTheSameViewport",
+            "XsBasic.Tests.ReferenceGraphicsFormTests.EveryGraphicsModeHasReferenceSpriteBytesAndPageIsolation"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #POINT-attr",
+            "GENGRP graphics coordinate scanning and POINT; later reference"
+          ]
         }
       ]
     },
@@ -1763,11 +1785,20 @@
       "forms": [
         {
           "syntax": "CIRCLE [STEP] (x, y), radius [, [colour] [, [start] [, [end] [, aspect]]]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "awaiting-reference",
+          "tests": [
+            "XsBasic.Tests.GraphicsDrawingTests.CircleUsesTheOriginalDoubledCoordinateOctants",
+            "XsBasic.Tests.GraphicsDrawingTests.EllipseAspectAndWindowRadiusUseModeGeometry",
+            "XsBasic.Tests.GraphicsDrawingTests.CircleArcsWrapAndNegativeAnglesDrawRadii",
+            "XsBasic.Tests.ReferenceGraphicsFormTests.ColorOverridesAndOptionalGraphicsOperandsMatchTheReference"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #CIRCLE",
+            "ADVGRP CIRCLE/CIRCLP/CGTCNT/CLINE2/SCALE"
+          ]
         }
-      ]
+      ],
+      "note": "Original integer octant and arc fixtures pass. Confirm extreme-radius overflow and MBF endpoint/aspect rounding on 3.23."
     },
     {
       "kind": "statement",
@@ -1884,11 +1915,20 @@
       "forms": [
         {
           "syntax": "COLOR [foreground] [, [background] [, border]]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "awaiting-reference",
+          "tests": [
+            "XsBasic.Tests.ReferenceGraphicsFormTests.EveryTextProfileSharesScreenAndGuestVideoBytes",
+            "XsBasic.Tests.GraphicsScreenTests.PaletteChangesRecolorExistingPixelsAndText",
+            "XsBasic.Tests.TerminalTests.LocateColorAndScreenFunctionsShareState",
+            "XsBasic.Tests.ReferenceGraphicsFormTests.ColorOverridesAndOptionalGraphicsOperandsMatchTheReference"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #COLOR",
+            "GWSTS COLOR/GTPRMS; 1989 User's Reference COLOR and palette table"
+          ]
         }
-      ]
+      ],
+      "note": "PC-BASIC describes requiring at least one parameter, while the Microsoft manual describes bare COLOR selecting defaults. The tested implementation follows the behavioral reference's missing-operand form; confirm on 3.23."
     },
     {
       "kind": "statement",
@@ -1899,11 +1939,19 @@
       "forms": [
         {
           "syntax": "COLOR [palette_0] [, palette [, override]]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceGraphicsFormTests.ColorOverridesAndOptionalGraphicsOperandsMatchTheReference",
+            "XsBasic.Tests.GraphicsScreenTests.ScreenWidthAndAdapterSpecificColorRules",
+            "XsBasic.Tests.ReferenceGraphicsFormTests.EveryGraphicsModeHasReferenceSpriteBytesAndPageIsolation"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #COLOR-1",
+            "GWSTS COLOR/GTPRMS; 1989 PALETTE table confirms 16 colors in EGA SCREEN 1"
+          ]
         }
-      ]
+      ],
+      "note": "The Microsoft 1989 palette table specifies 0–15 available colors for EGA SCREEN 1. The model uses the low four background bits and adapter-specific intensity. PC-BASIC describes modulo 64; actual 3.23 behavior for values above 15 remains an authentic probe."
     },
     {
       "kind": "statement",
@@ -1914,9 +1962,17 @@
       "forms": [
         {
           "syntax": "COLOR [foreground] [, palette_0 [, dummy]]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceGraphicsFormTests.ColorOverridesAndOptionalGraphicsOperandsMatchTheReference",
+            "XsBasic.Tests.GraphicsScreenTests.ScreenWidthAndAdapterSpecificColorRules",
+            "XsBasic.Tests.GraphicsScreenTests.ScreenTenPseudoColorsAndCursorArePresentationOnly",
+            "XsBasic.Tests.ReferenceGraphicsFormTests.EveryGraphicsModeHasReferenceSpriteBytesAndPageIsolation"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #COLOR-3-9",
+            "Later COLOR/PALETTE/SCREEN 7–10 reference"
+          ]
         }
       ],
       "note": "Standard scope includes EGA SCREEN 7–10, even though the peer heading includes OEM modes 3–6."
@@ -2318,23 +2374,48 @@
       "forms": [
         {
           "syntax": "DRAW gml_string",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "awaiting-reference",
+          "tests": [
+            "XsBasic.Tests.GraphicsDrawingTests.DrawMacroMovementAndPrefixesShareTheGraphicsPosition",
+            "XsBasic.Tests.GraphicsDrawingTests.DrawScaleRotationAndResetsUsePhysicalPixelAspect",
+            "XsBasic.Tests.GraphicsDrawingTests.DrawMacroVariablesAndNestedStringsUseBasicResolution",
+            "XsBasic.Tests.GraphicsDrawingTests.DrawPaintAndMalformedMacrosHaveDefinedBehavior"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #DRAW",
+            "ADVGRP DRWTAB/DMOVE/DOSCAL; MACLNG FETCHR/VALSCN/SCNVAR"
+          ]
         },
         {
           "syntax": "DRAW movement and B/N prefixes",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "awaiting-reference",
+          "tests": [
+            "XsBasic.Tests.GraphicsDrawingTests.DrawMacroMovementAndPrefixesShareTheGraphicsPosition",
+            "XsBasic.Tests.GraphicsDrawingTests.DrawScaleRotationAndResetsUsePhysicalPixelAspect",
+            "XsBasic.Tests.GraphicsDrawingTests.DrawMacroVariablesAndNestedStringsUseBasicResolution",
+            "XsBasic.Tests.GraphicsDrawingTests.DrawPaintAndMalformedMacrosHaveDefinedBehavior"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #DRAW",
+            "ADVGRP DRWTAB/DMOVE/DOSCAL; MACLNG FETCHR/VALSCN/SCNVAR"
+          ]
         },
         {
           "syntax": "DRAW scale/angle/color/paint and string substitutions",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "awaiting-reference",
+          "tests": [
+            "XsBasic.Tests.GraphicsDrawingTests.DrawMacroMovementAndPrefixesShareTheGraphicsPosition",
+            "XsBasic.Tests.GraphicsDrawingTests.DrawScaleRotationAndResetsUsePhysicalPixelAspect",
+            "XsBasic.Tests.GraphicsDrawingTests.DrawMacroVariablesAndNestedStringsUseBasicResolution",
+            "XsBasic.Tests.GraphicsDrawingTests.DrawPaintAndMalformedMacrosHaveDefinedBehavior"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #DRAW",
+            "ADVGRP DRWTAB/DMOVE/DOSCAL; MACLNG FETCHR/VALSCN/SCNVAR"
+          ]
         }
-      ]
+      ],
+      "note": "Source-based macro operations and later TA/P are tested. Non-orthogonal TA uses host trigonometry and needs authentic rounding comparison."
     },
     {
       "kind": "statement",
@@ -2574,9 +2655,17 @@
       "forms": [
         {
           "syntax": "GET (x0, y0) - [STEP] (x1, y1), array_name",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceGraphicsFormTests.EveryGraphicsModeHasReferenceSpriteBytesAndPageIsolation",
+            "XsBasic.Tests.SpriteTests.CgaSpriteHeaderAndBytePaddedRows",
+            "XsBasic.Tests.SpriteTests.EgaSpriteUsesSequentialPlaneBytesAndArrayOrder",
+            "XsBasic.Tests.SpriteTests.SpriteValidationAndViewportCoordinates"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #GET-graphics",
+            "ADVGRP GET/XCHGX/XCHGY; Microsoft KB 51412"
+          ]
         }
       ]
     },
@@ -2990,27 +3079,55 @@
       "forms": [
         {
           "syntax": "LINE (x0,y0)-(x1,y1)[,attribute]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.GraphicsDrawingTests.LineUsesOriginalIntegerTieRuleAndStyleBits",
+            "XsBasic.Tests.GraphicsDrawingTests.LineBoxesAndViewportClipWithoutChangingLastPoint",
+            "XsBasic.Tests.ReferenceGraphicsFormTests.ColorOverridesAndOptionalGraphicsOperandsMatchTheReference"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #LINE",
+            "GENGRP DOGRPH; GWSTS LINLP3; later LINE style order"
+          ]
         },
         {
           "syntax": "LINE -[STEP](x,y)[,attribute]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.GraphicsDrawingTests.LineUsesOriginalIntegerTieRuleAndStyleBits",
+            "XsBasic.Tests.GraphicsDrawingTests.LineBoxesAndViewportClipWithoutChangingLastPoint",
+            "XsBasic.Tests.ReferenceGraphicsFormTests.ColorOverridesAndOptionalGraphicsOperandsMatchTheReference"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #LINE",
+            "GENGRP DOGRPH; GWSTS LINLP3; later LINE style order"
+          ]
         },
         {
           "syntax": "LINE [STEP](x0,y0)-[STEP](x1,y1)[,attr][,B][,pattern]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.GraphicsDrawingTests.LineUsesOriginalIntegerTieRuleAndStyleBits",
+            "XsBasic.Tests.GraphicsDrawingTests.LineBoxesAndViewportClipWithoutChangingLastPoint",
+            "XsBasic.Tests.ReferenceGraphicsFormTests.ColorOverridesAndOptionalGraphicsOperandsMatchTheReference"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #LINE",
+            "GENGRP DOGRPH; GWSTS LINLP3; later LINE style order"
+          ]
         },
         {
           "syntax": "LINE ...,[attr],BF[,pattern]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.GraphicsDrawingTests.LineUsesOriginalIntegerTieRuleAndStyleBits",
+            "XsBasic.Tests.GraphicsDrawingTests.LineBoxesAndViewportClipWithoutChangingLastPoint",
+            "XsBasic.Tests.ReferenceGraphicsFormTests.ColorOverridesAndOptionalGraphicsOperandsMatchTheReference"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #LINE",
+            "GENGRP DOGRPH; GWSTS LINLP3; later LINE style order"
+          ]
         }
       ]
     },
@@ -3695,17 +3812,34 @@
       "forms": [
         {
           "syntax": "PAINT [STEP](x,y)[,attribute[,border]]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "awaiting-reference",
+          "tests": [
+            "XsBasic.Tests.GraphicsDrawingTests.PaintFillsOnlyTheConnectedNonBoundaryPixels",
+            "XsBasic.Tests.GraphicsDrawingTests.PaintPackedCgaTilesAreAnchoredToTheScreen",
+            "XsBasic.Tests.GraphicsDrawingTests.PaintEgaTilesDecodeSeparatePlanesAndPartialRows",
+            "XsBasic.Tests.GraphicsDrawingTests.PaintBackgroundPatternControlsExistingTileBoundaries"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #PAINT",
+            "ADVGRP PAINT/PNTLOP/SCANR1/SCANL1; later tile/background reference"
+          ]
         },
         {
           "syntax": "PAINT [STEP](x,y),tile[,border[,background]]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "awaiting-reference",
+          "tests": [
+            "XsBasic.Tests.GraphicsDrawingTests.PaintFillsOnlyTheConnectedNonBoundaryPixels",
+            "XsBasic.Tests.GraphicsDrawingTests.PaintPackedCgaTilesAreAnchoredToTheScreen",
+            "XsBasic.Tests.GraphicsDrawingTests.PaintEgaTilesDecodeSeparatePlanesAndPartialRows",
+            "XsBasic.Tests.GraphicsDrawingTests.PaintBackgroundPatternControlsExistingTileBoundaries"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #PAINT",
+            "ADVGRP PAINT/PNTLOP/SCANR1/SCANL1; later tile/background reference"
+          ]
         }
-      ]
+      ],
+      "note": "Connected fills and packed/planar/background tiles are tested. Particular partially matching tile boundaries and DOS paint-queue limits need authentic comparison."
     },
     {
       "kind": "statement",
@@ -3716,15 +3850,29 @@
       "forms": [
         {
           "syntax": "PALETTE",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceGraphicsFormTests.EveryGraphicsModeHasReferenceSpriteBytesAndPageIsolation",
+            "XsBasic.Tests.ReferenceGraphicsFormTests.EveryTextProfileSharesScreenAndGuestVideoBytes",
+            "XsBasic.Tests.GraphicsScreenTests.PaletteChangesRecolorExistingPixelsAndText"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #PALETTE",
+            "1989 Microsoft PALETTE table and reset/unchanged attribute forms"
+          ]
         },
         {
           "syntax": "PALETTE attribute,color",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceGraphicsFormTests.EveryGraphicsModeHasReferenceSpriteBytesAndPageIsolation",
+            "XsBasic.Tests.ReferenceGraphicsFormTests.EveryTextProfileSharesScreenAndGuestVideoBytes",
+            "XsBasic.Tests.GraphicsScreenTests.PaletteChangesRecolorExistingPixelsAndText"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #PALETTE",
+            "1989 Microsoft PALETTE table and reset/unchanged attribute forms"
+          ]
         }
       ]
     },
@@ -3737,15 +3885,27 @@
       "forms": [
         {
           "syntax": "PALETTE USING array(start)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceGraphicsFormTests.EveryGraphicsModeHasReferenceSpriteBytesAndPageIsolation",
+            "XsBasic.Tests.SpriteTests.PaletteUsingFollowsContiguousIntegerElements"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #PALETTE-USING",
+            "1989 Microsoft PALETTE USING and array offset, -1 sentinel"
+          ]
         },
         {
           "syntax": "PALETTE USING array[start]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceGraphicsFormTests.EveryGraphicsModeHasReferenceSpriteBytesAndPageIsolation",
+            "XsBasic.Tests.SpriteTests.PaletteUsingFollowsContiguousIntegerElements"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #PALETTE-USING",
+            "1989 Microsoft PALETTE USING and array offset, -1 sentinel"
+          ]
         }
       ]
     },
@@ -3758,9 +3918,16 @@
       "forms": [
         {
           "syntax": "PCOPY src, dst",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceGraphicsFormTests.EveryGraphicsModeHasReferenceSpriteBytesAndPageIsolation",
+            "XsBasic.Tests.VideoMemoryTests.EgaPagesAndPcopySharePackedPlaneAddresses",
+            "XsBasic.Tests.TerminalTests.TextPagesAndCopyRespectActiveAndVisiblePage"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #PCOPY",
+            "Later PCOPY/SCREEN page semantics; packed memory layout"
+          ]
         }
       ]
     },
@@ -3847,15 +4014,29 @@
       "forms": [
         {
           "syntax": "PSET [STEP](x,y)[,attr]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceGraphicsFormTests.EveryGraphicsModeHasReferenceSpriteBytesAndPageIsolation",
+            "XsBasic.Tests.GraphicsDrawingTests.PointAndStepPreserveGraphicsAccumulator",
+            "XsBasic.Tests.ReferenceGraphicsFormTests.ColorOverridesAndOptionalGraphicsOperandsMatchTheReference"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #PSET",
+            "GENGRP PSET/PRESET/SCANN/ATRSCN"
+          ]
         },
         {
           "syntax": "PRESET [STEP](x,y)[,attr]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceGraphicsFormTests.EveryGraphicsModeHasReferenceSpriteBytesAndPageIsolation",
+            "XsBasic.Tests.GraphicsDrawingTests.PointAndStepPreserveGraphicsAccumulator",
+            "XsBasic.Tests.ReferenceGraphicsFormTests.ColorOverridesAndOptionalGraphicsOperandsMatchTheReference"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #PSET",
+            "GENGRP PSET/PRESET/SCANN/ATRSCN"
+          ]
         }
       ]
     },
@@ -4003,21 +4184,42 @@
       "forms": [
         {
           "syntax": "PUT (x,y),array",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceGraphicsFormTests.EveryGraphicsModeHasReferenceSpriteBytesAndPageIsolation",
+            "XsBasic.Tests.SpriteTests.CrossModePutConsumesTheOriginalHeaderBitCount",
+            "XsBasic.Tests.SpriteTests.SpriteValidationAndViewportCoordinates"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #PUT-graphics",
+            "ADVGRP PUT/PUT2/PGINIT; Microsoft KB 51412"
+          ]
         },
         {
           "syntax": "PUT (x,y),array,PSET/ PRESET",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceGraphicsFormTests.EveryGraphicsModeHasReferenceSpriteBytesAndPageIsolation",
+            "XsBasic.Tests.SpriteTests.CrossModePutConsumesTheOriginalHeaderBitCount",
+            "XsBasic.Tests.SpriteTests.SpriteValidationAndViewportCoordinates"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #PUT-graphics",
+            "ADVGRP PUT/PUT2/PGINIT; Microsoft KB 51412"
+          ]
         },
         {
           "syntax": "PUT (x,y),array,AND/OR/XOR",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceGraphicsFormTests.EveryGraphicsModeHasReferenceSpriteBytesAndPageIsolation",
+            "XsBasic.Tests.SpriteTests.CrossModePutConsumesTheOriginalHeaderBitCount",
+            "XsBasic.Tests.SpriteTests.SpriteValidationAndViewportCoordinates"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #PUT-graphics",
+            "ADVGRP PUT/PUT2/PGINIT; Microsoft KB 51412"
+          ]
         }
       ]
     },
@@ -4516,15 +4718,35 @@
       "forms": [
         {
           "syntax": "SCREEN mode",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceGraphicsFormTests.EveryGraphicsModeHasReferenceSpriteBytesAndPageIsolation",
+            "XsBasic.Tests.ReferenceGraphicsFormTests.EveryTextProfileSharesScreenAndGuestVideoBytes",
+            "XsBasic.Tests.VideoProfileTests.StandardGraphicsModeGeometry",
+            "XsBasic.Tests.VideoProfileTests.DocumentedEgaMemoryCapacity",
+            "XsBasic.Tests.VideoProfileTests.AdapterModeAndHostOptionValidation",
+            "XsBasic.Tests.GraphicsScreenTests.ScreenSelectsRealIndexedPagesAndGraphicsText"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #SCREEN-statement",
+            "GWSTS SCREEN/GTPRMS; 1989 SCREEN adapter table"
+          ]
         },
         {
           "syntax": "SCREEN [mode],[colorburst],[active],[visible]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceGraphicsFormTests.EveryGraphicsModeHasReferenceSpriteBytesAndPageIsolation",
+            "XsBasic.Tests.ReferenceGraphicsFormTests.EveryTextProfileSharesScreenAndGuestVideoBytes",
+            "XsBasic.Tests.VideoProfileTests.StandardGraphicsModeGeometry",
+            "XsBasic.Tests.VideoProfileTests.DocumentedEgaMemoryCapacity",
+            "XsBasic.Tests.VideoProfileTests.AdapterModeAndHostOptionValidation",
+            "XsBasic.Tests.GraphicsScreenTests.ScreenSelectsRealIndexedPagesAndGraphicsText"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #SCREEN-statement",
+            "GWSTS SCREEN/GTPRMS; 1989 SCREEN adapter table"
+          ]
         }
       ],
       "note": "Fifth erase argument and non-IBM screen modes are outside standard scope."
@@ -4785,15 +5007,27 @@
       "forms": [
         {
           "syntax": "VIEW",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.GraphicsDrawingTests.ViewFillBorderClippingAndClsUseTheSameViewport",
+            "XsBasic.Tests.ReferenceGraphicsFormTests.ColorOverridesAndOptionalGraphicsOperandsMatchTheReference"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #VIEW",
+            "Later VIEW reference; GWSTS 1983 ADVERR stub"
+          ]
         },
         {
           "syntax": "VIEW [SCREEN](x0,y0)-(x1,y1)[,[fill][,border]]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.GraphicsDrawingTests.ViewFillBorderClippingAndClsUseTheSameViewport",
+            "XsBasic.Tests.ReferenceGraphicsFormTests.ColorOverridesAndOptionalGraphicsOperandsMatchTheReference"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #VIEW",
+            "Later VIEW reference; GWSTS 1983 ADVERR stub"
+          ]
         }
       ]
     },
@@ -4995,17 +5229,30 @@
       "forms": [
         {
           "syntax": "WINDOW",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "awaiting-reference",
+          "tests": [
+            "XsBasic.Tests.GraphicsDrawingTests.WindowMapsCartesianAndScreenCoordinates",
+            "XsBasic.Tests.ReferenceGraphicsFormTests.LastLogicalGraphicsCoordinatesSurviveTextMode"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #WINDOW",
+            "Later WINDOW reference; GWSTS 1983 ADVERR stub"
+          ]
         },
         {
           "syntax": "WINDOW [SCREEN](x0,y0)-(x1,y1)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "awaiting-reference",
+          "tests": [
+            "XsBasic.Tests.GraphicsDrawingTests.WindowMapsCartesianAndScreenCoordinates",
+            "XsBasic.Tests.ReferenceGraphicsFormTests.LastLogicalGraphicsCoordinatesSurviveTextMode"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #WINDOW",
+            "Later WINDOW reference; GWSTS 1983 ADVERR stub"
+          ]
         }
-      ]
+      ],
+      "note": "Integer and logical coordinate fixtures pass. Exact 3.23 MBF transform rounding and PMAP persistence after previous WINDOW/mode changes remain an authentic probe."
     },
     {
       "kind": "statement",

@@ -9,11 +9,9 @@ FUNCTION Start(args AS STRING[]) AS INT
         VAR options := BasicHostOptions{args,!Console.IsInputRedirected .AND. !Console.IsOutputRedirected}
         USING VAR printerStream := options:OpenPrinterStream()
         VAR printers := BasicPrinters{printerStream}
-        LOCAL consoleKeys := NULL AS BasicConsoleKeySource?
-        IF !Console.IsInputRedirected
-            consoleKeys := BasicConsoleKeySource{}
-        ENDIF
-        VAR terminal := IIF(consoleKeys == NULL,BasicTextTerminal{Console.In,Console.Out,options:VideoProfile},BasicTextTerminal{Console.In,Console.Out,consoleKeys,options:VideoProfile})
+        USING VAR consoleKeys := IIF(Console.IsInputRedirected,BasicConsoleKeySource.OpenAttached(),BasicConsoleKeySource{})
+        USING VAR screenOutput := IIF(Console.IsOutputRedirected,BasicAttachedConsole.OpenScreen(),NULL)
+        VAR terminal := BasicTextTerminal{Console.In,Console.Out,options:VideoProfile,consoleKeys,Console.IsInputRedirected,screenOutput}
         IF options:ProgramPath != NULL
             USING VAR session := BasicSession{terminal,printers,options:DoubleMath,options:SessionOptions}
             USING VAR cancellation := CancellationTokenSource{}
@@ -49,13 +47,13 @@ FUNCTION Start(args AS STRING[]) AS INT
             ENDIF
             runner:RequestBreak()
         }
-        IF !Console.IsInputRedirected
+        IF consoleKeys != NULL
             Console.CancelKeyPress += breakHandler
         ENDIF
         TRY
             runner:Run(NULL,CancellationToken.None)
         FINALLY
-            IF !Console.IsInputRedirected
+            IF consoleKeys != NULL
                 Console.CancelKeyPress -= breakHandler
             ENDIF
         END TRY

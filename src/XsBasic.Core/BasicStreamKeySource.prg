@@ -11,6 +11,7 @@ INTERNAL SEALED CLASS BasicStreamKeySource IMPLEMENTS IBasicKeySource
     PRIVATE INITONLY _reader AS TextReader
     PRIVATE INITONLY _immediate AS LOGIC
     PRIVATE _pending AS Task<INT>?
+    PRIVATE _lookahead := -1 AS INT
     PRIVATE _skipLineFeed AS LOGIC
     PRIVATE _eof AS LOGIC
     INTERNAL PROPERTY IsEof AS LOGIC => _eof
@@ -55,9 +56,24 @@ INTERNAL SEALED CLASS BasicStreamKeySource IMPLEMENTS IBasicKeySource
         _skipLineFeed := TRUE
     END METHOD
 
+    INTERNAL METHOD AtEnd(cancellation AS CancellationToken) AS LOGIC
+        // EOF(0) probes the shared redirected stream. Preserve any byte
+        // observed by the probe for INPUT, INKEY$ or the command reader.
+        cancellation.ThrowIfCancellationRequested()
+        IF _lookahead < 0
+            _lookahead := ReadCharacter(TRUE,cancellation)
+        ENDIF
+        RETURN _lookahead < 0
+    END METHOD
+
     PRIVATE METHOD ReadCharacter(waitForInput AS LOGIC, cancellation AS CancellationToken) AS INT
         DO WHILE TRUE
             cancellation.ThrowIfCancellationRequested()
+            IF _lookahead >= 0
+                VAR buffered := _lookahead
+                _lookahead := -1
+                RETURN buffered
+            ENDIF
             IF _eof
                 RETURN -1
             ENDIF
@@ -75,8 +91,11 @@ INTERNAL SEALED CLASS BasicStreamKeySource IMPLEMENTS IBasicKeySource
                 code := _pending:WaitAsync(cancellation):GetAwaiter():GetResult()
                 _pending := NULL
             ENDIF
-            IF code < 0
+            // DOS redirected input ends at Ctrl+Z as well as a physical
+            // end of stream. Physical keyboard key sources retain Ctrl+Z.
+            IF code < 0 .OR. code == 26
                 _eof := TRUE
+                RETURN -1
             ENDIF
             IF _skipLineFeed
                 _skipLineFeed := FALSE

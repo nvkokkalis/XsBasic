@@ -3,6 +3,7 @@ USING System.Text
 USING System.Threading
 USING System.Runtime.InteropServices
 USING System.Collections.Concurrent
+USING Microsoft.Win32.SafeHandles
 USING XsBasic.Core
 NAMESPACE XsBasic.Cli
 
@@ -21,12 +22,13 @@ END STRUCT
 // The physical console's line editor and keyboard functions share native
 // key records, including release and modifier state. Redirected streams use
 // BasicStreamKeySource and keep their original line-reading behavior.
-INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicConsoleLineSource
+INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicConsoleLineSource, IDisposable
     PRIVATE INITONLY _gate := OBJECT{} AS OBJECT
     PRIVATE _repeated AS BasicKeyStroke?
     PRIVATE _repeatCount AS INT
     PRIVATE _shiftMask AS BYTE
     PRIVATE INITONLY _hostKeys := ConcurrentQueue<BasicKeyStroke>{} AS ConcurrentQueue<BasicKeyStroke>
+    PRIVATE INITONLY _attached AS SafeFileHandle?
 
     [DllImport("kernel32.dll",SetLastError := TRUE)];
     PRIVATE STATIC EXTERN METHOD GetStdHandle(number AS INT) AS IntPtr
@@ -34,6 +36,26 @@ INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicCo
     PRIVATE STATIC EXTERN METHOD GetNumberOfConsoleInputEvents(handle AS IntPtr, count OUT DWORD) AS LOGIC
     [DllImport("kernel32.dll",CharSet := CharSet.Unicode,SetLastError := TRUE,ExactSpelling := TRUE)];
     PRIVATE STATIC EXTERN METHOD ReadConsoleInputW(handle AS IntPtr, inputRecord OUT BasicConsoleInputRecord, count AS DWORD, actual OUT DWORD) AS LOGIC
+
+    INTERNAL CONSTRUCTOR(attached := NULL AS SafeFileHandle?)
+        _attached := attached
+    END CONSTRUCTOR
+
+    INTERNAL STATIC METHOD OpenAttached() AS BasicConsoleKeySource?
+        VAR handle := BasicAttachedConsole.OpenDevice("CONIN$",0x80000000U)
+        IF handle == NULL
+            RETURN NULL
+        ENDIF
+        IF !GetNumberOfConsoleInputEvents(handle:DangerousGetHandle(),OUT VAR _)
+            handle:Dispose()
+            RETURN NULL
+        ENDIF
+        RETURN BasicConsoleKeySource{handle}
+    END METHOD
+
+    PUBLIC METHOD Dispose() AS VOID
+        _attached?:Dispose()
+    END METHOD
 
     PUBLIC METHOD TryRead() AS BasicKeyStroke?
         Monitor.Enter(_gate)
@@ -46,7 +68,7 @@ INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicCo
                 RETURN _repeated
             ENDIF
             IF OperatingSystem.IsWindows()
-                VAR handle := GetStdHandle(-10)
+                VAR handle := IIF(_attached == NULL,GetStdHandle(-10),_attached:DangerousGetHandle())
                 IF GetNumberOfConsoleInputEvents(handle,OUT VAR available)
                     DO WHILE available > 0
                         IF !ReadConsoleInputW(handle,OUT VAR inputRecord,1,OUT VAR actual) .OR. actual == 0
@@ -64,6 +86,9 @@ INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicCo
                     ENDDO
                     RETURN NULL
                 ENDIF
+            ENDIF
+            IF _attached != NULL
+                RETURN NULL
             ENDIF
             IF !Console.KeyAvailable
                 RETURN NULL

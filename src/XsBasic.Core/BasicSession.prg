@@ -207,15 +207,11 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
     END METHOD
 
     PRIVATE METHOD ReportError(message AS STRING, reportedLine := -2 AS INT) AS VOID
-        IF _terminal:Column != 0
-            NewLine()
-        ENDIF
-        WriteText(message)
         VAR reported := IIF(reportedLine == -2,_lineNumber,reportedLine)
         IF reported >= 0
-            WriteText(" in "+reported:ToString(CultureInfo.InvariantCulture))
+            message += " in "+reported:ToString(CultureInfo.InvariantCulture)
         ENDIF
-        NewLine()
+        _terminal:WriteDiagnostic(message,_terminal:Column != 0)
     END METHOD
 
     PRIVATE METHOD WriteText(s AS STRING) AS VOID

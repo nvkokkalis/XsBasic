@@ -198,9 +198,15 @@
       "forms": [
         {
           "syntax": "y = CSRLIN",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.TerminalTests.LocateColorAndScreenFunctionsShareState",
+            "XsBasic.Tests.ReferenceTerminalFormTests.IntegerCursorQueriesAndOptionalTextControls"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #CSRLIN",
+            "GWSTS SCRENF; GIOSCN POS/SNGFLT"
+          ]
         }
       ]
     },
@@ -315,6 +321,18 @@
           "status": "pending",
           "tests": [],
           "evidence": []
+        },
+        {
+          "syntax": "EOF(0) on standard input",
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceTerminalFormTests.RedirectedEofPreservesLookaheadAcrossInputForms",
+            "XsBasic.Tests.ReferenceTerminalFormTests.InteractiveEofZeroAndPhysicalControlZRemainKeyboardInput",
+            "XsBasic.Tests.ReferenceTerminalFormTests.CancelledRedirectProbeRetainsThePendingRead"
+          ],
+          "evidence": [
+            "Microsoft GW-BASIC User's Guide 1989, section 2.3 redirection; GIO86 EOF"
+          ]
         }
       ]
     },
@@ -554,9 +572,16 @@
       "forms": [
         {
           "syntax": "key = INKEY$",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.KeyboardTests.InkeyConsumesOneLogicalKeyAndUsesExtendedAscii",
+            "XsBasic.Tests.KeyboardTests.KeyboardFunctionsShareQueueAndFixedInputDoesNotEcho",
+            "XsBasic.Tests.ReferenceTerminalFormTests.RedirectedEofPreservesLookaheadAcrossInputForms"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #INKEY$",
+            "GIOKYB INKEY/INKMAP; 1989 User's Guide redirection"
+          ]
         }
       ]
     },
@@ -584,21 +609,45 @@
       "forms": [
         {
           "syntax": "INPUT$(count)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.KeyboardTests.InputFunctionValidatesCountAndFileNumberAndReportsEof",
+            "XsBasic.Tests.KeyboardTests.KeyboardFunctionsShareQueueAndFixedInputDoesNotEcho",
+            "XsBasic.Tests.SequentialFileTests.FileWidthNumericPrefixesAndNestedFixedInput",
+            "XsBasic.Tests.ReferenceTerminalFormTests.ExplicitKeyboardAndScreenRemainSeparateFromRedirectedStreams"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #INPUT$",
+            "GIOKYB INFMAP; GIO86 file reads"
+          ]
         },
         {
           "syntax": "INPUT$(count,file)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.KeyboardTests.InputFunctionValidatesCountAndFileNumberAndReportsEof",
+            "XsBasic.Tests.KeyboardTests.KeyboardFunctionsShareQueueAndFixedInputDoesNotEcho",
+            "XsBasic.Tests.SequentialFileTests.FileWidthNumericPrefixesAndNestedFixedInput",
+            "XsBasic.Tests.ReferenceTerminalFormTests.ExplicitKeyboardAndScreenRemainSeparateFromRedirectedStreams"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #INPUT$",
+            "GIOKYB INFMAP; GIO86 file reads"
+          ]
         },
         {
           "syntax": "INPUT$(count,#file)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.KeyboardTests.InputFunctionValidatesCountAndFileNumberAndReportsEof",
+            "XsBasic.Tests.KeyboardTests.KeyboardFunctionsShareQueueAndFixedInputDoesNotEcho",
+            "XsBasic.Tests.SequentialFileTests.FileWidthNumericPrefixesAndNestedFixedInput",
+            "XsBasic.Tests.ReferenceTerminalFormTests.ExplicitKeyboardAndScreenRemainSeparateFromRedirectedStreams"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #INPUT$",
+            "GIOKYB INFMAP; GIO86 file reads"
+          ]
         }
       ]
     },
@@ -1011,9 +1060,16 @@
       "forms": [
         {
           "syntax": "pos = POS(dummy)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.TerminalTests.LocateColorAndScreenFunctionsShareState",
+            "XsBasic.Tests.TerminalTests.WidthAndDelayedWrapAffectCursorAndPrintZones",
+            "XsBasic.Tests.ReferenceTerminalFormTests.IntegerCursorQueriesAndOptionalTextControls"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #POS",
+            "GIOSCN POS/SNGFLT"
+          ]
         }
       ]
     },
@@ -1084,15 +1140,29 @@
       "forms": [
         {
           "syntax": "SCREEN(row,column)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.TerminalTests.LocateColorAndScreenFunctionsShareState",
+            "XsBasic.Tests.GraphicsScreenTests.GraphicalCharacterQueriesReflectPixelChanges",
+            "XsBasic.Tests.ReferenceTerminalFormTests.IntegerCursorQueriesAndOptionalTextControls"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #SCREEN-function",
+            "GWSTS SCRENF; 1989 reference SCREEN function"
+          ]
         },
         {
           "syntax": "SCREEN(row,column,flag)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.TerminalTests.LocateColorAndScreenFunctionsShareState",
+            "XsBasic.Tests.GraphicsScreenTests.GraphicalCharacterQueriesReflectPixelChanges",
+            "XsBasic.Tests.ReferenceTerminalFormTests.IntegerCursorQueriesAndOptionalTextControls"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #SCREEN-function",
+            "GWSTS SCRENF; 1989 reference SCREEN function"
+          ]
         }
       ]
     },
@@ -1791,9 +1861,17 @@
       "forms": [
         {
           "syntax": "CLS [x][,]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.TerminalTests.ViewScrollsOnlyWithinSelectedRows",
+            "XsBasic.Tests.TerminalTests.WidthAndDelayedWrapAffectCursorAndPrintZones",
+            "XsBasic.Tests.ReferenceTerminalFormTests.IntegerCursorQueriesAndOptionalTextControls",
+            "XsBasic.Tests.GraphicsScreenTests.GraphicsScrollingAndClearUsePixelRows"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #CLS",
+            "GWSTS CLS; SCNDRV and graphics viewport clearing"
+          ]
         }
       ]
     },
@@ -2634,27 +2712,59 @@
       "forms": [
         {
           "syntax": "INPUT variables",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.InputTests.InputRetriesAndAssignsAfterValidation",
+            "XsBasic.Tests.InputTests.InputPreservesQuotedCommasAndSequentialSubscripts",
+            "XsBasic.Tests.InputTests.DoubleInputUsesFindblAndQuotedFieldsRequireAValidTerminator",
+            "XsBasic.Tests.ReferenceTerminalFormTests.InputPromptSeparatorAndLeadingSemicolonForms"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #INPUT",
+            "GWMAIN INPUT/SCNVAL/QINLIN"
+          ]
         },
         {
           "syntax": "INPUT ;variables",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.InputTests.InputRetriesAndAssignsAfterValidation",
+            "XsBasic.Tests.InputTests.InputPreservesQuotedCommasAndSequentialSubscripts",
+            "XsBasic.Tests.InputTests.DoubleInputUsesFindblAndQuotedFieldsRequireAValidTerminator",
+            "XsBasic.Tests.ReferenceTerminalFormTests.InputPromptSeparatorAndLeadingSemicolonForms"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #INPUT",
+            "GWMAIN INPUT/SCNVAL/QINLIN"
+          ]
         },
         {
           "syntax": "INPUT \"prompt\";variables",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.InputTests.InputRetriesAndAssignsAfterValidation",
+            "XsBasic.Tests.InputTests.InputPreservesQuotedCommasAndSequentialSubscripts",
+            "XsBasic.Tests.InputTests.DoubleInputUsesFindblAndQuotedFieldsRequireAValidTerminator",
+            "XsBasic.Tests.ReferenceTerminalFormTests.InputPromptSeparatorAndLeadingSemicolonForms"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #INPUT",
+            "GWMAIN INPUT/SCNVAL/QINLIN"
+          ]
         },
         {
           "syntax": "INPUT \"prompt\",variables",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.InputTests.InputRetriesAndAssignsAfterValidation",
+            "XsBasic.Tests.InputTests.InputPreservesQuotedCommasAndSequentialSubscripts",
+            "XsBasic.Tests.InputTests.DoubleInputUsesFindblAndQuotedFieldsRequireAValidTerminator",
+            "XsBasic.Tests.ReferenceTerminalFormTests.InputPromptSeparatorAndLeadingSemicolonForms"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #INPUT",
+            "GWMAIN INPUT/SCNVAL/QINLIN"
+          ]
         }
       ]
     },
@@ -2667,9 +2777,15 @@
       "forms": [
         {
           "syntax": "INPUT # file_num, var_0 [, var_1] ...",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.SequentialFileTests.WriteInputAndLineInputRoundTripCp437Fields",
+            "XsBasic.Tests.SequentialFileTests.UsingFixedBytesAndPartialInputErrorsKeepTheirFileState"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #INPUT-file",
+            "GIO86 sequential input; GWMAIN SCNVAL"
+          ]
         }
       ]
     },
@@ -2697,21 +2813,39 @@
       "forms": [
         {
           "syntax": "KEY ON",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.FunctionKeyTests.LabelsFollowWidthAndKeyDisplayWithoutMovingCursor",
+            "XsBasic.Tests.FunctionKeyTests.KeyListDisplaysControlGlyphsWithoutExecutingThem"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #KEY-list",
+            "GIOKYB key definitions; GIOSCN key labels"
+          ]
         },
         {
           "syntax": "KEY OFF",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.FunctionKeyTests.LabelsFollowWidthAndKeyDisplayWithoutMovingCursor",
+            "XsBasic.Tests.FunctionKeyTests.KeyListDisplaysControlGlyphsWithoutExecutingThem"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #KEY-list",
+            "GIOKYB key definitions; GIOSCN key labels"
+          ]
         },
         {
           "syntax": "KEY LIST",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.FunctionKeyTests.LabelsFollowWidthAndKeyDisplayWithoutMovingCursor",
+            "XsBasic.Tests.FunctionKeyTests.KeyListDisplaysControlGlyphsWithoutExecutingThem"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #KEY-list",
+            "GIOKYB key definitions; GIOSCN key labels"
+          ]
         }
       ]
     },
@@ -2724,9 +2858,15 @@
       "forms": [
         {
           "syntax": "KEY key_id, string_value",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.FunctionKeyTests.DefaultsAndCustomMacrosFeedBothKeyboardFunctions",
+            "XsBasic.Tests.FunctionKeyTests.MacroLimitNulTerminationAndUnassignedKeyEncoding"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #KEY-def",
+            "GIOKYB function key expansion"
+          ]
         }
       ]
     },
@@ -2883,15 +3023,27 @@
       "forms": [
         {
           "syntax": "LINE INPUT [;]variable",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.InputTests.LineInputPreservesWhitespaceAndSeparators",
+            "XsBasic.Tests.ReferenceTerminalFormTests.InputPromptSeparatorAndLeadingSemicolonForms"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #LINE-INPUT",
+            "GWMAIN QINLIN; later reference LINE INPUT"
+          ]
         },
         {
           "syntax": "LINE INPUT [;]\"prompt\"{;|,}variable",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.InputTests.LineInputPreservesWhitespaceAndSeparators",
+            "XsBasic.Tests.ReferenceTerminalFormTests.InputPromptSeparatorAndLeadingSemicolonForms"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #LINE-INPUT",
+            "GWMAIN QINLIN; later reference LINE INPUT"
+          ]
         }
       ]
     },
@@ -2904,9 +3056,15 @@
       "forms": [
         {
           "syntax": "LINE INPUT # file_num, string_name",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.SequentialFileTests.WriteInputAndLineInputRoundTripCp437Fields",
+            "XsBasic.Tests.SequentialFileTests.FileWidthNumericPrefixesAndNestedFixedInput"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #LINE-INPUT-file",
+            "GIO86 sequential input"
+          ]
         }
       ]
     },
@@ -3064,15 +3222,29 @@
       "forms": [
         {
           "syntax": "LOCATE",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.TerminalTests.LocateColorAndScreenFunctionsShareState",
+            "XsBasic.Tests.ReferenceTerminalFormTests.IntegerCursorQueriesAndOptionalTextControls",
+            "XsBasic.Tests.TerminalTests.SnapshotPreservesVisiblePageAndPhysicalCursor"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #LOCATE",
+            "GWSTS LOCATE; SCNDRV cursor"
+          ]
         },
         {
           "syntax": "LOCATE [row][,[column][,[visible][,[start][,[stop][,]]]]]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.TerminalTests.LocateColorAndScreenFunctionsShareState",
+            "XsBasic.Tests.ReferenceTerminalFormTests.IntegerCursorQueriesAndOptionalTextControls",
+            "XsBasic.Tests.TerminalTests.SnapshotPreservesVisiblePageAndPhysicalCursor"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #LOCATE",
+            "GWSTS LOCATE; SCNDRV cursor"
+          ]
         }
       ]
     },
@@ -3696,39 +3868,99 @@
       "forms": [
         {
           "syntax": "PRINT [list]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.PrintTests.CommaZonesWrapAtLastCompleteZone",
+            "XsBasic.Tests.PrintTests.TabAndSpcSuppressNewlineAndUseWidthModulo",
+            "XsBasic.Tests.ReferenceTerminalFormTests.PrintShorthandAndEmptyOutputListsUseTheSameFormatter",
+            "XsBasic.Tests.PrintUsingTests.StringFieldsEscapesAndRepeatedFormat",
+            "XsBasic.Tests.PrintUsingTests.NumericFieldsUseSignsGroupingCurrencyAndOverflowMarkers",
+            "XsBasic.Tests.SequentialFileTests.UsingFixedBytesAndPartialInputErrorsKeepTheirFileState"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #PRINT",
+            "GIO86 PRINT/COMPRT/TABER; MATH1 FOUT; PRINT USING format scan"
+          ]
         },
         {
           "syntax": "? [list]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.PrintTests.CommaZonesWrapAtLastCompleteZone",
+            "XsBasic.Tests.PrintTests.TabAndSpcSuppressNewlineAndUseWidthModulo",
+            "XsBasic.Tests.ReferenceTerminalFormTests.PrintShorthandAndEmptyOutputListsUseTheSameFormatter",
+            "XsBasic.Tests.PrintUsingTests.StringFieldsEscapesAndRepeatedFormat",
+            "XsBasic.Tests.PrintUsingTests.NumericFieldsUseSignsGroupingCurrencyAndOverflowMarkers",
+            "XsBasic.Tests.SequentialFileTests.UsingFixedBytesAndPartialInputErrorsKeepTheirFileState"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #PRINT",
+            "GIO86 PRINT/COMPRT/TABER; MATH1 FOUT; PRINT USING format scan"
+          ]
         },
         {
           "syntax": "PRINT #file,[list]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.PrintTests.CommaZonesWrapAtLastCompleteZone",
+            "XsBasic.Tests.PrintTests.TabAndSpcSuppressNewlineAndUseWidthModulo",
+            "XsBasic.Tests.ReferenceTerminalFormTests.PrintShorthandAndEmptyOutputListsUseTheSameFormatter",
+            "XsBasic.Tests.PrintUsingTests.StringFieldsEscapesAndRepeatedFormat",
+            "XsBasic.Tests.PrintUsingTests.NumericFieldsUseSignsGroupingCurrencyAndOverflowMarkers",
+            "XsBasic.Tests.SequentialFileTests.UsingFixedBytesAndPartialInputErrorsKeepTheirFileState"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #PRINT",
+            "GIO86 PRINT/COMPRT/TABER; MATH1 FOUT; PRINT USING format scan"
+          ]
         },
         {
           "syntax": "PRINT USING format;values",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.PrintTests.CommaZonesWrapAtLastCompleteZone",
+            "XsBasic.Tests.PrintTests.TabAndSpcSuppressNewlineAndUseWidthModulo",
+            "XsBasic.Tests.ReferenceTerminalFormTests.PrintShorthandAndEmptyOutputListsUseTheSameFormatter",
+            "XsBasic.Tests.PrintUsingTests.StringFieldsEscapesAndRepeatedFormat",
+            "XsBasic.Tests.PrintUsingTests.NumericFieldsUseSignsGroupingCurrencyAndOverflowMarkers",
+            "XsBasic.Tests.SequentialFileTests.UsingFixedBytesAndPartialInputErrorsKeepTheirFileState"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #PRINT",
+            "GIO86 PRINT/COMPRT/TABER; MATH1 FOUT; PRINT USING format scan"
+          ]
         },
         {
           "syntax": "PRINT #file,USING format;values",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.PrintTests.CommaZonesWrapAtLastCompleteZone",
+            "XsBasic.Tests.PrintTests.TabAndSpcSuppressNewlineAndUseWidthModulo",
+            "XsBasic.Tests.ReferenceTerminalFormTests.PrintShorthandAndEmptyOutputListsUseTheSameFormatter",
+            "XsBasic.Tests.PrintUsingTests.StringFieldsEscapesAndRepeatedFormat",
+            "XsBasic.Tests.PrintUsingTests.NumericFieldsUseSignsGroupingCurrencyAndOverflowMarkers",
+            "XsBasic.Tests.SequentialFileTests.UsingFixedBytesAndPartialInputErrorsKeepTheirFileState"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #PRINT",
+            "GIO86 PRINT/COMPRT/TABER; MATH1 FOUT; PRINT USING format scan"
+          ]
         },
         {
           "syntax": "PRINT list with TAB/SPC/separators",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.PrintTests.CommaZonesWrapAtLastCompleteZone",
+            "XsBasic.Tests.PrintTests.TabAndSpcSuppressNewlineAndUseWidthModulo",
+            "XsBasic.Tests.ReferenceTerminalFormTests.PrintShorthandAndEmptyOutputListsUseTheSameFormatter",
+            "XsBasic.Tests.PrintUsingTests.StringFieldsEscapesAndRepeatedFormat",
+            "XsBasic.Tests.PrintUsingTests.NumericFieldsUseSignsGroupingCurrencyAndOverflowMarkers",
+            "XsBasic.Tests.SequentialFileTests.UsingFixedBytesAndPartialInputErrorsKeepTheirFileState"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #PRINT",
+            "GIO86 PRINT/COMPRT/TABER; MATH1 FOUT; PRINT USING format scan"
+          ]
         }
       ]
     },
@@ -4574,15 +4806,27 @@
       "forms": [
         {
           "syntax": "VIEW PRINT",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.TerminalTests.ViewScrollsOnlyWithinSelectedRows",
+            "XsBasic.Tests.ReferenceTerminalFormTests.IntegerCursorQueriesAndOptionalTextControls"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #VIEW-PRINT",
+            "GWSTS VIEW PRINT; GIOSCN scrolling"
+          ]
         },
         {
           "syntax": "VIEW PRINT top TO bottom",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.TerminalTests.ViewScrollsOnlyWithinSelectedRows",
+            "XsBasic.Tests.ReferenceTerminalFormTests.IntegerCursorQueriesAndOptionalTextControls"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #VIEW-PRINT",
+            "GWSTS VIEW PRINT; GIOSCN scrolling"
+          ]
         }
       ]
     },
@@ -4658,21 +4902,42 @@
       "forms": [
         {
           "syntax": "WIDTH columns",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.TerminalTests.WidthAndDelayedWrapAffectCursorAndPrintZones",
+            "XsBasic.Tests.ReferenceTerminalFormTests.IntegerCursorQueriesAndOptionalTextControls",
+            "XsBasic.Tests.VideoProfileTests.AdapterTextGeometryAndPageValidation"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #WIDTH",
+            "GWSTS WIDTH/GTLINE; GIOSCN"
+          ]
         },
         {
           "syntax": "WIDTH columns[,rows[,]]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.TerminalTests.WidthAndDelayedWrapAffectCursorAndPrintZones",
+            "XsBasic.Tests.ReferenceTerminalFormTests.IntegerCursorQueriesAndOptionalTextControls",
+            "XsBasic.Tests.VideoProfileTests.AdapterTextGeometryAndPageValidation"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #WIDTH",
+            "GWSTS WIDTH/GTLINE; GIOSCN"
+          ]
         },
         {
           "syntax": "WIDTH (expression)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.TerminalTests.WidthAndDelayedWrapAffectCursorAndPrintZones",
+            "XsBasic.Tests.ReferenceTerminalFormTests.IntegerCursorQueriesAndOptionalTextControls",
+            "XsBasic.Tests.VideoProfileTests.AdapterTextGeometryAndPageValidation"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #WIDTH",
+            "GWSTS WIDTH/GTLINE; GIOSCN"
+          ]
         }
       ]
     },
@@ -4685,21 +4950,39 @@
       "forms": [
         {
           "syntax": "WIDTH #file,columns",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.PrinterTests.PrinterWidthWrapsAndCommaZonesWorkBelowFourteenColumns",
+            "XsBasic.Tests.SequentialFileTests.FileWidthNumericPrefixesAndNestedFixedInput"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #WIDTH-files",
+            "GIO86 WIDTH; GIOLPT LPTGWD"
+          ]
         },
         {
           "syntax": "WIDTH device,columns",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.PrinterTests.PrinterWidthWrapsAndCommaZonesWorkBelowFourteenColumns",
+            "XsBasic.Tests.SequentialFileTests.FileWidthNumericPrefixesAndNestedFixedInput"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #WIDTH-files",
+            "GIO86 WIDTH; GIOLPT LPTGWD"
+          ]
         },
         {
           "syntax": "WIDTH LPRINT columns",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.PrinterTests.PrinterWidthWrapsAndCommaZonesWorkBelowFourteenColumns",
+            "XsBasic.Tests.SequentialFileTests.FileWidthNumericPrefixesAndNestedFixedInput"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #WIDTH-files",
+            "GIO86 WIDTH; GIOLPT LPTGWD"
+          ]
         }
       ]
     },
@@ -4733,15 +5016,29 @@
       "forms": [
         {
           "syntax": "WRITE [list]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.PrintTests.WriteUsesMachineReadableSeparatorsAndQuotes",
+            "XsBasic.Tests.ReferenceTerminalFormTests.PrintShorthandAndEmptyOutputListsUseTheSameFormatter",
+            "XsBasic.Tests.SequentialFileTests.WriteInputAndLineInputRoundTripCp437Fields"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #WRITE",
+            "GIO86 WRITE; numeric output routines"
+          ]
         },
         {
           "syntax": "WRITE #file,[list]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.PrintTests.WriteUsesMachineReadableSeparatorsAndQuotes",
+            "XsBasic.Tests.ReferenceTerminalFormTests.PrintShorthandAndEmptyOutputListsUseTheSameFormatter",
+            "XsBasic.Tests.SequentialFileTests.WriteInputAndLineInputRoundTripCp437Fields"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #WRITE",
+            "GIO86 WRITE; numeric output routines"
+          ]
         }
       ]
     },
@@ -5087,23 +5384,51 @@
       "forms": [
         {
           "syntax": "redirected standard input",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceTerminalFormTests.RedirectedEofPreservesLookaheadAcrossInputForms",
+            "XsBasic.Tests.ReferenceTerminalFormTests.ExplicitKeyboardAndScreenRemainSeparateFromRedirectedStreams",
+            "XsBasic.Tests.ReferenceTerminalFormTests.InteractiveEofZeroAndPhysicalControlZRemainKeyboardInput",
+            "XsBasic.Tests.ReferenceTerminalFormTests.CancelledRedirectProbeRetainsThePendingRead",
+            "XsBasic.Tests.KeyboardTests.StreamLineAndRawInputUseTheSameCursor"
+          ],
+          "evidence": [
+            "Microsoft GW-BASIC User's Guide, chapter 2.3",
+            "Microsoft GW-BASIC User's Guide 1989, section 2.3 redirection; GIO86 EOF; GIOKYB"
+          ]
         },
         {
           "syntax": "redirected standard output",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceTerminalFormTests.RedirectedEofPreservesLookaheadAcrossInputForms",
+            "XsBasic.Tests.ReferenceTerminalFormTests.ExplicitKeyboardAndScreenRemainSeparateFromRedirectedStreams",
+            "XsBasic.Tests.ReferenceTerminalFormTests.InteractiveEofZeroAndPhysicalControlZRemainKeyboardInput",
+            "XsBasic.Tests.ReferenceTerminalFormTests.CancelledRedirectProbeRetainsThePendingRead",
+            "XsBasic.Tests.KeyboardTests.StreamLineAndRawInputUseTheSameCursor"
+          ],
+          "evidence": [
+            "Microsoft GW-BASIC User's Guide, chapter 2.3",
+            "Microsoft GW-BASIC User's Guide 1989, section 2.3 redirection; GIO86 EOF; GIOKYB"
+          ]
         },
         {
           "syntax": "append output and EOF",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceTerminalFormTests.RedirectedEofPreservesLookaheadAcrossInputForms",
+            "XsBasic.Tests.ReferenceTerminalFormTests.ExplicitKeyboardAndScreenRemainSeparateFromRedirectedStreams",
+            "XsBasic.Tests.ReferenceTerminalFormTests.InteractiveEofZeroAndPhysicalControlZRemainKeyboardInput",
+            "XsBasic.Tests.ReferenceTerminalFormTests.CancelledRedirectProbeRetainsThePendingRead",
+            "XsBasic.Tests.KeyboardTests.StreamLineAndRawInputUseTheSameCursor"
+          ],
+          "evidence": [
+            "Microsoft GW-BASIC User's Guide, chapter 2.3",
+            "Microsoft GW-BASIC User's Guide 1989, section 2.3 redirection; GIO86 EOF; GIOKYB"
+          ]
         }
-      ]
+      ],
+      "note": "Shared redirected stream cursor, non-consuming EOF(0), Ctrl+Z and physical EOF, explicit KYBD:/SCRN:/CONS: and duplicated diagnostics. Attached Windows console uses CONIN$/CONOUT$; headless callers share virtual input/output fallback. CLI process-level redirected and attached-console smoke verified."
     },
     {
       "kind": "token",

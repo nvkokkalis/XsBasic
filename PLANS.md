@@ -30,7 +30,9 @@ Phase 8 program formats and numeric forms have been audited. Debug builds with z
 
 The state and startup forms have also been audited. Debug builds with zero warnings/errors and all 547 tests pass (537 Core and 10 desktop). /M now bounds session allocation and subsequent CLEAR. Startup resolves omitted BAS extensions and mounted drive paths, and protects the resolved program from printer-spool collisions. DEF USR declarations and deferred CALL/CALLS and USR syntax have explicit behavior and tests.
 
-**Next action:** Audit text terminal, formatting, keyboard and redirected I/O, including EOF(0) and explicit console-device routing.
+Phase 8 text and input forms are audited. Debug builds with zero warnings/errors and all 555 tests pass (545 Core and 10 desktop). Redirected standard input now shares a non-consuming EOF(0) probe with INPUT, LINE INPUT, INPUT$ and INKEY$, ending at Ctrl+Z or the physical end of stream. Explicit KYBD:/SCRN:/CONS: and keyboard traps use the attached console while standard streams are redirected. Actual CLI process tests verified the redirected EOF boundary and attached-console keyboard X plus redirected Y, producing XY on standard output.
+
+**Next action:** Audit graphics and video state through all applicable adapter modes and capacities, including byte and pixel fixtures.
 
 ## Implementation phases
 
@@ -123,7 +125,7 @@ The state and startup forms have also been audited. Debug builds with zero warni
 - [x] Audit lexing, token encoding, ASCII/FF/FE formats, protected restrictions, line editing and relocation.
 - [x] Audit numeric expressions, MBF arithmetic and formatting, default and /D functions, conversions and independent reference fixtures.
 - [x] Audit variables, strings, DATA and DEF FN, control flow, errors and guest storage. Add the documented /M startup memory configuration and default BAS extension, and recognize deferred machine-code syntax.
-- [ ] Audit text terminal and keyboard/input/output forms, including redirected EOF and named console devices.
+- [x] Audit text terminal and keyboard/input/output forms, including redirected EOF and named console devices.
 - [ ] Audit graphics and video state across supported adapter modes and capacities, including byte and pixel fixtures.
 - [ ] Audit file and DOS forms, record boundaries, error precedence, file lifecycle and host services.
 - [ ] Audit clocks, printer, serial, sound, physical input, events and guest peripheral ports with deterministic fixtures.

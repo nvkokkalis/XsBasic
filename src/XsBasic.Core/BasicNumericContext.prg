@@ -31,8 +31,7 @@ INTERNAL SEALED CLASS BasicNumericContext
             THROW BasicRuntimeException{code}
         ENDIF
         IF _limitedDepth == 0 .OR. !_diagnosed
-            _terminal:WriteText(BasicErrors.MessageFor(code))
-            _terminal:NewLine()
+            _terminal:WriteDiagnostic(BasicErrors.MessageFor(code))
             _diagnosed := TRUE
         ENDIF
         RETURN BasicMbf.Maximum(sign,precision)

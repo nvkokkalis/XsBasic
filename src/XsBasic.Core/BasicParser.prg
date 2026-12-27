@@ -199,14 +199,14 @@ PUBLIC CLASS BasicParser
             Require("(")
             Expression(1)
             Require(")")
-            left := BasicValue{_runtime:Terminal:CursorColumn,'!'}
+            left := BasicValue{_runtime:Terminal:CursorColumn,'%'}
         ELSEIF s == "CSRLIN"
             left := BasicValue{_runtime:Terminal:CursorRow,'%'}
         ELSEIF s == "LPOS"
             Require("(")
             VAR printerNumber := BasicArithmetic.IntegerValue(Expression(1))
             Require(")")
-            left := BasicValue{_runtime:Printers:GetPort(printerNumber):Position,'!'}
+            left := BasicValue{_runtime:Printers:GetPort(printerNumber):Position,'%'}
         ELSEIF s == "INKEY$"
             left := vars:MaterializeTemporary(BasicValue{_runtime:Terminal:Inkey(_cancellation)})
         ELSEIF s == "DATE$"
@@ -277,7 +277,7 @@ PUBLIC CLASS BasicParser
             VAR fileNumber := BasicArithmetic.IntegerValue(Expression(1))
             Require(")")
             IF s == "EOF" .AND. fileNumber == 0
-                left := BasicValue{0,'%'}
+                left := BasicValue{IIF(_runtime:Terminal:StandardInputAtEnd(_cancellation),-1,0),'%'}
             ELSE
                 VAR dataFile := _runtime:Files:GetFile(fileNumber)
                 SWITCH s

@@ -1,0 +1,134 @@
+USING System
+USING System.IO
+USING System.Threading
+USING System.Threading.Tasks
+USING Xunit
+USING XsBasic.Core
+NAMESPACE XsBasic.Tests
+
+INTERNAL SEALED CLASS RedirectedTestReader INHERIT TextReader
+    PRIVATE INITONLY _release := TaskCompletionSource<INT>{TaskCreationOptions.RunContinuationsAsynchronously} AS TaskCompletionSource<INT>
+    PRIVATE _reads AS INT
+
+    PUBLIC OVERRIDE METHOD Read() AS INT
+        IF Interlocked.Increment(REF _reads) == 1
+            RETURN _release:Task:GetAwaiter():GetResult()
+        ENDIF
+        RETURN -1
+    END METHOD
+
+    INTERNAL METHOD CompleteRead() AS VOID
+        _release:TrySetResult(81)
+    END METHOD
+END CLASS
+
+PUBLIC CLASS ReferenceTerminalFormTests
+    PRIVATE STATIC METHOD Submit(session AS BasicSession, source AS STRING) AS VOID
+        Assert.True(session:SubmitLine(source,CancellationToken.None),source)
+    END METHOD
+
+    [Theory];
+    [InlineData(FALSE)];
+    [InlineData(TRUE)];
+    PUBLIC METHOD RedirectedEofPreservesLookaheadAcrossInputForms(dosTerminator AS LOGIC) AS VOID
+        // 1989 User's Guide, section 2.3: redirected input terminates
+        // at Ctrl+Z and can be tested using EOF. Actual pipes also end.
+        VAR script := e"AB12\r\nZ"+IIF(dosTerminator,((CHAR)26):ToString()+"IGNORED","")
+        USING VAR output := StringWriter{}
+        USING VAR session := BasicSession{StringReader{script},output}
+        Submit(session,e"IF EOF(0)<>0 OR EOF(0)<>0 THEN ERROR 5")
+        Submit(session,e"IF INKEY$<>\"A\" THEN ERROR 5")
+        Submit(session,e"IF EOF(0)<>0 OR INPUT$(1)<>\"B\" THEN ERROR 5")
+        Submit(session,e"LINE INPUT B$:IF B$<>\"12\" THEN ERROR 5")
+        Submit(session,e"IF EOF(0)<>0 OR INKEY$<>\"Z\" THEN ERROR 5")
+        Submit(session,e"IF EOF(0)<>-1 OR EOF(0)<>-1 OR INKEY$<>\"\" THEN ERROR 5")
+        Assert.False(session:SubmitLine("A$=INPUT$(1)",CancellationToken.None))
+        Assert.Contains("Input past end",output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD ExplicitKeyboardAndScreenRemainSeparateFromRedirectedStreams() AS VOID
+        USING VAR physicalKeyboard := BasicKeyboardQueue{}
+        USING VAR redirectedOutput := StringWriter{}
+        USING VAR attachedScreen := StringWriter{}
+        VAR terminal := BasicTextTerminal{StringReader{"AB"},redirectedOutput,BasicVideoProfile.Ega,physicalKeyboard,TRUE,attachedScreen}
+        USING VAR session := BasicSession{terminal}
+        physicalKeyboard:PostCharacter(88)
+        physicalKeyboard:PostCharacter(89)
+        Submit(session,e"OPEN \"KYBD:\" FOR INPUT AS 1:OPEN \"SCRN:\" FOR OUTPUT AS 2")
+        Submit(session,e"IF EOF(0)<>0 OR EOF(1)<>0 THEN ERROR 5")
+        // EOF(1) echoes and backs up the physical X key, independently
+        // of the redirected A byte buffered by EOF(0).
+        Submit(session,e"IF INPUT$(2,#1)<>\"XY\" OR INPUT$(2)<>\"AB\" OR EOF(0)<>-1 THEN ERROR 5")
+        Submit(session,e"PRINT \"STD\";:PRINT #2,\"SCRN\";:CLOSE")
+        Assert.Equal("STD",redirectedOutput:ToString())
+        Assert.Equal("XSCRN",attachedScreen:ToString())
+        Assert.False(session:SubmitLine("ERROR 5",CancellationToken.None))
+        Assert.Contains("Illegal function call",redirectedOutput:ToString())
+        Assert.Contains("Illegal function call",attachedScreen:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD InteractiveEofZeroAndPhysicalControlZRemainKeyboardInput() AS VOID
+        USING VAR keyboard := BasicKeyboardQueue{}
+        VAR terminal := BasicTextTerminal{keyboard,TextWriter.Null,BasicDisplayPublisher{}}
+        USING VAR session := BasicSession{terminal}
+        Submit(session,"IF EOF(0)<>0 THEN ERROR 5")
+        keyboard:PostCharacter(26)
+        Submit(session,"IF INPUT$(1)<>CHR$(26) OR EOF(0)<>0 THEN ERROR 5")
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD CancelledRedirectProbeRetainsThePendingRead() AS VOID
+        USING VAR reader := RedirectedTestReader{}
+        VAR runtime := BasicRuntime{BasicVariables{},BasicTextTerminal{reader,TextWriter.Null}}
+        USING VAR cancellation := CancellationTokenSource{50}
+        TRY
+            VAR parser := BasicParser{BasicLexer.Tokenize("EOF(0)"),runtime,0,cancellation:Token}
+            Assert.ThrowsAny<OperationCanceledException>({ => parser:Expression(1) })
+        FINALLY
+            reader:CompleteRead()
+        END TRY
+        VAR nextRead := BasicParser{BasicLexer.Tokenize("INPUT$(1)"),runtime,0}
+        Assert.Equal("Q",nextRead:Expression(1):StringValue())
+        VAR finalProbe := BasicParser{BasicLexer.Tokenize("EOF(0)"),runtime,0}
+        Assert.Equal(-1.0,finalProbe:Expression(1):Numeric())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD IntegerCursorQueriesAndOptionalTextControls() AS VOID
+        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null}
+        VAR runtime := BasicRuntime{BasicVariables{},terminal}
+        FOREACH source AS STRING IN <STRING>{"POS(0)",e"POS(\"ignored\")","CSRLIN","LPOS(0)","SCREEN(1,1)","SCREEN(1,1,1)"}
+            VAR parser := BasicParser{BasicLexer.Tokenize(source),runtime,0}
+            Assert.Equal('%',parser:Expression(1):Kind)
+        NEXT
+        USING VAR session := BasicSession{terminal}
+        Submit(session,"WIDTH (40):LOCATE ,5,,1,6:LOCATE")
+        Assert.Equal(40,terminal:Width)
+        Assert.Equal(5,terminal:CursorColumn)
+        Submit(session,"VIEW PRINT 3 TO 5:CLS 2,:VIEW PRINT")
+        Assert.Equal(1,terminal:TopRow)
+        Submit(session,"WIDTH 80,25,:CLS 0")
+        Assert.Equal(80,terminal:Width)
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD InputPromptSeparatorAndLeadingSemicolonForms() AS VOID
+        USING VAR output := StringWriter{}
+        USING VAR session := BasicSession{StringReader{e"1\n2\n3\n4\nA,B\nC,D\nE,F\n"},output}
+        Submit(session,e"INPUT A%:INPUT ;B%:INPUT \"C\";C%:INPUT \"D\",D%")
+        Submit(session,e"LINE INPUT ;A$:LINE INPUT \"B\";B$:LINE INPUT ;\"C\",C$")
+        Submit(session,e"IF A%<>1 OR B%<>2 OR C%<>3 OR D%<>4 OR A$<>\"A,B\" OR B$<>\"C,D\" OR C$<>\"E,F\" THEN ERROR 5")
+        Assert.Contains("C? ",output:ToString())
+        Assert.Contains("D",output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD PrintShorthandAndEmptyOutputListsUseTheSameFormatter() AS VOID
+        USING VAR output := StringWriter{}
+        USING VAR session := BasicSession{output}
+        Submit(session,e"? \"A\";:PRINT \"B\":?:WRITE")
+        Assert.Equal("AB"+Environment.NewLine+Environment.NewLine+Environment.NewLine,output:ToString())
+    END METHOD
+END CLASS

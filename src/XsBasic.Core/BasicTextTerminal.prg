@@ -9,8 +9,10 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
     PRIVATE INITONLY _consoleEcho AS LOGIC
     PRIVATE INITONLY _consoleLines AS IBasicConsoleLineSource?
     PRIVATE INITONLY _output AS TextWriter
+    PRIVATE INITONLY _screenOutput AS TextWriter
     PRIVATE INITONLY _video AS BasicVideoState
     PRIVATE INITONLY _keyboard AS BasicKeyboardDevice
+    PRIVATE INITONLY _inputKeyboard AS BasicKeyboardDevice
     PRIVATE INITONLY _publisher AS BasicDisplayPublisher?
     PRIVATE _printers AS BasicPrinters?
     PRIVATE _printerEcho AS LOGIC
@@ -79,12 +81,18 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
         SELF(NULL,output,keyboard,publisher,profile)
     END CONSTRUCTOR
 
-    PRIVATE CONSTRUCTOR(streamInput AS BasicStreamKeySource?, output AS TextWriter, keyboard AS IBasicKeySource?, publisher AS BasicDisplayPublisher?, profile AS BasicVideoProfile, clock := NULL AS TimeProvider?)
+    PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter, profile AS BasicVideoProfile, consoleKeyboard AS IBasicKeySource?, inputRedirected AS LOGIC, screenOutput := NULL AS TextWriter?)
+        SELF(BasicStreamKeySource{input},output,IIF(inputRedirected,NULL,consoleKeyboard),NULL,profile,NULL,IIF(inputRedirected,consoleKeyboard,NULL),screenOutput)
+    END CONSTRUCTOR
+
+    PRIVATE CONSTRUCTOR(streamInput AS BasicStreamKeySource?, output AS TextWriter, keyboard AS IBasicKeySource?, publisher AS BasicDisplayPublisher?, profile AS BasicVideoProfile, clock := NULL AS TimeProvider?, attachedKeyboard := NULL AS IBasicKeySource?, screenOutput := NULL AS TextWriter?)
         _streamInput := streamInput
         _consoleEcho := streamInput != NULL .AND. keyboard != NULL
         _consoleLines := keyboard ASTYPE IBasicConsoleLineSource
         _output := output
-        _keyboard := BasicKeyboardDevice{keyboard ?? streamInput}
+        _screenOutput := screenOutput ?? output
+        _keyboard := BasicKeyboardDevice{keyboard ?? attachedKeyboard ?? streamInput}
+        _inputKeyboard := IIF(attachedKeyboard == NULL,_keyboard,BasicKeyboardDevice{streamInput})
         _video := BasicVideoState{_keyboard:FunctionKeys,profile,clock ?? TimeProvider.System}
         _publisher := publisher
         Graphics:ProgressHandler := SELF:PublishGraphics
@@ -172,6 +180,9 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
 
     INTERNAL METHOD DiscardPendingKeys() AS VOID
         _keyboard:DiscardPending()
+        IF !Object.ReferenceEquals(_keyboard,_inputKeyboard)
+            _inputKeyboard:DiscardPending()
+        ENDIF
     END METHOD
 
     INTERNAL METHOD WaitUntilReady(cancellation AS CancellationToken) AS VOID
@@ -228,11 +239,15 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
     END METHOD
 
     PUBLIC METHOD Inkey(cancellation AS CancellationToken) AS STRING
-        RETURN _keyboard:Inkey(cancellation)
+        RETURN _inputKeyboard:Inkey(cancellation)
     END METHOD
 
     INTERNAL PROPERTY ShellInputRedirected AS LOGIC => _streamInput != NULL .AND. !_consoleEcho
     INTERNAL PROPERTY ShellInputEnded AS LOGIC => ShellInputRedirected .AND. _streamInput:IsEof
+
+    INTERNAL METHOD StandardInputAtEnd(cancellation AS CancellationToken) AS LOGIC
+        RETURN ShellInputRedirected .AND. _streamInput:AtEnd(cancellation)
+    END METHOD
 
     INTERNAL METHOD SkipShellLineFeed() AS VOID
         IF ShellInputRedirected
@@ -246,11 +261,12 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
         ENDIF
         _output:Flush()
         PublishSnapshot(TRUE)
-        RETURN _keyboard:ReadFixed(count,cancellation)
+        RETURN _inputKeyboard:ReadFixed(count,cancellation)
     END METHOD
 
     INTERNAL METHOD ReadFileKey(cancellation AS CancellationToken) AS BasicKeyStroke?
         _output:Flush()
+        _screenOutput:Flush()
         PublishSnapshot(TRUE)
         RETURN _keyboard:Read(cancellation)
     END METHOD
@@ -285,15 +301,23 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
     END METHOD
 
     PUBLIC METHOD WriteText(text AS STRING) AS VOID
+        WriteTerminalText(text,_output)
+    END METHOD
+
+    INTERNAL METHOD WriteScreen(text AS STRING) AS VOID
+        WriteTerminalText(text,_screenOutput)
+    END METHOD
+
+    PRIVATE METHOD WriteTerminalText(text AS STRING, writer AS TextWriter) AS VOID
         VAR bytes := BasicText.Encode(text)
-        _output:Write(text)
+        writer:Write(text)
         _video:WriteBytes(bytes)
         EchoToPrinter(text)
         PublishSnapshot(FALSE)
     END METHOD
 
     INTERNAL METHOD WriteRawConsole(bytes AS BYTE[]) AS VOID
-        _output:Write(BasicText.Decode(bytes))
+        _screenOutput:Write(BasicText.Decode(bytes))
         _video:WriteRawConsole(bytes)
         PublishSnapshot(FALSE)
     END METHOD
@@ -303,6 +327,21 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
         _video:NewLine()
         EchoToPrinter(e"\r\n")
         PublishSnapshot(FALSE)
+    END METHOD
+
+    INTERNAL METHOD WriteDiagnostic(text AS STRING, startNewLine := FALSE AS LOGIC) AS VOID
+        IF !Object.ReferenceEquals(_screenOutput,_output)
+            IF startNewLine
+                _screenOutput:WriteLine()
+            ENDIF
+            _screenOutput:WriteLine(text)
+            _screenOutput:Flush()
+        ENDIF
+        IF startNewLine
+            NewLine()
+        ENDIF
+        WriteText(text)
+        NewLine()
     END METHOD
 
     PUBLIC METHOD Clear(mode AS INT) AS VOID

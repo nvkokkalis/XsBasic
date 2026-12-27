@@ -96,7 +96,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
                 WriteDiskByte(character)
             ENDIF
         CASE BasicFileDevice.Screen
-            _terminal:WriteText(BasicText.Decode(<BYTE>{character}))
+            _terminal:WriteScreen(BasicText.Decode(<BYTE>{character}))
         CASE BasicFileDevice.ConsoleOutput
             IF character != 255
                 _terminal:WriteRawConsole(<BYTE>{character})
@@ -309,7 +309,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
         VAR alreadyBuffered := _lookahead >= 0
         VAR character := ReadByte(cancellation,FALSE)
         IF Spec:Device == BasicFileDevice.Keyboard .AND. !alreadyBuffered .AND. character >= 0
-            _terminal:WriteText(BasicText.Decode(<BYTE>{(BYTE)character}))
+            _terminal:WriteScreen(BasicText.Decode(<BYTE>{(BYTE)character}))
         ENDIF
         Pushback(character)
         RETURN character < 0

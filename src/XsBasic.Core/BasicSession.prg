@@ -22,6 +22,7 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
     PRIVATE _continuation AS BasicAddress?
     PRIVATE _traceEnabled AS LOGIC
     PUBLIC PROPERTY ExitRequested AS LOGIC AUTO GET PRIVATE SET
+    PUBLIC PROPERTY PeripheralInput AS BasicPeripheralInput => _runtime:Peripherals:Input
     PRIVATE _disposed AS LOGIC
     PRIVATE _ownsBellHandler AS LOGIC
 
@@ -383,6 +384,24 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
                 parser:Take()
                 IF !AtEnd(parser)
                     ReadByteArgument(parser)
+                ENDIF
+                RequireEnd(parser)
+            CASE "PEN"
+                parser:Take()
+                IF parser:Match("ON")
+                    RequireEnd(parser)
+                    _runtime:Peripherals:SetPen(TRUE)
+                ELSEIF parser:Match("OFF")
+                    RequireEnd(parser)
+                    _runtime:Peripherals:SetPen(FALSE)
+                ELSE
+                    parser:Require("STOP")
+                    RequireEnd(parser)
+                ENDIF
+            CASE "STRIG"
+                parser:Take()
+                IF !parser:Match("ON")
+                    parser:Require("OFF")
                 ENDIF
                 RequireEnd(parser)
             CASE "SCREEN"

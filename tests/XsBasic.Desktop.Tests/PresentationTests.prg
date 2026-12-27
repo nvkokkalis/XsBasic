@@ -284,6 +284,29 @@ PUBLIC CLASS PresentationTests
         })
     END METHOD
 
+    [Fact];
+    PUBLIC METHOD LightPenUsesTheRenderedViewportAndReleasesOutsideIt() AS VOID
+        RunOnSta({ =>
+            VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null}
+            USING VAR session := BasicSession{terminal}
+            USING VAR display := BasicDisplayControl{}
+            display:PenInput := session:PeripheralInput
+            display:Size := Size{660,500}
+            Assert.True(session:SubmitLine("SCREEN 7:KEY OFF:PEN ON",CancellationToken.None))
+            display:PresentFrame(terminal:CaptureDisplaySnapshot(),TRUE,FALSE)
+            Assert.True(display:PostPenPosition(Point{100,100},TRUE))
+            Assert.True(session:SubmitLine("IF PEN(0)<>-1 OR PEN(1)<>45 OR PEN(2)<>37 OR PEN(3)<>-1 THEN ERROR 5",CancellationToken.None))
+            Assert.False(display:PostPenPosition(Point{0,0},FALSE))
+            Assert.True(session:SubmitLine("IF PEN(0)<>0 OR PEN(3)<>0 THEN ERROR 5",CancellationToken.None))
+            display:Size := Size{400,240}
+            Assert.True(display:PostPenPosition(Point{200,120},TRUE))
+            Assert.True(session:SubmitLine("IF ABS(PEN(4)-160)>1 OR ABS(PEN(5)-100)>1 THEN ERROR 5",CancellationToken.None))
+            Assert.True(session:SubmitLine("SCREEN 9",CancellationToken.None))
+            display:PresentFrame(terminal:CaptureDisplaySnapshot(),TRUE,FALSE)
+            Assert.True(session:SubmitLine("IF PEN(3)<>0 THEN ERROR 5",CancellationToken.None))
+        })
+    END METHOD
+
     PRIVATE STATIC METHOD DrawDisplay(display AS BasicDisplayControl) AS Bitmap
         VAR canvas := Bitmap{display:Width,display:Height}
         display:DrawToBitmap(canvas,Rectangle{Point.Empty,display:Size})

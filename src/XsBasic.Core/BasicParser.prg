@@ -209,6 +209,20 @@ PUBLIC CLASS BasicParser
                 THROW BasicRuntimeException{5}
             ENDIF
             left := BasicValue{_runtime:Peripherals:Sound:QueueLength(),'%'}
+        ELSEIF s == "PEN" .OR. s == "STICK" .OR. s == "STRIG"
+            Require("(")
+            VAR selector := BasicArithmetic.IntegerValue(Expression(1))
+            Require(")")
+            SWITCH s
+            CASE "PEN"
+                left := BasicValue{_runtime:Peripherals:ReadPen(selector),'%'}
+            CASE "STICK"
+                left := BasicValue{_runtime:Peripherals:ReadStick(selector),'%'}
+            CASE "STRIG"
+                left := BasicValue{_runtime:Peripherals:ReadTrigger(selector),'%'}
+            OTHERWISE
+                THROW BasicRuntimeException{2}
+            END SWITCH
         ELSEIF s == "INPUT$" .OR. (s == "INPUT" .AND. Match("$"))
             left := vars:MaterializeTemporary(FixedInput())
         ELSEIF s == "SCREEN"

@@ -106,6 +106,9 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
     PUBLIC METHOD ReadLine(cancellation AS CancellationToken, suppressNewline AS LOGIC) AS STRING?
         _output:Flush()
         cancellation.ThrowIfCancellationRequested()
+        IF _consoleLines != NULL
+            RETURN _consoleLines:ReadBody(255,cancellation,{ token => _keyboard:Read(token) },TRUE)
+        ENDIF
         IF _streamInput != NULL
             PublishSnapshot(TRUE)
             RETURN _streamInput:ReadLine(cancellation)
@@ -114,6 +117,10 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
     END METHOD
 
     PUBLIC METHOD ReadCommandLine(cancellation AS CancellationToken) AS STRING?
+        IF _consoleLines != NULL
+            _output:Flush()
+            RETURN _consoleLines:ReadBody(255,cancellation,{ token => _keyboard:Read(token) },FALSE)
+        ENDIF
         IF _streamInput != NULL
             RETURN ReadLine(cancellation)
         ENDIF
@@ -130,7 +137,7 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
         ENDIF
         IF _consoleLines != NULL
             _output:Flush()
-            RETURN prompt+_consoleLines:ReadAutomaticBody(255-prompt:Length,cancellation)
+            RETURN prompt+_consoleLines:ReadBody(255-prompt:Length,cancellation,{ token => _keyboard:Read(token) },FALSE)
         ENDIF
         VAR body := ReadLine(cancellation)
         RETURN IIF(body == NULL,NULL,prompt+body)
@@ -351,6 +358,7 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
 
     INTERNAL PROPERTY PaletteEntryCount AS INT => _video:PaletteEntryCount
     INTERNAL PROPERTY Video AS BasicVideoState => _video
+    INTERNAL PROPERTY Keyboard AS BasicKeyboardDevice => _keyboard
 
     INTERNAL METHOD AssignPalette(colors AS INT[]) AS VOID
         _video:AssignPalette(colors)

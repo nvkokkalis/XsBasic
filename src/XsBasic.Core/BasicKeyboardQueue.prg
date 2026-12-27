@@ -13,6 +13,9 @@ PUBLIC SEALED CLASS BasicKeyStroke
     PUBLIC PROPERTY ScanCode AS BYTE AUTO GET
     PUBLIC PROPERTY Modifiers AS BYTE AUTO GET
     PUBLIC PROPERTY ExtendedCode AS BYTE AUTO GET
+    PUBLIC PROPERTY TrapModifiers AS BYTE AUTO GET
+    PUBLIC PROPERTY IsRelease AS LOGIC AUTO GET
+    PUBLIC PROPERTY IsPhysicalOnly AS LOGIC AUTO GET
     PUBLIC PROPERTY IsExtended AS LOGIC => ExtendedCode != 0
     INTERNAL PROPERTY IsWakeup AS LOGIC AUTO GET
 
@@ -25,15 +28,26 @@ PUBLIC SEALED CLASS BasicKeyStroke
     END CONSTRUCTOR
 
     PUBLIC CONSTRUCTOR(characterCode AS BYTE, scanCode AS BYTE, modifiers AS BYTE, extendedCode AS BYTE)
+        SELF(characterCode,scanCode,modifiers,extendedCode,modifiers,FALSE,FALSE)
+    END CONSTRUCTOR
+
+    PUBLIC CONSTRUCTOR(characterCode AS BYTE, scanCode AS BYTE, modifiers AS BYTE, extendedCode AS BYTE, trapModifiers AS BYTE, released AS LOGIC, physicalOnly AS LOGIC)
         SELF:CharacterCode := characterCode
         SELF:ScanCode := scanCode
         SELF:Modifiers := modifiers
         SELF:ExtendedCode := extendedCode
+        SELF:TrapModifiers := trapModifiers
+        SELF:IsRelease := released
+        SELF:IsPhysicalOnly := physicalOnly
     END CONSTRUCTOR
 
     INTERNAL CONSTRUCTOR(wakeup AS LOGIC)
         IsWakeup := wakeup
     END CONSTRUCTOR
+
+    PUBLIC METHOD WithPhysicalMetadata(flags AS BYTE) AS BasicKeyStroke
+        RETURN BasicKeyStroke{CharacterCode,ScanCode,Modifiers,ExtendedCode,flags,FALSE,FALSE}
+    END METHOD
 END CLASS
 
 PUBLIC INTERFACE IBasicKeySource
@@ -46,7 +60,7 @@ END INTERFACE
 // Physical consoles can edit an automatic-line body with cancellable key
 // reads. The native terminal and redirected input use their existing readers.
 PUBLIC INTERFACE IBasicConsoleLineSource
-    METHOD ReadAutomaticBody(maximumLength AS INT, cancellation AS CancellationToken) AS STRING
+    METHOD ReadBody(maximumLength AS INT, cancellation AS CancellationToken, readKey AS Func<CancellationToken,BasicKeyStroke?>, suppressEnter AS LOGIC) AS STRING
 END INTERFACE
 
 // A host posts keys without waiting. The interpreter is the sole consumer.
@@ -60,6 +74,9 @@ PUBLIC SEALED CLASS BasicKeyboardQueue IMPLEMENTS IBasicKeySource, IDisposable
         Monitor.Enter(_gate)
         TRY
             IF !_ready:IsSet
+                IF key:IsRelease .OR. key:IsPhysicalOnly
+                    RETURN TRUE
+                ENDIF
                 _ready:Set()
                 RETURN TRUE
             ENDIF

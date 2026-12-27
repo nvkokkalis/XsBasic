@@ -1,17 +1,65 @@
 USING System
 USING System.Text
 USING System.Threading
+USING System.Runtime.InteropServices
 USING XsBasic.Core
 NAMESPACE XsBasic.Cli
 
-// Ordinary command entry retains OS editing. AUTO uses cancellable key reads
-// so that a break cannot leave a pending cooked read containing a partial line.
+[StructLayout(LayoutKind.Sequential)];
+INTERNAL STRUCT BasicConsoleInputRecord
+    PUBLIC EventType AS WORD
+    PUBLIC Padding AS WORD
+    PUBLIC KeyDown AS INT
+    PUBLIC RepeatCount AS WORD
+    PUBLIC VirtualKey AS WORD
+    PUBLIC ScanCode AS WORD
+    PUBLIC UnicodeCharacter AS WORD
+    PUBLIC ControlState AS DWORD
+END STRUCT
+
+// The physical console's line editor and keyboard functions share native
+// key records, including release and modifier state. Redirected streams use
+// BasicStreamKeySource and keep their original line-reading behavior.
 INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicConsoleLineSource
     PRIVATE INITONLY _gate := OBJECT{} AS OBJECT
+    PRIVATE _repeated AS BasicKeyStroke?
+    PRIVATE _repeatCount AS INT
+    PRIVATE _shiftMask AS BYTE
+
+    [DllImport("kernel32.dll",SetLastError := TRUE)];
+    PRIVATE STATIC EXTERN METHOD GetStdHandle(number AS INT) AS IntPtr
+    [DllImport("kernel32.dll",SetLastError := TRUE)];
+    PRIVATE STATIC EXTERN METHOD GetNumberOfConsoleInputEvents(handle AS IntPtr, count OUT DWORD) AS LOGIC
+    [DllImport("kernel32.dll",CharSet := CharSet.Unicode,SetLastError := TRUE,ExactSpelling := TRUE)];
+    PRIVATE STATIC EXTERN METHOD ReadConsoleInputW(handle AS IntPtr, inputRecord OUT BasicConsoleInputRecord, count AS DWORD, actual OUT DWORD) AS LOGIC
 
     PUBLIC METHOD TryRead() AS BasicKeyStroke?
         Monitor.Enter(_gate)
         TRY
+            IF _repeatCount > 0
+                _repeatCount--
+                RETURN _repeated
+            ENDIF
+            IF OperatingSystem.IsWindows()
+                VAR handle := GetStdHandle(-10)
+                IF GetNumberOfConsoleInputEvents(handle,OUT VAR available)
+                    DO WHILE available > 0
+                        IF !ReadConsoleInputW(handle,OUT VAR inputRecord,1,OUT VAR actual) .OR. actual == 0
+                            RETURN NULL
+                        ENDIF
+                        IF inputRecord:EventType == 1
+                            VAR rawKey := Translate(inputRecord)
+                            _repeated := rawKey
+                            _repeatCount := Math.Max(0,(INT)inputRecord:RepeatCount-1)
+                            RETURN rawKey
+                        ENDIF
+                        IF !GetNumberOfConsoleInputEvents(handle,OUT available)
+                            RETURN NULL
+                        ENDIF
+                    ENDDO
+                    RETURN NULL
+                ENDIF
+            ENDIF
             IF !Console.KeyAvailable
                 RETURN NULL
             ENDIF
@@ -21,6 +69,23 @@ INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicCo
         FINALLY
             Monitor.Exit(_gate)
         END TRY
+    END METHOD
+
+    PRIVATE METHOD Translate(inputRecord AS BasicConsoleInputRecord) AS BasicKeyStroke
+        VAR state := inputRecord:ControlState
+        VAR scan := (BYTE)(inputRecord:ScanCode & 255)
+        VAR down := inputRecord:KeyDown != 0
+        IF scan == 0x2A .OR. scan == 0x36
+            VAR shiftBit := (BYTE)IIF(scan == 0x2A,2,1)
+            _shiftMask := (BYTE)IIF(down,_shiftMask | shiftBit,_shiftMask & (255 ~ shiftBit))
+        ENDIF
+        VAR modifiers := (BYTE)(IIF((state & 16) != 0,1,0) | IIF((state & 12) != 0,4,0) | IIF((state & 3) != 0,8,0))
+        VAR physical := (BYTE)((modifiers & 12) | IIF((state & 16) != 0,IIF(_shiftMask == 0,3,_shiftMask),0) | IIF((state & 32) != 0,32,0) | IIF((state & 128) != 0,64,0) | IIF((state & 256) != 0,128,0))
+        IF !down
+            RETURN BasicKeyStroke{0,scan,modifiers,0,physical,TRUE,TRUE}
+        ENDIF
+        VAR translated := BasicKeyMap.FromKey(inputRecord:VirtualKey,(CHAR)inputRecord:UnicodeCharacter,modifiers,scan)
+        RETURN translated?:WithPhysicalMetadata(physical) ?? BasicKeyStroke{0,scan,modifiers,0,physical,FALSE,TRUE}
     END METHOD
 
     PUBLIC METHOD Read(cancellation AS CancellationToken) AS BasicKeyStroke?
@@ -37,8 +102,9 @@ INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicCo
     PUBLIC METHOD DiscardPending() AS VOID
         Monitor.Enter(_gate)
         TRY
-            DO WHILE Console.KeyAvailable
-                Console.ReadKey(TRUE)
+            _repeatCount := 0
+            DO WHILE TryRead() != NULL
+                _repeatCount := 0
             ENDDO
         FINALLY
             Monitor.Exit(_gate)
@@ -49,20 +115,21 @@ INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicCo
         cancellation.ThrowIfCancellationRequested()
     END METHOD
 
-    PUBLIC METHOD ReadAutomaticBody(maximumLength AS INT, cancellation AS CancellationToken) AS STRING
+    PUBLIC METHOD ReadBody(maximumLength AS INT, cancellation AS CancellationToken, readKey AS Func<CancellationToken,BasicKeyStroke?>, suppressEnter AS LOGIC) AS STRING
         VAR text := StringBuilder{}
         LOCAL cursor := 0 AS INT
         LOCAL displayed := 0 AS INT
         LOCAL insertMode := TRUE AS LOGIC
-        VAR origin := Console.CursorTop*Console.BufferWidth+Console.CursorLeft
+        VAR interactiveOutput := !Console.IsOutputRedirected
+        VAR origin := IIF(interactiveOutput,Console.CursorTop*Console.BufferWidth+Console.CursorLeft,0)
         VAR previousControlMode := Console.TreatControlCAsInput
         Console.TreatControlCAsInput := TRUE
         TRY
             DO WHILE TRUE
-                VAR key := Read(cancellation)
+                VAR key := readKey(cancellation)
                 cancellation.ThrowIfCancellationRequested()
                 IF key == NULL
-                    LOOP
+                    RETURN text:ToString()
                 ENDIF
                 IF key:IsExtended
                     SWITCH (INT)key:ExtendedCode
@@ -86,8 +153,12 @@ INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicCo
                     CASE 3
                         THROW OperationCanceledException{cancellation}
                     CASE 13
-                        PositionCursor(origin+text:Length)
-                        Console.WriteLine()
+                        IF interactiveOutput
+                            PositionCursor(origin+text:Length)
+                            IF !suppressEnter
+                                Console.WriteLine()
+                            ENDIF
+                        ENDIF
                         RETURN text:ToString()
                     CASE 8 // Backspace
                         IF cursor > 0
@@ -104,7 +175,8 @@ INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicCo
                             text:Remove(cursor,1)
                         ENDIF
                     CASE 9 // Tab
-                        VAR spaces := Math.Min(8-((origin+cursor)%Console.BufferWidth)%8,maximumLength-text:Length)
+                        VAR column := IIF(interactiveOutput,(origin+cursor)%Console.BufferWidth,cursor)
+                        VAR spaces := Math.Min(8-column%8,maximumLength-text:Length)
                         text:Insert(cursor,String{' ',spaces})
                         cursor += spaces
                     OTHERWISE
@@ -120,7 +192,9 @@ INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicCo
                         ENDIF
                     END SWITCH
                 ENDIF
-                RedrawBody(text,cursor,REF origin,REF displayed)
+                IF interactiveOutput
+                    RedrawBody(text,cursor,REF origin,REF displayed)
+                ENDIF
             ENDDO
         FINALLY
             Console.TreatControlCAsInput := previousControlMode

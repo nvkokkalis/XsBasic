@@ -11,8 +11,10 @@ PUBLIC SEALED CLASS BasicPeripheralOptions
     PUBLIC PROPERTY SerialBufferSize AS INT AUTO GET
     PUBLIC PROPERTY SerialEndpoints AS IReadOnlyDictionary<INT,Func<BasicSerialSettings,INT,IBasicSerialEndpoint>> AUTO GET
     PUBLIC PROPERTY AudioFactory AS Func<IBasicAudioSink>? AUTO GET
+    PUBLIC PROPERTY Input AS BasicPeripheralInput? AUTO GET
+    PUBLIC PROPERTY JoystickFactory AS Func<IBasicJoystickSource>? AUTO GET
 
-    PUBLIC CONSTRUCTOR(clockSource := NULL AS TimeProvider?, characterDevices := NULL AS IReadOnlyDictionary<STRING,Func<IBasicCharacterDevice>>?, serialBufferSize := 256 AS INT, serialEndpoints := NULL AS IReadOnlyDictionary<INT,Func<BasicSerialSettings,INT,IBasicSerialEndpoint>>?, audioFactory := NULL AS Func<IBasicAudioSink>?)
+    PUBLIC CONSTRUCTOR(clockSource := NULL AS TimeProvider?, characterDevices := NULL AS IReadOnlyDictionary<STRING,Func<IBasicCharacterDevice>>?, serialBufferSize := 256 AS INT, serialEndpoints := NULL AS IReadOnlyDictionary<INT,Func<BasicSerialSettings,INT,IBasicSerialEndpoint>>?, audioFactory := NULL AS Func<IBasicAudioSink>?, deviceInput := NULL AS BasicPeripheralInput?, joystickFactory := NULL AS Func<IBasicJoystickSource>?)
         SELF:ClockSource := clockSource ?? TimeProvider.System
         VAR devices := Dictionary<STRING,Func<IBasicCharacterDevice>>{StringComparer.OrdinalIgnoreCase}
         IF characterDevices != NULL
@@ -39,6 +41,8 @@ PUBLIC SEALED CLASS BasicPeripheralOptions
         ENDIF
         SELF:SerialEndpoints := ReadOnlyDictionary<INT,Func<BasicSerialSettings,INT,IBasicSerialEndpoint>>{endpoints}
         SELF:AudioFactory := audioFactory
+        SELF:Input := deviceInput
+        SELF:JoystickFactory := joystickFactory
     END CONSTRUCTOR
 END CLASS
 
@@ -47,15 +51,54 @@ INTERNAL SEALED CLASS BasicPeripheralServices IMPLEMENTS IDisposable
     INTERNAL PROPERTY Serial AS BasicSerialPorts AUTO GET
     INTERNAL PROPERTY Sound AS BasicSoundEngine AUTO GET
     INTERNAL PROPERTY Music AS BasicMusicPlayer AUTO GET
+    INTERNAL PROPERTY Input AS BasicPeripheralInput AUTO GET
+    INTERNAL PROPERTY PenEnabled AS LOGIC AUTO GET PRIVATE SET
+    PRIVATE INITONLY _joysticks AS IBasicJoystickSource?
 
     INTERNAL CONSTRUCTOR(options AS BasicPeripheralOptions, errors AS BasicDosErrors)
         Clock := BasicClock{options:ClockSource}
         Serial := BasicSerialPorts{options,errors}
+        Input := options:Input ?? BasicPeripheralInput{}
+        _joysticks := options:JoystickFactory?:Invoke()
         Sound := BasicSoundEngine{options:ClockSource,options:AudioFactory?:Invoke()}
         Music := BasicMusicPlayer{Sound}
     END CONSTRUCTOR
 
     PUBLIC METHOD Dispose() AS VOID
         Sound:Dispose()
+    END METHOD
+
+    INTERNAL METHOD PollInput() AS VOID
+        _joysticks?:Poll(Input)
+    END METHOD
+
+    INTERNAL METHOD SetPen(enabled AS LOGIC) AS VOID
+        IF PenEnabled != enabled
+            PenEnabled := enabled
+            Input:TakePenHit()
+        ENDIF
+    END METHOD
+
+    INTERNAL METHOD ReadPen(selector AS INT) AS INT
+        IF selector < 0 .OR. selector > 9
+            THROW BasicRuntimeException{5}
+        ENDIF
+        RETURN IIF(PenEnabled,Input:ReadPen(selector),0)
+    END METHOD
+
+    INTERNAL METHOD ReadStick(axis AS INT) AS INT
+        IF axis < 0 .OR. axis > 3
+            THROW BasicRuntimeException{5}
+        ENDIF
+        PollInput()
+        RETURN Input:ReadStick(axis)
+    END METHOD
+
+    INTERNAL METHOD ReadTrigger(selector AS INT) AS INT
+        IF selector < 0 .OR. selector > 7
+            THROW BasicRuntimeException{5}
+        ENDIF
+        PollInput()
+        RETURN Input:ReadTrigger(selector)
     END METHOD
 END CLASS

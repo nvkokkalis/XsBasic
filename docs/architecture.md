@@ -50,6 +50,7 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 | BasicGraphicsState | Own viewport, logical-window transforms, graphics position and shared indexed-raster drawing |
 | BasicMacroReader | Share DRAW and PLAY macro scanning and resolve BASIC references via the existing expression parser |
 | BasicSoundEngine / BasicMusicPlayer / IBasicAudioSink | Model the single-voice speaker, original note timing and bounded queue, with optional Windows PCM output on an owned worker |
+| BasicPeripheralInput / IBasicJoystickSource | Accept thread-safe light-pen and controller samples, preserve down-edge latches and support optional native controller polling |
 | BasicPaintPattern | Decode packed CGA and planar EGA tile strings into logical pixel indices |
 | BasicPixelPacking | Share CGA packed and EGA planar scanline encodings between sprites and paint tiles |
 | BasicDisplaySnapshot | Immutable text or indexed-pixel frame data |

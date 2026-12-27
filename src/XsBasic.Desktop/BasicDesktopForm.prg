@@ -2,6 +2,7 @@ USING System
 USING System.Diagnostics
 USING System.Drawing
 USING System.IO
+USING System.Runtime.InteropServices
 USING System.Threading
 USING System.Threading.Tasks
 USING System.Windows.Forms
@@ -22,8 +23,14 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form
     PRIVATE _disposing AS LOGIC
     PRIVATE _lastScanCode AS BYTE
     PRIVATE _lastModifiers AS BYTE
+    PRIVATE _lastTrapModifiers AS BYTE
     PRIVATE _printScreenHandled AS LOGIC
     PUBLIC PROPERTY ExitCode AS INT AUTO GET PRIVATE SET
+
+    [DllImport("user32.dll")];
+    PRIVATE STATIC EXTERN METHOD GetKeyState(key AS INT) AS SHORTINT
+    [DllImport("user32.dll",EntryPoint := "MapVirtualKeyW")];
+    PRIVATE STATIC EXTERN METHOD MapVirtualKey(key AS DWORD, mapType AS DWORD) AS DWORD
 
     PUBLIC CONSTRUCTOR(filename AS STRING?)
         SELF(filename,BasicPrinters{})
@@ -46,6 +53,7 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form
         _filename := filename
         VAR terminal := BasicTextTerminal{_keyboard,TextWriter.Null,_publisher,profile}
         _runner := BasicInteractiveRunner{terminal,printers,doubleMath,options}
+        _display:PenInput := _runner:PeripheralInput
         SELF:Text := "XsBasic"
         SELF:BackColor := Color.Black
         SELF:ClientSize := Size{800,600}
@@ -89,8 +97,12 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form
     PROTECTED OVERRIDE METHOD ProcessCmdKey(msg REF Message, keyData AS Keys) AS LOGIC
         VAR code := keyData & Keys.KeyCode
         VAR controlPressed := (keyData & Keys.Control) != Keys.None
+        _lastModifiers := (BYTE)(IIF((keyData & Keys.Shift) != Keys.None,1,0) | IIF(controlPressed,4,0) | IIF((keyData & Keys.Alt) != Keys.None,8,0))
+        _lastScanCode := (BYTE)((msg:LParam:ToInt64() >> 16) & 255)
+        _lastTrapModifiers := ReadTrapModifiers(_lastModifiers,(msg:LParam:ToInt64() & 0x1000000) != 0)
         IF code == Keys.PrintScreen .AND. PostPrintScreen(keyData)
             _printScreenHandled := TRUE
+            _keyboard:Post(BasicKeyStroke{0,IIF(_lastScanCode == 0,(BYTE)55,_lastScanCode),_lastModifiers,0,_lastTrapModifiers,FALSE,TRUE})
             RETURN TRUE
         ENDIF
         IF code == Keys.Cancel .OR. (controlPressed .AND. (code == Keys.C .OR. code == Keys.Pause .OR. code == Keys.Scroll))
@@ -101,14 +113,23 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form
             _keyboard:Pause()
             RETURN TRUE
         ENDIF
-        _lastModifiers := (BYTE)(IIF((keyData & Keys.Shift) != Keys.None,1,0) | IIF(controlPressed,4,0) | IIF((keyData & Keys.Alt) != Keys.None,8,0))
-        _lastScanCode := (BYTE)((msg:LParam:ToInt64() >> 16) & 255)
         VAR translated := BasicKeyMap.FromKey((INT)code,(CHAR)0,_lastModifiers,_lastScanCode)
         IF translated != NULL
-            _keyboard:Post(translated)
+            _keyboard:Post(translated:WithPhysicalMetadata(_lastTrapModifiers))
             RETURN TRUE
         ENDIF
+        IF code == Keys.ShiftKey .OR. code == Keys.ControlKey .OR. code == Keys.Menu .OR. code == Keys.CapsLock .OR. code == Keys.NumLock .OR. code == Keys.Scroll
+            _keyboard:Post(BasicKeyStroke{0,_lastScanCode,_lastModifiers,0,_lastTrapModifiers,FALSE,TRUE})
+        ENDIF
         RETURN SUPER:ProcessCmdKey(REF msg,keyData)
+    END METHOD
+
+    PRIVATE STATIC METHOD ReadTrapModifiers(modifiers AS BYTE, extended AS LOGIC) AS BYTE
+        VAR shifts := IIF(GetKeyState(0xA0) < 0,2,0) | IIF(GetKeyState(0xA1) < 0,1,0)
+        IF (modifiers & 1) != 0 .AND. shifts == 0
+            shifts := 3
+        ENDIF
+        RETURN (BYTE)((modifiers & 12) | shifts | IIF((GetKeyState(0x90) & 1) != 0,32,0) | IIF((GetKeyState(0x14) & 1) != 0,64,0) | IIF(extended,128,0))
     END METHOD
 
     PRIVATE METHOD PostPrintScreen(keyData AS Keys) AS LOGIC
@@ -122,6 +143,15 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form
 
     PROTECTED OVERRIDE METHOD OnKeyUp(e AS KeyEventArgs) AS VOID
         SUPER:OnKeyUp(e)
+        VAR scan := BasicKeyMap.PhysicalScanCode((INT)e:KeyCode)
+        IF scan == 0
+            scan := (BYTE)(MapVirtualKey((DWORD)e:KeyCode,0) & 255)
+        ENDIF
+        IF scan != 0
+            VAR modifiers := (BYTE)(IIF(e:Shift,1,0) | IIF(e:Control,4,0) | IIF(e:Alt,8,0))
+            VAR flags := ReadTrapModifiers(modifiers,(_lastTrapModifiers & 128) != 0 .AND. scan == _lastScanCode)
+            _keyboard:Post(BasicKeyStroke{0,scan,modifiers,0,flags,TRUE,TRUE})
+        ENDIF
         IF e:KeyCode == Keys.PrintScreen
             IF !_printScreenHandled
                 PostPrintScreen(e:KeyData)
@@ -137,7 +167,7 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form
         ENDIF
         VAR translated := BasicKeyMap.CharacterKey(e:KeyChar,_lastScanCode,_lastModifiers)
         IF translated != NULL
-            _keyboard:Post(translated)
+            _keyboard:Post(translated:WithPhysicalMetadata(_lastTrapModifiers))
         ENDIF
         e:Handled := TRUE
     END METHOD

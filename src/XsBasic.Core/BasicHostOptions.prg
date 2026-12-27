@@ -29,6 +29,7 @@ PUBLIC SEALED CLASS BasicHostOptions
         VAR serialEndpoints := Dictionary<INT,Func<BasicSerialSettings,INT,IBasicSerialEndpoint>>{}
         VAR soundMode := "auto"
         VAR soundSpecified := FALSE
+        VAR joysticks := FALSE
         LOCAL shellService := NULL AS IBasicShellService?
         DO WHILE index < args:Length
             VAR argument := args[index]
@@ -115,6 +116,8 @@ PUBLIC SEALED CLASS BasicHostOptions
                     THROW ArgumentException{"Use --sound auto, on or off."}
                 ENDIF
                 soundSpecified := TRUE
+            ELSEIF argument == "--joysticks"
+                joysticks := TRUE
             ELSEIF argument == "--shell"
                 index++
                 IF index == args:Length .OR. shellService != NULL .OR. String.IsNullOrWhiteSpace(args[index])
@@ -142,7 +145,7 @@ PUBLIC SEALED CLASS BasicHostOptions
             ELSEIF ProgramPath == NULL .AND. !argument:StartsWith("--",StringComparison.Ordinal)
                 ProgramPath := argument
             ELSE
-                THROW ArgumentException{"Usage: XsBasic [program.bas] [--double] [--video ega|ega-mono|cga|mda] [--video-memory 64|128|256] [--printer spool.prn] [--max-files n] [--max-reclen n] [--mount A=directory] [--drive A] [--shell cmd.exe] [--serial-buffer-size n] [--com1 loopback|port:COMn] [--com2 loopback|port:COMn] [--sound auto|on|off]"}
+                THROW ArgumentException{"Usage: XsBasic [program.bas] [--double] [--video ega|ega-mono|cga|mda] [--video-memory 64|128|256] [--printer spool.prn] [--max-files n] [--max-reclen n] [--mount A=directory] [--drive A] [--shell cmd.exe] [--serial-buffer-size n] [--com1 loopback|port:COMn] [--com2 loopback|port:COMn] [--sound auto|on|off] [--joysticks]"}
             ENDIF
             index++
         ENDDO
@@ -154,7 +157,11 @@ PUBLIC SEALED CLASS BasicHostOptions
             VAR required := soundMode == "on"
             audioFactory := { => BasicWindowsAudioSink{required} }
         ENDIF
-        SessionOptions := BasicSessionOptions{fileCount,recordLength,mounts,defaultDrive,shellService,BasicPeripheralOptions{NULL,NULL,serialBufferSize,serialEndpoints,audioFactory}}
+        LOCAL joystickFactory := NULL AS Func<IBasicJoystickSource>?
+        IF joysticks
+            joystickFactory := { => BasicWindowsJoystickSource{} }
+        ENDIF
+        SessionOptions := BasicSessionOptions{fileCount,recordLength,mounts,defaultDrive,shellService,BasicPeripheralOptions{NULL,NULL,serialBufferSize,serialEndpoints,audioFactory,NULL,joystickFactory}}
         IF ProgramPath != NULL .AND. PrinterPath != NULL .AND. String.Equals(Path.GetFullPath(ProgramPath),Path.GetFullPath(PrinterPath),StringComparison.OrdinalIgnoreCase)
             THROW ArgumentException{"The printer spool must be a different file from the BASIC program."}
         ENDIF

@@ -73,6 +73,8 @@ Both hosts accept `--shell "$env:ComSpec"` to enable `SHELL` using the Windows c
 
 `BEEP`, `SOUND` and `PLAY` use the modeled single-voice PC speaker and its background queue. Use `--sound auto`, `--sound on` or `--sound off` in either host. Auto enables Windows PCM playback in the desktop and an interactive CLI, with silent timing for redirected scripts. `PLAY(n)` reports background queue state independently of the audio output device.
 
+Use the right mouse button inside the desktop terminal to operate the light pen after `PEN ON`. `PEN(n)` reports current and latched positions in the BASIC screen geometry. Both hosts accept `--joysticks` to sample Windows game controllers through `STICK` and `STRIG`. The default virtual joystick state is centered with released triggers.
+
 | Profile | SCREEN modes |
 |---|---|
 | `ega` (default, 64/128/256 KiB) | 0, 1, 2, 7, 8, 9 |

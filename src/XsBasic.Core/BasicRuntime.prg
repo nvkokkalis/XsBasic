@@ -60,6 +60,7 @@ PUBLIC SEALED PARTIAL CLASS BasicRuntime
         Random:Reset()
         Terminal:Graphics:ResetDrawing()
         Peripherals:Music:Reset()
+        Peripherals:SetPen(FALSE)
     END METHOD
 
     INTERNAL METHOD RequireStack(additionalBytes AS INT) AS VOID

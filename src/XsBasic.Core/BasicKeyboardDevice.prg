@@ -1,5 +1,6 @@
 USING System
 USING System.Collections.Generic
+USING System.Collections.Concurrent
 USING System.Threading
 NAMESPACE XsBasic.Core
 
@@ -8,9 +9,13 @@ INTERNAL SEALED CLASS BasicKeyboardDevice
     PRIVATE INITONLY _source AS IBasicKeySource
     PRIVATE INITONLY _queue AS BasicKeyboardQueue?
     PRIVATE INITONLY _expanded := Queue<BasicKeyStroke>{} AS Queue<BasicKeyStroke>
+    PRIVATE INITONLY _pending := ConcurrentQueue<BasicKeyStroke>{} AS ConcurrentQueue<BasicKeyStroke>
     PRIVATE INITONLY _gate := OBJECT{} AS OBJECT
     PUBLIC PROPERTY FunctionKeys AS BasicFunctionKeys AUTO GET := BasicFunctionKeys{}
     PUBLIC PROPERTY ActionHandler AS Action<BasicKeyboardAction>? AUTO GET SET
+    INTERNAL PROPERTY TrapKey AS Func<BasicKeyStroke,LOGIC>? AUTO GET SET
+    INTERNAL PROPERTY LastScanCode AS BYTE AUTO GET PRIVATE SET
+    INTERNAL PROPERTY LastModifiers AS BYTE AUTO GET PRIVATE SET
 
     PUBLIC CONSTRUCTOR(source AS IBasicKeySource)
         _source := source
@@ -24,8 +29,15 @@ INTERNAL SEALED CLASS BasicKeyboardDevice
             IF pending != NULL
                 RETURN pending
             ENDIF
-            VAR key := _source:Read(cancellation)
-            IF key != NULL .AND. key:IsWakeup
+            LOCAL key AS BasicKeyStroke?
+            IF !_pending:TryDequeue(OUT key)
+                VAR raw := _source:Read(cancellation)
+                IF raw == NULL
+                    RETURN NULL
+                ENDIF
+                key := Observe(raw)
+            ENDIF
+            IF key == NULL
                 LOOP
             ENDIF
             RETURN Expand(key,cancellation)
@@ -47,8 +59,19 @@ INTERNAL SEALED CLASS BasicKeyboardDevice
         LOCAL key AS BasicKeyStroke?
         DO WHILE TRUE
             WaitUntilReady(cancellation)
-            key := TakeExpanded(cancellation) ?? _source:TryRead()
-            IF key == NULL .OR. !key:IsWakeup
+            key := TakeExpanded(cancellation)
+            IF key == NULL
+                _pending:TryDequeue(OUT key)
+            ENDIF
+            IF key != NULL
+                EXIT
+            ENDIF
+            VAR raw := _source:TryRead()
+            IF raw == NULL
+                RETURN ""
+            ENDIF
+            key := Observe(raw)
+            IF key != NULL
                 EXIT
             ENDIF
         ENDDO
@@ -88,10 +111,49 @@ INTERNAL SEALED CLASS BasicKeyboardDevice
         Monitor.Enter(_gate)
         TRY
             _expanded:Clear()
+            _pending:Clear()
         FINALLY
             Monitor.Exit(_gate)
         END TRY
         _source:DiscardPending()
+    END METHOD
+
+    INTERNAL METHOD PollPhysicalKeys(cancellation AS CancellationToken) AS VOID
+        // Redirected BASIC input is also the command/INPUT stream. Leave
+        // those bytes to their normal consumer.
+        IF _source IS BasicStreamKeySource
+            RETURN
+        ENDIF
+        WaitUntilReady(cancellation)
+        DO WHILE _pending:Count < 256
+            cancellation.ThrowIfCancellationRequested()
+            VAR raw := _source:TryRead()
+            IF raw == NULL
+                RETURN
+            ENDIF
+            VAR key := Observe(raw)
+            IF key != NULL
+                cancellation.ThrowIfCancellationRequested()
+                _pending:Enqueue(key)
+            ENDIF
+        ENDDO
+    END METHOD
+
+    PRIVATE METHOD Observe(key AS BasicKeyStroke) AS BasicKeyStroke?
+        IF key:IsWakeup
+            RETURN NULL
+        ENDIF
+        IF key:ScanCode != 0
+            LastScanCode := (BYTE)(key:ScanCode | IIF(key:IsRelease,128,0))
+            LastModifiers := key:TrapModifiers
+        ENDIF
+        IF key:IsRelease
+            RETURN NULL
+        ENDIF
+        IF TrapKey != NULL .AND. TrapKey:Invoke(key)
+            RETURN NULL
+        ENDIF
+        RETURN IIF(key:IsPhysicalOnly,NULL,key)
     END METHOD
 
     PRIVATE METHOD TakeExpanded(cancellation AS CancellationToken) AS BasicKeyStroke?

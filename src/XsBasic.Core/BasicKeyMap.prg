@@ -136,7 +136,7 @@ PUBLIC STATIC CLASS BasicKeyMap
         RETURN 0
     END METHOD
 
-    PRIVATE STATIC METHOD PhysicalScanCode(key AS INT) AS BYTE
+    PUBLIC STATIC METHOD PhysicalScanCode(key AS INT) AS BYTE
         IF key >= 0x70 .AND. key <= 0x79
             RETURN (BYTE)(59+key-0x70)
         ENDIF

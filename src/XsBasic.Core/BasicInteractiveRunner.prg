@@ -10,6 +10,7 @@ PUBLIC SEALED CLASS BasicInteractiveRunner IMPLEMENTS IDisposable
     PRIVATE INITONLY _session AS BasicSession
     PRIVATE INITONLY _gate := OBJECT{} AS OBJECT
     PRIVATE _operation AS CancellationTokenSource?
+    PUBLIC PROPERTY PeripheralInput AS BasicPeripheralInput => _session:PeripheralInput
 
     PUBLIC CONSTRUCTOR(terminal AS BasicTextTerminal)
         SELF(terminal,BasicPrinters{})

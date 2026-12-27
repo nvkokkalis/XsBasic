@@ -25,13 +25,13 @@ Phase 5 implemented the shared byte scanner, historical staged MBF input and out
 
 Phase 6 implemented the configurable file workspace, sequential/append/random files, FIELD aliases, file sharing and locking, terminal-backed devices, file retention and CHAIN/COMMON, DOS directory services, session environment, device/extended errors and opt-in SHELL through the shared terminal. Six Release executable runs passed the integrated file workflow across the CLI and native desktop and all three BAS formats, with exact sequential, random-record and printer bytes. Native presentation tests verify shell output and resulting graphics in each format. Interactive process checks verified SHELL command entry, EXIT, Ctrl+Break and recovery into BASIC.
 
-Phase 7 has implemented the session-local DATE$/TIME$ clock, MBF TIMER, binary and random-mode printer output, registered virtual character-device IOCTL, MOTOR compatibility, COM communications files and single-voice BEEP/SOUND/PLAY with Windows speaker playback. All 354 Debug tests pass.
+Phase 7 has implemented the session-local DATE$/TIME$ clock, MBF TIMER, binary and random-mode printer output, registered virtual character-device IOCTL, MOTOR compatibility, COM communications files, single-voice BEEP/SOUND/PLAY with Windows speaker playback, light pen, joystick functions and shared physical keyboard metadata. All 358 Debug tests pass.
 
-Handlers cover 109 of 118 in-scope statement reference entries and 63 of 66 function entries, with 172 standard reserved-word names and 10 symbolic tokens. There are 9 missing statement entries and 3 missing function entries. Remaining syntax, historical quirks and authentic differential checks are tracked in the [coverage inventory](docs/roadmap.md).
+Handlers cover 111 of 118 in-scope statement reference entries and all 66 function entries, with 172 standard reserved-word names and 10 symbolic tokens. There are 7 missing event-related statement entries. Remaining syntax, historical quirks and authentic differential checks are tracked in the [coverage inventory](docs/roadmap.md).
 
 ### Immediate objective
 
-Phases 0–6 are implemented and verified against reference-based tests and runtime smoke programs. Phase 7 has completed the clock, printer, miscellaneous device, communications and sound increments. Physical input, event handling and guest peripheral ports follow. Phase 8 closes the remaining form-level and authentic 3.23 compatibility gaps. Follow [PLANS.md](PLANS.md).
+Phases 0–6 are implemented and verified against reference-based tests and runtime smoke programs. Phase 7 has completed the clock, printer, miscellaneous device, communications, sound and input increments. Event handling and guest peripheral ports follow. Phase 8 closes the remaining form-level and authentic 3.23 compatibility gaps. Follow [PLANS.md](PLANS.md).
 
 ### Compatibility boundaries
 

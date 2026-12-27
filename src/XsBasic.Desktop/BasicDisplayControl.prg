@@ -14,6 +14,9 @@ PUBLIC SEALED CLASS BasicDisplayControl INHERIT Control
     PRIVATE _pixels := INT[]{0} AS INT[]
     PRIVATE _textBlinkVisible AS LOGIC
     PRIVATE _cursorBlinkVisible AS LOGIC
+    PRIVATE _penDown AS LOGIC
+    PRIVATE _penLocation AS Point
+    PUBLIC PROPERTY PenInput AS BasicPeripheralInput? AUTO GET SET
 
     PUBLIC CONSTRUCTOR()
         SUPER()
@@ -27,6 +30,9 @@ PUBLIC SEALED CLASS BasicDisplayControl INHERIT Control
             RETURN
         ENDIF
         VAR mode := frame:Mode
+        IF _snapshot != NULL .AND. (_snapshot:Mode:ScreenMode != mode:ScreenMode .OR. _snapshot:Mode:PixelWidth != mode:PixelWidth .OR. _snapshot:Mode:PixelHeight != mode:PixelHeight)
+            ReleasePen()
+        ENDIF
         IF _bitmap == NULL .OR. _bitmap:Width != mode:PixelWidth .OR. _bitmap:Height != mode:PixelHeight
             _bitmap?:Dispose()
             _bitmap := Bitmap{mode:PixelWidth,mode:PixelHeight,PixelFormat.Format32bppArgb}
@@ -38,6 +44,74 @@ PUBLIC SEALED CLASS BasicDisplayControl INHERIT Control
         _textBlinkVisible := textBlinkVisible
         _cursorBlinkVisible := cursorBlinkVisible
         SELF:Invalidate()
+    END METHOD
+
+    // The light pen sees the visible raster and the same aspect-correct
+    // viewport used for painting. Client borders are outside the screen.
+    PUBLIC METHOD PostPenPosition(location AS Point, down AS LOGIC) AS LOGIC
+        IF _snapshot == NULL .OR. PenInput == NULL
+            RETURN FALSE
+        ENDIF
+        VAR client := SELF:ClientRectangle
+        VAR borderSize := Math.Max(1,Math.Min(client:Width,client:Height)/50)
+        VAR mode := _snapshot:Mode
+        VAR viewport := FitViewport(client,mode,borderSize)
+        IF viewport:IsEmpty .OR. !viewport:Contains(location)
+            ReleasePen()
+            RETURN FALSE
+        ENDIF
+        VAR x := (location:X-viewport:X)*mode:PixelWidth/viewport:Width
+        VAR y := (location:Y-viewport:Y)*mode:PixelHeight/viewport:Height
+        _penLocation := location
+        _penDown := down
+        PenInput:PostPen(x,y,Math.Min(mode:Rows,y/mode:CellHeight+1),Math.Min(mode:Columns,x/mode:CellWidth+1),down)
+        RETURN TRUE
+    END METHOD
+
+    PRIVATE METHOD ReleasePen() AS VOID
+        _penDown := FALSE
+        PenInput?:ReleasePen()
+    END METHOD
+
+    PROTECTED OVERRIDE METHOD OnMouseDown(e AS MouseEventArgs) AS VOID
+        SUPER:OnMouseDown(e)
+        IF e:Button == MouseButtons.Right
+            IF PostPenPosition(e:Location,TRUE)
+                SELF:Capture := TRUE
+            ENDIF
+        ENDIF
+    END METHOD
+
+    PROTECTED OVERRIDE METHOD OnMouseMove(e AS MouseEventArgs) AS VOID
+        SUPER:OnMouseMove(e)
+        PostPenPosition(e:Location,_penDown)
+    END METHOD
+
+    PROTECTED OVERRIDE METHOD OnMouseUp(e AS MouseEventArgs) AS VOID
+        SUPER:OnMouseUp(e)
+        IF e:Button == MouseButtons.Right
+            PostPenPosition(e:Location,FALSE)
+            SELF:Capture := FALSE
+        ENDIF
+    END METHOD
+
+    PROTECTED OVERRIDE METHOD OnMouseCaptureChanged(e AS EventArgs) AS VOID
+        SUPER:OnMouseCaptureChanged(e)
+        IF !SELF:Capture
+            ReleasePen()
+        ENDIF
+    END METHOD
+
+    PROTECTED OVERRIDE METHOD OnLostFocus(e AS EventArgs) AS VOID
+        SUPER:OnLostFocus(e)
+        ReleasePen()
+    END METHOD
+
+    PROTECTED OVERRIDE METHOD OnResize(e AS EventArgs) AS VOID
+        SUPER:OnResize(e)
+        IF _penDown
+            PostPenPosition(_penLocation,TRUE)
+        ENDIF
     END METHOD
 
     PRIVATE METHOD UploadBitmap(bitmap AS Bitmap) AS VOID

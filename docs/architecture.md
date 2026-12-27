@@ -6,7 +6,7 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 
 | Component | Responsibility |
 |---|---|
-| BasicLexer | Tokenize keywords, identifiers, literals, operators and comments |
+| BasicLexer | Scan CP437 source bytes, keywords, identifiers, literals, line references, operators and comments |
 | BasicParser | Parse expressions and statement syntax using GW-BASIC precedence |
 | BasicProgram | Maintain sorted numbered lines and last-line references |
 | BasicKeywords | Map standard reserved words and operators to byte tokens |
@@ -50,7 +50,7 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 | BasicProgramCodec | Validate and read/write ASCII, FF tokenized and FE protected programs |
 | BasicProtectedProgram | Implement the historical protected-file transformation within the codec |
 
-The interpreter tokenizes a line upon entry and evaluates statement syntax when reached during execution. Numbered lines are inserted, replaced or deleted in a sorted program store. Stored line bodies use GW-BASIC byte tokens as their authoritative representation. BasicProgramTokens derives canonical listing text and the cached execution projection, including exact MBF values and line-reference byte offsets. Direct commands use the same parser and execution engine. A program counter identifies the line and token position, permitting branches, nested loops and return to a statement within a line.
+The interpreter scans CP437 source upon entry and evaluates statement syntax when reached during execution. Numbered lines are inserted, replaced or deleted in a sorted program store. Stored line bodies use GW-BASIC byte tokens as their authoritative representation. BasicProgramTokens decodes those bytes into canonical listing text and execution tokens in the same pass, retaining token and literal byte offsets without parsing the listing again. Direct commands use the same source-to-token path with a transient command buffer. The source line and expanded token body have separate limits. A program counter identifies the line and token position, permitting branches, nested loops and return to a statement within a line.
 
 Program-range commands share inclusive bounds and the last edited/listed line. Renumbering validates a complete old-to-new line mapping, updates the byte payloads of reference tokens and replaces the sorted program. Retained execution addresses are relocated using the same mapping. BasicAddress distinguishes an entry into a stored line from a resume within its tokens, allowing tracing to follow actual line entries.
 

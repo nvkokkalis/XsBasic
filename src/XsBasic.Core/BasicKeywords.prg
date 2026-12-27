@@ -53,4 +53,9 @@ PUBLIC STATIC CLASS BasicKeywords
     INTERNAL STATIC METHOD TryGetName(code AS INT, keywordText OUT STRING?) AS LOGIC
         RETURN _names:TryGetValue(code,OUT keywordText)
     END METHOD
+
+    INTERNAL STATIC METHOD HasLineReference(keywordText AS STRING) AS LOGIC
+        // GWMAIN LINRES also includes the arguments of AUTO and RENUM.
+        RETURN keywordText == "RESTORE" .OR. keywordText == "AUTO" .OR. keywordText == "RENUM" .OR. keywordText == "DELETE" .OR. keywordText == "EDIT" .OR. keywordText == "RESUME" .OR. keywordText == "ERL" .OR. keywordText == "ELSE" .OR. keywordText == "RUN" .OR. keywordText == "LIST" .OR. keywordText == "LLIST" .OR. keywordText == "GOTO" .OR. keywordText == "RETURN" .OR. keywordText == "THEN" .OR. keywordText == "GOSUB"
+    END METHOD
 END CLASS

@@ -2,7 +2,6 @@ USING System
 USING System.Collections.Generic
 USING System.IO
 USING System.Text
-USING System.Text.RegularExpressions
 USING System.Threading
 NAMESPACE XsBasic.Core
 
@@ -117,8 +116,15 @@ PUBLIC STATIC CLASS BasicProgramCodec
             IF line == NULL
                 RETURN TRUE
             ENDIF
-            IF !String.IsNullOrWhiteSpace(line) .AND. !Regex.IsMatch(line,"^\s*[0-9]+\s*[A-Za-z?']")
-                RETURN FALSE
+            IF !String.IsNullOrWhiteSpace(line)
+                IF !BasicProgram.IsNumberedLine(line)
+                    RETURN FALSE
+                ENDIF
+                BasicProgram.TryReadNumberedLine(line,OUT NULL,OUT VAR body)
+                body := body:TrimStart(' ',(CHAR)9)
+                IF body:Length == 0 .OR. !(Char.IsAsciiLetter(body[0]) .OR. body[0] == '?' .OR. body[0] == (CHAR)39)
+                    RETURN FALSE
+                ENDIF
             ENDIF
         ENDDO
     END METHOD

@@ -19,7 +19,7 @@ INTERNAL STATIC CLASS BasicOutputFormatter
                     device:WriteText(String{' ',nextZone-device:Column})
                 ENDIF
                 trailing := TRUE
-            ELSEIF parser:Peek() == "TAB" .OR. parser:Peek() == "SPC"
+            ELSEIF parser:PeekKind() == BasicTokenKind.Keyword .AND. (parser:Peek() == "TAB" .OR. parser:Peek() == "SPC")
                 PrintSpacing(parser,device)
                 trailing := TRUE
             ELSE

@@ -4,7 +4,7 @@
 
 | Feature family | Required coverage | Status |
 |---|---|---|
-| Lexing | Keywords, identifiers, literals, comments, DATA, colon boundaries, line numbers and limits | Standard byte-token catalog, canonical stored-line listing, exact MBF payloads, line-reference metadata and logical-line limits tested. Remaining lexical edge cases are in Phase 5. |
+| Lexing | Keywords, identifiers, literals, comments, DATA, colon boundaries, line numbers and limits | Shared CP437 source scanner and byte-token execution projection, canonical listing, exact MBF payloads, whitespace in numbers and line references, and independent source/expanded-buffer limits tested. Historical numeric accumulation is next. |
 | Expressions | Precedence, types, comparisons, logical operations, MBF, exact formatting | MBF storage/core operations, precedence and initial free formatting tested; edge rounding pending |
 | Variables | LET, DEFINT/DEFSNG/DEFDBL/DEFSTR, DIM, OPTION BASE, ERASE, SWAP, COMMON | Contiguous guest scalar/array descriptors and payloads, first-subscript-fastest ordering, relocation, raw MBF copies, string descriptors and garbage collection tested. COMMON and exact function/stack workspace details pending. |
 | String functions | ASC, CHR$, LEN, LEFT$, RIGHT$, MID$, INSTR, SPACE$, STRING$, STR$, VAL | Initial implementation and tests |

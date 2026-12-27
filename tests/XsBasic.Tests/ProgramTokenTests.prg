@@ -73,4 +73,58 @@ PUBLIC CLASS ProgramTokenTests
         Assert.False(session:SubmitLine("RUN 99999999999",CancellationToken.None))
         Assert.Equal("Syntax error"+Environment.NewLine+"Syntax error"+Environment.NewLine,output:ToString())
     END METHOD
+
+    [Fact];
+    PUBLIC METHOD HistoricalNumericWhitespaceIsSharedByDirectAndStoredCommands() AS VOID
+        // FIN, OCTCNS and LINGET use CHRGET, which skips spaces inside
+        // decimal and octal numbers and line numbers. Hex digits are raw.
+        USING VAR output := StringWriter{}
+        VAR session := BasicSession{output}
+        VAR statement := "PRINT 1 2;&O1 0;.E;1 E + 2"
+        Assert.True(session:SubmitLine(statement,CancellationToken.None))
+        Assert.True(session:SubmitLine("1 0 "+statement,CancellationToken.None))
+        Assert.True(session:SubmitLine("RUN 1 0",CancellationToken.None))
+        VAR expected := " 12  8  0  100 "+Environment.NewLine
+        Assert.Equal(expected+expected,output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD TokenBufferAllowsExpansionBeyondTheSourceLimit() AS VOID
+        VAR program := BasicProgram{}
+        VAR numbers := STRING[]{30}
+        Array.Fill(numbers,"1#")
+        Assert.True(program:TryEdit("10 PRINT "+String.Join(",",numbers)))
+        VAR filename := Path.Combine(Path.GetTempPath(),Guid.NewGuid():ToString("N")+".bas")
+        TRY
+            BasicProgramCodec.Save(program,filename,BasicProgramFormat.Tokenized)
+            Assert.True(File.ReadAllBytes(filename):Length > 255)
+            Assert.Equal(program:GetLine(10):Source,BasicProgramCodec.Load(filename):GetLine(10):Source)
+            VAR tooMany := STRING[]{32}
+            Array.Fill(tooMany,"1#")
+            Assert.Equal(23,Assert.Throws<BasicRuntimeException>({ => program:TryEdit("20 PRINT "+String.Join(",",tooMany)) }):Code)
+            VAR session := BasicSession{TextWriter.Null}
+            Assert.False(session:SubmitLine("REM "+String{'X',252},CancellationToken.None))
+        FINALLY
+            File.Delete(filename)
+        END TRY
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD ExecutionRetainsEncodedTokenBoundariesEvenWhenListingJoinsThem() AS VOID
+        VAR filename := Path.Combine(Path.GetTempPath(),Guid.NewGuid():ToString("N")+".bas")
+        TRY
+            // Raw A followed by compact numeric token 7. The listing's A7
+            // spelling must never turn them into a single variable reference.
+            File.WriteAllBytes(filename,Convert.FromHexString("FF01000A0091204118000000"))
+            VAR entry := BasicProgramCodec.Load(filename):GetLine(10)
+            Assert.Equal("PRINT A7",entry:Source)
+            Assert.Equal("A",entry:Tokens[1]:Text)
+            Assert.Equal(7.0,entry:Tokens[2]:LiteralValue:Numeric())
+            USING VAR output := StringWriter{}
+            Assert.True(BasicSession{output}:RunFile(filename,CancellationToken.None))
+            Assert.Equal(" 0  7 "+Environment.NewLine,output:ToString())
+        FINALLY
+            File.Delete(filename)
+        END TRY
+    END METHOD
 END CLASS

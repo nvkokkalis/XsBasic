@@ -1,7 +1,6 @@
 USING System
 USING System.Collections.Generic
 USING System.Globalization
-USING System.Text.RegularExpressions
 NAMESPACE XsBasic.Core
 
 PUBLIC SEALED CLASS BasicProgramLine
@@ -31,7 +30,6 @@ PUBLIC SEALED CLASS BasicProgramLine
 END CLASS
 
 PUBLIC CLASS BasicProgram
-    PRIVATE CONST NumberedLinePattern := "^\s*([0-9]+)(.*)$" AS STRING
     PRIVATE _lines := SortedDictionary<INT,BasicProgramLine>{} AS SortedDictionary<INT,BasicProgramLine>
     PUBLIC PROPERTY LastLineNumber AS INT AUTO GET INTERNAL SET
     PUBLIC PROPERTY IsProtected AS LOGIC AUTO GET INTERNAL SET
@@ -75,7 +73,7 @@ PUBLIC CLASS BasicProgram
             RETURN FALSE
         ENDIF
         RequireReadable()
-        IF BasicText.Encode(source):Length > 255
+        IF BasicText.Encode(source):Length > BasicLexer.SourceLimit
             THROW BasicRuntimeException{23}
         ENDIF
         // MAINBX removes one space except for the special line-zero case.
@@ -95,16 +93,19 @@ PUBLIC CLASS BasicProgram
     END METHOD
 
     INTERNAL STATIC METHOD TryReadNumberedLine(source AS STRING, number OUT INT, body OUT STRING) AS LOGIC
-        VAR matched := Regex.Match(source,NumberedLinePattern,RegexOptions.Singleline)
         number := 0
         body := ""
-        IF !matched:Success
+        IF !IsNumberedLine(source)
             RETURN FALSE
         ENDIF
-        IF !Int32.TryParse(matched:Groups[1]:Value,NumberStyles.None,CultureInfo.InvariantCulture,OUT number) .OR. number > 65529
+        VAR bytes := BasicText.Encode(source)
+        VAR start := BasicLexer.SkipSpace(bytes,0)
+        VAR following := BasicLexer.DigitsEnd(bytes,start)
+        VAR digits := BasicLexer.WithoutNumberSpaces(BasicLexer.Slice(bytes,start,following))
+        IF !Int32.TryParse(digits,NumberStyles.None,CultureInfo.InvariantCulture,OUT number) .OR. number > 65529
             THROW BasicRuntimeException{2}
         ENDIF
-        body := matched:Groups[2]:Value
+        body := source:Substring(following)
         RETURN TRUE
     END METHOD
 
@@ -172,7 +173,11 @@ PUBLIC CLASS BasicProgram
     END METHOD
 
     INTERNAL STATIC METHOD IsNumberedLine(source AS STRING) AS LOGIC
-        RETURN Regex.IsMatch(source,NumberedLinePattern,RegexOptions.Singleline)
+        VAR position := 0
+        DO WHILE position < source:Length .AND. (source[position] == ' ' .OR. source[position] == (CHAR)9 .OR. source[position] == (CHAR)10)
+            position++
+        ENDDO
+        RETURN position < source:Length .AND. source[position] >= '0' .AND. source[position] <= '9'
     END METHOD
 
     PUBLIC METHOD Clear() AS VOID

@@ -82,7 +82,8 @@ PUBLIC SEALED CLASS BasicMbf
         LOCAL exponent := 0 AS INT
         VAR marker := text:IndexOf('E')
         IF marker >= 0
-            IF !Int32.TryParse(text:Substring(marker+1),NumberStyles.Integer,CultureInfo.InvariantCulture,OUT exponent)
+            VAR exponentText := text:Substring(marker+1)
+            IF exponentText != "" .AND. exponentText != "+" .AND. exponentText != "-" .AND. !Int32.TryParse(exponentText,NumberStyles.Integer,CultureInfo.InvariantCulture,OUT exponent)
                 THROW BasicRuntimeException{"Syntax error"}
             ENDIF
             text := text:Substring(0,marker)

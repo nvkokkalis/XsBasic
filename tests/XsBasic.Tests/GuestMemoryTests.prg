@@ -77,7 +77,8 @@ PUBLIC CLASS GuestMemoryTests
             VAR cancel := CancellationToken.None
             VAR quoted := e"\""+filename+e"\""
             Assert.True(session:SubmitLine("SCREEN 7:KEY OFF:DIM A!(20),B%(40):LINE(0,0)-(15,7),4,BF:GET(0,0)-(15,7),A!",cancel))
-            Assert.True(session:SubmitLine("BSAVE "+quoted+",VARPTR(A!(0)),68:BLOAD "+quoted+",VARPTR(B%(0))",cancel))
+            Assert.True(session:SubmitLine("BSAVE "+quoted+",VARPTR(A!(0)),68",cancel))
+            Assert.True(session:SubmitLine("BLOAD "+quoted+",VARPTR(B%(0))",cancel))
             VAR bytes := File.ReadAllBytes(filename)
             Assert.Equal(76,bytes:Length)
             Assert.Equal((BYTE)16,bytes[7])

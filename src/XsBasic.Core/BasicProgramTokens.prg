@@ -12,16 +12,11 @@ INTERNAL SEALED CLASS BasicProgramTokens
     INTERNAL PROPERTY Tokens AS List<BasicToken> AUTO GET
     PRIVATE INITONLY _encodedOffsets AS Dictionary<INT,INT>
 
-    PRIVATE CONSTRUCTOR(bytes AS BYTE[], source AS STRING, literals AS Dictionary<INT,BasicToken>, offsets AS Dictionary<INT,INT>)
+    PRIVATE CONSTRUCTOR(bytes AS BYTE[], source AS STRING, tokens AS List<BasicToken>, offsets AS Dictionary<INT,INT>)
         SELF:Bytes := bytes
         SELF:Source := source
-        SELF:Tokens := BasicLexer.Tokenize(source,literals)
+        SELF:Tokens := tokens
         _encodedOffsets := offsets
-        FOREACH token AS BasicToken IN Tokens
-            IF offsets:TryGetValue(token:Position,OUT VAR offset)
-                token:EncodedOffset := offset
-            ENDIF
-        NEXT
     END CONSTRUCTOR
 
     INTERNAL METHOD EncodedOffsetAt(sourcePosition AS INT) AS INT
@@ -62,14 +57,16 @@ INTERNAL SEALED CLASS BasicProgramTokens
     END METHOD
 
     INTERNAL STATIC METHOD FromSource(source AS STRING) AS BasicProgramTokens
+        IF BasicText.Encode(source):Length > BasicLexer.SourceLimit
+            THROW BasicRuntimeException{23}
+        ENDIF
         VAR encoded := List<BYTE>{}
-        VAR endOfText := source:IndexOfAny(<CHAR>{(CHAR)0,(CHAR)26})
+        VAR endOfText := source:IndexOfAny(<CHAR>{(CHAR)0,(CHAR)13,(CHAR)26})
         IF endOfText >= 0
             source := source:Substring(0,endOfText)
         ENDIF
         VAR tokens := BasicLexer.Tokenize(source)
         LOCAL position := 0 AS INT
-        LOCAL lineReference := FALSE AS LOGIC
         LOCAL index := 0 AS INT
         DO WHILE index < tokens:Count
             VAR token := tokens[index]
@@ -78,7 +75,7 @@ INTERNAL SEALED CLASS BasicProgramTokens
             VAR spelling := token:Text:ToUpperInvariant()
             SWITCH token:Kind
             CASE BasicTokenKind.NumberLiteral
-                EncodeNumber(encoded,spelling,lineReference)
+                EncodeNumber(encoded,spelling,token:IsLineReference)
             CASE BasicTokenKind.Keyword
             CASE BasicTokenKind.Operator
                 IF (spelling == "TAB" .OR. spelling == "SPC") .AND. index+1 < tokens:Count .AND. tokens[index+1]:Text == "("
@@ -86,13 +83,20 @@ INTERNAL SEALED CLASS BasicProgramTokens
                     position := tokens[index]:Position+tokens[index]:Length
                     spelling += "("
                 ENDIF
-                EncodeKeyword(encoded,spelling)
-                IF token:Kind == BasicTokenKind.Keyword .OR. Char.IsLetter(spelling[0])
-                    lineReference := HasLineReference(spelling)
+                IF token:Kind == BasicTokenKind.Operator .AND. spelling:Length == 2 .AND. "<>=":Contains(spelling[0]) .AND. "<>=":Contains(spelling[1])
+                    // CHRGET skips any whitespace between relational codes.
+                    FOREACH character AS CHAR IN source:Substring(token:Position,token:Length)
+                        IF BasicLexer.IsSpace((BYTE)character)
+                            encoded:Add((BYTE)character)
+                        ELSE
+                            EncodeKeyword(encoded,character:ToString())
+                        ENDIF
+                    NEXT
+                ELSE
+                    EncodeKeyword(encoded,spelling)
                 ENDIF
             CASE BasicTokenKind.Identifier
                 encoded:AddRange(BasicText.Encode(spelling))
-                lineReference := FALSE
             CASE BasicTokenKind.DataText
             CASE BasicTokenKind.Comment
             CASE BasicTokenKind.StringLiteral
@@ -105,23 +109,15 @@ INTERNAL SEALED CLASS BasicProgramTokens
                         encoded:Add(IIF(character < 32 .AND. character != 9 .AND. character != 10,(BYTE)32,character))
                     ENDIF
                 NEXT
-                IF token:Text == ":"
-                    lineReference := FALSE
-                ENDIF
             END SWITCH
             index++
         ENDDO
         encoded:AddRange(BasicText.Encode(source:Substring(position)))
-        IF encoded:Count > 255
+        IF encoded:Count > BasicLexer.EncodedLimit
             THROW BasicRuntimeException{23}
         ENDIF
         encoded:Add(0)
         RETURN Read(encoded:ToArray(),0,OUT NULL)
-    END METHOD
-
-    PRIVATE STATIC METHOD HasLineReference(keywordText AS STRING) AS LOGIC
-        // GWMAIN LINRES also includes the arguments of AUTO and RENUM.
-        RETURN keywordText == "RESTORE" .OR. keywordText == "AUTO" .OR. keywordText == "RENUM" .OR. keywordText == "DELETE" .OR. keywordText == "EDIT" .OR. keywordText == "RESUME" .OR. keywordText == "ERL" .OR. keywordText == "ELSE" .OR. keywordText == "RUN" .OR. keywordText == "LIST" .OR. keywordText == "LLIST" .OR. keywordText == "GOTO" .OR. keywordText == "RETURN" .OR. keywordText == "THEN" .OR. keywordText == "GOSUB"
     END METHOD
 
     PRIVATE STATIC METHOD EncodeKeyword(bytes AS List<BYTE>, spelling AS STRING) AS VOID
@@ -162,7 +158,7 @@ INTERNAL SEALED CLASS BasicProgramTokens
             RETURN
         ENDIF
         IF lineReference .AND. spelling:All({ character => character >= '0' .AND. character <= '9' })
-            IF !Int32.TryParse(spelling,NumberStyles.None,CultureInfo.InvariantCulture,OUT VAR number) .OR. number > 65529
+            IF !Int32.TryParse(spelling,NumberStyles.None,CultureInfo.InvariantCulture,OUT VAR number) .OR. number > 65535
                 THROW BasicRuntimeException{2}
             ENDIF
             bytes:Add(0x0E)
@@ -201,24 +197,21 @@ INTERNAL SEALED CLASS BasicProgramTokens
 
     INTERNAL STATIC METHOD Read(bytes AS BYTE[], start AS INT, following OUT INT) AS BasicProgramTokens
         VAR listing := StringBuilder{}
-        VAR literals := Dictionary<INT,BasicToken>{}
+        VAR tokens := List<BasicToken>{}
         VAR offsets := Dictionary<INT,INT>{}
         LOCAL position := start AS INT
-        LOCAL quoted := FALSE AS LOGIC
-        LOCAL dataText := FALSE AS LOGIC
-        LOCAL comment := FALSE AS LOGIC
+        LOCAL lineReference := FALSE AS LOGIC
         // GWLIST TEMPA: special character, alphanumeric, or reserved word.
         LOCAL previous := 0 AS INT
-        DO WHILE position < bytes:Length .AND. position-start <= 255
+        DO WHILE position < bytes:Length .AND. position-start <= BasicLexer.EncodedLimit
             VAR code := (INT)bytes[position]
             IF code == 0
                 VAR body := BYTE[]{position-start}
                 Array.Copy(bytes,start,body,0,body:Length)
                 following := position+1
-                RETURN BasicProgramTokens{body,listing:ToString(),literals,offsets}
+                RETURN BasicProgramTokens{body,listing:ToString(),tokens,offsets}
             ENDIF
-            IF !quoted .AND. !comment .AND. code == 0x3A
-                dataText := FALSE
+            IF code == 0x3A
                 IF HasByte(bytes,position+1,0xA1)
                     position++
                     previous := 0
@@ -230,15 +223,6 @@ INTERNAL SEALED CLASS BasicProgramTokens
                     LOOP
                 ENDIF
             ENDIF
-            IF quoted .OR. comment .OR. dataText
-                AppendRaw(listing,(BYTE)code,REF previous)
-                offsets[listing:Length-1] := position-start
-                IF code == 0x22 .AND. !comment
-                    quoted := !quoted
-                ENDIF
-                position++
-                LOOP
-            ENDIF
             IF code >= 0x0B .AND. code <= 0x1F
                 VAR offset := position-start
                 VAR value := ReadNumber(bytes,REF position,OUT VAR spelling)
@@ -246,7 +230,10 @@ INTERNAL SEALED CLASS BasicProgramTokens
                     listing:Append(' ')
                 ENDIF
                 offsets[listing:Length] := offset
-                literals:Add(listing:Length,BasicToken{BasicTokenKind.NumberLiteral,spelling,listing:Length,spelling:Length,value,IIF(code == 0x0E,offset,-1)})
+                VAR literal := BasicToken{BasicTokenKind.NumberLiteral,spelling,listing:Length,spelling:Length,value,IIF(code == 0x0E,offset,-1)}
+                literal:EncodedOffset := offset
+                literal:IsLineReference := code == 0x0E
+                tokens:Add(literal)
                 listing:Append(spelling)
                 previous := 1
             ELSEIF code >= 0x80
@@ -271,20 +258,75 @@ INTERNAL SEALED CLASS BasicProgramTokens
                     previous := 0
                 ENDIF
                 offsets[listing:Length] := offset
+                VAR tokenStart := listing:Length
                 listing:Append(keywordText)
+                VAR kind := IIF(BasicLexer.IsWordOperator(keywordText) .OR. "+-*/\^=<>":Contains(keywordText),BasicTokenKind.Operator,BasicTokenKind.Keyword)
+                IF code >= 0xE6 .AND. code <= 0xE8
+                    VAR nextPosition := BasicLexer.SkipSpace(bytes,position)
+                    VAR nextCode := (INT)BasicLexer.At(bytes,nextPosition)
+                    IF nextCode >= 0xE6 .AND. nextCode <= 0xE8 .AND. nextCode != code
+                        AppendRawRange(bytes,position,nextPosition,start,listing,offsets,REF previous)
+                        BasicKeywords.TryGetName(nextCode,OUT VAR second)
+                        offsets[listing:Length] := nextPosition-start
+                        listing:Append(second)
+                        keywordText += second
+                        position := nextPosition+1
+                    ENDIF
+                ENDIF
+                IF keywordText:EndsWith("(")
+                    AddToken(tokens,kind,keywordText:Substring(0,keywordText:Length-1),tokenStart,keywordText:Length-1,offset)
+                    AddToken(tokens,BasicTokenKind.Separator,"(",listing:Length-1,1,offset)
+                ELSE
+                    AddToken(tokens,kind,keywordText,tokenStart,listing:Length-tokenStart,offset)
+                ENDIF
                 IF keywordText == "WHILE" .AND. HasByte(bytes,position,0xE9)
                     position++
                 ENDIF
-                dataText := keywordText == "DATA"
-                comment := keywordText == "REM" .OR. keywordText == "'"
-            ELSE
-                AppendRaw(listing,(BYTE)code,REF previous)
-                offsets[listing:Length-1] := position-start
-                quoted := code == 0x22
+                lineReference := BasicKeywords.HasLineReference(keywordText)
+                IF keywordText == "DATA" .OR. keywordText == "REM" .OR. keywordText == "'"
+                    VAR rawStart := position
+                    IF keywordText == "DATA"
+                        position := BasicLexer.DataEnd(bytes,position,FALSE)
+                    ELSE
+                        DO WHILE BasicLexer.At(bytes,position) != 0
+                            position++
+                        ENDDO
+                    ENDIF
+                    IF position > rawStart
+                        VAR sourceStart := listing:Length
+                        AppendRawRange(bytes,rawStart,position,start,listing,offsets,REF previous)
+                        VAR rawText := listing:ToString(sourceStart,listing:Length-sourceStart)
+                        AddToken(tokens,IIF(keywordText == "DATA",BasicTokenKind.DataText,BasicTokenKind.Comment),rawText,sourceStart,rawText:Length,rawStart-start)
+                    ENDIF
+                ENDIF
+            ELSEIF BasicLexer.IsSpace((BYTE)code)
+                AppendRawRange(bytes,position,position+1,start,listing,offsets,REF previous)
                 position++
+            ELSE
+                VAR rawStart := position
+                VAR rawToken := BasicLexer.ReadToken(bytes,REF position,FALSE,lineReference)
+                AppendRawRange(bytes,rawStart,position,start,listing,offsets,REF previous)
+                VAR sourceStart := listing:Length-(position-rawStart)
+                AddToken(tokens,rawToken:Kind,rawToken:Text,sourceStart,position-rawStart,rawStart-start)
+                IF rawToken:Kind == BasicTokenKind.Identifier .OR. rawToken:Text == ":"
+                    lineReference := FALSE
+                ENDIF
             ENDIF
         ENDDO
         THROW BasicRuntimeException{54}
+    END METHOD
+
+    PRIVATE STATIC METHOD AddToken(tokens AS List<BasicToken>, kind AS BasicTokenKind, spelling AS STRING, sourceStart AS INT, length AS INT, encodedOffset AS INT) AS VOID
+        VAR token := BasicToken{kind,spelling,sourceStart,length}
+        token:EncodedOffset := encodedOffset
+        tokens:Add(token)
+    END METHOD
+
+    PRIVATE STATIC METHOD AppendRawRange(bytes AS BYTE[], first AS INT, following AS INT, lineStart AS INT, listing AS StringBuilder, offsets AS Dictionary<INT,INT>, previous REF INT) AS VOID
+        FOR VAR index := first UPTO following-1
+            AppendRaw(listing,bytes[index],REF previous)
+            offsets[listing:Length-1] := index-lineStart
+        NEXT
     END METHOD
 
     PRIVATE STATIC METHOD HasByte(bytes AS BYTE[], position AS INT, code AS INT) AS LOGIC

@@ -59,7 +59,10 @@ PUBLIC PARTIAL CLASS BasicSession
             IF TryEditProgram(source)
                 RETURN TRUE
             ENDIF
-            _direct := BasicLexer.Tokenize(source)
+            IF BasicText.Encode(source):Length > BasicLexer.SourceLimit
+                THROW BasicRuntimeException{23}
+            ENDIF
+            _direct := BasicProgramTokens.FromSource(source):Tokens
             ExecuteFrom(BasicAddress{-1,0},cancellation)
             _runtime:Printers:FinishReady()
             RETURN TRUE
@@ -255,7 +258,7 @@ PUBLIC PARTIAL CLASS BasicSession
             _runtime:PersistentStackBytes := PersistentStackBytes()
             _terminal:PublishSnapshot(FALSE)
             _terminal:WaitUntilReady(cancellation)
-            VAR keyword := parser:Peek()
+            VAR keyword := IIF(parser:PeekKind() == BasicTokenKind.Identifier,"",parser:Peek())
             SWITCH keyword
             CASE "WRITE"
                 parser:Take()

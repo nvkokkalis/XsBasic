@@ -164,6 +164,10 @@ PUBLIC CLASS InteractiveDisplayTests
                 VAR frame := publisher:Latest ASTYPE BasicIndexedSnapshot
                 RETURN frame != NULL .AND. frame:CursorVisible .AND. frame:Pixels[55*320+55] == 2
             },TimeSpan.FromSeconds(5)))
+            VAR inputFrame := (BasicIndexedSnapshot)publisher:Latest
+            Assert.False(inputFrame:CursorBlinks)
+            Assert.Equal(0,inputFrame:CursorStart)
+            Assert.Equal(inputFrame:Mode:CellHeight-1,inputFrame:CursorEnd)
             Assert.True(keyboard:PostCharacter((BYTE)'9'))
             Assert.True(keyboard:PostCharacter(8))
             PostLine(keyboard,"4")
@@ -180,6 +184,40 @@ PUBLIC CLASS InteractiveDisplayTests
             shutdown:Cancel()
             keyboard:Complete()
             WaitForWorker(worker)
+        END TRY
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD TextEditorRestoresCustomCursorShapeAfterInsertMode() AS VOID
+        USING VAR keyboard := BasicKeyboardQueue{}
+        USING VAR cancellation := CancellationTokenSource{}
+        VAR publisher := BasicDisplayPublisher{}
+        VAR terminal := BasicTextTerminal{keyboard,TextWriter.Null,publisher}
+        USING VAR session := BasicSession{terminal}
+        Assert.True(session:SubmitLine("KEY OFF:LOCATE 1,1,0,3,5",CancellationToken.None))
+        VAR worker := Task.Run({ => session:SubmitLine("LINE INPUT ;A$",cancellation:Token) })
+        TRY
+            Assert.True(SpinWait.SpinUntil({ =>
+                VAR frame := publisher:Latest ASTYPE BasicTextSnapshot
+                RETURN frame != NULL .AND. frame:CursorVisible .AND. frame:CursorStart == 3 .AND. frame:CursorEnd == 5
+            },TimeSpan.FromSeconds(5)))
+            Assert.True(keyboard:Post(BasicKeyStroke{0,0x52,0}))
+            Assert.True(SpinWait.SpinUntil({ => ((BasicTextSnapshot)publisher:Latest):CursorStart != 3 },TimeSpan.FromSeconds(5)))
+            Assert.True(keyboard:Post(BasicKeyStroke{0,0x52,0}))
+            Assert.True(SpinWait.SpinUntil({ =>
+                VAR frame := (BasicTextSnapshot)publisher:Latest
+                RETURN frame:CursorStart == 3 .AND. frame:CursorEnd == 5
+            },TimeSpan.FromSeconds(5)))
+            PostLine(keyboard,"OK")
+            Assert.True(worker:Wait(TimeSpan.FromSeconds(5)))
+            Assert.True(worker:Result)
+            Assert.False(((BasicTextSnapshot)publisher:Latest):CursorVisible)
+            Assert.Equal(3,terminal:CursorStart)
+            Assert.Equal(5,terminal:CursorEnd)
+        FINALLY
+            cancellation:Cancel()
+            keyboard:Complete()
+            worker:Wait(TimeSpan.FromSeconds(5))
         END TRY
     END METHOD
 

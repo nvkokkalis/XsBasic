@@ -1,6 +1,7 @@
 USING System
 USING System.IO
 USING System.Threading
+USING System.Threading.Tasks
 USING Xunit
 USING XsBasic.Core
 NAMESPACE XsBasic.Tests
@@ -98,20 +99,59 @@ PUBLIC CLASS GraphicsScreenTests
 
     [Fact];
     PUBLIC METHOD ScreenTenPseudoColorsAndCursorArePresentationOnly() AS VOID
-        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null,BasicVideoProfile.EgaMono}
-        VAR session := BasicSession{terminal}
+        USING VAR keyboard := BasicKeyboardQueue{}
+        USING VAR cancellation := CancellationTokenSource{}
+        VAR publisher := BasicDisplayPublisher{}
+        VAR terminal := BasicTextTerminal{keyboard,TextWriter.Null,publisher,BasicVideoProfile.EgaMono}
+        USING VAR session := BasicSession{terminal}
         Assert.True(session:SubmitLine("SCREEN 10:KEY OFF:COLOR 2:PRINT CHR$(219);:LOCATE 1,2,1:PALETTE 2,2",CancellationToken.None))
         VAR frame := (BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot()
+        Assert.False(frame:CursorVisible)
         VAR pixels := INT[]{frame:Pixels:Length}
         BasicFrameRenderer.RenderInto(frame,pixels,TRUE,FALSE)
         Assert.Equal(BasicVideoPalette.MonoLevel(0),pixels[0])
         BasicFrameRenderer.RenderInto(frame,pixels,FALSE,FALSE)
         Assert.Equal(BasicVideoPalette.MonoLevel(2),pixels[0])
         BasicFrameRenderer.RenderInto(frame,pixels,FALSE,TRUE)
-        Assert.Equal(BasicVideoPalette.MonoLevel(2),pixels[8])
+        Assert.Equal(BasicVideoPalette.MonoLevel(0),pixels[8])
+        VAR worker := Task.Run({ => session:SubmitLine("LINE INPUT ;A$",cancellation:Token) })
+        TRY
+            Assert.True(SpinWait.SpinUntil({ => ((BasicIndexedSnapshot)publisher:Latest):CursorVisible },TimeSpan.FromSeconds(5)))
+            VAR editing := (BasicIndexedSnapshot)publisher:Latest
+            Assert.False(editing:CursorBlinks)
+            Assert.Equal(0,editing:CursorStart)
+            Assert.Equal(editing:Mode:CellHeight-1,editing:CursorEnd)
+            BasicFrameRenderer.RenderInto(editing,pixels,FALSE,FALSE)
+            Assert.Equal(BasicVideoPalette.MonoLevel(2),pixels[8])
+            BasicFrameRenderer.RenderInto(editing,pixels,FALSE,TRUE)
+            Assert.Equal(BasicVideoPalette.MonoLevel(2),pixels[8])
+            Assert.Equal((BYTE)0,editing:Pixels[8])
+            Assert.True(keyboard:PostCharacter(13))
+            Assert.True(worker:Wait(TimeSpan.FromSeconds(5)))
+            Assert.True(worker:Result)
+        FINALLY
+            cancellation:Cancel()
+            keyboard:Complete()
+            worker:Wait(TimeSpan.FromSeconds(5))
+        END TRY
         Assert.Equal((BYTE)0,frame:Pixels[8])
         Assert.False(session:SubmitLine("WIDTH 40",CancellationToken.None))
         Assert.Equal(10,terminal:Mode:ScreenMode)
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD ScreenModeChangesClearOnlyOldAndNewActivePageMemory() AS VOID
+        // PC-BASIC SCREEN erase=1 describes the standard mode transition.
+        // EGA SCREEN 7 pages 4 and 6 alias SCREEN 8 pages 2 and 3.
+        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null}
+        USING VAR session := BasicSession{terminal}
+        VAR cancel := CancellationToken.None
+        Assert.True(session:SubmitLine("SCREEN 7,,4,0:KEY OFF:PSET(0,0),5:SCREEN ,,6,0:PSET(0,0),7",cancel))
+        Assert.True(session:SubmitLine("SCREEN ,,2,0:PSET(0,0),6:SCREEN ,,0,0:PSET(0,0),4",cancel))
+        Assert.True(session:SubmitLine("SCREEN 8,,1,1:IF POINT(0,0)<>0 THEN ERROR 5",cancel))
+        Assert.True(session:SubmitLine("SCREEN ,,0,0:IF POINT(0,0)<>0 THEN ERROR 5",cancel))
+        Assert.True(session:SubmitLine("SCREEN ,,2,2:IF POINT(0,0)<>5 THEN ERROR 5",cancel))
+        Assert.True(session:SubmitLine("SCREEN ,,3,3:IF POINT(0,0)<>7 THEN ERROR 5",cancel))
     END METHOD
 
     [Fact];

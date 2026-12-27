@@ -11,11 +11,13 @@ INTERNAL SEALED CLASS BasicVideoPage
     PUBLIC PROPERTY Row AS INT AUTO GET SET := 1
     PUBLIC PROPERTY Column AS INT AUTO GET SET
 
-    PUBLIC CONSTRUCTOR(memory AS BasicVideoMemory, mode AS BasicDisplayMode, pageNumber AS INT, attribute AS BYTE)
+    PUBLIC CONSTRUCTOR(memory AS BasicVideoMemory, mode AS BasicDisplayMode, pageNumber AS INT, attribute AS BYTE, initializePage := TRUE AS LOGIC)
         _memory := memory
         _mode := mode
         _pageNumber := pageNumber
-        _memory:ClearPage(pageNumber,attribute)
+        IF initializePage
+            _memory:ClearPage(pageNumber,attribute)
+        ENDIF
     END CONSTRUCTOR
 
     PUBLIC METHOD ReadPixel(x AS INT, y AS INT) AS BYTE

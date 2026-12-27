@@ -50,7 +50,13 @@ PUBLIC PARTIAL CLASS BasicSession
             RequireEnd(parser)
             _terminal:Clear(mode)
         CASE "LOCATE"
-            VAR args := OptionalScreenArguments(parser,<INT>{_terminal:CursorRow,_terminal:CursorColumn,IIF(_terminal:CursorVisible,1,0),_terminal:CursorStart,_terminal:CursorEnd},FALSE,FALSE)
+            VAR args := OptionalScreenArguments(parser,<INT>{_terminal:CursorRow,_terminal:CursorColumn,IIF(_terminal:CursorVisible,1,0),Int32.MinValue,Int32.MinValue},FALSE,FALSE)
+            IF args[4] == Int32.MinValue
+                args[4] := IIF(args[3] == Int32.MinValue,_terminal:CursorEnd,args[3])
+            ENDIF
+            IF args[3] == Int32.MinValue
+                args[3] := _terminal:CursorStart
+            ENDIF
             _terminal:Locate(args[0],args[1],args[2],args[3],args[4])
         CASE "COLOR"
             VAR args := OptionalScreenArguments(parser,<INT>{Int32.MinValue,Int32.MinValue,Int32.MinValue},TRUE,TRUE)

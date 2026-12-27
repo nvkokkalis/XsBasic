@@ -3692,6 +3692,9 @@
           "syntax": "LOCATE [row][,[column][,[visible][,[start][,[stop][,]]]]]",
           "status": "modeled",
           "tests": [
+            "XsBasic.Tests.TextCompatibilityTests.LocateDefaultsTheStopScanlineOnlyWhenStartIsSupplied",
+            "XsBasic.Tests.InteractiveDisplayTests.TextEditorRestoresCustomCursorShapeAfterInsertMode",
+            "XsBasic.Tests.GraphicsScreenTests.ScreenTenPseudoColorsAndCursorArePresentationOnly",
             "XsBasic.Tests.TerminalTests.LocateColorAndScreenFunctionsShareState",
             "XsBasic.Tests.ReferenceTerminalFormTests.IntegerCursorQueriesAndOptionalTextControls",
             "XsBasic.Tests.TerminalTests.SnapshotPreservesVisiblePageAndPhysicalCursor"
@@ -5308,6 +5311,8 @@
           "syntax": "SCREEN [mode],[colorburst],[active],[visible]",
           "status": "modeled",
           "tests": [
+            "XsBasic.Tests.GraphicsScreenTests.ScreenModeChangesClearOnlyOldAndNewActivePageMemory",
+            "XsBasic.Desktop.Tests.PresentationTests.PreservedPhysicalPagesReachTheNativeRendererInEveryFormat",
             "XsBasic.Tests.ReferenceGraphicsFormTests.EveryGraphicsModeHasReferenceSpriteBytesAndPageIsolation",
             "XsBasic.Tests.ReferenceGraphicsFormTests.EveryTextProfileSharesScreenAndGuestVideoBytes",
             "XsBasic.Tests.VideoProfileTests.StandardGraphicsModeGeometry",
@@ -5799,6 +5804,7 @@
           "syntax": "WIDTH columns",
           "status": "modeled",
           "tests": [
+            "XsBasic.Tests.TextCompatibilityTests.WidthChangeResetsTheCgaBorderColor",
             "XsBasic.Tests.TerminalTests.WidthAndDelayedWrapAffectCursorAndPrintZones",
             "XsBasic.Tests.ReferenceTerminalFormTests.IntegerCursorQueriesAndOptionalTextControls",
             "XsBasic.Tests.VideoProfileTests.AdapterTextGeometryAndPageValidation"

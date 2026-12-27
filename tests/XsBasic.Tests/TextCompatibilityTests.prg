@@ -39,6 +39,37 @@ PUBLIC CLASS TextCompatibilityTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD WidthChangeResetsTheCgaBorderColor() AS VOID
+        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null,BasicVideoProfile.Cga}
+        USING VAR session := BasicSession{terminal}
+        VAR cancel := CancellationToken.None
+        Assert.True(session:SubmitLine("KEY OFF:COLOR 7,1,4:DEF SEG=0:IF PEEK(&H466)<>4 THEN ERROR 5",cancel))
+        Assert.True(session:SubmitLine("WIDTH 40:IF PEEK(&H466)<>0 THEN ERROR 5",cancel))
+        Assert.Equal(0,terminal:Border)
+        Assert.Equal(1,terminal:Background)
+        Assert.Equal(BasicVideoPalette.Ega[0],terminal:CaptureSnapshot():BorderColor)
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD LocateDefaultsTheStopScanlineOnlyWhenStartIsSupplied() AS VOID
+        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null}
+        USING VAR session := BasicSession{terminal}
+        VAR cancel := CancellationToken.None
+        Assert.True(session:SubmitLine("LOCATE 1,1,1,4,5:DEF SEG=0:IF PEEK(&H460)<>5 OR PEEK(&H461)<>4 THEN ERROR 5",cancel))
+        Assert.True(session:SubmitLine("LOCATE ,,,3:IF PEEK(&H460)<>3 OR PEEK(&H461)<>3 THEN ERROR 5",cancel))
+        Assert.True(session:SubmitLine("LOCATE ,,,,6:LOCATE:IF PEEK(&H460)<>6 OR PEEK(&H461)<>3 THEN ERROR 5",cancel))
+        Assert.True(session:SubmitLine("LOCATE ,,,2,:IF PEEK(&H460)<>2 OR PEEK(&H461)<>2 THEN ERROR 5",cancel))
+        Assert.False(session:SubmitLine("LOCATE ,,,32",cancel))
+        Assert.Equal(2,terminal:CursorStart)
+        Assert.Equal(2,terminal:CursorEnd)
+        Assert.True(session:SubmitLine("SCREEN 7:LOCATE 2,3,1,4,5",cancel))
+        VAR frame := (BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot()
+        Assert.False(frame:CursorVisible)
+        Assert.Equal(2,terminal:CursorRow)
+        Assert.Equal(3,terminal:CursorColumn)
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD KeyOffAllowsStatusRowOutputWithoutScrolling() AS VOID
         VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null}
         VAR session := BasicSession{terminal}

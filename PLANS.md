@@ -48,7 +48,9 @@ The physical-console editor increment passed all 620 Debug tests (601 Core and 1
 
 The guest file-control-block and device increment passed all 626 Debug tests (607 Core and 19 desktop), zero build warnings/errors, and the new Phase9Corrections.bas CLI fixture.
 
-**Next action** — Complete the Phase 9 graphics page transition, WIDTH border and LOCATE/editor cursor increment.
+The video and cursor increment passed all 631 Debug tests (611 Core and 20 desktop), zero build warnings/errors, and actual CLI graphics and CGA WIDTH checks. The new Windows Forms rendering test verifies preserved EGA page data in ASCII, FF and FE program executions.
+
+**Next action** — Complete the Phase 9 foreground BEEP and independent MBF regression increment.
 
 ## Implementation phases
 
@@ -154,7 +156,7 @@ Each standard entry in [the form inventory](docs/compatibility-forms.json) recor
 - [x] Separate actual CLI standard streams and screen state, use explicit CP437 bytes, distinguish DOS logical EOF from physical stream exhaustion, terminate on untrapped redirected Ctrl+Break and verify file closure.
 - [x] Synchronize physical console line editing with the virtual screen, implement prefilled EDIT and syntax-error editing, and verify cursor queries, AUTO and continuation with actual keystrokes.
 - [x] Introduce a cohesive guest file-control-block layout with documented mode, device, width, position, record and physical-sector fields. Preserve FIELD aliases, file access, sharing and record behavior. Support the legacy and default KYBD: open forms and separate raw serial GET/PUT from sequential EOF processing.
-- [ ] Preserve unrelated video memory across mode transitions, reset the WIDTH border, handle omitted LOCATE scan lines and graphics cursor visibility, and preserve the text cursor shape during editing.
+- [x] Preserve unrelated video memory across mode transitions, reset the WIDTH border, handle omitted LOCATE scan lines and graphics cursor visibility, and preserve the text cursor shape during editing.
 - [ ] Make BEEP foreground independently of the PLAY background mode. Retain independently calculated signed MBF arithmetic vectors as regression evidence.
 - [ ] Reconcile the inventory against the local reference headings, link all new cases, and run integrated Debug/Release and both-host acceptance. Update the goal, architecture, reference index and authentic comparison backlog.
 
@@ -177,6 +179,8 @@ For each independently testable implementation step:
 Keep failing or incomplete steps open with the observed blocker and next action. Record completed work and verification commands below.
 
 ## Progress and decisions
+
+- 2026-12-27 — Phase 9 video and cursor increment (631 Debug tests passed, zero build warnings/errors). Reviewed GWSTS LOCATE/GTPRMS/GWWID, SCNDRV and the local PC-BASIC SCREEN erase and LOCATE notes. Mode changes clear the old and new active video pages through their respective memory layouts. Other physical bytes remain available to aliased pages, subject to adapter font-map initialization, with fresh editor metadata for the new geometry. WIDTH changes reset the border. LOCATE uses the supplied start as the default stop, and graphics cursor options leave the software input cursor unchanged. Microsoft KB 26088 describes the steady graphics input block. Indexed snapshots capture its nonflashing behavior; text editing retains the configured scan lines when insert mode is toggled off. The insert-mode shape and initial hardware cursor dimensions remain modeled. Tests verify EGA page aliases, CGA border and BIOS fields, omitted LOCATE parameters, actual queued graphics/text editing and rendered native pixels. The Phase9Corrections.bas and CGA Phase8Profiles.bas CLI runs passed. The new presentation test verifies the page-2 raster in all three BASIC file formats.
 
 - 2026-12-27 — Phase 9 file-control-block and device increment (626 Debug tests passed, zero build warnings/errors). Reviewed the later Microsoft User's Guide Table 7 against MSDOSU, GIODSK DSKSOT/DSKRND/NXTOPD/PGSUB1 and GIOKYB KYBOPN/GIOCOM COMRND/COMSIN. BasicFileControlBlock centralizes typed byte and word offsets, published mode/device codes, the OS FCB name/drive and size, position, lookahead and record/sector fields. The later table supplies append mode 16 and logical CURLOC after random transfers. Random transfers retain the last physical-sector image where readable and unlocked, with available transferred bytes preserved otherwise. Guest addresses and exact record sizes remain compatible with existing FIELD aliases and locking. Default and legacy RANDOM KYBD: opens become input. Raw serial GET reads Ctrl+Z and LF and consumes a backed-up byte independently of sequential EOF. Tests include a neighboring locked record, device codes, sequential sector counts and both serial input paths. The actual CLI Phase9Corrections.bas run passed with exact 400-byte random data and printer marker. The earlier assembly's append normalization and physical CURLOC implementation differ from the later layout and remain authentic comparison cases.
 

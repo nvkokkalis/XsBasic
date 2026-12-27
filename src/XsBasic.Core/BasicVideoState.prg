@@ -97,7 +97,9 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         Ports := BasicVideoPorts{SELF,_memory,clock}
         _palette := BasicPaletteState{_mode,_colorburst}
         Graphics := BasicGraphicsState{SELF}
-        ResetPages(0,0)
+        CursorStart := _mode:CellHeight-2
+        CursorEnd := _mode:CellHeight-1
+        ResetPages(0,0,TRUE)
     END CONSTRUCTOR
 
     PUBLIC PROPERTY Column AS INT
@@ -357,15 +359,21 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
             THROW BasicRuntimeException{5}
         END SWITCH
         VAR selected := _mode:Profile:GetMode(screenMode,columns)
+        Border := 0
         ChangeGeometry(selected,_colorburst,0,0)
     END METHOD
 
     PRIVATE METHOD ChangeGeometry(selected AS BasicDisplayMode, colorburst AS INT, active AS INT, visible AS INT) AS VOID
+        // Clear the old active page using its old addressing. The remaining
+        // physical video memory is reinterpreted in the new mode.
+        _memory:ClearPage(ActivePage,AttributeByte)
         IF selected:ScreenMode != _mode:ScreenMode
             Foreground := IIF(selected:IsGraphics,selected:AttributeCount-1,7)
             Background := 0
             Border := 0
             CursorVisible := FALSE
+            CursorStart := selected:CellHeight-2
+            CursorEnd := selected:CellHeight-1
             _palette := BasicPaletteState{selected,colorburst}
         ENDIF
         _mode := selected
@@ -374,15 +382,15 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         TopRow := 1
         BottomRow := 24
         _lastWasCr := FALSE
-        ResetPages(active,visible)
+        ResetPages(active,visible,FALSE)
         Revision++
     END METHOD
 
-    PRIVATE METHOD ResetPages(active AS INT, visible AS INT) AS VOID
+    PRIVATE METHOD ResetPages(active AS INT, visible AS INT, initializeAll AS LOGIC) AS VOID
         _memory:SelectMode(_mode)
         _pages := BasicVideoPage[]{_mode:PageCount}
         FOR VAR index := 0 UPTO _pages:Length-1
-            _pages[index] := BasicVideoPage{_memory,_mode,index,AttributeByte}
+            _pages[index] := BasicVideoPage{_memory,_mode,index,AttributeByte,initializeAll .OR. index == active}
             _pages[index]:Row := TopRow
         NEXT
         ActivePage := active
@@ -481,10 +489,12 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         ENDIF
         _row := row
         _column := column-1
-        CursorVisible := visible != 0
-        SELF:CursorStart := cursorStart
-        SELF:CursorEnd := cursorEnd
-        Ports:BasicCursorChanged(TRUE)
+        IF !_mode:IsGraphics
+            CursorVisible := visible != 0
+            SELF:CursorStart := cursorStart
+            SELF:CursorEnd := cursorEnd
+            Ports:BasicCursorChanged(TRUE)
+        ENDIF
         _lastWasCr := FALSE
         Revision++
     END METHOD
@@ -610,11 +620,13 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         IF _mode:IsGraphics
             VAR alternatePalette := _palette:Colors(!Ports:BlinkEnabled,Ports:PlaneMask,Ports:DisplayEnabled)
             VAR borderColor := Ports:BorderColor(IIF(_mode:ScreenMode == 1,palette[0],BasicVideoPalette.Ega[0]))
-            VAR first := IIF(_editorActive .AND. _insertMode,_mode:CellHeight/2,0)
-            RETURN BasicIndexedSnapshot{Revision,_mode,ActivePage,VisiblePage,_memory:CaptureDisplayPixels(Ports:DisplayByteOffset,Ports:PixelPan),palette,alternatePalette,0,borderColor,row,column,cursorShown,first,_mode:CellHeight-1,Foreground}
+            // GW-BASIC 3.23 draws a steady software input cursor in graphics
+            // modes. LOCATE's hardware cursor attributes apply to text only.
+            VAR graphicsCursor := _editorActive .AND. ActivePage == VisiblePage
+            RETURN BasicIndexedSnapshot{Revision,_mode,ActivePage,VisiblePage,_memory:CaptureDisplayPixels(Ports:DisplayByteOffset,Ports:PixelPan),palette,alternatePalette,0,borderColor,row,column,graphicsCursor,0,_mode:CellHeight-1,Foreground,FALSE}
         ENDIF
-        VAR firstScanline := IIF(_editorActive,IIF(_insertMode,_mode:CellHeight/2,_mode:CellHeight-2),CursorStart)
-        VAR lastScanline := IIF(_editorActive,_mode:CellHeight-1,CursorEnd)
+        VAR firstScanline := IIF(_editorActive .AND. _insertMode,_mode:CellHeight/2,CursorStart)
+        VAR lastScanline := IIF(_editorActive .AND. _insertMode,_mode:CellHeight-1,CursorEnd)
         VAR textBorder := IIF(_mode:Profile:IsMonochrome,0,Border)
         VAR cursorAddress := IIF(Ports:CursorAddressOverride,Ports:CursorAddress,BasicVisibleCursorAddress())
         VAR addressMask := IIF(_mode:Profile:IsEga,_memory:PlaneLength-1,_mode:Profile:VideoMemory/2-1)

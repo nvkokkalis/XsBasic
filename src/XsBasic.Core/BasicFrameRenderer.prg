@@ -22,7 +22,7 @@ PUBLIC STATIC CLASS BasicFrameRenderer
         FOR VAR index := 0 UPTO pixels:Length-1
             pixels[index] := palette[frame:Pixels[index]]
         NEXT
-        IF !frame:CursorVisible .OR. !cursorBlinkVisible
+        IF !frame:CursorVisible .OR. (frame:CursorBlinks .AND. !cursorBlinkVisible)
             RETURN
         ENDIF
         VAR mode := frame:Mode

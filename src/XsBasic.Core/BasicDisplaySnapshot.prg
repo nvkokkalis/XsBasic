@@ -38,12 +38,13 @@ PUBLIC SEALED CLASS BasicIndexedSnapshot INHERIT BasicDisplaySnapshot
     PUBLIC PROPERTY CursorStart AS INT AUTO GET
     PUBLIC PROPERTY CursorEnd AS INT AUTO GET
     PUBLIC PROPERTY CursorAttribute AS INT AUTO GET
+    PUBLIC PROPERTY CursorBlinks AS LOGIC AUTO GET
 
     PUBLIC CONSTRUCTOR(revision AS INT64, mode AS BasicDisplayMode, active AS INT, visible AS INT, pixels AS BYTE[], palette AS INT[], border AS INT)
         SELF(revision,mode,active,visible,pixels,ImmutableArray.CreateRange<INT>(palette),ImmutableArray.CreateRange<INT>(palette),border,IIF(border >= 0 .AND. border < palette:Length,palette[border],0),0,0,FALSE,0,0,0)
     END CONSTRUCTOR
 
-    INTERNAL CONSTRUCTOR(revision AS INT64, mode AS BasicDisplayMode, active AS INT, visible AS INT, pixels AS BYTE[], palette AS ImmutableArray<INT>, alternatePalette AS ImmutableArray<INT>, border AS INT, borderColor AS INT, row AS INT, column AS INT, cursorVisible AS LOGIC, cursorStart AS INT, cursorEnd AS INT, cursorAttribute AS INT)
+    INTERNAL CONSTRUCTOR(revision AS INT64, mode AS BasicDisplayMode, active AS INT, visible AS INT, pixels AS BYTE[], palette AS ImmutableArray<INT>, alternatePalette AS ImmutableArray<INT>, border AS INT, borderColor AS INT, row AS INT, column AS INT, cursorVisible AS LOGIC, cursorStart AS INT, cursorEnd AS INT, cursorAttribute AS INT, cursorBlinks := TRUE AS LOGIC)
         SUPER(revision,mode,active,visible,palette,alternatePalette,border,borderColor)
         IF pixels:Length != mode:PixelWidth*mode:PixelHeight
             THROW ArgumentException{"Pixel data does not match the display dimensions."}
@@ -60,6 +61,7 @@ PUBLIC SEALED CLASS BasicIndexedSnapshot INHERIT BasicDisplaySnapshot
         SELF:CursorStart := cursorStart
         SELF:CursorEnd := cursorEnd
         SELF:CursorAttribute := cursorAttribute
+        SELF:CursorBlinks := cursorBlinks
     END CONSTRUCTOR
 END CLASS
 

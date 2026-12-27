@@ -36,6 +36,44 @@ END CLASS
 
 PUBLIC CLASS PresentationTests
     [Fact];
+    PUBLIC METHOD PreservedPhysicalPagesReachTheNativeRendererInEveryFormat() AS VOID
+        RunOnSta({ =>
+            VAR program := BasicProgramCodec.Load(Path.Combine(AppContext.BaseDirectory,"Fixtures","Phase9Corrections.bas"))
+            USING VAR display := BasicDisplayControl{}
+            display:Size := Size{660,500}
+            FOREACH format AS BasicProgramFormat IN <BasicProgramFormat>{BasicProgramFormat.Ascii,BasicProgramFormat.Tokenized,BasicProgramFormat.@@Protected}
+                VAR folder := Directory.CreateTempSubdirectory("xsbasic-phase9-"):FullName
+                VAR filename := Path.Combine(folder,"MAIN.BAS")
+                VAR dataFilename := Path.Combine(folder,"REC9.DAT")
+                TRY
+                    BasicProgramCodec.Save(program,filename,format)
+                    USING VAR spool := MemoryStream{}
+                    VAR publisher := BasicDisplayPublisher{}
+                    VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null,publisher}
+                    VAR options := BasicHostOptions{<STRING>{"--mount","A="+folder,"--drive","A","--com1","loopback","/C:16","/S:256","--sound","off"}}:SessionOptions
+                    USING VAR session := BasicSession{terminal,BasicPrinters{spool},FALSE,options}
+                    USING VAR cancellation := CancellationTokenSource{TimeSpan.FromSeconds(5)}
+                    Assert.True(session:RunFile(filename,cancellation:Token),BasicText.Decode(spool:ToArray()))
+                    Assert.True(session:ExitRequested)
+                    Assert.Equal(BasicText.Encode(e"PHASE9 OK\r\n"),spool:ToArray())
+                    VAR frame := Assert.IsType<BasicIndexedSnapshot>(publisher:Latest)
+                    Assert.Equal(0,frame:ActivePage)
+                    Assert.Equal(2,frame:VisiblePage)
+                    Assert.Equal((BYTE)5,frame:Pixels[50*640+100])
+                    Assert.False(frame:CursorVisible)
+                    display:PresentFrame(frame,TRUE,FALSE)
+                    USING VAR raster := DrawDisplay(display)
+                    Assert.Equal(BasicVideoPalette.Ega[5],raster:GetPixel(110,130):ToArgb())
+                FINALLY
+                    File.Delete(filename)
+                    File.Delete(dataFilename)
+                    Directory.Delete(folder)
+                END TRY
+            NEXT
+        })
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD InventoryPresentationReferencesAreExecutableTests() AS VOID
         USING VAR inventory := JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"CompatibilityForms.json")))
         VAR names := HashSet<STRING>{StringComparer.Ordinal}

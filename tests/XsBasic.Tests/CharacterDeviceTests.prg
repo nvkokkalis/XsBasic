@@ -49,6 +49,7 @@ PUBLIC CLASS CharacterDeviceTests
         Assert.True(session:SubmitLine(e"OPEN \"\\DEV\\CONTROL\" FOR OUTPUT AS #1",cancel))
         Assert.True(session:SubmitLine(e"IOCTL #1,\"MODE\"+CHR$(130):IF IOCTL$(#1)<>\"OK\"+CHR$(130) THEN ERROR 5",cancel))
         Assert.Equal(<BYTE>{77,79,68,69,130},device:LastCommand)
+        Assert.True(session:SubmitLine(e"IOCTL 1,\"MODE\"+CHR$(130):IF IOCTL $(1)<>\"OK\"+CHR$(130) THEN ERROR 5",cancel))
         Assert.True(session:SubmitLine(e"PRINT #1,\"OUT\";:CLOSE 1",cancel))
         Assert.Equal(<BYTE>{79,85,84},device:Written:ToArray())
         Assert.True(device:Closed)

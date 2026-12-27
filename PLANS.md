@@ -36,7 +36,9 @@ Phase 8 graphics forms have been audited. Debug builds with zero warnings/errors
 
 Phase 8 file and DOS forms are audited. Debug builds with zero warnings/errors and all 590 tests pass (580 Core and 10 desktop). DSKCOM STRCHR and FIVEO WRITE establish line-input length and separator behavior. GIO86 EOF and GIODSK PGSUB1 establish random-file EOF transitions. GWINIT SMLSTK and the later CLEAR reference establish the default stack size for a reduced /M workspace. CHAIN, COMMON, file-number errors, locks, bare FILES and environment forms have additional coverage.
 
-**Next action:** Audit device, sound, clock, serial, event and guest-port forms with deterministic fixtures.
+Phase 8 device and event forms are audited. Debug builds with zero warnings/errors and all 597 tests pass (587 Core and 10 desktop). Source-based PLAY note-length and articulation rounding, SOUND duration conversion, and integer serial LOC/LOF results have regression fixtures. Tests exercise every switch family, stopped KEY/COM/PEN/STRIG/PLAY transitions, ASCII COM EOF and default serial record transfers. All standard forms now have reference evidence and a tested disposition in the inventory.
+
+**Next action:** Complete integrated Debug/Release and both-executable acceptance, the reproducible runner, architecture review and milestone documentation.
 
 ## Implementation phases
 
@@ -132,7 +134,7 @@ Phase 8 file and DOS forms are audited. Debug builds with zero warnings/errors a
 - [x] Audit text terminal and keyboard/input/output forms, including redirected EOF and named console devices.
 - [x] Audit graphics and video state across supported adapter modes and capacities, including byte and pixel fixtures.
 - [x] Audit file and DOS forms, record boundaries, error precedence, file lifecycle and host services.
-- [ ] Audit clocks, printer, serial, sound, physical input, events and guest peripheral ports with deterministic fixtures.
+- [x] Audit clocks, printer, serial, sound, physical input, events and guest peripheral ports with deterministic fixtures.
 - [ ] Integrated Debug/Release and both-executable acceptance in all BAS formats, architecture review, reproducible verification runner and milestone documentation.
 
 Each standard entry in [the form inventory](docs/compatibility-forms.json) records its syntax alternatives, evidence and tests. Later Microsoft language documentation establishes standard behavior, the original assembly provides implementation details, and the PC-BASIC reference supplies corroboration and explicitly identified differences. Review source conflicts individually. Preserve and test functional hardware models and documented host boundaries. Record authentic-executable-only uncertainties with their current tested behavior and future reproduction. Neither an authentic executable nor a PC-BASIC executable is required for this phase.

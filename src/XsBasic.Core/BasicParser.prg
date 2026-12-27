@@ -284,9 +284,12 @@ PUBLIC CLASS BasicParser
                 CASE "EOF"
                     left := BasicValue{IIF(dataFile:AtEof(_cancellation),-1,0),'%'}
                 CASE "LOC"
-                    left := BasicValue{(REAL8)dataFile:Location(),'!'}
+                    left := BasicValue{(REAL8)dataFile:Location(),IIF(dataFile:IsSerial,'%','!')}
                 OTHERWISE
-                    left := BasicValue{(REAL8)dataFile:Length(),'#'}
+                    VAR length := dataFile:Length()
+                    // GIOCOM COMLOF returns an integer. Retain the full
+                    // count for a hosted receive buffer larger than 32767.
+                    left := BasicValue{(REAL8)length,IIF(dataFile:IsSerial .AND. length <= 32767,'%','#')}
                 END SWITCH
             ENDIF
         ELSEIF s == "PEEK"

@@ -376,7 +376,7 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
                 parser:Take()
                 VAR frequency := ReadInteger(parser)
                 parser:Require(",")
-                VAR duration := parser:Expression(1):AsMbf(24,parser:NumericContext):AsDouble()
+                VAR duration := parser:Expression(1):AsMbf(24,parser:NumericContext)
                 RequireEnd(parser)
                 _runtime:Peripherals:Sound:Sound(frequency,duration,cancellation)
             CASE "PLAY"

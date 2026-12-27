@@ -118,20 +118,24 @@ INTERNAL SEALED CLASS BasicSoundEngine IMPLEMENTS IDisposable
         ENDIF
     END METHOD
 
-    INTERNAL METHOD Sound(frequency AS INT, duration AS REAL8, cancellation AS CancellationToken) AS VOID
-        IF duration == 0
+    INTERNAL METHOD Sound(frequency AS INT, duration AS BasicMbf, cancellation AS CancellationToken) AS VOID
+        VAR ticks := duration:AsDouble()
+        IF ticks == 0
             Stop()
             RETURN
         ENDIF
-        IF frequency < 37 .OR. frequency > 32767 .OR. Math.Abs(duration) > 65535
+        IF frequency < 37 .OR. frequency > 32767 .OR. Math.Abs(ticks) > 65535
             THROW BasicRuntimeException{5}
         ENDIF
         BeginPlay()
         IF !Background
             WaitForDrain(cancellation)
         ENDIF
-        VAR indefinite := duration < .022
-        VAR milliseconds := IIF(indefinite,0,Math.Max(1,Math.Round(duration*22))*2.5)
+        // GWSTS SOUNL4 multiplies in single precision, then FRQINT
+        // rounds the duration to 2.5 ms units.
+        VAR units := Math.Round(duration:Multiply(BasicMbf.FromDouble(22,24)):AsDouble(),MidpointRounding.AwayFromZero)
+        VAR indefinite := units <= 0
+        VAR milliseconds := IIF(indefinite,0,units*2.5)
         Enqueue(BasicSpeakerTone{IIF(frequency == 32767,0,frequency),TimeSpan.FromMilliseconds(milliseconds),indefinite},cancellation)
     END METHOD
 

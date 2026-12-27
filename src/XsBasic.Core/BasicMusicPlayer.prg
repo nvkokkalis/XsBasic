@@ -49,17 +49,13 @@ INTERNAL SEALED CLASS BasicMusicPlayer
             CASE 'F'
             CASE 'G'
                 VAR pitch := LetterPitch(command,macro)
-                VAR length := _length
-                VAR following := macro:Peek()
-                IF following == '=' .OR. (following >= '0' .AND. following <= '9')
-                    VAR specified := InRange(macro:ReadNumber(FALSE,0),0,64)
-                    length := IIF(specified == 0,_length,specified)
-                ENDIF
-                Schedule(NoteFrequency(pitch,_octave),length,macro,cancellation)
+                Schedule(NoteFrequency(pitch,_octave),ReadNoteLength(macro),macro,cancellation)
             CASE 'N'
                 VAR note := InRange(macro:ReadNumber(FALSE,0),0,84)
                 VAR frequency := IIF(note == 0,0,NoteFrequency((note-1)%12,(note-1)/12))
-                Schedule(frequency,_length,macro,cancellation)
+                // PLYNUM joins PLYNU3 and accepts a note-length override
+                // after the numeric note's terminated argument.
+                Schedule(frequency,ReadNoteLength(macro),macro,cancellation)
             CASE 'P'
                 VAR length := InRange(macro:ReadNumber(FALSE,0),0,64)
                 IF length > 0
@@ -112,6 +108,15 @@ INTERNAL SEALED CLASS BasicMusicPlayer
         RETURN value
     END METHOD
 
+    PRIVATE METHOD ReadNoteLength(macro AS BasicMacroReader) AS INT
+        VAR following := macro:Peek()
+        IF following == '=' .OR. (following >= '0' .AND. following <= '9')
+            VAR specified := InRange(macro:ReadNumber(FALSE,0),0,64)
+            RETURN IIF(specified == 0,_length,specified)
+        ENDIF
+        RETURN _length
+    END METHOD
+
     PRIVATE STATIC METHOD LetterPitch(command AS CHAR, macro AS BasicMacroReader) AS INT
         VAR pitch := <INT>{9,11,0,2,4,5,7}[command-'A']
         IF macro:Match('#') .OR. macro:Match('+')
@@ -147,12 +152,16 @@ INTERNAL SEALED CLASS BasicMusicPlayer
             RETURN
         ENDIF
         VAR sounding := units
+        VAR gap := 0
         IF frequency != 0 .AND. _articulation != 1
             sounding := Math.Max(1,IIF(_articulation == 2,units*3/4,units*7/8))
+            // PLYNO6/PLYNO7 shift the original duration independently
+            // for the quiet interval. Both calculations truncate.
+            gap := IIF(_articulation == 2,units/4,units/8)
         ENDIF
         _sound:Enqueue(BasicSpeakerTone{frequency,TimeSpan.FromMilliseconds(sounding*2.5)},cancellation)
-        IF sounding < units
-            _sound:Enqueue(BasicSpeakerTone{0,TimeSpan.FromMilliseconds((units-sounding)*2.5)},cancellation)
+        IF gap > 0
+            _sound:Enqueue(BasicSpeakerTone{0,TimeSpan.FromMilliseconds(gap*2.5)},cancellation)
         ENDIF
     END METHOD
 END CLASS

@@ -288,9 +288,15 @@
       "forms": [
         {
           "syntax": "s = DATE$",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.PeripheralClockTests.GuestDateAndTimeCanBeSetAndAdvanceAcrossMidnight",
+            "XsBasic.Tests.PeripheralClockTests.ClockValidationPreservesTheCurrentValueAndTimerUsesMbfTicks"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #DATE$-function",
+            "Later DOS DATE$/TIME$ reference"
+          ]
         }
       ]
     },
@@ -329,11 +335,13 @@
             "XsBasic.Tests.SequentialFileTests.UsingFixedBytesAndPartialInputErrorsKeepTheirFileState",
             "XsBasic.Tests.SequentialFileTests.SectorAccountingAppendAndFixedReadsUseTheSameBytes",
             "XsBasic.Tests.ReferenceFileFormTests.RandomEofTracksBackedUpBytesLogicalEndAndSuccessfulPut",
-            "XsBasic.Tests.ReferenceFileFormTests.FileErrorFormsAndBareDirectoryListingPreserveOtherHandles"
+            "XsBasic.Tests.ReferenceFileFormTests.FileErrorFormsAndBareDirectoryListingPreserveOtherHandles",
+            "XsBasic.Tests.ReferenceDeviceFormTests.AsciiSerialEofWaitsForInputAndKeepsTheBackedUpByte"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #EOF",
-            "GIO86 EOF; GIODSK DSKEOF/PGSUB1"
+            "GIO86 EOF; GIODSK DSKEOF/PGSUB1",
+            "GIOCOM COMEOF explicitly blocks in ASCII and checks queue in BIN"
           ]
         },
         {
@@ -629,11 +637,20 @@
       "forms": [
         {
           "syntax": "code = INP(port)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.PeripheralPortTests.KeyboardPortAndBiosRingShareUnexpandedKeystrokes",
+            "XsBasic.Tests.PeripheralPortTests.UartAndParallelRegistersShareFileStreamsAndReportBiosAddresses",
+            "XsBasic.Tests.PeripheralPortTests.GamePortUsesIbmAxisOrderAndActiveLowButtonsWithoutClearingEdges",
+            "XsBasic.Tests.VideoPortTests.EgaIndexedPlanesLatchesAndRasterRegisters"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #INP",
+            "GWMAIN INP/OUT; IBM PC modeled registers"
+          ]
         }
-      ]
+      ],
+      "note": "Modeled display, BIOS keyboard, PIT, joystick, UART and parallel register operations; exact bus cycles and interrupts are deferred physical comparisons."
     },
     {
       "kind": "function",
@@ -749,9 +766,14 @@
       "forms": [
         {
           "syntax": "result = IOCTL[ ]$ ([#] file_num)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.CharacterDeviceTests.IoctlUsesTheOpenedDeviceAndItsExactCp437ControlBytes"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #IOCTL$",
+            "Later IOCTL$ character-device request reference"
+          ]
         }
       ]
     },
@@ -811,11 +833,13 @@
             "XsBasic.Tests.SequentialFileTests.SectorAccountingAppendAndFixedReadsUseTheSameBytes",
             "XsBasic.Tests.RandomFileTests.RandomRecordsSupportSequentialBufferIoAndAccessModes",
             "XsBasic.Tests.ReferenceFileFormTests.RandomEofTracksBackedUpBytesLogicalEndAndSuccessfulPut",
-            "XsBasic.Tests.SerialTests.SerialGetPutAndDirectIoShareTheReceiveBufferAndFieldStorage"
+            "XsBasic.Tests.SerialTests.SerialGetPutAndDirectIoShareTheReceiveBufferAndFieldStorage",
+            "XsBasic.Tests.ReferenceDeviceFormTests.AsciiSerialEofWaitsForInputAndKeepsTheBackedUpByte"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LOC",
-            "GIODSK DSKLOC; later LOC for 25-bit random records and COM"
+            "GIODSK DSKLOC; later LOC for 25-bit random records and COM",
+            "GIOCOM COMLOC/COMLOF MAKINT; integer seed probe for small serial counts"
           ]
         }
       ],
@@ -834,11 +858,13 @@
           "tests": [
             "XsBasic.Tests.SequentialFileTests.SectorAccountingAppendAndFixedReadsUseTheSameBytes",
             "XsBasic.Tests.RandomFileTests.FieldDescriptorsShareGuestBytesAndSurviveCollection",
-            "XsBasic.Tests.ReferenceFileFormTests.RandomEofTracksBackedUpBytesLogicalEndAndSuccessfulPut"
+            "XsBasic.Tests.ReferenceFileFormTests.RandomEofTracksBackedUpBytesLogicalEndAndSuccessfulPut",
+            "XsBasic.Tests.ReferenceDeviceFormTests.AsciiSerialEofWaitsForInputAndKeepsTheBackedUpByte"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LOF",
-            "GIODSK DSKLOF/VALTYP=8"
+            "GIODSK DSKLOF/VALTYP=8",
+            "GIOCOM COMLOC/COMLOF MAKINT; integer seed probe for small serial counts"
           ]
         }
       ]
@@ -877,9 +903,15 @@
       "forms": [
         {
           "syntax": "position = LPOS(printer_number)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.PrinterTests.LprintAndLposShareColumnAndFinishPartialLineAtReady",
+            "XsBasic.Tests.ReferenceTerminalFormTests.IntegerCursorQueriesAndOptionalTextControls"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #LPOS",
+            "GIOLPT LPOS/SNGFLT"
+          ]
         }
       ]
     },
@@ -1036,11 +1068,19 @@
       "forms": [
         {
           "syntax": "x = PEN(mode)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.PeripheralInputTests.PenTracksCurrentAndLastDownPositionAndConsumesItsLatch",
+            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized",
+            "XsBasic.Tests.ReferenceDeviceFormTests.StoppedPlayAndPhysicalEventLatchesQueueUntilOn"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #PEN",
+            "GWSTS PENS/RDPEN/POLPEN"
+          ]
         }
-      ]
+      ],
+      "note": "Injected samples, edges, queries and event delivery are tested. Physical controller calibration and timing require hardware."
     },
     {
       "kind": "function",
@@ -1051,9 +1091,16 @@
       "forms": [
         {
           "syntax": "length = PLAY(voice)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.SoundTests.PlayUsesOriginalNoteTableTimingAndAnIndependentBackgroundQueue",
+            "XsBasic.Tests.ReferenceDeviceFormTests.PlayNumberedNoteLengthsAndIndependentArticulationRounding",
+            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #PLAY-function",
+            "Later PLAY function queue reference; GWSTS DONOTE"
+          ]
         }
       ]
     },
@@ -1340,11 +1387,19 @@
       "forms": [
         {
           "syntax": "pos = STICK(axis)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.PeripheralInputTests.JoystickAxesAndTriggerLatchesAreIndependentAndInjectable",
+            "XsBasic.Tests.PeripheralPortTests.GamePortUsesIbmAxisOrderAndActiveLowButtonsWithoutClearingEdges",
+            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #STICK",
+            "GWSTS STICKF/RDSTIK; later coordinate range"
+          ]
         }
-      ]
+      ],
+      "note": "Injected samples, edges, queries and event delivery are tested. Physical controller calibration and timing require hardware."
     },
     {
       "kind": "function",
@@ -1377,11 +1432,19 @@
       "forms": [
         {
           "syntax": "result = STRIG(mode)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.PeripheralInputTests.JoystickAxesAndTriggerLatchesAreIndependentAndInjectable",
+            "XsBasic.Tests.ReferenceDeviceFormTests.StoppedPlayAndPhysicalEventLatchesQueueUntilOn",
+            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #STRIG-function",
+            "GWSTS STRIGF/RDTRIG; latch and current status"
+          ]
         }
-      ]
+      ],
+      "note": "Injected samples, edges, queries and event delivery are tested. Physical controller calibration and timing require hardware."
     },
     {
       "kind": "function",
@@ -1450,9 +1513,15 @@
       "forms": [
         {
           "syntax": "time = TIME$",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.PeripheralClockTests.GuestDateAndTimeCanBeSetAndAdvanceAcrossMidnight",
+            "XsBasic.Tests.PeripheralClockTests.ClockValidationPreservesTheCurrentValueAndTimerUsesMbfTicks"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #TIME$-function",
+            "Later DOS DATE$/TIME$ reference"
+          ]
         }
       ]
     },
@@ -1465,11 +1534,18 @@
       "forms": [
         {
           "syntax": "seconds = TIMER",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "awaiting-reference",
+          "tests": [
+            "XsBasic.Tests.PeripheralClockTests.ClockValidationPreservesTheCurrentValueAndTimerUsesMbfTicks",
+            "XsBasic.Tests.PeripheralPortTests.BiosTicksFollowVirtualTimeAndGuestTickWrites"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #TIMER",
+            "Later TIME/TIMER reference and IBM PC BIOS tick rate"
+          ]
         }
-      ]
+      ],
+      "note": "Virtual clock and event deadlines are deterministic; TIMER returns single precision in 1/20-second increments. Actual DOS tick rounding and interval behavior require 3.23."
     },
     {
       "kind": "function",
@@ -1685,9 +1761,14 @@
       "forms": [
         {
           "syntax": "BEEP",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.SoundTests.ForegroundAudioCanBeCancelledAndBellUsesTheSharedSink"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #BEEP",
+            "GWSTS BEEPS/DOSND nominal 800 Hz"
+          ]
         }
       ]
     },
@@ -2098,11 +2179,19 @@
       "forms": [
         {
           "syntax": "COM(port) {ON|OFF|STOP}",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "awaiting-reference",
+          "tests": [
+            "XsBasic.Tests.ReferenceDeviceFormTests.StoppedKeyAndSecondComEventsAreDeliveredWhenReenabled",
+            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized",
+            "XsBasic.Tests.EventTests.PenSerialJoystickAndPlayEventsFollowTheSharedPriorityTable"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #COM",
+            "GWSTS SEVSTT/SEVALL; later COM switch reference"
+          ]
         }
-      ]
+      ],
+      "note": "The later behavioral reference models COM(0) as a no-op, whereas 1983 SEVALL applies a zero selector to a class. Test the 3.23 behavior and physical handshake timing."
     },
     {
       "kind": "statement",
@@ -2214,9 +2303,15 @@
       "forms": [
         {
           "syntax": "DATE$ = date",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.PeripheralClockTests.GuestDateAndTimeCanBeSetAndAdvanceAcrossMidnight",
+            "XsBasic.Tests.PeripheralClockTests.ClockValidationPreservesTheCurrentValueAndTimerUsesMbfTicks"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #DATE$-statement",
+            "Later DOS DATE$ value/range reference"
+          ]
         }
       ]
     },
@@ -2817,11 +2912,20 @@
       "forms": [
         {
           "syntax": "GET [#] com_file_number [, number_bytes]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.SerialTests.SerialGetPutAndDirectIoShareTheReceiveBufferAndFieldStorage",
+            "XsBasic.Tests.SerialTests.OverflowAndCancelledSerialReadsRetainTheFileAndQueuedData",
+            "XsBasic.Tests.ReferenceDeviceFormTests.SerialGetPutDefaultToTheFieldRecordLength",
+            "XsBasic.Tests.ReferenceDeviceFormTests.AsciiSerialEofWaitsForInputAndKeepsTheBackedUpByte"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #GET-serial",
+            "GIOCOM COMRND/COMSIN/COMEOF"
+          ]
         }
-      ]
+      ],
+      "note": "Loopback record transfers, ASCII EOF probes, binary bytes and cancellation are tested. Physical handshake/error latching and receive overflow depend on the serial driver."
     },
     {
       "kind": "statement",
@@ -3064,9 +3168,14 @@
       "forms": [
         {
           "syntax": "IOCTL [#] file_num, control_string",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.CharacterDeviceTests.IoctlUsesTheOpenedDeviceAndItsExactCp437ControlBytes"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #IOCTL",
+            "Later Microsoft IOCTL control strings, registered hosted device"
+          ]
         }
       ]
     },
@@ -3145,21 +3254,42 @@
       "forms": [
         {
           "syntax": "KEY(n) ON",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized",
+            "XsBasic.Tests.ReferenceDeviceFormTests.StoppedKeyAndSecondComEventsAreDeliveredWhenReenabled",
+            "XsBasic.Tests.EventTests.KeyTrapsPrecedeMacrosAndReturnToTheInterruptedStatement"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #KEY-event",
+            "GWSTS KEYTRP/SEVSTT/EVSET"
+          ]
         },
         {
           "syntax": "KEY(n) OFF",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized",
+            "XsBasic.Tests.ReferenceDeviceFormTests.StoppedKeyAndSecondComEventsAreDeliveredWhenReenabled",
+            "XsBasic.Tests.EventTests.KeyTrapsPrecedeMacrosAndReturnToTheInterruptedStatement"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #KEY-event",
+            "GWSTS KEYTRP/SEVSTT/EVSET"
+          ]
         },
         {
           "syntax": "KEY(n) STOP",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized",
+            "XsBasic.Tests.ReferenceDeviceFormTests.StoppedKeyAndSecondComEventsAreDeliveredWhenReenabled",
+            "XsBasic.Tests.EventTests.KeyTrapsPrecedeMacrosAndReturnToTheInterruptedStatement"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #KEY-event",
+            "GWSTS KEYTRP/SEVSTT/EVSET"
+          ]
         }
       ]
     },
@@ -3172,9 +3302,17 @@
       "forms": [
         {
           "syntax": "KEY key_id, two_char_string",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceDeviceFormTests.StoppedKeyAndSecondComEventsAreDeliveredWhenReenabled",
+            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized",
+            "XsBasic.Tests.EventTests.KeyTrapsPrecedeMacrosAndReturnToTheInterruptedStatement",
+            "XsBasic.Tests.PeripheralInputTests.RawKeyReleaseAndModifierEdgesDoNotBecomeBasicCharacters"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #KEY-event-def",
+            "GWSTS KEYS/KEYTRP; later scancode modifier table"
+          ]
         }
       ]
     },
@@ -3208,15 +3346,25 @@
       "forms": [
         {
           "syntax": "LCOPY",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.PrinterTests.LlistUsesSharedListingAndLcopyIsReferenceNoOp"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #LCOPY",
+            "Later LCOPY compatibility reference"
+          ]
         },
         {
           "syntax": "LCOPY number",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.PrinterTests.LlistUsesSharedListingAndLcopyIsReferenceNoOp"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #LCOPY",
+            "Later LCOPY compatibility reference"
+          ]
         }
       ]
     },
@@ -3608,15 +3756,29 @@
       "forms": [
         {
           "syntax": "LPRINT [print list]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.PrinterTests.LprintAndLposShareColumnAndFinishPartialLineAtReady",
+            "XsBasic.Tests.PrinterTests.PrinterStreamUsesCp437CrLfAndFormattedOutput",
+            "XsBasic.Tests.PrinterTests.PrinterWidthWrapsAndCommaZonesWorkBelowFourteenColumns"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #LPRINT",
+            "GIOLPT LPRINT/LPOS; GIO86 shared PRINT"
+          ]
         },
         {
           "syntax": "LPRINT USING format; values",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.PrinterTests.LprintAndLposShareColumnAndFinishPartialLineAtReady",
+            "XsBasic.Tests.PrinterTests.PrinterStreamUsesCp437CrLfAndFormattedOutput",
+            "XsBasic.Tests.PrinterTests.PrinterWidthWrapsAndCommaZonesWorkBelowFourteenColumns"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #LPRINT",
+            "GIOLPT LPRINT/LPOS; GIO86 shared PRINT"
+          ]
         }
       ]
     },
@@ -3726,15 +3888,25 @@
       "forms": [
         {
           "syntax": "MOTOR",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.CharacterDeviceTests.MotorValidatesTheCompatibilityCommand"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #MOTOR",
+            "Later MOTOR compatibility reference"
+          ]
         },
         {
           "syntax": "MOTOR number",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.CharacterDeviceTests.MotorValidatesTheCompatibilityCommand"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #MOTOR",
+            "Later MOTOR compatibility reference"
+          ]
         }
       ]
     },
@@ -3889,41 +4061,108 @@
       "forms": [
         {
           "syntax": "ON COM(n) GOSUB line",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "awaiting-reference",
+          "tests": [
+            "XsBasic.Tests.EventTests.KeyTrapsPrecedeMacrosAndReturnToTheInterruptedStatement",
+            "XsBasic.Tests.EventTests.StoppedTimerCoalescesElapsedPeriodsAndRearmsOnReturn",
+            "XsBasic.Tests.EventTests.PenSerialJoystickAndPlayEventsFollowTheSharedPriorityTable",
+            "XsBasic.Tests.EventTests.PendingEventsWaitUntilTheErrorHandlerResumesAndRespectExplicitOff",
+            "XsBasic.Tests.ReferenceDeviceFormTests.StoppedKeyAndSecondComEventsAreDeliveredWhenReenabled",
+            "XsBasic.Tests.ReferenceDeviceFormTests.StoppedPlayAndPhysicalEventLatchesQueueUntilOn",
+            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #ON-event",
+            "GWSTS ONGOTP/SETGSB/EVTRP and BIMISC INITRP/GOTRP; later PLAY/TIMER classes"
+          ]
         },
         {
           "syntax": "ON KEY(n) GOSUB line",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "awaiting-reference",
+          "tests": [
+            "XsBasic.Tests.EventTests.KeyTrapsPrecedeMacrosAndReturnToTheInterruptedStatement",
+            "XsBasic.Tests.EventTests.StoppedTimerCoalescesElapsedPeriodsAndRearmsOnReturn",
+            "XsBasic.Tests.EventTests.PenSerialJoystickAndPlayEventsFollowTheSharedPriorityTable",
+            "XsBasic.Tests.EventTests.PendingEventsWaitUntilTheErrorHandlerResumesAndRespectExplicitOff",
+            "XsBasic.Tests.ReferenceDeviceFormTests.StoppedKeyAndSecondComEventsAreDeliveredWhenReenabled",
+            "XsBasic.Tests.ReferenceDeviceFormTests.StoppedPlayAndPhysicalEventLatchesQueueUntilOn",
+            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #ON-event",
+            "GWSTS ONGOTP/SETGSB/EVTRP and BIMISC INITRP/GOTRP; later PLAY/TIMER classes"
+          ]
         },
         {
           "syntax": "ON STRIG(n) GOSUB line",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "awaiting-reference",
+          "tests": [
+            "XsBasic.Tests.EventTests.KeyTrapsPrecedeMacrosAndReturnToTheInterruptedStatement",
+            "XsBasic.Tests.EventTests.StoppedTimerCoalescesElapsedPeriodsAndRearmsOnReturn",
+            "XsBasic.Tests.EventTests.PenSerialJoystickAndPlayEventsFollowTheSharedPriorityTable",
+            "XsBasic.Tests.EventTests.PendingEventsWaitUntilTheErrorHandlerResumesAndRespectExplicitOff",
+            "XsBasic.Tests.ReferenceDeviceFormTests.StoppedKeyAndSecondComEventsAreDeliveredWhenReenabled",
+            "XsBasic.Tests.ReferenceDeviceFormTests.StoppedPlayAndPhysicalEventLatchesQueueUntilOn",
+            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #ON-event",
+            "GWSTS ONGOTP/SETGSB/EVTRP and BIMISC INITRP/GOTRP; later PLAY/TIMER classes"
+          ]
         },
         {
           "syntax": "ON PEN GOSUB line",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "awaiting-reference",
+          "tests": [
+            "XsBasic.Tests.EventTests.KeyTrapsPrecedeMacrosAndReturnToTheInterruptedStatement",
+            "XsBasic.Tests.EventTests.StoppedTimerCoalescesElapsedPeriodsAndRearmsOnReturn",
+            "XsBasic.Tests.EventTests.PenSerialJoystickAndPlayEventsFollowTheSharedPriorityTable",
+            "XsBasic.Tests.EventTests.PendingEventsWaitUntilTheErrorHandlerResumesAndRespectExplicitOff",
+            "XsBasic.Tests.ReferenceDeviceFormTests.StoppedKeyAndSecondComEventsAreDeliveredWhenReenabled",
+            "XsBasic.Tests.ReferenceDeviceFormTests.StoppedPlayAndPhysicalEventLatchesQueueUntilOn",
+            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #ON-event",
+            "GWSTS ONGOTP/SETGSB/EVTRP and BIMISC INITRP/GOTRP; later PLAY/TIMER classes"
+          ]
         },
         {
           "syntax": "ON PLAY(n) GOSUB line",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "awaiting-reference",
+          "tests": [
+            "XsBasic.Tests.EventTests.KeyTrapsPrecedeMacrosAndReturnToTheInterruptedStatement",
+            "XsBasic.Tests.EventTests.StoppedTimerCoalescesElapsedPeriodsAndRearmsOnReturn",
+            "XsBasic.Tests.EventTests.PenSerialJoystickAndPlayEventsFollowTheSharedPriorityTable",
+            "XsBasic.Tests.EventTests.PendingEventsWaitUntilTheErrorHandlerResumesAndRespectExplicitOff",
+            "XsBasic.Tests.ReferenceDeviceFormTests.StoppedKeyAndSecondComEventsAreDeliveredWhenReenabled",
+            "XsBasic.Tests.ReferenceDeviceFormTests.StoppedPlayAndPhysicalEventLatchesQueueUntilOn",
+            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #ON-event",
+            "GWSTS ONGOTP/SETGSB/EVTRP and BIMISC INITRP/GOTRP; later PLAY/TIMER classes"
+          ]
         },
         {
           "syntax": "ON TIMER(x) GOSUB line",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "awaiting-reference",
+          "tests": [
+            "XsBasic.Tests.EventTests.KeyTrapsPrecedeMacrosAndReturnToTheInterruptedStatement",
+            "XsBasic.Tests.EventTests.StoppedTimerCoalescesElapsedPeriodsAndRearmsOnReturn",
+            "XsBasic.Tests.EventTests.PenSerialJoystickAndPlayEventsFollowTheSharedPriorityTable",
+            "XsBasic.Tests.EventTests.PendingEventsWaitUntilTheErrorHandlerResumesAndRespectExplicitOff",
+            "XsBasic.Tests.ReferenceDeviceFormTests.StoppedKeyAndSecondComEventsAreDeliveredWhenReenabled",
+            "XsBasic.Tests.ReferenceDeviceFormTests.StoppedPlayAndPhysicalEventLatchesQueueUntilOn",
+            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #ON-event",
+            "GWSTS ONGOTP/SETGSB/EVTRP and BIMISC INITRP/GOTRP; later PLAY/TIMER classes"
+          ]
         }
-      ]
+      ],
+      "note": "PEN, KEY, COM and STRIG priority follows 1983 source. PLAY and TIMER follow as modeled later classes. Authentic simultaneous events and blocked-statement latches need comparison."
     },
     {
       "kind": "statement",
@@ -4043,11 +4282,20 @@
       "forms": [
         {
           "syntax": "OUT port, value",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.PeripheralPortTests.ProgrammableTimerAndBasicSoundUseTheSameSpeaker",
+            "XsBasic.Tests.PeripheralPortTests.UartAndParallelRegistersShareFileStreamsAndReportBiosAddresses",
+            "XsBasic.Tests.PeripheralPortTests.TheSecondUartAndThirdPrinterUseIndependentGuestDevices",
+            "XsBasic.Tests.VideoPortTests.EgaRawPaletteWritesAndDisplayPlaneEnableRecolorSnapshots"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #OUT",
+            "GWMAIN OUT and IBM register models"
+          ]
         }
-      ]
+      ],
+      "note": "Modeled display, BIOS keyboard, PIT, joystick, UART and parallel register operations; exact bus cycles and interrupts are deferred physical comparisons."
     },
     {
       "kind": "statement",
@@ -4186,11 +4434,19 @@
       "forms": [
         {
           "syntax": "PEN {ON|OFF|STOP}",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.PeripheralInputTests.PenTracksCurrentAndLastDownPositionAndConsumesItsLatch",
+            "XsBasic.Tests.ReferenceDeviceFormTests.StoppedPlayAndPhysicalEventLatchesQueueUntilOn",
+            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #PEN-statement",
+            "GWSTS PENS/EVSET"
+          ]
         }
-      ]
+      ],
+      "note": "Injected samples, edges, queries and event delivery are tested. Physical controller calibration and timing require hardware."
     },
     {
       "kind": "statement",
@@ -4201,9 +4457,16 @@
       "forms": [
         {
           "syntax": "PLAY {ON|OFF|STOP}",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceDeviceFormTests.StoppedPlayAndPhysicalEventLatchesQueueUntilOn",
+            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized",
+            "XsBasic.Tests.EventTests.PenSerialJoystickAndPlayEventsFollowTheSharedPriorityTable"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #PLAY-event",
+            "Later PLAY threshold/trap reference"
+          ]
         }
       ]
     },
@@ -4216,18 +4479,32 @@
       "forms": [
         {
           "syntax": "PLAY mml_string",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "awaiting-reference",
+          "tests": [
+            "XsBasic.Tests.ReferenceDeviceFormTests.PlayNumberedNoteLengthsAndIndependentArticulationRounding",
+            "XsBasic.Tests.SoundTests.PlayUsesOriginalNoteTableTimingAndAnIndependentBackgroundQueue",
+            "XsBasic.Tests.SoundTests.SpeakerPcmPreservesPhaseAcrossBlocksAndSilentOutputOptions"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #PLAY",
+            "GWSTS PLYTAB/NOTTAB/PLYNU3/PLYNO6/PLYNO7; MACLNG variable macros"
+          ]
         },
         {
           "syntax": "PLAY macro parameters and nested string",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "awaiting-reference",
+          "tests": [
+            "XsBasic.Tests.ReferenceDeviceFormTests.PlayNumberedNoteLengthsAndIndependentArticulationRounding",
+            "XsBasic.Tests.SoundTests.PlayUsesOriginalNoteTableTimingAndAnIndependentBackgroundQueue",
+            "XsBasic.Tests.SoundTests.SpeakerPcmPreservesPhaseAcrossBlocksAndSilentOutputOptions"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #PLAY",
+            "GWSTS PLYTAB/NOTTAB/PLYNU3/PLYNO6/PLYNO7; MACLNG variable macros"
+          ]
         }
       ],
-      "note": "Additional voices belong to OEM dialects. Single speaker MML is standard."
+      "note": "Generic note timing, integer pitch, optional note length, independent articulation gap truncation and queue behavior are source-tested. Extreme dotted duration and authentic later timer behavior still require 3.23."
     },
     {
       "kind": "statement",
@@ -4423,11 +4700,19 @@
       "forms": [
         {
           "syntax": "PUT [#] com_file_number [, number_bytes]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.SerialTests.SerialGetPutAndDirectIoShareTheReceiveBufferAndFieldStorage",
+            "XsBasic.Tests.ReferenceDeviceFormTests.SerialGetPutDefaultToTheFieldRecordLength",
+            "XsBasic.Tests.SerialTests.FormattedSerialOutputAndLineInputUseThePortWidthAndLfOption"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #PUT-serial",
+            "GIOCOM COMRND/COMSOT"
+          ]
         }
-      ]
+      ],
+      "note": "Loopback record transfers, ASCII EOF probes, binary bytes and cancellation are tested. Physical handshake/error latching and receive overflow depend on the serial driver."
     },
     {
       "kind": "statement",
@@ -5065,12 +5350,19 @@
       "forms": [
         {
           "syntax": "SOUND frequency,duration",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "awaiting-reference",
+          "tests": [
+            "XsBasic.Tests.ReferenceDeviceFormTests.SoundUsesSinglePrecisionDurationAndIntegerRounding",
+            "XsBasic.Tests.SoundTests.SoundSupportsIndefiniteTonesSilenceAndStopWithoutChangingGuestTime",
+            "XsBasic.Tests.PeripheralPortTests.ProgrammableTimerAndBasicSoundUseTheSameSpeaker"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #SOUND",
+            "GWSTS SOUNDS/SOUNL4/FRQINT/DOSND; later 0..65535 duration"
+          ]
         }
       ],
-      "note": "Additional voice and volume arguments belong to OEM dialects."
+      "note": "SOUNL4 single-precision duration scaling and integer rounding are tested. The 1983 source saturates large duration units, while later documentation describes much longer tones; authentic saturation and physical speaker timing remain comparison questions."
     },
     {
       "kind": "statement",
@@ -5117,9 +5409,15 @@
       "forms": [
         {
           "syntax": "STRIG {ON|OFF}",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.PeripheralInputTests.JoystickAxesAndTriggerLatchesAreIndependentAndInjectable",
+            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #STRIG-switch",
+            "GWSTS STRIGS explicitly accepts ON/OFF for compatibility"
+          ]
         }
       ]
     },
@@ -5132,9 +5430,16 @@
       "forms": [
         {
           "syntax": "STRIG[ ](button) {ON|OFF|STOP}",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceDeviceFormTests.StoppedPlayAndPhysicalEventLatchesQueueUntilOn",
+            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized",
+            "XsBasic.Tests.EventTests.PenSerialJoystickAndPlayEventsFollowTheSharedPriorityTable"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #STRIG-events",
+            "GWSTS STRIGS/STRIG1/EVSET"
+          ]
         }
       ]
     },
@@ -5203,9 +5508,15 @@
       "forms": [
         {
           "syntax": "TIME$ = time",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.PeripheralClockTests.GuestDateAndTimeCanBeSetAndAdvanceAcrossMidnight",
+            "XsBasic.Tests.PeripheralClockTests.ClockValidationPreservesTheCurrentValueAndTimerUsesMbfTicks"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #TIME$-statement",
+            "Later TIME$ parsing and virtual clock reference"
+          ]
         }
       ]
     },
@@ -5218,11 +5529,19 @@
       "forms": [
         {
           "syntax": "TIMER {ON|OFF|STOP}",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "awaiting-reference",
+          "tests": [
+            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized",
+            "XsBasic.Tests.EventTests.StoppedTimerCoalescesElapsedPeriodsAndRearmsOnReturn",
+            "XsBasic.Tests.EventTests.EventFramesNestInsideOrdinarySubroutinesAndSurviveRenumbering"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #TIMER-event",
+            "Later ON TIMER/TIMER switch reference"
+          ]
         }
-      ]
+      ],
+      "note": "Virtual clock and event deadlines are deterministic; TIMER returns single precision in 1/20-second increments. Actual DOS tick rounding and interval behavior require 3.23."
     },
     {
       "kind": "statement",
@@ -5379,17 +5698,32 @@
       "forms": [
         {
           "syntax": "WAIT port,mask",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.VideoPortTests.RetraceUsesInjectableClockAndWaitIsCancellable",
+            "XsBasic.Tests.PeripheralPortTests.GamePortUsesIbmAxisOrderAndActiveLowButtonsWithoutClearingEdges",
+            "XsBasic.Tests.PeripheralPortTests.UartAndParallelRegistersShareFileStreamsAndReportBiosAddresses"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #WAIT",
+            "GWMAIN WAIT; port read AND/XOR semantics"
+          ]
         },
         {
           "syntax": "WAIT port,mask,xor",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.VideoPortTests.RetraceUsesInjectableClockAndWaitIsCancellable",
+            "XsBasic.Tests.PeripheralPortTests.GamePortUsesIbmAxisOrderAndActiveLowButtonsWithoutClearingEdges",
+            "XsBasic.Tests.PeripheralPortTests.UartAndParallelRegistersShareFileStreamsAndReportBiosAddresses"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #WAIT",
+            "GWMAIN WAIT; port read AND/XOR semantics"
+          ]
         }
-      ]
+      ],
+      "note": "Modeled display, BIOS keyboard, PIT, joystick, UART and parallel register operations; exact bus cycles and interrupts are deferred physical comparisons."
     },
     {
       "kind": "statement",

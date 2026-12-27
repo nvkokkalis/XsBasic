@@ -52,7 +52,7 @@ PUBLIC CLASS SoundTests
         Assert.Equal(262,sink:Tones[2]:Frequency)
         Assert.Equal(655.0,sink:Tones[2]:Duration:TotalMilliseconds)
         Assert.Equal(0,sink:Tones[3]:Frequency)
-        Assert.Equal(95.0,sink:Tones[3]:Duration:TotalMilliseconds)
+        Assert.Equal(92.5,sink:Tones[3]:Duration:TotalMilliseconds)
         Submit(session,e"A$=\"MLL8N25\":PLAY \"X\"+VARPTR$(A$)")
         Assert.Equal(262,sink:Tones[4]:Frequency)
         Assert.Equal(250.0,sink:Tones[4]:Duration:TotalMilliseconds)

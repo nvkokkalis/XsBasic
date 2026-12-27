@@ -2942,11 +2942,14 @@
           "tests": [
             "XsBasic.Tests.ControlFlowTests.DirectForNegativeStepAndSkippedLoop",
             "XsBasic.Tests.ControlFlowTests.NestedForAndWhileLoops",
-            "XsBasic.Tests.ControlFlowTests.ForValidatesItsMatchingNextBeforeEnteringBody"
+            "XsBasic.Tests.ControlFlowTests.ForValidatesItsMatchingNextBeforeEnteringBody",
+            "XsBasic.Tests.ControlFlowTests.ConditionalCompoundStatementsMatchNestedForLoops",
+            "XsBasic.Tests.ControlFlowTests.SkippedLoopsCountConditionalGotoEntries",
+            "XsBasic.Tests.ControlFlowTests.OrdinaryGotoTargetsDoNotIntroduceLoopEntries"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #FOR",
-            "GWMAIN FOR/NXTSCN"
+            "GWMAIN FOR/NXTSCN; later IF reference permits GOTO before a compound statement"
           ]
         }
       ]
@@ -3126,15 +3129,17 @@
           ]
         },
         {
-          "syntax": "IF expression [,] THEN statements [ELSE statements]",
+          "syntax": "IF expression [,] {THEN|GOTO} statements [ELSE statements]",
           "status": "verified",
           "tests": [
             "XsBasic.Tests.ReferenceStateFormTests.ConditionalJumpReturnAndResumeAlternatives",
-            "XsBasic.Tests.ControlFlowTests.NestedIfElseAndCalculatedGosub"
+            "XsBasic.Tests.ControlFlowTests.NestedIfElseAndCalculatedGosub",
+            "XsBasic.Tests.ControlFlowTests.ConditionalCompoundStatementsMatchNestedForLoops",
+            "XsBasic.Tests.ControlFlowTests.ConditionalGotoCanIntroduceLoopClosers"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #IF",
-            "GWMAIN IFS/GONE2"
+            "GWMAIN IFS/GONE2; later IF reference makes THEN and GOTO interchangeable"
           ]
         },
         {
@@ -4129,11 +4134,13 @@
             "XsBasic.Tests.ControlFlowTests.DirectForNegativeStepAndSkippedLoop",
             "XsBasic.Tests.ControlFlowTests.NestedForAndWhileLoops",
             "XsBasic.Tests.ControlFlowTests.CombinedNextAndSkippedInnerLoop",
-            "XsBasic.Tests.ControlFlowTests.IntegerNextOverflowRetainsPreviousLoopValue"
+            "XsBasic.Tests.ControlFlowTests.IntegerNextOverflowRetainsPreviousLoopValue",
+            "XsBasic.Tests.ControlFlowTests.ConditionalCompoundStatementsMatchNestedForLoops",
+            "XsBasic.Tests.ControlFlowTests.SkippedLoopsCountConditionalGotoEntries"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #NEXT",
-            "GWMAIN NEXT/NXTSCN"
+            "GWMAIN NEXT/NXTSCN; later IF compound-statement grammar"
           ]
         }
       ]
@@ -5928,11 +5935,12 @@
           "status": "verified",
           "tests": [
             "XsBasic.Tests.ControlFlowTests.NestedForAndWhileLoops",
-            "XsBasic.Tests.ControlFlowTests.WendDiscardsNewerForFrames"
+            "XsBasic.Tests.ControlFlowTests.WendDiscardsNewerForFrames",
+            "XsBasic.Tests.ControlFlowTests.ConditionalGotoCanIntroduceLoopClosers"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #WEND",
-            "GWMAIN WNDSCN/WEND"
+            "GWMAIN WNDSCN/WEND; later IF compound-statement grammar"
           ]
         }
       ]
@@ -5949,11 +5957,13 @@
           "status": "verified",
           "tests": [
             "XsBasic.Tests.ControlFlowTests.NestedForAndWhileLoops",
-            "XsBasic.Tests.ControlFlowTests.NextAndWendCannotCrossASubroutineFrame"
+            "XsBasic.Tests.ControlFlowTests.NextAndWendCannotCrossASubroutineFrame",
+            "XsBasic.Tests.ControlFlowTests.SkippedLoopsCountConditionalGotoEntries",
+            "XsBasic.Tests.ControlFlowTests.ConditionalGotoCanIntroduceLoopClosers"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #WHILE",
-            "GWMAIN WNDSCN/WHILE"
+            "GWMAIN WNDSCN/WHILE; later IF compound-statement grammar"
           ]
         }
       ]

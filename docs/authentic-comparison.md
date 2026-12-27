@@ -25,7 +25,7 @@ This BASIC probe prints hexadecimal byte sequences without relying on the floati
 
 ## Program formats, workspace and execution
 
-- Compare the combined NEXT scanner with an inner loop entered through an IF GOTO clause. The probe `10 FOR I%=1 TO 1`, `20 IF 1 GOTO FOR J%=1 TO 2`, `30 PRINT I%,J%`, `40 NEXT J%,I%` currently reports NEXT without FOR. GWMAIN NXTSCN scans THEN/ELSE and statement boundaries, while the later language reference also accepts GOTO before an IF compound statement.
+- Compare the combined NEXT scanner with an inner loop entered through an IF GOTO clause. The probe `10 FOR I%=1 TO 1`, `20 IF 1 GOTO FOR J%=1 TO 2`, `30 PRINT I%,J%`, `40 NEXT J%,I%` executes both inner iterations after Phase 12. The later IF reference makes THEN and GOTO interchangeable, while the 1983 GWMAIN NXTSCN scans THEN/ELSE and statement boundaries. Confirm the original 3.23 scanner behavior against [ControlFlowTests](../tests/XsBasic.Tests/ControlFlowTests.prg).
 
 - Enter `10 PRINT LEN("A` followed by Ctrl+Enter and `B")`, then SAVE ,A, LOAD and save in both ASCII and tokenized forms. Compare the precise LF bytes and printed length. SCNEDT OUTCH2 writes LF-CR-LF and DSKCHI ignores CR following LF. XsBasic normalizes this expanded spelling to one logical LF for stable round trips and accepts bare LF and LF-CR. [ProgramCodecTests](../tests/XsBasic.Tests/ProgramCodecTests.prg) verifies the explicit file bytes, continuation text, literals and length limit. Verify the precise original 3.23 reload count and output bytes.
 

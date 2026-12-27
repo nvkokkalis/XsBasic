@@ -67,6 +67,60 @@ PUBLIC CLASS ControlFlowTests
         Assert.Equal(" 1  1 "+Environment.NewLine+" 1  2 "+Environment.NewLine+" 2  1 "+Environment.NewLine+" 2  2 "+Environment.NewLine+"done"+Environment.NewLine,output:ToString())
     END METHOD
 
+    [Theory];
+    [InlineData("THEN")];
+    [InlineData("GOTO")];
+    PUBLIC METHOD ConditionalCompoundStatementsMatchNestedForLoops(branch AS STRING) AS VOID
+        // The later IF reference makes THEN and GOTO interchangeable.
+        // Count FOR entries even in nested conditionals before matching a
+        // combined NEXT, without evaluating the condition during scanning.
+        USING VAR output := StringWriter{}
+        USING VAR session := BasicSession{output}
+        VAR cancellation := CancellationToken.None
+        FOREACH line AS STRING IN <STRING>{"10 FOR I%=1 TO 2",;
+                "20 IF 1 "+branch+" IF 0 THEN ERROR 5 ELSE FOR J%=1 TO 2",;
+                "30 WRITE I%,J%","40 NEXT J%,I%"}
+            Assert.True(session:SubmitLine(line,cancellation))
+        NEXT
+        Assert.True(session:SubmitLine("RUN",cancellation))
+        VAR nl := Environment.NewLine
+        Assert.Equal("1,1"+nl+"1,2"+nl+"2,1"+nl+"2,2"+nl,output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD SkippedLoopsCountConditionalGotoEntries() AS VOID
+        USING VAR output := StringWriter{}
+        USING VAR session := BasicSession{output}
+        VAR cancellation := CancellationToken.None
+        FOREACH line AS STRING IN <STRING>{"10 FOR I%=2 TO 1",;
+                "20 IF 1 GOTO FOR J%=1 TO 2","30 ERROR 5","40 NEXT J%,I%",;
+                "50 WHILE 0","60 IF 1 GOTO WHILE 1","70 WEND","80 ERROR 5","90 WEND","100 WRITE I%"}
+            Assert.True(session:SubmitLine(line,cancellation))
+        NEXT
+        Assert.True(session:SubmitLine("RUN",cancellation))
+        Assert.Equal("2"+Environment.NewLine,output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD ConditionalGotoCanIntroduceLoopClosers() AS VOID
+        USING VAR output := StringWriter{}
+        USING VAR session := BasicSession{output}
+        VAR cancellation := CancellationToken.None
+        Assert.True(session:SubmitLine("FOR I%=1 TO 2:IF 1 GOTO NEXT I%:WRITE I%",cancellation))
+        Assert.True(session:SubmitLine("I%=0:WHILE I%<2:I%=I%+1:IF 1 GOTO WEND:WRITE I%",cancellation))
+        Assert.Equal("3"+Environment.NewLine+"2"+Environment.NewLine,output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD OrdinaryGotoTargetsDoNotIntroduceLoopEntries() AS VOID
+        USING VAR output := StringWriter{}
+        USING VAR session := BasicSession{output}
+        // The skipped body is never executed. GOTO here is an ordinary
+        // jump, so the following keyword is not a matching loop closer.
+        Assert.True(session:SubmitLine("FOR I%=2 TO 1:GOTO NEXT I%:ERROR 5:NEXT I%:WRITE I%",CancellationToken.None))
+        Assert.Equal("2"+Environment.NewLine,output:ToString())
+    END METHOD
+
     [Fact];
     PUBLIC METHOD ReturnDiscardsBothLoopKindsAboveItsOwnGosub() AS VOID
         // GWMAIN RETURN and FNDFOR skip FOR and WHILE frames together.

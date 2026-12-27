@@ -80,23 +80,30 @@ PUBLIC PARTIAL CLASS BasicSession
         UNTIL !parser:Match(",")
     END METHOD
 
-    PRIVATE STATIC METHOD IsStatementEntry(tokens AS List<BasicToken>, index AS INT) AS LOGIC
-        IF index == 0
-            RETURN TRUE
-        ENDIF
-        VAR previous := tokens[index-1]
-        RETURN BasicParser.IsStatementBoundary(previous) .OR. (previous:Kind == BasicTokenKind.Keyword .AND. previous:Text == "THEN")
-    END METHOD
-
     PRIVATE METHOD FindClosing(openToken AS STRING, closeToken AS STRING, start AS BasicAddress, cancellation AS CancellationToken) AS BasicAddress
         LOCAL address := start AS BasicAddress?
         LOCAL depth := 0 AS INT
         DO WHILE address != NULL
             cancellation.ThrowIfCancellationRequested()
             VAR tokens := TokensAt(address)
-            FOR VAR index := address:TokenIndex UPTO tokens:Count-1
+            // Scan the whole line for statement entries, including the
+            // conditional GOTO spelling of THEN in the later reference.
+            // Only count loops at or after the requested token address.
+            LOCAL statementEntry := TRUE AS LOGIC
+            LOCAL ifHeader := FALSE AS LOGIC
+            FOR VAR index := 0 UPTO tokens:Count-1
                 VAR token := tokens[index]
-                IF token:Kind != BasicTokenKind.Keyword .OR. !IsStatementEntry(tokens,index)
+                VAR entry := statementEntry
+                statementEntry := BasicParser.IsStatementBoundary(token)
+                IF entry
+                    ifHeader := token:Kind == BasicTokenKind.Keyword .AND. token:Text == "IF"
+                ELSEIF statementEntry
+                    ifHeader := FALSE
+                ELSEIF ifHeader .AND. token:Kind == BasicTokenKind.Keyword .AND. (token:Text == "THEN" .OR. token:Text == "GOTO")
+                    statementEntry := TRUE
+                    ifHeader := FALSE
+                ENDIF
+                IF index < address:TokenIndex .OR. token:Kind != BasicTokenKind.Keyword .OR. !entry
                     LOOP
                 ENDIF
                 IF token:Text == openToken

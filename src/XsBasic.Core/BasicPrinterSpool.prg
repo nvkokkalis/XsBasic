@@ -33,11 +33,7 @@ PUBLIC SEALED CLASS BasicPrinterSpool IMPLEMENTS IBasicOutputDevice
     PUBLIC METHOD WriteText(text AS STRING) AS VOID
         _faulted := FALSE
         FOREACH character AS BYTE IN BasicText.Encode(text)
-            IF character >= 32 .AND. Width != 255 .AND. Column >= Width
-                WriteCharacter(13)
-                WriteCharacter(10)
-            ENDIF
-            WriteCharacter(character)
+            WriteFileByte(character,Width,FALSE,FALSE)
         NEXT
     END METHOD
 
@@ -45,12 +41,29 @@ PUBLIC SEALED CLASS BasicPrinterSpool IMPLEMENTS IBasicOutputDevice
         WriteText(e"\r\n")
     END METHOD
 
-    INTERNAL METHOD WriteFileByte(character AS BYTE) AS VOID
+    INTERNAL METHOD WriteFileByte(character AS BYTE, width AS INT, binaryMode AS LOGIC, suppressLineFeed AS LOGIC) AS VOID
         _faulted := FALSE
-        WriteCharacter(character)
+        IF binaryMode
+            WriteRawByte(character)
+            RETURN
+        ENDIF
+        IF character >= 32 .AND. width != 255 .AND. Column >= width
+            WriteCharacter(13,suppressLineFeed)
+            WriteCharacter(10,suppressLineFeed)
+        ENDIF
+        WriteCharacter(character,suppressLineFeed)
     END METHOD
 
-    PRIVATE METHOD WriteCharacter(character AS BYTE) AS VOID
+    INTERNAL METHOD WriteRawByte(character AS BYTE) AS VOID
+        TRY
+            _stream:WriteByte(character)
+        CATCH AS IOException
+            _faulted := TRUE
+            THROW
+        END TRY
+    END METHOD
+
+    PRIVATE METHOD WriteCharacter(character AS BYTE, suppressLineFeed AS LOGIC) AS VOID
         TRY
             IF character != 10 .OR. !_lastWasCr
                 _stream:WriteByte(character)
@@ -58,7 +71,9 @@ PUBLIC SEALED CLASS BasicPrinterSpool IMPLEMENTS IBasicOutputDevice
             _lastWasCr := character == 13
             IF character == 13
                 Column := 0
-                _stream:WriteByte(10)
+                IF !suppressLineFeed
+                    _stream:WriteByte(10)
+                ENDIF
             ELSEIF character == 8
                 Column := Math.Max(0,Column-1)
             ELSEIF character >= 32

@@ -45,6 +45,8 @@ INTERNAL SEALED CLASS BasicDosErrors
             _contextName := "LPT2:"
         CASE BasicFileDevice.Printer3
             _contextName := "LPT3:"
+        CASE BasicFileDevice.CustomDevice
+            _contextName := spec:HostPath
         OTHERWISE
             _contextName := "NUL"
         END SWITCH

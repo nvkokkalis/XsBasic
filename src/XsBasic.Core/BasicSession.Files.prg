@@ -110,7 +110,7 @@ PUBLIC PARTIAL CLASS BasicSession
         VAR dataFile := _runtime:Files:GetFile(ReadInteger(parser))
         parser:Require(",")
         dataFile:RequireWrite()
-        RETURN dataFile
+        RETURN BasicFileOutput{dataFile,parser:Cancellation}
     END METHOD
 
     PRIVATE METHOD ReadFileInput(parser AS BasicParser, wholeLine AS LOGIC, cancellation AS CancellationToken) AS VOID
@@ -161,7 +161,7 @@ PUBLIC PARTIAL CLASS BasicSession
             recordNumber := ReadRecordNumber(parser,BasicDataFile.MaximumRecord)
         ENDIF
         RequireEnd(parser)
-        dataFile:TransferRecord(writing,recordNumber)
+        dataFile:TransferRecord(writing,recordNumber,parser:Cancellation)
     END METHOD
 
     PRIVATE STATIC METHOD ReadRecordNumber(parser AS BasicParser, maximum AS INT64) AS INT64

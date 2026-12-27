@@ -309,6 +309,12 @@ PUBLIC CLASS BasicParser
             Require(")")
             VAR result := BasicValue{_runtime:DosEnvironment:GetEntry(argument)}
             left := vars:FinishResult(result,<BasicValue>{argument})
+        ELSEIF s == "IOCTL$" .OR. (s == "IOCTL" .AND. Match("$"))
+            Require("(")
+            Match("#")
+            VAR controlFile := _runtime:Files:GetFile(BasicArithmetic.IntegerValue(Expression(1)))
+            Require(")")
+            left := vars:MaterializeTemporary(BasicValue{controlFile:ReceiveControl(_cancellation)})
         ELSEIF kind == BasicTokenKind.Keyword .AND. BasicFunctions.Contains(s)
             left := BasicFunctions.Evaluate(s,SELF)
         ELSE

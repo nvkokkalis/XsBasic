@@ -25,7 +25,7 @@ PUBLIC PARTIAL CLASS BasicSession
             _runtime:Files:WriteProgram(spec,content,cancellation)
             _program:LastLineNumber := last
         ELSE
-            _runtime:Files:WriteDevice(spec,{ device => WriteListing(device,low,high,cancellation) })
+            _runtime:Files:WriteDevice(spec,{ device => WriteListing(BasicFileOutput{(BasicDataFile)device,cancellation},low,high,cancellation) })
         ENDIF
     END METHOD
 

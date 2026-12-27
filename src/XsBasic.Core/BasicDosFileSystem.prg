@@ -19,17 +19,20 @@ INTERNAL ENUM BasicFileDevice
     Printer2
     Printer3
     NullDevice
+    CustomDevice
 END ENUM
 
 INTERNAL SEALED CLASS BasicFileSpec
     INTERNAL PROPERTY Device AS BasicFileDevice AUTO GET
     INTERNAL PROPERTY HostPath AS STRING AUTO GET
     INTERNAL PROPERTY Drive AS CHAR AUTO GET
+    INTERNAL PROPERTY DeviceOptions AS STRING AUTO GET
 
-    INTERNAL CONSTRUCTOR(device AS BasicFileDevice, hostPath := "" AS STRING, drive := ' ' AS CHAR)
+    INTERNAL CONSTRUCTOR(device AS BasicFileDevice, hostPath := "" AS STRING, drive := ' ' AS CHAR, deviceOptions := "" AS STRING)
         SELF:Device := device
         SELF:HostPath := hostPath
         SELF:Drive := drive
+        SELF:DeviceOptions := deviceOptions
     END CONSTRUCTOR
 END CLASS
 
@@ -51,9 +54,11 @@ INTERNAL SEALED PARTIAL CLASS BasicDosFileSystem
     PRIVATE INITONLY _drives := Dictionary<CHAR,BasicDosDrive>{} AS Dictionary<CHAR,BasicDosDrive>
     PRIVATE INITONLY _defaultDrive AS CHAR
     PRIVATE INITONLY _errors AS BasicDosErrors
+    PRIVATE INITONLY _options AS BasicPeripheralOptions
 
     INTERNAL CONSTRUCTOR(options AS BasicSessionOptions, errors AS BasicDosErrors)
         _errors := errors
+        _options := options:Peripherals
         VAR current := BasicWindowsFileNames.Canonical(Directory.GetCurrentDirectory())
         VAR root := Path.GetPathRoot(current) ?? current
         VAR nativeDrive := IIF(root:Length >= 2 .AND. root[1] == ':',Char.ToUpperInvariant(root[0]),'C')
@@ -94,9 +99,21 @@ INTERNAL SEALED PARTIAL CLASS BasicDosFileSystem
         IF text:Length == 0
             THROW BasicRuntimeException{52}
         ENDIF
+        VAR explicitDevice := text:StartsWith("\DEV\",StringComparison.OrdinalIgnoreCase)
+        VAR registeredName := IIF(explicitDevice,text:Substring(5),text:TrimEnd(':'))
+        IF (explicitDevice .OR. text:EndsWith(':')) .AND. _options:CharacterDevices:ContainsKey(registeredName)
+            RETURN BasicFileSpec{BasicFileDevice.CustomDevice,registeredName:ToUpperInvariant()}
+        ENDIF
         VAR device := DeviceName(text,mode)
         IF device != BasicFileDevice.Disk
-            RETURN BasicFileSpec{device}
+            VAR deviceOptions := ""
+            IF device >= BasicFileDevice.Printer1 .AND. device <= BasicFileDevice.Printer3 .AND. text:StartsWith("LPT",StringComparison.OrdinalIgnoreCase) .AND. text:Length >= 5 .AND. text[4] == ':'
+                deviceOptions := text:Substring(5):ToUpperInvariant()
+                IF deviceOptions != "" .AND. deviceOptions != "BIN"
+                    THROW BasicRuntimeException{64}
+                ENDIF
+            ENDIF
+            RETURN BasicFileSpec{device,"",' ',deviceOptions}
         ENDIF
         IF text:EndsWith(':')
             THROW BasicRuntimeException{52}
@@ -120,6 +137,9 @@ INTERNAL SEALED PARTIAL CLASS BasicDosFileSystem
         CASE "LPT3:"
             RETURN BasicFileDevice.Printer3
         END SWITCH
+        IF name:Length >= 5 .AND. name:StartsWith("LPT") .AND. name[3] >= '1' .AND. name[3] <= '3' .AND. name[4] == ':'
+            RETURN (BasicFileDevice)((INT)BasicFileDevice.Printer1+name[3]-'1')
+        ENDIF
         IF name:StartsWith("COM1:") .OR. name:StartsWith("COM2:") .OR. name:StartsWith("CAS1:")
             THROW BasicRuntimeException{68}
         ENDIF

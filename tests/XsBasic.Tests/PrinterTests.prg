@@ -54,6 +54,22 @@ PUBLIC CLASS PrinterTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD BinaryPrinterAndRandomInfiniteWidthPreserveTheirByteModes() AS VOID
+        VAR printers := BasicPrinters{}
+        USING VAR session := BasicSession{BasicTextTerminal{TextReader.Null,TextWriter.Null},printers}
+        VAR cancel := CancellationToken.None
+        Assert.True(session:SubmitLine(e"OPEN \"LPT1:BIN\" FOR OUTPUT AS 1:PRINT #1,CHR$(0)+CHR$(13)+CHR$(10)+CHR$(130);:CLOSE 1",cancel))
+        Assert.Equal(<BYTE>{0,13,10,130},printers:GetPort(1):GetBytes())
+        Assert.Equal(1,printers:GetPort(1):Position)
+        Assert.True(session:SubmitLine(e"OPEN \"LPT2:\" AS 1:WIDTH #1,255:PRINT #1,\"A\":CLOSE",cancel))
+        Assert.Equal(<BYTE>{65,13},printers:GetPort(2):GetBytes())
+        Assert.True(session:SubmitLine(e"LPRINT TAB(5);\"X\"",cancel))
+        Assert.Equal(<BYTE>{0,13,10,130,32,32,32,32,88,13,10},printers:GetPort(1):GetBytes())
+        Assert.False(session:SubmitLine(e"OPEN \"LPT1:INVALID\" FOR OUTPUT AS 1",cancel))
+        Assert.True(session:SubmitLine("IF ERR<>64 THEN ERROR 5",cancel))
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD PrinterHotkeysEchoOutputAndCopyVisibleScreenWithoutLeakingKeys() AS VOID
         USING VAR keyboard := BasicKeyboardQueue{}
         USING VAR output := StringWriter{}

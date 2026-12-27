@@ -73,20 +73,23 @@ INTERNAL SEALED CLASS BasicFileTable
             IF mode != BasicFileMode.Output .AND. mode != BasicFileMode.Random
                 THROW BasicRuntimeException{54}
             ENDIF
-            mode := BasicFileMode.Output
             requestedAccess := FileAccess.Write
         END SWITCH
         LOCAL disk := NULL AS BasicDiskHandle?
+        LOCAL characterDevice := NULL AS IBasicCharacterDevice?
         _errors:Begin(spec)
         TRY
             IF spec:Device == BasicFileDevice.Disk
                 disk := BasicDiskHandle.Open(SELF,spec:HostPath,mode,requestedAccess,sharing)
+            ELSEIF spec:Device == BasicFileDevice.CustomDevice
+                characterDevice := _memory:Options:Peripherals:CharacterDevices[spec:HostPath]:Invoke()
             ENDIF
-            _slots[number] := BasicDataFile{_memory,number,spec,mode,requestedAccess,recordLength,disk,_terminal,_printers,_errors}
+            _slots[number] := BasicDataFile{_memory,number,spec,mode,requestedAccess,recordLength,disk,_terminal,_printers,_errors,characterDevice}
             _errors:Clear()
         CATCH ex AS BasicRuntimeException
             _memory:Bytes[_memory:Options:FileBlock(number)+6] := 0
             disk?:Dispose()
+            characterDevice?:Dispose()
             IF ex:Code == 70
                 THROW _errors:Record(70,32,10,2)
             ENDIF
@@ -94,6 +97,7 @@ INTERNAL SEALED CLASS BasicFileTable
         CATCH
             _memory:Bytes[_memory:Options:FileBlock(number)+6] := 0
             disk?:Dispose()
+            characterDevice?:Dispose()
             THROW
         END TRY
     END METHOD

@@ -343,6 +343,19 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
             CASE "LCOPY"
                 parser:Take()
                 ExecuteLcopy(parser)
+            CASE "IOCTL"
+                parser:Take()
+                VAR controlFile := _runtime:Files:GetFile(ReadFileNumber(parser))
+                parser:Require(",")
+                VAR controlString := parser:Expression(1):StringValue()
+                RequireEnd(parser)
+                controlFile:SendControl(controlString,cancellation)
+            CASE "MOTOR"
+                parser:Take()
+                IF !AtEnd(parser)
+                    ReadByteArgument(parser)
+                ENDIF
+                RequireEnd(parser)
             CASE "SCREEN"
             CASE "PCOPY"
             CASE "CLS"

@@ -1,5 +1,6 @@
 USING System
 USING System.IO
+USING System.Threading
 NAMESPACE XsBasic.Core
 
 INTERNAL SEALED PARTIAL CLASS BasicDataFile
@@ -7,12 +8,12 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
     INTERNAL CONST MaximumLockRecord := MaximumRecord-2 AS INT64
 
     INTERNAL METHOD RequireRandom() AS VOID
-        IF Mode != BasicFileMode.Random
+        IF Mode != BasicFileMode.Random .OR. IsPrinter
             THROW BasicRuntimeException{54}
         ENDIF
     END METHOD
 
-    INTERNAL METHOD TransferRecord(writing AS LOGIC, recordNumber := 0 AS INT64) AS VOID
+    INTERNAL METHOD TransferRecord(writing AS LOGIC, recordNumber AS INT64, cancellation AS CancellationToken) AS VOID
         RequireRandom()
         VAR requestedAccess := IIF(writing,FileAccess.Write,FileAccess.Read)
         IF ((INT)GrantedAccess & (INT)requestedAccess) == 0
@@ -30,16 +31,34 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
             IF _disk != NULL
                 _disk:WriteAt(position,Bytes,RecordAddress,RecordLength)
                 UpdateSize()
+            ELSEIF _characterDevice != NULL
+                FOR VAR index := 0 UPTO RecordLength-1
+                    cancellation.ThrowIfCancellationRequested()
+                    _characterDevice:WriteByte(Bytes[RecordAddress+index],cancellation)
+                NEXT
             ENDIF
         ELSE
             // Read into a complete, zero-filled record before replacing the
             // shared field buffer, including on a short read at physical EOF.
             VAR record := BYTE[]{RecordLength}
-            VAR amount := IIF(_disk == NULL,0,_disk:ReadAt(position,record,0,record:Length))
+            LOCAL amount := 0 AS INT
+            IF _disk != NULL
+                amount := _disk:ReadAt(position,record,0,record:Length)
+            ELSEIF _characterDevice != NULL
+                DO WHILE amount < record:Length
+                    cancellation.ThrowIfCancellationRequested()
+                    VAR character := _characterDevice:ReadByte(cancellation)
+                    IF character < 0
+                        EXIT
+                    ENDIF
+                    record[amount] := (BYTE)character
+                    amount++
+                ENDDO
+            ENDIF
             Array.Copy(record,0,Bytes,RecordAddress,RecordLength)
             _randomEof := amount != RecordLength
         ENDIF
-        IF _disk != NULL
+        IF _disk != NULL .OR. _characterDevice != NULL
             _errors:Clear()
         ENDIF
         _lastRecord := recordNumber

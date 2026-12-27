@@ -39,7 +39,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
     END METHOD
 
     INTERNAL METHOD RequireRead() AS VOID
-        IF Mode != BasicFileMode.@@Input .AND. Mode != BasicFileMode.Random
+        IF IsPrinter .OR. (Mode != BasicFileMode.@@Input .AND. Mode != BasicFileMode.Random)
             THROW BasicRuntimeException{54}
         ENDIF
         IF Mode != BasicFileMode.Random .AND. ((INT)GrantedAccess & (INT)FileAccess.Read) == 0
@@ -57,22 +57,31 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
     END METHOD
 
     PUBLIC METHOD WriteText(text AS STRING) AS VOID
+        WriteText(text,CancellationToken.None)
+    END METHOD
+
+    INTERNAL METHOD WriteText(text AS STRING, cancellation AS CancellationToken) AS VOID
         RequireWrite()
         FOREACH character AS BYTE IN BasicText.Encode(text)
-            IF character >= 32 .AND. Width != 255 .AND. Column >= Width
-                NewLine()
+            cancellation.ThrowIfCancellationRequested()
+            IF !IsPrinter .AND. character >= 32 .AND. Width != 255 .AND. Column >= Width
+                NewLine(cancellation)
             ENDIF
-            WriteByte(character)
+            WriteByte(character,cancellation)
         NEXT
     END METHOD
 
     PUBLIC METHOD NewLine() AS VOID
-        RequireWrite()
-        WriteByte(13)
-        WriteByte(10)
+        NewLine(CancellationToken.None)
     END METHOD
 
-    PRIVATE METHOD WriteByte(character AS BYTE) AS VOID
+    INTERNAL METHOD NewLine(cancellation AS CancellationToken) AS VOID
+        RequireWrite()
+        WriteByte(13,cancellation)
+        WriteByte(10,cancellation)
+    END METHOD
+
+    PRIVATE METHOD WriteByte(character AS BYTE, cancellation AS CancellationToken) AS VOID
         _errors:Begin(Spec)
         SWITCH Spec:Device
         CASE BasicFileDevice.Disk
@@ -91,7 +100,14 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
         CASE BasicFileDevice.Printer1
         CASE BasicFileDevice.Printer2
         CASE BasicFileDevice.Printer3
-            Printer:WriteFileByte(character)
+            Printer:WriteFileByte(character,Width,Spec:DeviceOptions == "BIN",Mode == BasicFileMode.Random .AND. Width == 255)
+        CASE BasicFileDevice.CustomDevice
+            IF Mode == BasicFileMode.Random
+                Bytes[RecordAddress+NextRecordByte()] := character
+            ELSE
+                _characterDevice:WriteByte(character,cancellation)
+                _errors:Clear()
+            ENDIF
         OTHERWISE
             THROW BasicRuntimeException{54}
         END SWITCH
@@ -218,7 +234,16 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
         IF _logicalEof
             RETURN -1
         ENDIF
-        VAR character := IIF(Spec:Device == BasicFileDevice.Keyboard,ReadKeyboardByte(cancellation,fixedLength),ReadDiskByte())
+        LOCAL character AS INT
+        IF Spec:Device == BasicFileDevice.Keyboard
+            character := ReadKeyboardByte(cancellation,fixedLength)
+        ELSEIF Spec:Device == BasicFileDevice.CustomDevice .AND. Mode != BasicFileMode.Random
+            _errors:Begin(Spec)
+            character := _characterDevice:ReadByte(cancellation)
+            _errors:Clear()
+        ELSE
+            character := ReadDiskByte()
+        ENDIF
         IF character == 26 .OR. character < 0
             _logicalEof := TRUE
             Bytes[Block+47] := 0

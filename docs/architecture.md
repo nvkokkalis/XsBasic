@@ -27,6 +27,7 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 | BasicDosFileSystem / BasicDosErrors | Resolve DOS paths and devices within a session and translate host I/O errors |
 | BasicDosEnvironment | Own the inherited and BASIC-modified environment entries with historical lookup and enumeration |
 | BasicFileTable / BasicDataFile / BasicDiskHandle | Own file-number slots, guest file blocks and shared host file leases |
+| IBasicCharacterDevice / IBasicDeviceControl / BasicFileOutput | Route registered character drivers and optional control strings through numbered files and propagate statement cancellation to the shared formatter |
 | IBasicShellService / BasicWindowsShell | Run the configured command interpreter with session environment, shared terminal I/O and cancellation |
 | BasicProgramImage / BasicProgramRelocation | Share linked program records with file codecs and relocate retained execution addresses |
 | BasicGuestMemory | Route wrapping segment/offset addresses to BASIC storage, adapter memory and guest RAM |

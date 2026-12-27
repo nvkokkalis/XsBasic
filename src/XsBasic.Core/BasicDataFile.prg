@@ -10,6 +10,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable, IBasicOutput
     PRIVATE CONST SectorSize := 128 AS INT
     PRIVATE INITONLY _memory AS BasicDataSegment
     PRIVATE INITONLY _disk AS BasicDiskHandle?
+    PRIVATE INITONLY _characterDevice AS IBasicCharacterDevice?
     PRIVATE INITONLY _terminal AS BasicTextTerminal
     PRIVATE INITONLY _printers AS BasicPrinters
     PRIVATE INITONLY _errors AS BasicDosErrors
@@ -25,7 +26,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable, IBasicOutput
     INTERNAL PROPERTY RecordAddress AS INT => Block+BasicSessionOptions.FileHeaderSize
     INTERNAL PROPERTY Bytes AS BYTE[] => _memory:Bytes
 
-    INTERNAL CONSTRUCTOR(memory AS BasicDataSegment, number AS INT, spec AS BasicFileSpec, mode AS BasicFileMode, requestedAccess AS FileAccess, recordLength AS INT, disk AS BasicDiskHandle?, terminal AS BasicTextTerminal, printers AS BasicPrinters, errors AS BasicDosErrors)
+    INTERNAL CONSTRUCTOR(memory AS BasicDataSegment, number AS INT, spec AS BasicFileSpec, mode AS BasicFileMode, requestedAccess AS FileAccess, recordLength AS INT, disk AS BasicDiskHandle?, terminal AS BasicTextTerminal, printers AS BasicPrinters, errors AS BasicDosErrors, characterDevice := NULL AS IBasicCharacterDevice?)
         _memory := memory
         SELF:Number := number
         SELF:Spec := spec
@@ -33,6 +34,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable, IBasicOutput
         SELF:GrantedAccess := requestedAccess
         SELF:RecordLength := recordLength
         _disk := disk
+        _characterDevice := characterDevice
         _terminal := terminal
         _printers := printers
         _errors := errors
@@ -124,7 +126,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable, IBasicOutput
         ENDIF
         FOR VAR index := 0 UPTO count-1
             cancellation.ThrowIfCancellationRequested()
-            WriteByte(content[index])
+            WriteByte(content[index],cancellation)
         NEXT
     END METHOD
 
@@ -144,10 +146,35 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable, IBasicOutput
             ENDIF
         FINALLY
             Bytes[Block+6] := 0
-            _disk?:Dispose()
+            TRY
+                _disk?:Dispose()
+            FINALLY
+                _characterDevice?:Dispose()
+            END TRY
         END TRY
         IF _disk != NULL
             _errors:Clear()
         ENDIF
+    END METHOD
+
+    INTERNAL METHOD SendControl(command AS STRING, cancellation AS CancellationToken) AS VOID
+        VAR control := _characterDevice ASTYPE IBasicDeviceControl
+        IF control == NULL
+            THROW BasicRuntimeException{5}
+        ENDIF
+        _errors:Begin(Spec)
+        control:SendControl(BasicText.Encode(command),cancellation)
+        _errors:Clear()
+    END METHOD
+
+    INTERNAL METHOD ReceiveControl(cancellation AS CancellationToken) AS STRING
+        VAR control := _characterDevice ASTYPE IBasicDeviceControl
+        IF control == NULL
+            THROW BasicRuntimeException{5}
+        ENDIF
+        _errors:Begin(Spec)
+        VAR result := BasicText.Decode(control:ReceiveControl(cancellation))
+        _errors:Clear()
+        RETURN result
     END METHOD
 END CLASS

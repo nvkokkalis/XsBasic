@@ -86,6 +86,9 @@ INTERNAL SEALED CLASS BasicDataSegment
 
     PUBLIC METHOD Configure(memoryLimit AS INT, stackBytes AS INT) AS VOID
         // BIMISC CLEAR validates both limits before resetting variables.
+        IF memoryLimit == 65535
+            THROW BasicRuntimeException{7}
+        ENDIF
         IF memoryLimit <= 0 .OR. memoryLimit > MaximumMemory .OR. stackBytes <= 0
             THROW BasicRuntimeException{5}
         ENDIF

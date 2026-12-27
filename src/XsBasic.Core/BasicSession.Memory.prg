@@ -11,17 +11,7 @@ PUBLIC PARTIAL CLASS BasicSession
         VAR relocation := BasicProgramRelocation{_program,projected}
         VAR mapped := relocation:Map(current)
         _continuation := relocation:Map(_continuation)
-        _resumeAddress := relocation:Map(_resumeAddress)
-        _resumeNext := relocation:Map(_resumeNext)
-        IF _resumeAddress == NULL
-            _handlingError := FALSE
-            _trappedError := NULL
-        ENDIF
-        IF _errorHandlerLine != 0
-            VAR handler := relocation:Map(BasicAddress{_errorHandlerLine,0})
-            _errorHandlerLine := IIF(handler == NULL,0,handler:LineNumber)
-            _runtime:Numeric:Trapping := _errorHandlerLine != 0
-        ENDIF
+        _runtime:Errors:Relocate({ address => relocation:Map(address) })
         _runtime:ExecutionStack:Relocate({ address => relocation:Map(address) })
         _variables:Memory:AcceptProjection(projected)
         AcceptProgram(projected)

@@ -5,13 +5,14 @@ NAMESPACE XsBasic.Core
 // to one for the entire numeric operation.
 INTERNAL SEALED CLASS BasicNumericContext
     PRIVATE INITONLY _terminal AS BasicTextTerminal
+    PRIVATE INITONLY _errors AS BasicErrorState
     PRIVATE _limitedDepth AS INT
     PRIVATE _diagnosed AS LOGIC
-    INTERNAL PROPERTY Trapping AS LOGIC AUTO GET SET
     INTERNAL PROPERTY DoubleMath AS LOGIC AUTO GET SET
 
-    INTERNAL CONSTRUCTOR(terminal AS BasicTextTerminal)
+    INTERNAL CONSTRUCTOR(terminal AS BasicTextTerminal, errors AS BasicErrorState)
         _terminal := terminal
+        _errors := errors
     END CONSTRUCTOR
 
     INTERNAL METHOD BeginLimitedWarnings() AS VOID
@@ -26,7 +27,7 @@ INTERNAL SEALED CLASS BasicNumericContext
     END METHOD
 
     INTERNAL METHOD Recover(code AS INT, sign AS INT, precision AS INT) AS BasicMbf
-        IF Trapping
+        IF _errors:HandlerLine != 0
             THROW BasicRuntimeException{code}
         ENDIF
         IF _limitedDepth == 0 .OR. !_diagnosed

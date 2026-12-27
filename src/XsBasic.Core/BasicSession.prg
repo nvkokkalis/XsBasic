@@ -11,13 +11,9 @@ PUBLIC PARTIAL CLASS BasicSession
     PRIVATE INITONLY _terminal AS BasicTextTerminal
     PRIVATE INITONLY _runtime AS BasicRuntime
     PRIVATE _currentStatement AS BasicAddress?
+    PRIVATE _restartStatement AS BasicAddress?
     PRIVATE _currentParser AS BasicParser?
     PRIVATE _pendingEdit AS BasicEditRequest?
-    PRIVATE _errorHandlerLine AS INT
-    PRIVATE _handlingError AS LOGIC
-    PRIVATE _resumeAddress AS BasicAddress?
-    PRIVATE _resumeNext AS BasicAddress?
-    PRIVATE _trappedError AS BasicRuntimeException?
     PRIVATE _direct := List<BasicToken>{} AS List<BasicToken>
     PRIVATE INITONLY _dataCursor := BasicDataCursor{} AS BasicDataCursor
     PRIVATE _stopped AS LOGIC
@@ -80,7 +76,9 @@ PUBLIC PARTIAL CLASS BasicSession
             InterruptExecution()
         FINALLY
             _lineNumber := -1
+            _runtime:DirectMode := TRUE
             _currentStatement := NULL
+            _restartStatement := NULL
             _currentParser := NULL
             _terminal:PublishSnapshot(TRUE)
         END TRY
@@ -106,7 +104,9 @@ PUBLIC PARTIAL CLASS BasicSession
             InterruptExecution()
         FINALLY
             _lineNumber := -1
+            _runtime:DirectMode := TRUE
             _currentStatement := NULL
+            _restartStatement := NULL
             _currentParser := NULL
             _terminal:PublishSnapshot(TRUE)
         END TRY
@@ -116,8 +116,8 @@ PUBLIC PARTIAL CLASS BasicSession
 
     PRIVATE METHOD InterruptExecution() AS VOID
         // BIMISC ENDCON preserves the stored line and statement for CONT.
-        IF _currentStatement != NULL .AND. _currentStatement:LineNumber >= 0
-            _continuation := _currentStatement
+        IF _restartStatement != NULL
+            RememberContinuation(_restartStatement)
             ReportError("Break")
         ENDIF
     END METHOD
@@ -127,7 +127,6 @@ PUBLIC PARTIAL CLASS BasicSession
         _runtime:ClearLanguageState()
         _dataCursor:Reset()
         _continuation := NULL
-        ResetErrors()
     END METHOD
 
     PRIVATE METHOD TryEditProgram(source AS STRING) AS LOGIC
@@ -218,6 +217,7 @@ PUBLIC PARTIAL CLASS BasicSession
             _runtime:DirectMode := _lineNumber < 0
             _destination := NULL
             _currentStatement := address
+            _restartStatement := address
             _terminal:WaitUntilReady(cancellation)
             TRY
                 IF _traceEnabled .AND. address:EntersLine
@@ -238,8 +238,13 @@ PUBLIC PARTIAL CLASS BasicSession
             END TRY
             address := _destination ?? FollowingLine(address:LineNumber)
         ENDDO
-        IF _handlingError .AND. !_stopped .AND. !ExitRequested
-            THROW BasicRuntimeException{19}
+        IF !_stopped .AND. !ExitRequested .AND. _lineNumber >= 0
+            VAR ending := BasicAddress{_lineNumber,TokensAt(BasicAddress{_lineNumber,0}):Count}
+            _restartStatement := ending
+            IF _runtime:Errors:ActiveFault != NULL
+                THROW BasicRuntimeException{19}
+            ENDIF
+            RememberContinuation(ending)
         ENDIF
     END METHOD
 
@@ -247,12 +252,18 @@ PUBLIC PARTIAL CLASS BasicSession
         VAR parser := BasicParser{tokens,_runtime,start,cancellation}
         parser:ProgramBodyAddress := _variables:Memory:BodyAddress(_lineNumber)
         _currentParser := parser
+        LOCAL inlineBranch := FALSE AS LOGIC
         DO WHILE parser:Position < tokens:Count .AND. !_stopped .AND. _destination == NULL .AND. !ExitRequested
             IF parser:Match(":")
+                inlineBranch := FALSE
                 LOOP
             ENDIF
             VAR statementStart := parser:Position
             _currentStatement := BasicAddress{_lineNumber,statementStart,nextItemsToSkip}
+            IF !inlineBranch
+                _restartStatement := _currentStatement
+            ENDIF
+            inlineBranch := FALSE
             _terminal:PublishSnapshot(FALSE)
             _terminal:WaitUntilReady(cancellation)
             VAR keyword := IIF(parser:PeekKind() == BasicTokenKind.Identifier,"",parser:Peek())
@@ -389,6 +400,9 @@ PUBLIC PARTIAL CLASS BasicSession
             CASE "IF"
                 parser:Take()
                 Conditional(parser)
+                // GWMAIN IFS dispatches through GONE2 without updating
+                // SAVTXT until the next colon-delimited statement.
+                inlineBranch := TRUE
                 LOOP
             CASE "RUN"
             CASE "LOAD"
@@ -441,7 +455,8 @@ PUBLIC PARTIAL CLASS BasicSession
                 IF code < 1 .OR. code > 255
                     THROW BasicRuntimeException{5}
                 ENDIF
-                THROW BasicRuntimeException{code}
+                // ERROR 7 uses the ordinary ERROR entry, unlike OMERR.
+                THROW BasicRuntimeException{code,-2,FALSE}
             CASE "RESUME"
                 parser:Take()
                 ResumeError(parser)
@@ -469,23 +484,11 @@ PUBLIC PARTIAL CLASS BasicSession
             CASE "END"
             CASE "STOP"
                 parser:Take()
-                RequireEnd(parser)
-                _continuation := IIF(_lineNumber >= 0,BasicAddress{_lineNumber,parser:Position},NULL)
-                IF keyword == "STOP"
-                    ReportError("Break")
-                ELSE
-                    _handlingError := FALSE
-                ENDIF
-                _stopped := TRUE
+                StopExecution(parser,keyword == "STOP")
                 RETURN
             CASE "CONT"
                 parser:Take()
-                RefreshProgram(NULL)
-                IF _continuation == NULL
-                    THROW BasicRuntimeException{"Can't continue"}
-                ENDIF
-                _destination := _continuation
-                _continuation := NULL
+                ContinueExecution()
                 RETURN
             CASE "SYSTEM"
                 parser:Take()

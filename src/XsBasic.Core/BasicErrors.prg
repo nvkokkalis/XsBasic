@@ -24,20 +24,28 @@ END CLASS
 PUBLIC SEALED CLASS BasicRuntimeException INHERIT InvalidOperationException
     PUBLIC PROPERTY Code AS INT AUTO GET
     INTERNAL PROPERTY ReportedLine AS INT AUTO GET := -2
+    INTERNAL PROPERTY ClearsControlStack AS LOGIC AUTO GET
 
     PUBLIC CONSTRUCTOR(message AS STRING)
         SUPER(message)
         SELF:Code := BasicErrors.CodeFor(message)
+        ClearsControlStack := Code == 7
     END CONSTRUCTOR
 
     PUBLIC CONSTRUCTOR(code AS INT)
         SUPER(BasicErrors.MessageFor(code))
         SELF:Code := code
+        ClearsControlStack := code == 7
     END CONSTRUCTOR
 
     INTERNAL CONSTRUCTOR(code AS INT, reportedLine AS INT)
+        SELF(code,reportedLine,code == 7)
+    END CONSTRUCTOR
+
+    INTERNAL CONSTRUCTOR(code AS INT, reportedLine AS INT, clearsControlStack AS LOGIC)
         SUPER(BasicErrors.MessageFor(code))
         SELF:Code := code
         SELF:ReportedLine := reportedLine
+        SELF:ClearsControlStack := clearsControlStack
     END CONSTRUCTOR
 END CLASS

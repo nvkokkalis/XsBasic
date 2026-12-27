@@ -154,19 +154,6 @@ PUBLIC PARTIAL CLASS BasicSession
         _pendingEdit := BasicEditRequest{text,cursorOffset,afterError}
     END METHOD
 
-    PRIVATE METHOD RequestErrorEdit() AS VOID
-        VAR entry := _program:GetLine(_lineNumber)
-        IF entry == NULL
-            RETURN
-        ENDIF
-        VAR offset := 0
-        IF _currentParser != NULL
-            VAR position := _currentParser:Position
-            offset := IIF(position < entry:ExecutionTokens:Count,entry:ExecutionTokens[position]:Position,entry:Source:Length)
-        ENDIF
-        RequestEdit(_lineNumber,offset,TRUE)
-    END METHOD
-
     PRIVATE METHOD RenumberProgram(parser AS BasicParser) AS VOID
         LOCAL first := 10 AS INT
         LOCAL old := 0 AS INT
@@ -214,15 +201,10 @@ PUBLIC PARTIAL CLASS BasicSession
         IF _currentStatement != NULL
             _currentStatement := RemapAddress(_currentStatement,numbers)
         ENDIF
-        IF _resumeAddress != NULL
-            _resumeAddress := RemapAddress(_resumeAddress,numbers)
+        IF _restartStatement != NULL
+            _restartStatement := RemapAddress(_restartStatement,numbers)
         ENDIF
-        IF _resumeNext != NULL
-            _resumeNext := RemapAddress(_resumeNext,numbers)
-        ENDIF
-        IF _errorHandlerLine != 0 .AND. numbers:TryGetValue(_errorHandlerLine,OUT VAR handlerLine)
-            _errorHandlerLine := handlerLine
-        ENDIF
+        _runtime:Errors:Relocate({ address => RemapAddress(address,numbers) })
         _runtime:ExecutionStack:Relocate({ address => RemapAddress(address,numbers) })
     END METHOD
 

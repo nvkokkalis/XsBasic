@@ -11,8 +11,9 @@ PUBLIC SEALED PARTIAL CLASS BasicRuntime
     INTERNAL PROPERTY Program AS BasicProgram AUTO GET SET := BasicProgram{}
     INTERNAL PROPERTY ProgramProtected AS LOGIC AUTO GET SET
     INTERNAL PROPERTY DirectMode AS LOGIC AUTO GET SET := TRUE
-    PUBLIC PROPERTY ErrorCode AS INT AUTO GET INTERNAL SET
-    PUBLIC PROPERTY ErrorLine AS INT AUTO GET INTERNAL SET
+    INTERNAL PROPERTY Errors AS BasicErrorState AUTO GET := BasicErrorState{}
+    PUBLIC PROPERTY ErrorCode AS INT => Errors:Code
+    PUBLIC PROPERTY ErrorLine AS INT => Errors:Line
     PUBLIC PROPERTY Random AS BasicRandom AUTO GET := BasicRandom{}
     INTERNAL PROPERTY ExecutionStack AS BasicExecutionStack AUTO GET
 
@@ -30,7 +31,7 @@ PUBLIC SEALED PARTIAL CLASS BasicRuntime
         SELF:Printers := printers
         GuestMemory := BasicGuestMemory{variables,terminal:Video}
         ExecutionStack := BasicExecutionStack{variables:Memory}
-        Numeric := BasicNumericContext{terminal}
+        Numeric := BasicNumericContext{terminal,Errors}
         variables:NumericContext := Numeric
     END CONSTRUCTOR
 
@@ -44,6 +45,7 @@ PUBLIC SEALED PARTIAL CLASS BasicRuntime
     PUBLIC METHOD ClearLanguageState() AS VOID
         _hostedFunctions:Clear()
         ExecutionStack:Clear()
+        Errors:Reset()
         Random:Reset()
         Terminal:Graphics:ResetDrawing()
     END METHOD

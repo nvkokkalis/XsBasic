@@ -20,7 +20,7 @@ Phase 3 is complete for the planned program formats and editing implementation. 
 
 Phase 4 is complete for the planned advanced graphics and guest-storage implementation. Debug and Release build with zero warnings/errors, and all 255 tests pass (249 Core and 6 Windows presentation). Both Release executables passed nine EGA color runs apiece, covering ASCII/FF/FE programs at 64/128/256 KiB, and five additional profile runs apiece, covering EGA monochrome at each capacity, CGA and MDA. The programs verified sprite and raw-memory graphics, binary memory images, retrace waits, printer markers and SYSTEM. The native presentation tests also verify that actual sprite, plane and palette changes reach the rendered bitmap in every BAS format. Remaining authentic hardware, workspace and language semantics are tracked in the later phases.
 
-**Next action:** Complete error trapping, ERR/ERL, RESUME and the CLEAR, STOP, END, CONT and interruption lifecycle, using the ordered execution stack.
+**Next action:** Verify the integrated Phase 5 implementation in Debug and Release, exercise both hosts and all three BAS formats, and update the milestone baseline and Phase 6 entry point.
 
 ## Implementation phases
 
@@ -82,7 +82,7 @@ Phase 4 is complete for the planned advanced graphics and guest-storage implemen
 - [x] Variables, arrays, CP437 string operations, ordinary MID$ assignment and LSET/RSET, DATA cursor, READ and console INPUT.
 - [x] Shared ordered execution stack, loop matching and all ordinary control-flow forms, including relocatable return and loop addresses.
 - [x] Byte-backed DEF FN definitions, parameter blocks, nested invocation and garbage collection.
-- [ ] Error and execution lifecycle, ERR/ERL, ON ERROR, RESUME, CLEAR, STOP/END/CONT and interruption.
+- [x] Error and execution lifecycle, ERR/ERL, ON ERROR, RESUME, CLEAR, STOP/END/CONT and interruption.
 - [ ] Integrated Debug/Release, CLI and native desktop verification in ASCII/FF/FE formats, compatibility review and milestone documentation.
 
 ### Phase 6 — Files and DOS
@@ -118,6 +118,8 @@ For each independently testable implementation step:
 Keep failing or incomplete steps open with the observed blocker and next action. Record completed work and verification commands below.
 
 ## Progress and decisions
+
+- 2026-12-27 — Errors and continuation increment (309 tests passed, zero Debug build warnings/errors). Reviewed GWMAIN ERROR/ERESET/ERRMOR/ERRESM/RESUME/IFS/GONE2/PRGEND, BIMISC OMERR/STKERR/STOPRG/ENDST/ENDCON/CONT/CLEARC and the later ERR/ERL/CONT reference. BasicErrorState owns the numbered registers, configured handler and active fault, with a reported line independent of the saved statement and syntax-editor position. ON ERROR GOTO 0 reissues the original fault, nested handler errors report their own location, direct traps resume the direct statement stream and inline IF retries use the saved statement boundary. Actual OMERR clears persistent control frames, while explicit ERROR 7 uses the ordinary error path. STOP and breaks retain the active trap and continuation, END leaves the trap, and stored errors and implicit program end establish continuation positions. Direct inspection preserves the stored continuation, and stored CONT raises error 17 according to the later reference. CLEAR resets registers, handlers, frames and continuation. Tests cover unknown codes, direct syntax registers, inline branch resume, stopped and renumbered handlers, original fault retry, distinct memory-error paths and implicit end. Exact syntax-editor register clearing and unusual direct-buffer reuse remain authentic 3.23 differential work. Integrated Phase 5 verification is next.
 
 - 2026-12-27 — DEF FN guest-storage increment (299 tests passed, zero Debug build warnings/errors). Reviewed GWEVAL DEFNC3/GETFNM/FNDOER/ASGMOR/POPASG/FINVLS, BIPTRG parameter lookup, GWDATA PRMSIZ and BISTRS GARBA2. The function name occupies a typed scalar record with its high-bit name flag and a two-byte pointer into the stored definition. DEF allocates dummy variables and defers formula syntax and result conversion to invocation. FN resolves the guest definition before evaluating arguments, coerces each argument in caller scope and builds the 100-byte parameter table in reverse order. BasicParameterStorage keeps active and building tables in the modeled guest work area, links saved outer blocks through the shared stack and roots their string descriptors during collection. Returning a variable string produces a surviving temporary. Recursion accounts for the shared guest stack and safely converts host stack exhaustion to BASIC error 7. Tests cover guest header/pointer bytes, RENUM, POKE-modified definitions, deferred errors, VARPTR, nested scopes and garbage collection, duplicate/formal default types, block capacity and undefined-call evaluation order. The public token-list runtime definition API is retained. Exact physical workspace offsets and pending-argument stack layout remain authentic differential checks. Error and lifecycle handling are next.
 

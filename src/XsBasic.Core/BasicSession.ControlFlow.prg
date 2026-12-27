@@ -278,6 +278,7 @@ PUBLIC PARTIAL CLASS BasicSession
         _lineNumber := condition:LineNumber
         _runtime:DirectMode := _lineNumber < 0
         _currentStatement := condition
+        _restartStatement := condition
         VAR scan := BasicParser{TokensAt(condition),_runtime,condition:TokenIndex+1,cancellation}
         scan:ProgramBodyAddress := _variables:Memory:BodyAddress(_lineNumber)
         _currentParser := scan

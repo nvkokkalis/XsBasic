@@ -12,6 +12,8 @@ PUBLIC CLASS MbfTests
         VAR raw := <BYTE>{1,0,0,0,0,0,0,129}
         Assert.Equal(raw,BasicMbf.FromBytes(raw):ToBytes())
         Assert.Equal(0.0,BasicMbf.FromBytes(<BYTE>{255,255,255,0}):AsDouble())
+        // The unused mantissa of an MBF zero can contain sprite bytes.
+        Assert.Equal(<BYTE>{255,23,128,0},BasicMbf.FromBytes(<BYTE>{255,23,128,0}):ToBytes())
     END METHOD
 
     [Fact];

@@ -96,25 +96,21 @@ PUBLIC STATIC CLASS BasicFunctions
         CASE "VAL"
             RETURN ParseVal(value:StringValue())
         CASE "MKI$"
-            VAR n := BasicArithmetic.IntegerValue(value)
-            RETURN BasicValue{BasicText.Decode(<BYTE>{(BYTE)(n & 255),(BYTE)((n >> 8) & 255)})}
+            RETURN BasicValue{BasicText.Decode(BasicValueBytes.EncodeNumeric(value,'%'))}
         CASE "MKS$"
-            RETURN BasicValue{BasicText.Decode(value:AsMbf(24):ToBytes())}
+            RETURN BasicValue{BasicText.Decode(BasicValueBytes.EncodeNumeric(value,'!'))}
         CASE "MKD$"
-            RETURN BasicValue{BasicText.Decode(value:AsMbf(56):ToBytes())}
+            RETURN BasicValue{BasicText.Decode(BasicValueBytes.EncodeNumeric(value,'#'))}
         CASE "CVI"
         CASE "CVS"
         CASE "CVD"
             VAR bytes := BasicText.Encode(value:StringValue())
-            VAR required := IIF(name == "CVI",2,IIF(name == "CVS",4,8))
+            VAR kind := IIF(name == "CVI",'%',IIF(name == "CVS",'!','#'))
+            VAR required := BasicValueBytes.Size(kind)
             IF bytes:Length < required
                 THROW BasicRuntimeException{"Illegal function call"}
             ENDIF
-            IF name == "CVI"
-                VAR n := (INT)bytes[0]+((INT)bytes[1] << 8)
-                RETURN BasicValue{IIF(n > 32767,n-65536,n),'%'}
-            ENDIF
-            RETURN BasicValue{BasicMbf.FromBytes(bytes:Take(required):ToArray())}
+            RETURN BasicValueBytes.ReadNumeric(bytes,0,kind)
         CASE "HEX$"
         CASE "OCT$"
             VAR n := Math.Round(value:Numeric(),MidpointRounding.AwayFromZero)

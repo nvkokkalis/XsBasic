@@ -36,6 +36,18 @@ PUBLIC CLASS VariableAndDataTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD ArrayCopiesPreserveRawIntegerAndMbfBytes() AS VOID
+        USING VAR output := StringWriter{}
+        VAR session := BasicSession{output}
+        VAR cancellation := CancellationToken.None
+        // DSKCOM CV/MK and GWMAIN LET copy the bytes of a same-type value.
+        Assert.True(session:SubmitLine("DIM A!(1,1),B#(1),I%(1):Z$=CHR$(255)+CHR$(23)+CHR$(128)+CHR$(0)",cancellation))
+        Assert.True(session:SubmitLine("A!(1,0)=CVS(Z$):N!=A!(1,0):B#(1)=CVD(Z$+Z$):I%(1)=CVI(Z$)",cancellation))
+        Assert.True(session:SubmitLine("SWAP N!,A!(0,1):PRINT A!(1,0)=0;MKS$(A!(0,1))=Z$;MKD$(B#(1))=Z$+Z$;I%(1)",cancellation))
+        Assert.Equal("-1 -1 -1  6143 "+Environment.NewLine,output:ToString())
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD ReadsUnreachableDataAndRestoresByLine() AS VOID
         USING VAR output := StringWriter{}
         VAR session := BasicSession{output}

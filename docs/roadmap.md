@@ -6,10 +6,10 @@
 |---|---|---|
 | Lexing | Keywords, identifiers, literals, comments, DATA, colon boundaries, line numbers and limits | Standard byte-token catalog, canonical stored-line listing, exact MBF payloads, line-reference metadata and logical-line limits tested. Remaining lexical edge cases are in Phase 5. |
 | Expressions | Precedence, types, comparisons, logical operations, MBF, exact formatting | MBF storage/core operations, precedence and initial free formatting tested; edge rounding pending |
-| Variables | LET, DEFINT/DEFSNG/DEFDBL/DEFSTR, DIM, OPTION BASE, ERASE, SWAP, COMMON | Initial defaults, arrays, ERASE/SWAP tested; COMMON pending |
+| Variables | LET, DEFINT/DEFSNG/DEFDBL/DEFSTR, DIM, OPTION BASE, ERASE, SWAP, COMMON | Contiguous numeric arrays, first-subscript-fastest ordering, typed values and raw MBF copies tested. Guest descriptors, aggregate allocation and COMMON pending. |
 | String functions | ASC, CHR$, LEN, LEFT$, RIGHT$, MID$, INSTR, SPACE$, STRING$, STR$, VAL | Initial implementation and tests |
 | Numeric functions | ABS, ATN, CDBL, CINT, COS, CSNG, EXP, FIX, HEX$, INT, LOG, OCT$, SGN, SIN, SQR, TAN, RND, RANDOMIZE | Core functions and RND sequence tested; RANDOMIZE edge cases and exact math algorithms pending |
-| Numeric data | CVI, CVS, CVD, MKI$, MKS$, MKD$ | Implemented and tested with MBF byte fixtures |
+| Numeric data | CVI, CVS, CVD, MKI$, MKS$, MKD$ | Shared byte codec tested with signed integer, MBF precision and noncanonical zero payload fixtures. |
 | Data and functions | DATA, READ, RESTORE, DEF FN, FN | DATA/READ/RESTORE and DEF FN initial behavior tested |
 | Execution | IF/THEN/ELSE, GOTO, GOSUB, RETURN, ON jumps, FOR/NEXT, WHILE/WEND, STOP, CONT, END | Initial IF, GOTO/GOSUB/RETURN, ON jumps, FOR/NEXT, WHILE/WEND, STOP/CONT and END tested; full edge behavior pending |
 | Errors | ERROR, ON ERROR, ERR, ERL, RESUME, ERDEV, ERDEV$, EXTERR | Initial numbered errors/trap/resume tested; device errors and saturation pending |

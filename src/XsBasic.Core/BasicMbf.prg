@@ -9,11 +9,13 @@ PUBLIC SEALED CLASS BasicMbf
     PUBLIC PROPERTY Mantissa AS BigInteger AUTO GET
     PUBLIC PROPERTY Scale AS INT AUTO GET
     PUBLIC PROPERTY Precision AS INT AUTO GET
+    PRIVATE INITONLY _zeroEncoding AS BYTE[]
 
-    PRIVATE CONSTRUCTOR(mantissa AS BigInteger, scale AS INT, precision AS INT)
+    PRIVATE CONSTRUCTOR(mantissa AS BigInteger, scale AS INT, precision AS INT, zeroEncoding := NULL AS BYTE[])
         SELF:Mantissa := mantissa
         SELF:Scale := scale
         SELF:Precision := precision
+        _zeroEncoding := zeroEncoding
     END CONSTRUCTOR
 
     PUBLIC STATIC METHOD FromRational(numerator AS BigInteger, denominator AS BigInteger, scale AS INT, precision AS INT) AS BasicMbf
@@ -115,7 +117,9 @@ PUBLIC SEALED CLASS BasicMbf
         VAR precision := (bytes:Length-1)*8
         VAR exponent := (INT)bytes[bytes:Length-1]
         IF exponent == 0
-            RETURN BasicMbf{BigInteger.Zero,0,precision}
+            // An exponent of zero is numerically zero, irrespective of the
+            // other bytes. GET, CVx and variable copies must preserve them.
+            RETURN BasicMbf{BigInteger.Zero,0,precision,(BYTE[])bytes:Clone()}
         ENDIF
         LOCAL fraction := BigInteger.Zero AS BigInteger
         FOR VAR index := bytes:Length-2 DOWNTO 0
@@ -133,7 +137,7 @@ PUBLIC SEALED CLASS BasicMbf
     PUBLIC METHOD ToBytes() AS BYTE[]
         VAR bytes := BYTE[]{Precision/8+1}
         IF Mantissa.IsZero
-            RETURN bytes
+            RETURN IIF(_zeroEncoding == NULL,bytes,(BYTE[])_zeroEncoding:Clone())
         ENDIF
         VAR fraction := BigInteger.Abs(Mantissa)-(BigInteger.One << (Precision-1))
         FOR VAR index := 0 UPTO bytes:Length-2

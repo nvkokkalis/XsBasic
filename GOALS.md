@@ -23,7 +23,7 @@ Initial handlers cover 68 of 118 in-scope statement reference entries and 46 of 
 
 ### Immediate objective
 
-Phases 0–3 are implemented and verified against reference-based tests and runtime smoke programs. Begin Phase 4 with contiguous numeric arrays, graphics GET/PUT, PALETTE USING and VARPTR$ macro substitutions. Continue with modeled guest memory and display-memory access, the remaining adapter memory configurations, language semantics, data files/DOS and peripherals. Follow [PLANS.md](PLANS.md).
+Phases 0–3 are implemented and verified against reference-based tests and runtime smoke programs. Phase 4 will complete graphics GET/PUT and PALETTE USING, establish writable byte-backed BASIC data and program storage with memory-image files and VARPTR$ macros, and share packed display memory between the graphics primitives, video ports and renderer. Support the documented 64, 128 and 256 KiB EGA configurations. Then continue with language semantics, data files/DOS and peripherals. Follow [PLANS.md](PLANS.md).
 
 ### Compatibility boundaries
 

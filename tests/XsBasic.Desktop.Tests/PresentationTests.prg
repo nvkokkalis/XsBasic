@@ -1,4 +1,5 @@
 USING System
+USING System.Collections.Generic
 USING System.Drawing
 USING System.IO
 USING System.Runtime.ExceptionServices
@@ -10,6 +11,25 @@ NAMESPACE XsBasic.Desktop.Tests
 
 FUNCTION Start() AS VOID
 END FUNCTION
+
+// Let device deadlines advance deterministically while a BASIC program is
+// running. Process smoke checks also execute the fixture with real time.
+INTERNAL SEALED CLASS DeviceFixtureClock INHERIT TimeProvider
+    PRIVATE _utc := DateTimeOffset{2024,2,28,12,34,56,TimeSpan.Zero} AS DateTimeOffset
+    PRIVATE _timestamp AS INT64
+
+    PUBLIC OVERRIDE PROPERTY TimestampFrequency AS INT64 => TimeSpan.TicksPerSecond
+    PUBLIC OVERRIDE PROPERTY LocalTimeZone AS TimeZoneInfo => TimeZoneInfo.Utc
+
+    PUBLIC OVERRIDE METHOD GetUtcNow() AS DateTimeOffset
+        RETURN _utc.AddTicks(_timestamp)
+    END METHOD
+
+    PUBLIC OVERRIDE METHOD GetTimestamp() AS INT64
+        _timestamp += 20*TimeSpan.TicksPerMillisecond
+        RETURN _timestamp
+    END METHOD
+END CLASS
 
 PUBLIC CLASS PresentationTests
     [Fact];
@@ -304,6 +324,49 @@ PUBLIC CLASS PresentationTests
             Assert.True(session:SubmitLine("SCREEN 9",CancellationToken.None))
             display:PresentFrame(terminal:CaptureDisplaySnapshot(),TRUE,FALSE)
             Assert.True(session:SubmitLine("IF PEN(3)<>0 THEN ERROR 5",CancellationToken.None))
+        })
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD DeviceEventsAndGuestPortsReachTheNativeRasterInEveryProgramFormat() AS VOID
+        RunOnSta({ =>
+            VAR fixturePath := Path.Combine(AppContext.BaseDirectory,"Fixtures","Phase7Devices.bas")
+            VAR program := BasicProgramCodec.Load(fixturePath)
+            USING VAR display := BasicDisplayControl{}
+            display:Size := Size{660,500}
+            VAR endpoints := Dictionary<INT,Func<BasicSerialSettings,INT,IBasicSerialEndpoint>>{}
+            endpoints:Add(1,{ settings,capacity => BasicLoopbackSerialEndpoint{capacity} })
+            endpoints:Add(2,{ settings,capacity => BasicLoopbackSerialEndpoint{capacity} })
+            FOREACH format AS BasicProgramFormat IN <BasicProgramFormat>{BasicProgramFormat.Ascii,BasicProgramFormat.Tokenized,BasicProgramFormat.@@Protected}
+                VAR folder := Directory.CreateTempSubdirectory("xsbasic-phase7-"):FullName
+                VAR filename := Path.Combine(folder,"MAIN.BAS")
+                TRY
+                    BasicProgramCodec.Save(program,filename,format)
+                    USING VAR spool := MemoryStream{}
+                    USING VAR transcript := StringWriter{}
+                    VAR publisher := BasicDisplayPublisher{}
+                    VAR terminal := BasicTextTerminal{TextReader.Null,transcript,publisher}
+                    VAR peripherals := BasicPeripheralOptions{DeviceFixtureClock{},NULL,16,endpoints}
+                    VAR options := BasicSessionOptions{3,128,NULL,' ',NULL,peripherals}
+                    USING VAR session := BasicSession{terminal,BasicPrinters{spool},FALSE,options}
+                    USING VAR cancellation := CancellationTokenSource{TimeSpan.FromSeconds(4)}
+                    Assert.True(session:RunFile(filename,cancellation:Token),format:ToString()+" "+transcript:ToString()+BasicText.Decode(spool:ToArray()))
+                    Assert.True(session:ExitRequested)
+                    Assert.Equal(BasicText.Encode(e"PHASE7 OK\r\n"),spool:ToArray())
+                    VAR frame := Assert.IsType<BasicIndexedSnapshot>(publisher:Latest)
+                    Assert.Equal((BYTE)4,frame:Pixels[100*320+80])
+                    Assert.Equal((BYTE)2,frame:Pixels[100*320+160])
+                    Assert.Equal((BYTE)1,frame:Pixels[100*320+240])
+                    display:PresentFrame(frame,TRUE,FALSE)
+                    USING VAR raster := DrawDisplay(display)
+                    Assert.Equal(BasicVideoPalette.Ega[4],raster:GetPixel(100,250):ToArgb())
+                    Assert.Equal(BasicVideoPalette.Ega[2],raster:GetPixel(330,250):ToArgb())
+                    Assert.Equal(BasicVideoPalette.Ega[1],raster:GetPixel(550,250):ToArgb())
+                FINALLY
+                    File.Delete(filename)
+                    Directory.Delete(folder)
+                END TRY
+            NEXT
         })
     END METHOD
 

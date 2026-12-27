@@ -181,6 +181,39 @@ PUBLIC CLASS ReferenceTerminalFormTests
     END METHOD
 
     [Theory];
+    [InlineData(7,2,1)];
+    [InlineData(10,3,1)];
+    [InlineData(28,2,2)];
+    [InlineData(13,2,1)];
+    PUBLIC METHOD NamedScreenWidthWrapsBeforeEmbeddedControls(character AS INT, row AS INT, column AS INT) AS VOID
+        // GIOSCN SCNOL1/SCNOL2 applies the file width to the next byte,
+        // including controls, except CR and an already filtered LF.
+        USING VAR output := StringWriter{}
+        USING VAR screen := StringWriter{}
+        VAR terminal := BasicTextTerminal{TextReader.Null,output,BasicVideoProfile.Ega,NULL,TRUE,screen,TRUE,TRUE}
+        USING VAR session := BasicSession{terminal}
+        Submit(session,e"KEY OFF:CLS:OPEN \"SCRN:\" FOR OUTPUT AS 1:WIDTH #1,3")
+        Submit(session,e"PRINT #1,\"ABC\"+CHR$("+character:ToString()+");")
+        Submit(session,"IF CSRLIN<>"+row:ToString()+" OR POS(0)<>"+column:ToString()+" OR SCREEN(1,3)<>67 THEN ERROR 5")
+        VAR expected := "ABC"+IIF(character == 13,"",e"\r\n")+((CHAR)character):ToString()
+        Assert.Equal(expected,screen:ToString())
+        Assert.Empty(output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD NamedScreenWidthKeepsCrLfAndPhysicalWrapRules() AS VOID
+        USING VAR output := StringWriter{}
+        VAR terminal := BasicTextTerminal{TextReader.Null,output}
+        USING VAR session := BasicSession{terminal}
+        Submit(session,e"KEY OFF:WIDTH 40:CLS:OPEN \"SCRN:\" FOR OUTPUT AS 1:WIDTH #1,3")
+        Submit(session,e"PRINT #1,\"ABC\"+CHR$(13)+CHR$(10)+\"D\";")
+        Submit(session,"IF CSRLIN<>2 OR POS(0)<>2 OR SCREEN(2,1)<>68 THEN ERROR 5")
+        Assert.Equal(e"ABC\r\nD",output:ToString())
+        Submit(session,e"CLS:WIDTH #1,40:PRINT #1,STRING$(41,65);")
+        Submit(session,"IF CSRLIN<>2 OR POS(0)<>2 OR SCREEN(1,40)<>65 OR SCREEN(2,1)<>65 THEN ERROR 5")
+    END METHOD
+
+    [Theory];
     [InlineData("A$=INPUT$(1)",TRUE)];
     [InlineData("A$=INPUT$(1)",FALSE)];
     [InlineData("LINE INPUT A$",TRUE)];

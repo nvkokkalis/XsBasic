@@ -74,7 +74,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
     END METHOD
 
     PRIVATE METHOD WriteSequentialByte(character AS BYTE, cancellation AS CancellationToken) AS VOID
-        IF !IsPrinter .AND. !IsRawSerialOutput .AND. character >= 32 .AND. Width != 255 .AND. Column >= Width
+        IF Spec:Device != BasicFileDevice.Screen .AND. !IsPrinter .AND. !IsRawSerialOutput .AND. character >= 32 .AND. Width != 255 .AND. Column >= Width
             NewLine(cancellation)
         ENDIF
         WriteByte(character,cancellation)
@@ -101,7 +101,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
                 WriteDiskByte(character)
             ENDIF
         CASE BasicFileDevice.Screen
-            _terminal:WriteScreen(BasicText.Decode(<BYTE>{character}))
+            _terminal:WriteScreenFileByte(character,Width)
         CASE BasicFileDevice.ConsoleOutput
             IF character != 255
                 _terminal:WriteRawConsole(<BYTE>{character})

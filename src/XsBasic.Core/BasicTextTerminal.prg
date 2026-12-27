@@ -425,6 +425,13 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
         WriteTerminalText(text,_screenOutput)
     END METHOD
 
+    INTERNAL METHOD WriteScreenFileByte(character AS BYTE, fileWidth AS INT) AS VOID
+        IF _video:ScreenFileNeedsWrap(character,fileWidth)
+            WriteScreen(e"\r\n")
+        ENDIF
+        WriteScreen(BasicText.Decode(<BYTE>{character}))
+    END METHOD
+
     PRIVATE METHOD WriteTerminalText(text AS STRING, writer AS TextWriter) AS VOID
         VAR bytes := BasicText.Encode(text)
         writer:Write(text)

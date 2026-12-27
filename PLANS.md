@@ -56,7 +56,7 @@ Phase 9 is complete. Debug and Release build with zero warnings/errors and all 6
 
 Phase 10 addresses the third manual audit. The Release baseline still passes all 668 tests. Interpreter probes identified binary program and memory-image transfer errors, named screen width handling, guest-injected key traps, suspended PEN/STRIG event reads and BIOS data/register discrepancies. Complete the independently testable increments below, starting with binary transfers.
 
-The Phase 10 binary-transfer increment passes all 677 Debug tests (657 Core and 20 desktop), with zero build warnings/errors. An actual Debug CLI run loaded the declared FD payload including Ctrl+Z, ignored trailing bytes and produced exact binary printer bytes. Narrow screen-file output is next.
+The Phase 10 binary-transfer increment passes all 677 Debug tests (657 Core and 20 desktop), with zero build warnings/errors. An actual Debug CLI run loaded the declared FD payload including Ctrl+Z, ignored trailing bytes and produced exact binary printer bytes. The screen-file increment passes all 682 Debug tests (662 Core and 20 desktop). CLI cursor and character queries agree with the GIOSCN control-byte width rule. Guest keyboard and peripheral event handling is next.
 
 **Next action** — Maintain the reference-tested milestone. When an authentic GW-BASIC 3.23 executable or original hardware becomes available, perform the targeted comparisons in [docs/authentic-comparison.md](docs/authentic-comparison.md), focusing on the 34 remaining reference-dependent form groups and modeled host/device details. Incorporate newly established behavior in tested, individually committed increments.
 
@@ -173,7 +173,7 @@ Keep the native Windows window as the complete interactive text/graphics termina
 ### Phase 10 — Device, event and BIOS compatibility corrections
 
 - [x] Use the guest file encoding for binary program and memory-image transfers. Preserve raw FF/FE/FD bytes for printer and finite character-device transfers, distinguish serial BIN from formatted output, and read BLOAD's declared payload without requiring a following EOF.
-- [ ] Apply GIOSCN's narrow SCRN: width and CR/LF processing to individual screen bytes, including control characters.
+- [x] Apply GIOSCN's narrow SCRN: width and CR/LF processing to individual screen bytes, including control characters.
 - [ ] Observe guest-injected BIOS keyboard words before macro expansion and event dispatch. Consume suspended PEN/STRIG requests through the corresponding read functions.
 - [ ] Provide writable BIOS configuration and video-data shadows, initialize the conventional-memory size, and use the IBM CGA mode-set register values. Keep adapter state and BIOS bookkeeping consistent through modeled BASIC operations.
 - [ ] Extend the acceptance fixture and reference inventory, verify both hosts and all three BAS formats in Debug and Release, and record remaining authentic comparison questions.
@@ -195,6 +195,8 @@ For each independently testable implementation step:
 Keep failing or incomplete steps open with the observed blocker and next action. Record completed work and verification commands below.
 
 ## Progress and decisions
+
+- 2026-12-27 — Phase 10 screen-file increment (682 Debug tests passed, zero build warnings/errors). Reviewed GIOSCN SCNOL1/SCNOL2/SCNSCR and SCNGPS. Named SCRN: output now uses the raw screen cursor and file width before each byte, including BEL, LF and cursor movement. CR/LF filtering, physical wrapping and inserted line endings share BasicTextTerminal's screen output and logical editor state. Theory fixtures cover the control bytes and exact attached-screen output with redirected stdout. An actual Debug CLI run returned 2,1,67 after BEL and 3,1 after standalone LF at width three.
 
 - 2026-12-27 — Phase 10 binary-transfer increment (677 Debug tests passed, zero build warnings/errors). Reviewed GIO86 BSAVE/BLOAD/INPBLK/FSTLOD/SCDBIN, GIODSK DSKSIN, GIOLPT LPTSOT, GIOCOM COMSIN/COMEOF/COMCLS/COMSOT and GIOKYB KYBSIN. Slot zero marks binary transfers in the guest file code. BLOAD validates the header and reads exactly the payload before writing guest memory. Finite FF/FE device streams retain embedded Ctrl+Z with a workspace bound and cancellable reads. LPT raw writes preserve the spool bytes and column, and serial formatting observes the explicit BIN option and binary close-time behavior. Tests verify both binary encodings, malformed and empty FD blocks, live serial completion, cancellation and slot reuse. An actual CLI run verified 65,26,66 from the FD fixture with trailing data and exact FD printer bytes. Continuous binary communications program framing remains an authentic comparison question.
 

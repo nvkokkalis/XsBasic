@@ -4642,11 +4642,13 @@
             "XsBasic.Tests.ReferenceTerminalFormTests.PrintShorthandAndEmptyOutputListsUseTheSameFormatter",
             "XsBasic.Tests.PrintUsingTests.StringFieldsEscapesAndRepeatedFormat",
             "XsBasic.Tests.PrintUsingTests.NumericFieldsUseSignsGroupingCurrencyAndOverflowMarkers",
-            "XsBasic.Tests.SequentialFileTests.UsingFixedBytesAndPartialInputErrorsKeepTheirFileState"
+            "XsBasic.Tests.SequentialFileTests.UsingFixedBytesAndPartialInputErrorsKeepTheirFileState",
+            "XsBasic.Tests.ReferenceTerminalFormTests.NamedScreenWidthWrapsBeforeEmbeddedControls",
+            "XsBasic.Tests.ReferenceTerminalFormTests.NamedScreenWidthKeepsCrLfAndPhysicalWrapRules"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #PRINT",
-            "GIO86 PRINT/COMPRT/TABER; MATH1 FOUT; PRINT USING format scan"
+            "GIO86 PRINT/COMPRT/TABER; MATH1 FOUT; PRINT USING format scan; GIOSCN SCNOL1/SCNOL2"
           ]
         },
         {
@@ -5865,11 +5867,13 @@
           "status": "verified",
           "tests": [
             "XsBasic.Tests.PrinterTests.PrinterWidthWrapsAndCommaZonesWorkBelowFourteenColumns",
-            "XsBasic.Tests.SequentialFileTests.FileWidthNumericPrefixesAndNestedFixedInput"
+            "XsBasic.Tests.SequentialFileTests.FileWidthNumericPrefixesAndNestedFixedInput",
+            "XsBasic.Tests.ReferenceTerminalFormTests.NamedScreenWidthWrapsBeforeEmbeddedControls",
+            "XsBasic.Tests.ReferenceTerminalFormTests.NamedScreenWidthKeepsCrLfAndPhysicalWrapRules"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #WIDTH-files",
-            "GIO86 WIDTH; GIOLPT LPTGWD"
+            "GIO86 WIDTH; GIOLPT LPTGWD; GIOSCN SCNOL1/SCNOL2/SCNSCR"
           ]
         },
         {

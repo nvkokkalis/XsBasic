@@ -129,6 +129,14 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         END GET
     END PROPERTY
 
+    INTERNAL METHOD ScreenFileNeedsWrap(character AS BYTE, fileWidth AS INT) AS LOGIC
+        // GIOSCN SCNOL1/SCNOL2 filters CR/LF before testing the named
+        // screen file's width. SCNSCR also exempts the last physical
+        // column, which the screen driver handles with its own wrap rule.
+        RETURN fileWidth < Width .AND. _column >= fileWidth .AND. _column+1 != Width .AND. ;
+            character != 13 .AND. (character != 10 .OR. !_lastWasCr)
+    END METHOD
+
     PUBLIC METHOD WriteBytes(bytes AS BYTE[]) AS VOID
         IF bytes:Length == 0
             RETURN

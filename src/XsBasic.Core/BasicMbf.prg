@@ -228,84 +228,12 @@ PUBLIC SEALED CLASS BasicMbf
         RETURN FromRational(whole,BigInteger.One,0,Precision)
     END METHOD
 
-    // Free-format output follows the seven/sixteen digit budget of
-    // MATH1.ASM FOFMT. Use the exact mantissa for decimal extraction.
     PUBLIC METHOD FormatGeneral() AS STRING
-        IF Mantissa.IsZero
-            RETURN "0"
-        ENDIF
-        VAR exponent := DecimalExponent()
-        VAR digitBudget := IIF(Precision == 24,7,16)
-        VAR rounded := RoundedDecimalMagnitude(digitBudget-1-exponent)
-        IF rounded >= BigInteger.Pow(10,digitBudget)
-            rounded /= 10
-            exponent++
-        ENDIF
-        VAR digits := rounded:ToString(CultureInfo.InvariantCulture):TrimEnd('0')
-        VAR sign := IIF(Mantissa.Sign < 0,"-","")
-        IF exponent >= digitBudget .OR. (exponent < 0 .AND. digits:Length-1-exponent > digitBudget)
-            VAR mantissaText := digits:Substring(0,1)
-            IF digits:Length > 1
-                mantissaText += "."+digits:Substring(1)
-            ENDIF
-            RETURN sign+mantissaText+IIF(Precision == 24,"E","D")+IIF(exponent < 0,"-","+")+Math.Abs(exponent):ToString("00",CultureInfo.InvariantCulture)
-        ENDIF
-        VAR decimalPoint := exponent+1
-        IF decimalPoint <= 0
-            RETURN sign+"."+String{'0',-decimalPoint}+digits
-        ENDIF
-        IF decimalPoint >= digits:Length
-            RETURN sign+digits+String{'0',decimalPoint-digits:Length}
-        ENDIF
-        RETURN sign+digits:Substring(0,decimalPoint)+"."+digits:Substring(decimalPoint)
+        RETURN BasicDecimalOutput.General(SELF)
     END METHOD
 
-    PRIVATE METHOD Magnitude(numerator OUT BigInteger, denominator OUT BigInteger) AS VOID
-        numerator := BigInteger.Abs(Mantissa)
-        denominator := BigInteger.One
-        IF Scale >= 0
-            numerator := numerator << Scale
-        ELSE
-            denominator := denominator << -Scale
-        ENDIF
-    END METHOD
-
-    INTERNAL METHOD DecimalExponent() AS INT
-        IF Mantissa.IsZero
-            RETURN 0
-        ENDIF
-        Magnitude(OUT VAR numerator,OUT VAR denominator)
-        VAR exponent := (INT)Math.Floor(Math.Log10(Math.Abs(AsDouble())))
-        DO WHILE ComparePowerOfTen(numerator,denominator,exponent) < 0
-            exponent--
-        ENDDO
-        DO WHILE ComparePowerOfTen(numerator,denominator,exponent+1) >= 0
-            exponent++
-        ENDDO
-        RETURN exponent
-    END METHOD
-
-    // Decimal formatting in MATH1/MATH2 rounds magnitudes at a decimal
-    // position before inserting punctuation, signs and padding.
-    INTERNAL METHOD RoundedDecimalMagnitude(places AS INT) AS BigInteger
-        Magnitude(OUT VAR numerator,OUT VAR denominator)
-        IF places >= 0
-            numerator *= BigInteger.Pow(10,places)
-        ELSE
-            denominator *= BigInteger.Pow(10,-places)
-        ENDIF
-        VAR rounded := BigInteger.DivRem(numerator,denominator,OUT VAR remainder)
-        IF remainder*2 >= denominator
-            rounded++
-        ENDIF
-        RETURN rounded
-    END METHOD
-
-    PRIVATE STATIC METHOD ComparePowerOfTen(numerator AS BigInteger, denominator AS BigInteger, power AS INT) AS INT
-        IF power >= 0
-            RETURN numerator.CompareTo(denominator*BigInteger.Pow(10,power))
-        ENDIF
-        RETURN (numerator*BigInteger.Pow(10,-power)).CompareTo(denominator)
+    INTERNAL METHOD TruncatedInteger() AS BigInteger
+        RETURN IIF(Scale >= 0,Mantissa << Scale,Mantissa/(BigInteger.One << -Scale))
     END METHOD
     PUBLIC METHOD CompareTo(other AS BasicMbf) AS INT
         VAR common := Math.Min(Scale,other:Scale)

@@ -48,13 +48,9 @@ INTERNAL STATIC CLASS BasicOutputFormatter
         parser:Require("(")
         VAR value := parser:Expression(1)
         parser:Require(")")
-        VAR number := value:AsMbf(IIF(value:Kind == '#',56,24))
-        VAR rounded := number:RoundedDecimalMagnitude(0)*number:Mantissa.Sign
-        IF rounded < -32768 .OR. rounded > 65535
-            THROW BasicRuntimeException{6}
-        ENDIF
+        VAR rounded := BasicArithmetic.WordValue(value)
         // ADRGET admits an unsigned word; TABER treats it as signed.
-        VAR count := IIF(rounded > 32767,0,Math.Max(0,(INT)rounded))
+        VAR count := IIF(rounded > 32767,0,rounded)
         IF isTab
             count := Math.Max(0,count-1)
         ENDIF

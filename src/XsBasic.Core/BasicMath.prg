@@ -62,10 +62,6 @@ INTERNAL STATIC CLASS BasicMath
         RETURN BasicValue{result}
     END METHOD
 
-    INTERNAL STATIC METHOD IntegerPart(value AS BasicMbf) AS BigInteger
-        RETURN IIF(value:Scale >= 0,value:Mantissa << value:Scale,value:Mantissa/(BigInteger.One << -value:Scale))
-    END METHOD
-
     PRIVATE STATIC METHOD AbsValue(value AS BasicMbf) AS BasicMbf
         RETURN IIF(value:Mantissa.Sign < 0,value:Negate(),value)
     END METHOD
@@ -223,7 +219,7 @@ INTERNAL STATIC CLASS BasicMath
         exponent := AbsValue(exponent)
         VAR integral := exponent:Integral(FALSE)
         VAR whole := integral:CompareTo(exponent) == 0
-        VAR integer := IntegerPart(integral)
+        VAR integer := integral:TruncatedInteger()
         VAR negativeFactor := factor:Mantissa.Sign < 0
         IF negativeFactor .AND. (!whole .OR. integer >= (BigInteger.One << precision))
             THROW BasicRuntimeException{5}

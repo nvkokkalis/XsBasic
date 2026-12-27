@@ -181,6 +181,10 @@ INTERNAL SEALED CLASS BasicUsingField
         ENDIF
         VAR number := value:AsMbf(IIF(value:Kind == '#',56,24))
         VAR negative := number:Mantissa.Sign < 0
+        IF !_scientific .AND. IIF(negative,number:Negate(),number):CompareTo(BasicNumericInput.PowerOfTen(16)) >= 0
+            // MATH2 PUF10 falls back to FOUT above the fixed-format range.
+            RETURN "%"+value:NumberText()
+        ENDIF
         VAR sign := IIF(negative,"-",IIF(_leadingPlus,"+",""))
         LOCAL suffix := "" AS STRING
         IF _trailingSign != (CHAR)0
@@ -212,23 +216,13 @@ INTERNAL SEALED CLASS BasicUsingField
     END METHOD
 
     PRIVATE METHOD FixedText(number AS BasicMbf) AS STRING
-        VAR budget := IIF(number:Precision == 24,7,16)
-        VAR places := Math.Min(_fractionDigits,budget-1-number:DecimalExponent())
-        VAR magnitude := number:RoundedDecimalMagnitude(places)*BigInteger.Pow(10,_fractionDigits-places)
+        VAR magnitude := BasicDecimalOutput.FixedMagnitude(number,_fractionDigits)
         RETURN DecimalText(magnitude,_grouping)
     END METHOD
 
     PRIVATE METHOD ScientificText(number AS BasicMbf) AS STRING
         VAR integerPlaces := Math.Max(0,_leftWidth-IIF(_trailingSign == (CHAR)0 .AND. _leftWidth > 0,1,0)-IIF(_currency,1,0))
-        VAR exponent := IIF(number:Mantissa.IsZero,0,number:DecimalExponent()-integerPlaces+1)
-        VAR budget := IIF(number:Precision == 24,7,16)
-        VAR shift := _fractionDigits-exponent
-        VAR places := Math.Min(shift,budget-1-number:DecimalExponent())
-        VAR magnitude := number:RoundedDecimalMagnitude(places)*BigInteger.Pow(10,shift-places)
-        IF !number:Mantissa.IsZero .AND. magnitude >= BigInteger.Pow(10,Math.Max(1,integerPlaces+_fractionDigits))
-            magnitude /= 10
-            exponent++
-        ENDIF
+        VAR magnitude := BasicDecimalOutput.ScientificMagnitude(number,integerPlaces,_fractionDigits,OUT VAR exponent)
         VAR contents := DecimalText(magnitude,FALSE)
         IF integerPlaces == 0 .AND. _fractionDigits > 0 .AND. contents:StartsWith("0.",StringComparison.Ordinal)
             contents := contents:Substring(1)

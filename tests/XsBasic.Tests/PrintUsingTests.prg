@@ -48,4 +48,18 @@ PUBLIC CLASS PrintUsingTests
         VAR nl := Environment.NewLine
         Assert.Equal("A1X"+nl+"H = "+nl+"Type mismatch"+nl+"literal"+nl+"Illegal function call"+nl+"Illegal function call"+nl,output:ToString())
     END METHOD
+
+    [Fact];
+    PUBLIC METHOD UsingRoundsThroughHistoricalMbfScalingStages() AS VOID
+        USING VAR output := StringWriter{}
+        VAR session := BasicSession{output}
+        VAR cancel := CancellationToken.None
+        // MATH2 PUF80/PUF100 and MATH1 DIV10 repeatedly multiply by the
+        // MBF .1 constant before adding .5. The single .015 lies below
+        // the decimal halfway value, but these stages round it to .02.
+        Assert.True(session:SubmitLine(e"PRINT USING \"#.##\";.015:PRINT USING \"#.##\";.055:PRINT USING \"#.##\";-.015",cancel))
+        Assert.True(session:SubmitLine(e"PRINT USING \"####################.##\";1D20",cancel))
+        VAR nl := Environment.NewLine
+        Assert.Equal("0.02"+nl+"0.06"+nl+"-.02"+nl+"% 1D+20"+nl,output:ToString())
+    END METHOD
 END CLASS

@@ -63,6 +63,12 @@ PUBLIC INTERFACE IBasicConsoleLineSource
     METHOD ReadBody(maximumLength AS INT, cancellation AS CancellationToken, readKey AS Func<CancellationToken,BasicKeyStroke?>, suppressEnter AS LOGIC) AS STRING
 END INTERFACE
 
+// Optional physical-console editing protocol. The host owns the physical
+// redraw, while the terminal receives the current body and cursor position.
+PUBLIC INTERFACE IBasicEditableConsoleLineSource
+    METHOD ReadEditedBody(initialText AS STRING, cursorOffset AS INT, maximumLength AS INT, cancellation AS CancellationToken, readKey AS Func<CancellationToken,BasicKeyStroke?>, suppressEnter AS LOGIC, keepCursorOnEnter AS LOGIC, update AS Action<STRING,INT>?) AS STRING
+END INTERFACE
+
 // A host posts keys without waiting. The interpreter is the sole consumer.
 PUBLIC SEALED CLASS BasicKeyboardQueue IMPLEMENTS IBasicKeySource, IDisposable
     PRIVATE INITONLY _keys := BlockingCollection<BasicKeyStroke>{} AS BlockingCollection<BasicKeyStroke>

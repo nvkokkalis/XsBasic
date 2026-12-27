@@ -9,8 +9,8 @@ FUNCTION Start(args AS STRING[]) AS INT
         VAR options := BasicHostOptions{args,!Console.IsInputRedirected .AND. !Console.IsOutputRedirected}
         USING VAR printerStream := options:OpenPrinterStream()
         VAR printers := BasicPrinters{printerStream}
-        USING VAR consoleKeys := IIF(Console.IsInputRedirected,BasicConsoleKeySource.OpenAttached(),BasicConsoleKeySource{})
-        USING VAR screenOutput := IIF(Console.IsOutputRedirected,BasicAttachedConsole.OpenScreen(),NULL)
+        USING VAR screenOutput := BasicAttachedConsole.OpenScreen()
+        USING VAR consoleKeys := IIF(Console.IsInputRedirected,BasicConsoleKeySource.OpenAttached(),BasicConsoleKeySource{NULL,screenOutput})
         USING VAR redirectedInput := IIF(Console.IsInputRedirected,StreamReader{Console.OpenStandardInput(),BasicText.DosEncoding,FALSE,1024,TRUE},NULL)
         USING VAR redirectedOutput := IIF(Console.IsOutputRedirected,StreamWriter{Console.OpenStandardOutput(),BasicText.DosEncoding,1024,TRUE},NULL)
         LOCAL input AS TextReader
@@ -20,7 +20,7 @@ FUNCTION Start(args AS STRING[]) AS INT
         IF redirectedOutput != NULL
             redirectedOutput:AutoFlush := TRUE
         ENDIF
-        VAR terminal := BasicTextTerminal{input,output,options:VideoProfile,consoleKeys,Console.IsInputRedirected,screenOutput,Console.IsOutputRedirected,TRUE}
+        VAR terminal := BasicTextTerminal{input,output,options:VideoProfile,consoleKeys,Console.IsInputRedirected,IIF(Console.IsOutputRedirected,screenOutput,NULL),Console.IsOutputRedirected,TRUE}
         IF options:ProgramPath != NULL
             USING VAR session := BasicSession{terminal,printers,options:DoubleMath,options:SessionOptions}
             USING VAR cancellation := CancellationTokenSource{}

@@ -8,6 +8,7 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
     PRIVATE INITONLY _streamInput AS BasicStreamKeySource?
     PRIVATE INITONLY _consoleEcho AS LOGIC
     PRIVATE INITONLY _consoleLines AS IBasicConsoleLineSource?
+    PRIVATE INITONLY _editableConsoleLines AS IBasicEditableConsoleLineSource?
     PRIVATE INITONLY _output AS TextWriter
     PRIVATE INITONLY _screenOutput AS TextWriter
     PRIVATE INITONLY _redirectedOutput AS BasicRedirectedOutput?
@@ -18,6 +19,8 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
     PRIVATE INITONLY _publisher AS BasicDisplayPublisher?
     PRIVATE _printers AS BasicPrinters?
     PRIVATE _printerEcho AS LOGIC
+    PRIVATE _consoleEditText AS STRING?
+    PRIVATE _consoleEditOffset AS INT
 
     PUBLIC PROPERTY Mode AS BasicDisplayMode => _video:Mode
     INTERNAL PROPERTY Graphics AS BasicGraphicsState => _video:Graphics
@@ -93,6 +96,7 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
         _streamInput := streamInput
         _consoleEcho := streamInput != NULL .AND. keyboard != NULL
         _consoleLines := keyboard ASTYPE IBasicConsoleLineSource
+        _editableConsoleLines := keyboard ASTYPE IBasicEditableConsoleLineSource
         _output := output
         _hostInputRedirected := hostInputRedirected
         IF outputRedirected
@@ -128,7 +132,15 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
         _output:Flush()
         cancellation.ThrowIfCancellationRequested()
         IF _consoleLines != NULL
-            RETURN _consoleLines:ReadBody(255,cancellation,{ token => _keyboard:Read(token) },TRUE)
+            // INPUT's standard output newline is issued by the statement.
+            // When stdout is redirected, the keyboard Enter also advances
+            // the attached screen independently.
+            VAR screenEnter := HasRedirectedOutput .AND. !suppressNewline
+            VAR line := ReadPhysicalBody(255,!screenEnter,suppressNewline,cancellation)
+            IF screenEnter
+                _video:NewLine()
+            ENDIF
+            RETURN line
         ENDIF
         IF _streamInput != NULL
             PublishSnapshot(TRUE)
@@ -143,8 +155,7 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
 
     PUBLIC METHOD ReadCommandLine(cancellation AS CancellationToken) AS STRING?
         IF _consoleLines != NULL
-            _output:Flush()
-            RETURN _consoleLines:ReadBody(255,cancellation,{ token => _keyboard:Read(token) },FALSE)
+            RETURN ReadPhysicalBody(255,FALSE,FALSE,cancellation)
         ENDIF
         IF _streamInput != NULL
             _output:Flush()
@@ -154,7 +165,7 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
     END METHOD
 
     INTERNAL METHOD ReadAutomaticLine(prompt AS STRING, cancellation AS CancellationToken) AS STRING?
-        IF Column != 0
+        IF StandardOutput:Column != 0
             NewLine()
         ENDIF
         WriteText(prompt)
@@ -162,8 +173,7 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
             RETURN ReadCommandLine(cancellation)
         ENDIF
         IF _consoleLines != NULL
-            _output:Flush()
-            RETURN prompt+_consoleLines:ReadBody(255-prompt:Length,cancellation,{ token => _keyboard:Read(token) },FALSE)
+            RETURN prompt+ReadPhysicalBody(255-prompt:Length,FALSE,FALSE,cancellation)
         ENDIF
         VAR body := ReadCommandLine(cancellation)
         RETURN IIF(body == NULL,NULL,prompt+body)
@@ -181,8 +191,56 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
         ELSE
             // The console has already echoed Enter. Advance the virtual screen.
             _video:NewLine()
+            IF autoEntry .AND. HasRedirectedOutput
+                NewLine()
+            ENDIF
             PublishSnapshot(FALSE)
         ENDIF
+    END METHOD
+
+    PRIVATE METHOD ReadPhysicalBody(maximumLength AS INT, suppressEnter AS LOGIC, keepCursorOnEnter AS LOGIC, cancellation AS CancellationToken) AS STRING
+        _output:Flush()
+        _screenOutput:Flush()
+        _video:PrepareEditor()
+        VAR line := _video:ReadLogicalLine()
+        VAR prefixLength := line:CursorOffset
+        DO WHILE line:Bytes:Count < prefixLength
+            line:Bytes:Add(32)
+            line:Attributes:Add(_video:EditorAttribute)
+        ENDDO
+        VAR initialText := _consoleEditText ?? ""
+        VAR cursorOffset := _consoleEditOffset
+        _consoleEditText := NULL
+        _consoleEditOffset := 0
+        VAR limit := Math.Max(0,Math.Min(maximumLength,(BottomRow-TopRow+1)*Width-prefixLength))
+        IF initialText:Length > limit
+            initialText := initialText:Substring(0,limit)
+        ENDIF
+        cursorOffset := Math.Clamp(cursorOffset,0,initialText:Length)
+        _video:SetEditorActive(TRUE)
+        TRY
+            IF _editableConsoleLines != NULL
+                RETURN _editableConsoleLines:ReadEditedBody(initialText,cursorOffset,limit,cancellation,{ token => _keyboard:ReadEditorKey(token) },suppressEnter,keepCursorOnEnter,{ body, cursor => ReflectConsoleBody(line,prefixLength,body,cursor) })
+            ENDIF
+            VAR body := _consoleLines:ReadBody(limit,cancellation,{ token => _keyboard:ReadEditorKey(token) },suppressEnter)
+            ReflectConsoleBody(line,prefixLength,body,body:Length)
+            RETURN body
+        FINALLY
+            _video:SetEditorActive(FALSE)
+            PublishSnapshot(TRUE)
+        END TRY
+    END METHOD
+
+    PRIVATE METHOD ReflectConsoleBody(line AS BasicLogicalLine, prefixLength AS INT, body AS STRING, cursor AS INT) AS VOID
+        VAR oldLength := line:Bytes:Count-prefixLength
+        line:Bytes:RemoveRange(prefixLength,oldLength)
+        line:Attributes:RemoveRange(prefixLength,oldLength)
+        FOREACH character AS BYTE IN BasicText.Encode(body)
+            line:Bytes:Add(character)
+            line:Attributes:Add(_video:EditorAttribute)
+        NEXT
+        _video:ReplaceLogicalLine(line,prefixLength+cursor)
+        PublishSnapshot(TRUE)
     END METHOD
 
     INTERNAL METHOD PrepareCommandPrompt() AS VOID
@@ -190,6 +248,14 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
     END METHOD
 
     INTERNAL METHOD ShowEditLine(text AS STRING, cursorOffset AS INT) AS VOID
+        IF _editableConsoleLines != NULL
+            IF Column != 0
+                NewScreenLine(_screenOutput)
+            ENDIF
+            _consoleEditText := text
+            _consoleEditOffset := cursorOffset
+            RETURN
+        ENDIF
         IF Column != 0
             NewLine()
         ENDIF

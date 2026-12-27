@@ -8,6 +8,41 @@ PUBLIC STATIC CLASS BasicKeyMap
     PUBLIC CONST ControlModifier := 4 AS BYTE
     PUBLIC CONST AltModifier := 8 AS BYTE
 
+    PUBLIC STATIC METHOD EditorCode(key AS BasicKeyStroke) AS INT
+        IF !key:IsExtended
+            RETURN key:CharacterCode
+        ENDIF
+        SWITCH (INT)key:ExtendedCode
+        CASE 0x47 // Home
+            RETURN 11
+        CASE 0x48 // Up
+            RETURN 30
+        CASE 0x4B
+        CASE 0x87 // Shift+Left
+            RETURN 29
+        CASE 0x4D
+        CASE 0x88 // Shift+Right
+            RETURN 28
+        CASE 0x4F // End
+            RETURN 14
+        CASE 0x50 // Down
+            RETURN 31
+        CASE 0x52 // Insert
+            RETURN 18
+        CASE 0x53 // Delete
+            RETURN 127
+        CASE 0x73 // Ctrl+Left
+            RETURN 2
+        CASE 0x74 // Ctrl+Right
+            RETURN 6
+        CASE 0x75 // Ctrl+End
+            RETURN 5
+        CASE 0x77 // Ctrl+Home
+            RETURN 12
+        END SWITCH
+        RETURN -1
+    END METHOD
+
     PUBLIC STATIC METHOD FromKey(virtualKey AS INT, character AS CHAR, modifiers AS BYTE, scanCode AS BYTE) AS BasicKeyStroke?
         VAR shifted := (modifiers & ShiftModifier) != 0
         VAR controlled := (modifiers & ControlModifier) != 0

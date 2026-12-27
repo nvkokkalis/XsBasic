@@ -6309,6 +6309,7 @@
           "status": "modeled",
           "tests": [
             "XsBasic.Tests.ReferenceTerminalFormTests.HostRedirectionUsesIndependentColumnsAndScreenMemory",
+            "XsBasic.Tests.ReferenceTerminalFormTests.PhysicalEditorReflectsPromptBodyAndCursorWithoutDoubleOutput",
             "XsBasic.Tests.ReferenceTerminalFormTests.RedirectedEofPreservesLookaheadAcrossInputForms",
             "XsBasic.Tests.ReferenceTerminalFormTests.ExplicitKeyboardAndScreenRemainSeparateFromRedirectedStreams",
             "XsBasic.Tests.ReferenceTerminalFormTests.InteractiveEofZeroAndPhysicalControlZRemainKeyboardInput",
@@ -6357,6 +6358,17 @@
           ],
           "evidence": [
             "Microsoft GW-BASIC User's Guide, chapter 2.3"
+          ]
+        },
+        {
+          "syntax": "physical console line editing and attached input echo",
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceTerminalFormTests.PhysicalEditorReflectsPromptBodyAndCursorWithoutDoubleOutput",
+            "XsBasic.Tests.ReferenceTerminalFormTests.PhysicalEditorPrefillsEditAndSyntaxErrorLinesAndDiscardsCancelledChanges"
+          ],
+          "evidence": [
+            "SCNEDT INLRET/EDIT/ERREDT; SCNDRV logical-line table; actual CLI attached-console interaction"
           ]
         }
       ],

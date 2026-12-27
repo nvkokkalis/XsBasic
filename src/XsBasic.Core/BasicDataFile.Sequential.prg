@@ -221,7 +221,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
         IF fixedLength
             RETURN 0
         ENDIF
-        VAR control := BasicScreenEditor.EditorCode(key)
+        VAR control := BasicKeyMap.EditorCode(key)
         _keyboardSecond := IIF(control < 0,(INT)key:ExtendedCode,control)
         RETURN 255
     END METHOD

@@ -1,4 +1,5 @@
 USING System
+USING System.Collections.Generic
 USING System.IO
 USING System.Threading
 USING System.Threading.Tasks
@@ -22,9 +23,102 @@ INTERNAL SEALED CLASS RedirectedTestReader INHERIT TextReader
     END METHOD
 END CLASS
 
+INTERNAL SEALED CLASS TestConsoleEdit
+    INTERNAL PROPERTY InitialText AS STRING AUTO GET
+    INTERNAL PROPERTY EditedText AS STRING AUTO GET
+    INTERNAL PROPERTY Cursor AS INT AUTO GET
+    INTERNAL PROPERTY Cancelled AS LOGIC AUTO GET
+
+    INTERNAL CONSTRUCTOR(editedText AS STRING, initialText := "" AS STRING, cursor := -1 AS INT, cancelled := FALSE AS LOGIC)
+        SELF:EditedText := editedText
+        SELF:InitialText := initialText
+        SELF:Cursor := IIF(cursor < 0,editedText:Length,cursor)
+        SELF:Cancelled := cancelled
+    END CONSTRUCTOR
+END CLASS
+
+INTERNAL SEALED CLASS TestEditableConsole IMPLEMENTS IBasicKeySource, IBasicConsoleLineSource, IBasicEditableConsoleLineSource
+    PRIVATE INITONLY _edits AS Queue<TestConsoleEdit>
+
+    INTERNAL CONSTRUCTOR(edits AS TestConsoleEdit[])
+        _edits := Queue<TestConsoleEdit>{edits}
+    END CONSTRUCTOR
+
+    PUBLIC METHOD TryRead() AS BasicKeyStroke?
+        RETURN NULL
+    END METHOD
+
+    PUBLIC METHOD Read(cancellation AS CancellationToken) AS BasicKeyStroke?
+        RETURN NULL
+    END METHOD
+
+    PUBLIC METHOD DiscardPending() AS VOID
+        NOP
+    END METHOD
+
+    PUBLIC METHOD WaitUntilReady(cancellation AS CancellationToken) AS VOID
+        cancellation.ThrowIfCancellationRequested()
+    END METHOD
+
+    PUBLIC METHOD ReadBody(maximumLength AS INT, cancellation AS CancellationToken, readKey AS Func<CancellationToken,BasicKeyStroke?>, suppressEnter AS LOGIC) AS STRING
+        THROW InvalidOperationException{"Expected the editable console protocol."}
+    END METHOD
+
+    PUBLIC METHOD ReadEditedBody(initialText AS STRING, cursorOffset AS INT, maximumLength AS INT, cancellation AS CancellationToken, readKey AS Func<CancellationToken,BasicKeyStroke?>, suppressEnter AS LOGIC, keepCursorOnEnter AS LOGIC, update AS Action<STRING,INT>?) AS STRING
+        VAR edit := _edits:Dequeue()
+        Assert.Equal(edit:InitialText,initialText)
+        Assert.InRange(cursorOffset,0,initialText:Length)
+        Assert.True(edit:EditedText:Length <= maximumLength)
+        update?:Invoke(initialText,cursorOffset)
+        update?:Invoke(edit:EditedText,IIF(keepCursorOnEnter,edit:Cursor,edit:EditedText:Length))
+        IF edit:Cancelled
+            THROW OperationCanceledException{cancellation}
+        ENDIF
+        RETURN edit:EditedText
+    END METHOD
+END CLASS
+
 PUBLIC CLASS ReferenceTerminalFormTests
     PRIVATE STATIC METHOD Submit(session AS BasicSession, source AS STRING) AS VOID
         Assert.True(session:SubmitLine(source,CancellationToken.None),source)
+    END METHOD
+
+    [Theory];
+    [InlineData(FALSE)];
+    [InlineData(TRUE)];
+    PUBLIC METHOD PhysicalEditorReflectsPromptBodyAndCursorWithoutDoubleOutput(redirected AS LOGIC) AS VOID
+        VAR keyboard := TestEditableConsole{<TestConsoleEdit>{TestConsoleEdit{"HELLO","",2}}}
+        USING VAR output := StringWriter{}
+        USING VAR screen := StringWriter{}
+        VAR terminal := BasicTextTerminal{TextReader.Null,output,BasicVideoProfile.Ega,keyboard,FALSE,IIF(redirected,screen,NULL),redirected,TRUE}
+        USING VAR session := BasicSession{terminal}
+        Submit(session,e"KEY OFF:CLS:LOCATE 1,1:LINE INPUT ;\"X\";A$")
+        Submit(session,e"IF A$<>\"HELLO\" THEN ERROR 5")
+        Assert.Equal(IIF(redirected,3,4),terminal:CursorColumn)
+        Assert.Equal(1,terminal:CursorRow)
+        Assert.Equal(IIF(redirected,72,88),terminal:ScreenValue(1,1,FALSE))
+        Assert.Equal(69,terminal:ScreenValue(1,IIF(redirected,2,3),FALSE))
+        Assert.Equal("X",output:ToString())
+        Assert.Equal("",screen:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD PhysicalEditorPrefillsEditAndSyntaxErrorLinesAndDiscardsCancelledChanges() AS VOID
+        VAR keyboard := TestEditableConsole{<TestConsoleEdit>{;
+            TestConsoleEdit{e"10 PRINT \"OLD\""},TestConsoleEdit{"EDIT 10"},;
+            TestConsoleEdit{e"10 PRINT \"IGNORED\"",e"10 PRINT \"OLD\"",-1,TRUE},;
+            TestConsoleEdit{"EDIT 10"},TestConsoleEdit{e"10 PRINT \"NEW\"",e"10 PRINT \"OLD\""},;
+            TestConsoleEdit{"20 PRINT )"},TestConsoleEdit{"RUN"},;
+            TestConsoleEdit{e"20 PRINT \"FIXED\"", "20 PRINT )"},;
+            TestConsoleEdit{"LIST"},TestConsoleEdit{"SYSTEM"}}}
+        USING VAR output := StringWriter{}
+        VAR terminal := BasicTextTerminal{TextReader.Null,output,keyboard}
+        USING VAR runner := BasicInteractiveRunner{terminal}
+        runner:Run(NULL,CancellationToken.None)
+        Assert.Contains("Syntax error in 20",output:ToString())
+        Assert.Contains(e"10 PRINT \"NEW\"",output:ToString())
+        Assert.Contains(e"20 PRINT \"FIXED\"",output:ToString())
+        Assert.DoesNotContain("IGNORED",output:ToString())
     END METHOD
 
     [Theory];

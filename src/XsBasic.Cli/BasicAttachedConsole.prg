@@ -1,7 +1,6 @@
 USING System
 USING System.IO
 USING System.Runtime.InteropServices
-USING System.Text
 USING Microsoft.Win32.SafeHandles
 NAMESPACE XsBasic.Cli
 
@@ -23,22 +22,11 @@ INTERNAL STATIC CLASS BasicAttachedConsole
         RETURN handle
     END METHOD
 
-    INTERNAL STATIC METHOD OpenScreen() AS TextWriter?
-        VAR handle := OpenDevice("CONOUT$",0x40000000U)
+    INTERNAL STATIC METHOD OpenScreen() AS BasicConsoleScreen?
+        VAR handle := OpenDevice("CONOUT$",0xC0000000U)
         IF handle == NULL
             RETURN NULL
         ENDIF
-        TRY
-            VAR outputEncoding := Console.OutputEncoding
-            IF outputEncoding:CodePage == 65001
-                outputEncoding := UTF8Encoding{FALSE}
-            ENDIF
-            VAR writer := StreamWriter{FileStream{handle,FileAccess.Write},outputEncoding}
-            writer:AutoFlush := TRUE
-            RETURN writer
-        CATCH
-            handle:Dispose()
-            THROW
-        END TRY
+        RETURN BasicConsoleScreen{handle}
     END METHOD
 END CLASS

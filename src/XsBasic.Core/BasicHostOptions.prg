@@ -24,6 +24,9 @@ PUBLIC SEALED CLASS BasicHostOptions
         VAR staticSpecified := FALSE
         VAR mounts := Dictionary<CHAR,STRING>{}
         VAR defaultDrive := ' '
+        VAR serialBufferSize := 256
+        VAR serialSizeSpecified := FALSE
+        VAR serialEndpoints := Dictionary<INT,Func<BasicSerialSettings,INT,IBasicSerialEndpoint>>{}
         LOCAL shellService := NULL AS IBasicShellService?
         DO WHILE index < args:Length
             VAR argument := args[index]
@@ -79,6 +82,27 @@ PUBLIC SEALED CLASS BasicHostOptions
                     THROW ArgumentException{"Use --drive followed by one drive letter."}
                 ENDIF
                 defaultDrive := args[index][0]
+            ELSEIF argument == "--serial-buffer-size" .OR. argument:StartsWith("/C:",StringComparison.OrdinalIgnoreCase)
+                IF serialSizeSpecified
+                    THROW ArgumentException{"Use --serial-buffer-size or /C once."}
+                ENDIF
+                IF argument == "--serial-buffer-size"
+                    index++
+                    IF index == args:Length
+                        THROW ArgumentException{"Missing receive buffer size."}
+                    ENDIF
+                    argument := args[index]
+                ELSE
+                    argument := argument:Substring(3)
+                ENDIF
+                serialBufferSize := ParseLimit(argument)
+                serialSizeSpecified := TRUE
+            ELSEIF argument == "--com1" .OR. argument == "--com2"
+                VAR portNumber := IIF(argument == "--com1",1,2)
+                index++
+                IF index == args:Length .OR. !serialEndpoints:TryAdd(portNumber,ParseSerialEndpoint(args[index]))
+                    THROW ArgumentException{"Configure each COM port once, using loopback or port:COMn."}
+                ENDIF
             ELSEIF argument == "--shell"
                 index++
                 IF index == args:Length .OR. shellService != NULL .OR. String.IsNullOrWhiteSpace(args[index])
@@ -106,18 +130,29 @@ PUBLIC SEALED CLASS BasicHostOptions
             ELSEIF ProgramPath == NULL .AND. !argument:StartsWith("--",StringComparison.Ordinal)
                 ProgramPath := argument
             ELSE
-                THROW ArgumentException{"Usage: XsBasic [program.bas] [--double] [--video ega|ega-mono|cga|mda] [--video-memory 64|128|256] [--printer spool.prn] [--max-files n] [--max-reclen n] [--mount A=directory] [--drive A] [--shell cmd.exe]"}
+                THROW ArgumentException{"Usage: XsBasic [program.bas] [--double] [--video ega|ega-mono|cga|mda] [--video-memory 64|128|256] [--printer spool.prn] [--max-files n] [--max-reclen n] [--mount A=directory] [--drive A] [--shell cmd.exe] [--serial-buffer-size n] [--com1 loopback|port:COMn] [--com2 loopback|port:COMn]"}
             ENDIF
             index++
         ENDDO
         IF videoMemoryKiB != 0
             VideoProfile := BasicVideoProfile.Parse(VideoProfile:Name,videoMemoryKiB)
         ENDIF
-        SessionOptions := BasicSessionOptions{fileCount,recordLength,mounts,defaultDrive,shellService}
+        SessionOptions := BasicSessionOptions{fileCount,recordLength,mounts,defaultDrive,shellService,BasicPeripheralOptions{NULL,NULL,serialBufferSize,serialEndpoints}}
         IF ProgramPath != NULL .AND. PrinterPath != NULL .AND. String.Equals(Path.GetFullPath(ProgramPath),Path.GetFullPath(PrinterPath),StringComparison.OrdinalIgnoreCase)
             THROW ArgumentException{"The printer spool must be a different file from the BASIC program."}
         ENDIF
     END CONSTRUCTOR
+
+    PRIVATE STATIC METHOD ParseSerialEndpoint(text AS STRING) AS Func<BasicSerialSettings,INT,IBasicSerialEndpoint>
+        IF String.Equals(text,"loopback",StringComparison.OrdinalIgnoreCase)
+            RETURN { settings,capacity => BasicLoopbackSerialEndpoint{capacity} }
+        ENDIF
+        IF text:StartsWith("port:COM",StringComparison.OrdinalIgnoreCase) .AND. Int32.TryParse(text:Substring(8),NumberStyles.None,CultureInfo.InvariantCulture,OUT VAR portNumber) .AND. portNumber > 0 .AND. portNumber <= 65535
+            VAR portName := "COM"+portNumber:ToString(CultureInfo.InvariantCulture)
+            RETURN { settings,capacity => BasicWindowsSerialEndpoint{portName,settings,capacity} }
+        ENDIF
+        THROW ArgumentException{"Use loopback or port:COMn for a serial endpoint."}
+    END METHOD
 
     PRIVATE STATIC METHOD ParseLimit(text AS STRING) AS INT
         TRY

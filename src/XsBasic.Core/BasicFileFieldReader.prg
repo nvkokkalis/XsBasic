@@ -78,6 +78,10 @@ INTERNAL STATIC CLASS BasicFileFieldReader
             dataFile:SkipKeyboardLineFeed()
             RETURN
         ENDIF
+        IF dataFile:IsSerial .AND. dataFile:Location() == 0
+            dataFile:SkipSerialLineFeed()
+            RETURN
+        ENDIF
         VAR character := dataFile:ReadByte(cancellation,FALSE)
         IF character != 10
             dataFile:Pushback(character)

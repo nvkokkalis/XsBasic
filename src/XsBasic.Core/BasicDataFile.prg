@@ -11,6 +11,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable, IBasicOutput
     PRIVATE INITONLY _memory AS BasicDataSegment
     PRIVATE INITONLY _disk AS BasicDiskHandle?
     PRIVATE INITONLY _characterDevice AS IBasicCharacterDevice?
+    PRIVATE INITONLY _serial AS BasicSerialConnection?
     PRIVATE INITONLY _terminal AS BasicTextTerminal
     PRIVATE INITONLY _printers AS BasicPrinters
     PRIVATE INITONLY _errors AS BasicDosErrors
@@ -26,7 +27,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable, IBasicOutput
     INTERNAL PROPERTY RecordAddress AS INT => Block+BasicSessionOptions.FileHeaderSize
     INTERNAL PROPERTY Bytes AS BYTE[] => _memory:Bytes
 
-    INTERNAL CONSTRUCTOR(memory AS BasicDataSegment, number AS INT, spec AS BasicFileSpec, mode AS BasicFileMode, requestedAccess AS FileAccess, recordLength AS INT, disk AS BasicDiskHandle?, terminal AS BasicTextTerminal, printers AS BasicPrinters, errors AS BasicDosErrors, characterDevice := NULL AS IBasicCharacterDevice?)
+    INTERNAL CONSTRUCTOR(memory AS BasicDataSegment, number AS INT, spec AS BasicFileSpec, mode AS BasicFileMode, requestedAccess AS FileAccess, recordLength AS INT, disk AS BasicDiskHandle?, terminal AS BasicTextTerminal, printers AS BasicPrinters, errors AS BasicDosErrors, characterDevice := NULL AS IBasicCharacterDevice?, serialConnection := NULL AS BasicSerialConnection?)
         _memory := memory
         SELF:Number := number
         SELF:Spec := spec
@@ -35,6 +36,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable, IBasicOutput
         SELF:RecordLength := recordLength
         _disk := disk
         _characterDevice := characterDevice
+        _serial := serialConnection
         _terminal := terminal
         _printers := printers
         _errors := errors
@@ -48,6 +50,8 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable, IBasicOutput
             Bytes[Block+53] := (BYTE)terminal:Width
         ELSEIF IsPrinter
             Bytes[Block+53] := (BYTE)Printer:Width
+        ELSEIF _serial != NULL
+            Bytes[Block+53] := (BYTE)_serial:Width
         ENDIF
         IF spec:Device == BasicFileDevice.Disk
             Bytes[Block+52] := (BYTE)IIF(spec:Drive == ' ',0,(INT)spec:Drive-(INT)'A'+1)
@@ -143,13 +147,20 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable, IBasicOutput
                 _disk:SetLength(_position)
                 UpdateSize()
                 _errors:Clear()
+            ELSEIF _serial != NULL .AND. !_serial:Settings:Binary .AND. Mode != BasicFileMode.@@Input .AND. ((INT)GrantedAccess & (INT)FileAccess.Write) != 0
+                _serial:WriteByte(26,CancellationToken.None)
+                _errors:Clear()
             ENDIF
         FINALLY
             Bytes[Block+6] := 0
             TRY
                 _disk?:Dispose()
             FINALLY
-                _characterDevice?:Dispose()
+                TRY
+                    _characterDevice?:Dispose()
+                FINALLY
+                    _serial?:Dispose()
+                END TRY
             END TRY
         END TRY
         IF _disk != NULL

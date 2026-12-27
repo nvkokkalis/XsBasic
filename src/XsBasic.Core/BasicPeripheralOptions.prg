@@ -8,8 +8,10 @@ NAMESPACE XsBasic.Core
 PUBLIC SEALED CLASS BasicPeripheralOptions
     PUBLIC PROPERTY ClockSource AS TimeProvider AUTO GET
     PUBLIC PROPERTY CharacterDevices AS IReadOnlyDictionary<STRING,Func<IBasicCharacterDevice>> AUTO GET
+    PUBLIC PROPERTY SerialBufferSize AS INT AUTO GET
+    PUBLIC PROPERTY SerialEndpoints AS IReadOnlyDictionary<INT,Func<BasicSerialSettings,INT,IBasicSerialEndpoint>> AUTO GET
 
-    PUBLIC CONSTRUCTOR(clockSource := NULL AS TimeProvider?, characterDevices := NULL AS IReadOnlyDictionary<STRING,Func<IBasicCharacterDevice>>?)
+    PUBLIC CONSTRUCTOR(clockSource := NULL AS TimeProvider?, characterDevices := NULL AS IReadOnlyDictionary<STRING,Func<IBasicCharacterDevice>>?, serialBufferSize := 256 AS INT, serialEndpoints := NULL AS IReadOnlyDictionary<INT,Func<BasicSerialSettings,INT,IBasicSerialEndpoint>>?)
         SELF:ClockSource := clockSource ?? TimeProvider.System
         VAR devices := Dictionary<STRING,Func<IBasicCharacterDevice>>{StringComparer.OrdinalIgnoreCase}
         IF characterDevices != NULL
@@ -21,13 +23,29 @@ PUBLIC SEALED CLASS BasicPeripheralOptions
             NEXT
         ENDIF
         SELF:CharacterDevices := ReadOnlyDictionary<STRING,Func<IBasicCharacterDevice>>{devices}
+        IF serialBufferSize < 0 .OR. serialBufferSize > 65535
+            THROW ArgumentException{"Serial receive buffer size must be between 0 and 65535."}
+        ENDIF
+        SELF:SerialBufferSize := serialBufferSize
+        VAR endpoints := Dictionary<INT,Func<BasicSerialSettings,INT,IBasicSerialEndpoint>>{}
+        IF serialEndpoints != NULL
+            FOREACH entry AS KeyValuePair<INT,Func<BasicSerialSettings,INT,IBasicSerialEndpoint>> IN serialEndpoints
+                IF entry:Key < 1 .OR. entry:Key > 2
+                    THROW ArgumentException{"Configure serial endpoints for COM1 or COM2."}
+                ENDIF
+                endpoints:Add(entry:Key,entry:Value)
+            NEXT
+        ENDIF
+        SELF:SerialEndpoints := ReadOnlyDictionary<INT,Func<BasicSerialSettings,INT,IBasicSerialEndpoint>>{endpoints}
     END CONSTRUCTOR
 END CLASS
 
 INTERNAL SEALED CLASS BasicPeripheralServices
     INTERNAL PROPERTY Clock AS BasicClock AUTO GET
+    INTERNAL PROPERTY Serial AS BasicSerialPorts AUTO GET
 
-    INTERNAL CONSTRUCTOR(options AS BasicPeripheralOptions)
+    INTERNAL CONSTRUCTOR(options AS BasicPeripheralOptions, errors AS BasicDosErrors)
         Clock := BasicClock{options:ClockSource}
+        Serial := BasicSerialPorts{options,errors}
     END CONSTRUCTOR
 END CLASS

@@ -47,6 +47,10 @@ INTERNAL SEALED CLASS BasicDosErrors
             _contextName := "LPT3:"
         CASE BasicFileDevice.CustomDevice
             _contextName := spec:HostPath
+        CASE BasicFileDevice.Serial1
+            _contextName := "COM1:"
+        CASE BasicFileDevice.Serial2
+            _contextName := "COM2:"
         OTHERWISE
             _contextName := "NUL"
         END SWITCH
@@ -65,6 +69,25 @@ INTERNAL SEALED CLASS BasicDosErrors
         _errorClass := 0
         _action := 0
         _locus := 0
+    END METHOD
+
+    INTERNAL METHOD SerialFailure(number AS INT, failure AS BasicRuntimeException) AS BasicRuntimeException
+        SELF:Begin(BasicFileSpec{(BasicFileDevice)((INT)BasicFileDevice.Serial1+number-1)})
+        SWITCH failure:Code
+        CASE 24
+            RETURN Record(24,121,5,4,4)
+        CASE 25
+            RETURN Record(25,21,5,7,4)
+        CASE 57
+            RETURN Record(57,31,11,4,4)
+        CASE 68
+            RETURN Critical(68,20,5,4)
+        CASE 69
+            RETURN Record(69,111,1,4,4)
+        CASE 70
+            RETURN Record(70,5,3,4,4)
+        END SWITCH
+        RETURN failure
     END METHOD
 
     // DOS INT 24h critical codes are the low byte of ERDEV. The high byte

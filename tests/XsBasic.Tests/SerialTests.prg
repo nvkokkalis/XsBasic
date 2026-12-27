@@ -1,0 +1,86 @@
+USING System
+USING System.IO
+USING System.Threading
+USING Xunit
+USING XsBasic.Core
+NAMESPACE XsBasic.Tests
+
+PUBLIC CLASS SerialTests
+    PRIVATE STATIC METHOD SessionWith(arguments AS STRING[]) AS BasicSession
+        VAR options := BasicHostOptions{arguments}:SessionOptions
+        RETURN BasicSession{BasicTextTerminal{TextReader.Null,TextWriter.Null},BasicPrinters{},FALSE,options}
+    END METHOD
+
+    PRIVATE STATIC METHOD Submit(session AS BasicSession, source AS STRING) AS VOID
+        Assert.True(session:SubmitLine(source,CancellationToken.None),source)
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD SerialParametersAndBufferOptionsFollowTheReferenceDefaults() AS VOID
+        VAR defaults := BasicSerialSettings.Parse("")
+        Assert.Equal(300,defaults:BaudRate)
+        Assert.Equal('E',defaults:Parity)
+        Assert.Equal(7,defaults:DataBits)
+        Assert.Equal(1000,defaults:CtsTimeout)
+        Assert.Equal(1.5, BasicSerialSettings.Parse("110,N,5"):StopBits)
+        Assert.Equal(1.5, BasicSerialSettings.Parse("300,N,5,1.5"):StopBits)
+        VAR parsed := BasicSerialSettings.Parse("9600,N,8,1,RS,CS25,DS,CD50,LF,PE,BIN")
+        Assert.Equal(9600,parsed:BaudRate)
+        Assert.Equal(25,parsed:CtsTimeout)
+        Assert.Equal(0,parsed:DsrTimeout)
+        Assert.Equal(50,parsed:CarrierTimeout)
+        Assert.True(parsed:AppendLineFeed .AND. parsed:ParityCheck .AND. parsed:RawOutput .AND. parsed:SuppressRts)
+        Assert.Throws<BasicRuntimeException>({ => BasicSerialSettings.Parse("1234,N,8") })
+        Assert.Throws<BasicRuntimeException>({ => BasicSerialSettings.Parse("300,E,8") })
+        Assert.Throws<BasicRuntimeException>({ => BasicSerialSettings.Parse("300,,,,BIN,ASC") })
+        VAR options := BasicHostOptions{<STRING>{"/C:32","--com1","loopback","--com2","port:COM7"}}:SessionOptions
+        Assert.Equal(32,options:Peripherals:SerialBufferSize)
+        Assert.Equal(2,options:Peripherals:SerialEndpoints:Count)
+        Assert.Throws<ArgumentException>({ => BasicHostOptions{<STRING>{"--com1","port:missing"}} })
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD SerialGetPutAndDirectIoShareTheReceiveBufferAndFieldStorage() AS VOID
+        USING VAR session := SessionWith(<STRING>{"--com1","loopback","/C:16"})
+        Submit(session,e"OPEN \"COM1:9600,N,8,1,BIN\" AS 1 LEN=8:FIELD 1,8 AS R$")
+        Submit(session,e"LSET R$=CHR$(0)+CHR$(26)+CHR$(130)+\"A\":PUT 1,4")
+        Submit(session,"IF LOC(1)<>4 OR LOF(1)<>12 OR EOF(1)<>0 THEN ERROR 5")
+        Submit(session,e"LSET R$=STRING$(8,0):GET 1,4:IF LEFT$(R$,4)<>CHR$(0)+CHR$(26)+CHR$(130)+\"A\" THEN ERROR 5")
+        Submit(session,"IF LOC(1)<>0 OR LOF(1)<>16 OR EOF(1)<>-1 THEN ERROR 5")
+        Submit(session,e"PRINT #1,CHR$(0)+CHR$(26)+CHR$(130);:IF INPUT$(3,1)<>CHR$(0)+CHR$(26)+CHR$(130) THEN ERROR 5")
+        Assert.False(session:SubmitLine("GET 1,9",CancellationToken.None))
+        Submit(session,"IF ERR<>5 THEN ERROR 5")
+        Assert.False(session:SubmitLine(e"OPEN \"AUX\" AS 2",CancellationToken.None))
+        Submit(session,"IF ERR<>55 THEN ERROR 5:CLOSE 1")
+        Submit(session,"CLOSE 1")
+        Submit(session,e"OPEN \"AUX\" AS 1:CLOSE 1")
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD FormattedSerialOutputAndLineInputUseThePortWidthAndLfOption() AS VOID
+        USING VAR session := SessionWith(<STRING>{"--com1","loopback","/C:32"})
+        Submit(session,e"WIDTH \"COM1:\",4:OPEN \"COM1:9600,N,8,1\" AS 1:PRINT #1,\"ABCDE\"")
+        Submit(session,e"IF INPUT$(7,1)<>\"ABCD\"+CHR$(13)+\"E\"+CHR$(13) THEN ERROR 5")
+        Submit(session,e"PRINT #1,\"AB\":LINE INPUT #1,S$:IF S$<>\"AB\" THEN ERROR 5")
+        Submit(session,e"PRINT #1,\"C\":LINE INPUT #1,S$:IF S$<>\"C\" THEN ERROR 5")
+        Submit(session,e"CLOSE:OPEN \"COM1:9600,N,8,1,LF\" AS 1:PRINT #1,\"A\"")
+        Submit(session,e"IF INPUT$(3,1)<>\"A\"+CHR$(13)+CHR$(10) THEN ERROR 5")
+        Submit(session,"CLOSE")
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD OverflowAndCancelledSerialReadsRetainTheFileAndQueuedData() AS VOID
+        USING VAR session := SessionWith(<STRING>{"--com1","loopback","/C:2"})
+        Submit(session,e"OPEN \"COM1:9600,N,8,1,BIN\" AS 1")
+        Assert.False(session:SubmitLine(e"PRINT #1,\"ABC\";",CancellationToken.None))
+        Submit(session,"IF ERR<>69 OR EXTERR(0)<>111 THEN ERROR 5")
+        Submit(session,e"IF INPUT$(2,1)<>\"AB\" THEN ERROR 5")
+        USING VAR cancellation := CancellationTokenSource{TimeSpan.FromMilliseconds(50)}
+        Assert.False(session:SubmitLine("A$=INPUT$(1,1)",cancellation:Token))
+        Submit(session,e"PRINT #1,\"Z\";:IF INPUT$(1,1)<>\"Z\" THEN ERROR 5")
+        Submit(session,"RESET")
+        USING VAR disabled := SessionWith(<STRING>{"--com1","loopback","/C:0"})
+        Assert.False(disabled:SubmitLine(e"OPEN \"COM1:\" AS 1",CancellationToken.None))
+        Submit(disabled,"IF ERR<>68 THEN ERROR 5")
+    END METHOD
+END CLASS

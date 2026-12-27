@@ -19,6 +19,10 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
         IF ((INT)GrantedAccess & (INT)requestedAccess) == 0
             THROW BasicRuntimeException{75}
         ENDIF
+        IF IsSerial
+            TransferSerial(writing,recordNumber,cancellation)
+            RETURN
+        ENDIF
         IF recordNumber == 0
             recordNumber := _lastRecord+1
         ENDIF
@@ -72,6 +76,34 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
         BasicValueBytes.WriteWord(Bytes,Block+187,(INT)((position/SectorSize+1) & 65535))
         BasicValueBytes.WriteWord(Bytes,Block+189,(INT)(recordNumber & 65535))
         BasicValueBytes.WriteWord(Bytes,Block+192,0)
+    END METHOD
+
+    PRIVATE METHOD TransferSerial(writing AS LOGIC, count AS INT64, cancellation AS CancellationToken) AS VOID
+        IF count == 0
+            count := RecordLength
+        ENDIF
+        IF count < 1
+            THROW BasicRuntimeException{63}
+        ENDIF
+        IF count > RecordLength
+            THROW BasicRuntimeException{5}
+        ENDIF
+        _errors:Begin(Spec)
+        FOR VAR index := 0 UPTO (INT)count-1
+            cancellation.ThrowIfCancellationRequested()
+            IF writing
+                _serial:WriteByte(Bytes[RecordAddress+index],cancellation)
+            ELSE
+                VAR character := ReadByte(cancellation,TRUE)
+                IF character < 0
+                    THROW BasicRuntimeException{62}
+                ENDIF
+                Bytes[RecordAddress+index] := (BYTE)character
+            ENDIF
+        NEXT
+        _recordPosition := 0
+        BasicValueBytes.WriteWord(Bytes,Block+192,0)
+        _errors:Clear()
     END METHOD
 
     INTERNAL METHOD SetLock(locking AS LOGIC, first AS INT64, last AS INT64, hasRecords AS LOGIC) AS VOID

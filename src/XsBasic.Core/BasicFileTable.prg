@@ -9,13 +9,15 @@ INTERNAL SEALED CLASS BasicFileTable
     PRIVATE INITONLY _errors AS BasicDosErrors
     PRIVATE INITONLY _terminal AS BasicTextTerminal
     PRIVATE INITONLY _printers AS BasicPrinters
+    PRIVATE INITONLY _serial AS BasicSerialPorts
     INTERNAL PROPERTY FileSystem AS BasicDosFileSystem AUTO GET
 
-    INTERNAL CONSTRUCTOR(memory AS BasicDataSegment, errors AS BasicDosErrors, terminal AS BasicTextTerminal, printers AS BasicPrinters)
+    INTERNAL CONSTRUCTOR(memory AS BasicDataSegment, errors AS BasicDosErrors, terminal AS BasicTextTerminal, printers AS BasicPrinters, serial AS BasicSerialPorts)
         _memory := memory
         _errors := errors
         _terminal := terminal
         _printers := printers
+        _serial := serial
         _slots := BasicDataFile[]{memory:Options:MaxFiles+1}
         FileSystem := BasicDosFileSystem{memory:Options,errors}
     END CONSTRUCTOR
@@ -77,20 +79,24 @@ INTERNAL SEALED CLASS BasicFileTable
         END SWITCH
         LOCAL disk := NULL AS BasicDiskHandle?
         LOCAL characterDevice := NULL AS IBasicCharacterDevice?
+        LOCAL serialConnection := NULL AS BasicSerialConnection?
         _errors:Begin(spec)
         TRY
             IF spec:Device == BasicFileDevice.Disk
                 disk := BasicDiskHandle.Open(SELF,spec:HostPath,mode,requestedAccess,sharing)
             ELSEIF spec:Device == BasicFileDevice.CustomDevice
                 characterDevice := _memory:Options:Peripherals:CharacterDevices[spec:HostPath]:Invoke()
+            ELSEIF spec:Device == BasicFileDevice.Serial1 .OR. spec:Device == BasicFileDevice.Serial2
+                serialConnection := _serial:Open((INT)spec:Device-(INT)BasicFileDevice.Serial1+1,spec:DeviceOptions)
             ENDIF
-            _slots[number] := BasicDataFile{_memory,number,spec,mode,requestedAccess,recordLength,disk,_terminal,_printers,_errors,characterDevice}
+            _slots[number] := BasicDataFile{_memory,number,spec,mode,requestedAccess,recordLength,disk,_terminal,_printers,_errors,characterDevice,serialConnection}
             _errors:Clear()
         CATCH ex AS BasicRuntimeException
             _memory:Bytes[_memory:Options:FileBlock(number)+6] := 0
             disk?:Dispose()
             characterDevice?:Dispose()
-            IF ex:Code == 70
+            serialConnection?:Dispose()
+            IF ex:Code == 70 .AND. spec:Device == BasicFileDevice.Disk
                 THROW _errors:Record(70,32,10,2)
             ENDIF
             THROW
@@ -98,6 +104,7 @@ INTERNAL SEALED CLASS BasicFileTable
             _memory:Bytes[_memory:Options:FileBlock(number)+6] := 0
             disk?:Dispose()
             characterDevice?:Dispose()
+            serialConnection?:Dispose()
             THROW
         END TRY
     END METHOD

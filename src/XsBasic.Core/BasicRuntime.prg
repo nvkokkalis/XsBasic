@@ -36,8 +36,8 @@ PUBLIC SEALED PARTIAL CLASS BasicRuntime
         GuestMemory := BasicGuestMemory{variables,terminal:Video}
         ExecutionStack := BasicExecutionStack{variables:Memory}
         Numeric := BasicNumericContext{terminal,Errors}
-        Peripherals := BasicPeripheralServices{variables:Memory:Options:Peripherals}
-        Files := BasicFileTable{variables:Memory,DosErrors,terminal,printers}
+        Peripherals := BasicPeripheralServices{variables:Memory:Options:Peripherals,DosErrors}
+        Files := BasicFileTable{variables:Memory,DosErrors,terminal,printers,Peripherals:Serial}
         variables:NumericContext := Numeric
     END CONSTRUCTOR
 

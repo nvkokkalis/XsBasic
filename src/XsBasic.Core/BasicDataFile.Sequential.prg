@@ -14,8 +14,10 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
     PRIVATE _lookahead := -1 AS INT
     PRIVATE _keyboardSecond := -1 AS INT
     PRIVATE _skipKeyboardLf AS LOGIC
+    PRIVATE _skipSerialLf AS LOGIC
 
     PRIVATE PROPERTY IsPrinter AS LOGIC => Spec:Device >= BasicFileDevice.Printer1 .AND. Spec:Device <= BasicFileDevice.Printer3
+    INTERNAL PROPERTY IsSerial AS LOGIC => _serial != NULL
     PRIVATE PROPERTY Printer AS BasicPrinterSpool => _printers:GetPort((INT)Spec:Device-(INT)BasicFileDevice.Printer1+1)
     PUBLIC PROPERTY Width AS INT => IIF(Bytes[Block+53] == 0,255,(INT)Bytes[Block+53])
     PUBLIC PROPERTY Column AS INT
@@ -24,6 +26,8 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
                 RETURN _terminal:Column
             ELSEIF IsPrinter
                 RETURN Printer:Column
+            ELSEIF IsSerial
+                RETURN _serial:Column
             ELSEIF Spec:Device == BasicFileDevice.ConsoleOutput
                 RETURN 0
             ENDIF
@@ -42,7 +46,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
         IF IsPrinter .OR. (Mode != BasicFileMode.@@Input .AND. Mode != BasicFileMode.Random)
             THROW BasicRuntimeException{54}
         ENDIF
-        IF Mode != BasicFileMode.Random .AND. ((INT)GrantedAccess & (INT)FileAccess.Read) == 0
+        IF (Mode != BasicFileMode.Random .OR. IsSerial) .AND. ((INT)GrantedAccess & (INT)FileAccess.Read) == 0
             THROW BasicRuntimeException{75}
         ENDIF
     END METHOD
@@ -51,7 +55,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
         IF Mode == BasicFileMode.@@Input
             THROW BasicRuntimeException{54}
         ENDIF
-        IF Mode != BasicFileMode.Random .AND. ((INT)GrantedAccess & (INT)FileAccess.Write) == 0
+        IF (Mode != BasicFileMode.Random .OR. IsSerial) .AND. ((INT)GrantedAccess & (INT)FileAccess.Write) == 0
             THROW BasicRuntimeException{75}
         ENDIF
     END METHOD
@@ -64,7 +68,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
         RequireWrite()
         FOREACH character AS BYTE IN BasicText.Encode(text)
             cancellation.ThrowIfCancellationRequested()
-            IF !IsPrinter .AND. character >= 32 .AND. Width != 255 .AND. Column >= Width
+            IF !IsPrinter .AND. (!IsSerial .OR. !_serial:Settings:RawOutput) .AND. character >= 32 .AND. Width != 255 .AND. Column >= Width
                 NewLine(cancellation)
             ENDIF
             WriteByte(character,cancellation)
@@ -108,10 +112,14 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
                 _characterDevice:WriteByte(character,cancellation)
                 _errors:Clear()
             ENDIF
+        CASE BasicFileDevice.Serial1
+        CASE BasicFileDevice.Serial2
+            _serial:WriteFormattedByte(character,cancellation)
+            _errors:Clear()
         OTHERWISE
             THROW BasicRuntimeException{54}
         END SWITCH
-        IF Spec:Device == BasicFileDevice.Screen .OR. IsPrinter
+        IF Spec:Device == BasicFileDevice.Screen .OR. IsPrinter .OR. IsSerial
             Bytes[Block+56] := (BYTE)(Column & 255)
         ELSEIF character == 13
             Bytes[Block+56] := 0
@@ -222,6 +230,10 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
         _skipKeyboardLf := TRUE
     END METHOD
 
+    INTERNAL METHOD SkipSerialLineFeed() AS VOID
+        _skipSerialLf := TRUE
+    END METHOD
+
     INTERNAL METHOD ReadByte(cancellation AS CancellationToken, fixedLength AS LOGIC) AS INT
         RequireRead()
         cancellation.ThrowIfCancellationRequested()
@@ -237,6 +249,16 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
         LOCAL character AS INT
         IF Spec:Device == BasicFileDevice.Keyboard
             character := ReadKeyboardByte(cancellation,fixedLength)
+        ELSEIF IsSerial
+            _errors:Begin(Spec)
+            character := _serial:ReadByte(cancellation)
+            IF _skipSerialLf
+                _skipSerialLf := FALSE
+                IF character == 10
+                    character := _serial:ReadByte(cancellation)
+                ENDIF
+            ENDIF
+            _errors:Clear()
         ELSEIF Spec:Device == BasicFileDevice.CustomDevice .AND. Mode != BasicFileMode.Random
             _errors:Begin(Spec)
             character := _characterDevice:ReadByte(cancellation)
@@ -244,7 +266,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
         ELSE
             character := ReadDiskByte()
         ENDIF
-        IF character == 26 .OR. character < 0
+        IF (character == 26 .AND. (!IsSerial .OR. !_serial:Settings:Binary)) .OR. character < 0
             _logicalEof := TRUE
             Bytes[Block+47] := 0
             Bytes[Block+48] := 0
@@ -274,7 +296,13 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
     END METHOD
 
     INTERNAL METHOD AtEof(cancellation AS CancellationToken) AS LOGIC
-        IF Mode == BasicFileMode.Random
+        IF IsSerial
+            RequireRead()
+            IF _serial:Settings:Binary
+                RETURN Location() == 0
+            ENDIF
+        ENDIF
+        IF Mode == BasicFileMode.Random .AND. !IsSerial
             RETURN _randomEof
         ENDIF
         RequireRead()
@@ -288,6 +316,9 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
     END METHOD
 
     INTERNAL METHOD Location() AS INT64
+        IF IsSerial
+            RETURN Math.Min(255,_serial:AvailableBytes+IIF(_lookahead >= 0,1,0))
+        ENDIF
         IF IsPrinter .OR. Spec:Device == BasicFileDevice.Screen .OR. Spec:Device == BasicFileDevice.ConsoleOutput
             THROW BasicRuntimeException{54}
         ENDIF
@@ -295,6 +326,9 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
     END METHOD
 
     INTERNAL METHOD Length() AS INT64
+        IF IsSerial
+            RETURN _serial:FreeBytes
+        ENDIF
         IF IsPrinter .OR. Spec:Device == BasicFileDevice.Screen .OR. Spec:Device == BasicFileDevice.ConsoleOutput
             THROW BasicRuntimeException{54}
         ENDIF

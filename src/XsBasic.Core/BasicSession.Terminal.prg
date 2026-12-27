@@ -151,6 +151,7 @@ PUBLIC PARTIAL CLASS BasicSession
             _runtime:Printers:GetPort(name[3]-'0'):SetWidth(columns)
         CASE "COM1:"
         CASE "COM2:"
+            _runtime:Peripherals:Serial:SetWidth(name[3]-'0',columns)
         CASE "CAS1:"
             THROW BasicRuntimeException{68}
         OTHERWISE

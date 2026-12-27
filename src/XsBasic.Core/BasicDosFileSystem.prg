@@ -20,6 +20,8 @@ INTERNAL ENUM BasicFileDevice
     Printer3
     NullDevice
     CustomDevice
+    Serial1
+    Serial2
 END ENUM
 
 INTERNAL SEALED CLASS BasicFileSpec
@@ -112,6 +114,10 @@ INTERNAL SEALED PARTIAL CLASS BasicDosFileSystem
                 IF deviceOptions != "" .AND. deviceOptions != "BIN"
                     THROW BasicRuntimeException{64}
                 ENDIF
+            ELSEIF device == BasicFileDevice.Serial1 .OR. device == BasicFileDevice.Serial2
+                IF text:StartsWith("COM",StringComparison.OrdinalIgnoreCase) .AND. text:Length >= 5 .AND. text[4] == ':'
+                    deviceOptions := text:Substring(5)
+                ENDIF
             ENDIF
             RETURN BasicFileSpec{device,"",' ',deviceOptions}
         ENDIF
@@ -140,7 +146,11 @@ INTERNAL SEALED PARTIAL CLASS BasicDosFileSystem
         IF name:Length >= 5 .AND. name:StartsWith("LPT") .AND. name[3] >= '1' .AND. name[3] <= '3' .AND. name[4] == ':'
             RETURN (BasicFileDevice)((INT)BasicFileDevice.Printer1+name[3]-'1')
         ENDIF
-        IF name:StartsWith("COM1:") .OR. name:StartsWith("COM2:") .OR. name:StartsWith("CAS1:")
+        IF name:StartsWith("COM1:")
+            RETURN BasicFileDevice.Serial1
+        ELSEIF name:StartsWith("COM2:")
+            RETURN BasicFileDevice.Serial2
+        ELSEIF name:StartsWith("CAS1:")
             THROW BasicRuntimeException{68}
         ENDIF
         // DOS reserved filenames also work with a drive or directory prefix.
@@ -165,8 +175,9 @@ INTERNAL SEALED PARTIAL CLASS BasicDosFileSystem
             RETURN BasicFileDevice.NullDevice
         CASE "AUX"
         CASE "COM1"
+            RETURN BasicFileDevice.Serial1
         CASE "COM2"
-            THROW BasicRuntimeException{68}
+            RETURN BasicFileDevice.Serial2
         END SWITCH
         RETURN BasicFileDevice.Disk
     END METHOD

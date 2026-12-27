@@ -66,7 +66,11 @@ The Phase 10 integrated fixture passed the initial 192-process Debug/Release acc
 
 Phase 10 is complete. Debug and Release build with zero warnings/errors and all 691 tests pass in each configuration (670 Core and 21 desktop presentation). The acceptance runner passed 192 actual interpreter runs, including the 24 additional CGA/EGA Phase 10 runs across both hosts, all three program formats and both configurations. Exact FD disk and binary printer bytes, guest F1 event delivery, BIOS fields and screen geometry are checked by the new fixture. The native presentation test verifies six profile/format combinations and resizing. All 124 statement and 67 function headings match the inventory. The X# review scanner reported zero findings across the 29 changed X# files.
 
-**Next action** — Maintain the reference-tested milestone. When an authentic GW-BASIC 3.23 executable or original hardware becomes available, perform the targeted comparisons in [docs/authentic-comparison.md](docs/authentic-comparison.md), focusing on the 34 remaining reference-dependent form groups and modeled host/device details. Incorporate newly established behavior in tested, individually committed increments.
+Phase 11 follows the fourth manual audit. The Phase 10 Release baseline passed 691 tests. Independent interpreter probes reproduced late binary MERGE rejection, missing ASCII EOF framing, incorrect continued-line import, normalized empty edits, editor insertion and linefeed behavior, and full serial receive queue handling.
+
+The Phase 11 program-transfer increment passed all 701 Debug tests (680 Core and 21 desktop). Device tests verify that MERGE and CHAIN MERGE reject FF/FE on the first byte, live ASCII program loading overrides BIN and stops at Ctrl+Z, and ASCII SAVE uses the destination's formatted output and EOF marker. The actual Debug CLI returned error 54 for binary MERGE, ran the retained program and saved the expected DOS ASCII bytes.
+
+**Next action** — Implement the Phase 11 ASCII logical-line framing and serialization increment, then normalize numbered edits and complete the editor and serial receive corrections.
 
 ## Implementation phases
 
@@ -186,6 +190,15 @@ Keep the native Windows window as the complete interactive text/graphics termina
 - [x] Provide writable BIOS configuration and video-data shadows, initialize the conventional-memory size, and use the IBM CGA mode-set register values. Keep adapter state and BIOS bookkeeping consistent through modeled BASIC operations.
 - [x] Extend the acceptance fixture and reference inventory, verify both hosts and all three BAS formats in Debug and Release, and record remaining authentic comparison questions.
 
+### Phase 11 — Program transfers, editing and serial compatibility
+
+- [x] Detect program format at the first byte, reject binary MERGE/CHAIN MERGE before reading the rest, preserve explicit ASCII EOF, and override serial BIN for ASCII program loading and SAVE ,A.
+- [ ] Read historical DOS logical-line continuations and serialize continued lines consistently for ASCII file listings. Retain the modern independently numbered file extension and record exact historical byte questions.
+- [ ] Determine empty numbered lines from their normalized tokens, share the edit path with AUTO and preserve the existing AUTO line on normalized empty input.
+- [ ] Correct insert-mode Tab, logical linefeeds, insert cancellation and bell behavior. Use row-aware physical-console body editing and verify native text and graphics pages, wrapping and scrolling.
+- [ ] Latch full receive buffers and pending Windows receive faults until BASIC input. Preserve queued data, error recovery and observational status and event checks.
+- [ ] Verify and commit each increment. Add the integrated Phase 11 fixture, run both executables in all three formats and both configurations, perform interactive checks and review the compatibility evidence and component boundaries.
+
 ## Architecture improvement throughout
 
 Keep the language core independent of host I/O. Use cohesive components with explicit responsibilities, typed data, central keyword and error handling, and isolated arithmetic, file, terminal and device services. Prefer straightforward code and meaningful abstractions. Review duplication, coupling, testability and component boundaries after each substantial feature group. Refactor under regression tests and update [architecture](docs/architecture.md) as necessary.
@@ -204,6 +217,7 @@ Keep failing or incomplete steps open with the observed blocker and next action.
 
 ## Progress and decisions
 
+- 2026-12-28 — Phase 11 program-transfer increment (701 Debug tests passed, zero build warnings/errors). Reviewed DSKCOM OKGET2/MAINGO/SAVE and GIO86 SCDASC/FSTLOD with GIOCOM COMSIN/COMCLS. The file layer rejects ASCII-only imports from a binary marker, preserves explicit text EOF for the codec, overrides the initial device encoding and continues to close slot zero on failure. ASCII SAVE uses the same device-aware listing path with its ASCII encoding selected. Ten regression cases cover FF/FE MERGE and CHAIN MERGE, finite and live ASCII input, and exact serial SAVE bytes. An actual CLI run verified error 54, retained program execution and the ASCII DOS EOF byte. Historical logical-line framing is next.
 - 2026-12-27 — Phase 10 integrated verification completed (691 tests, 670 Core and 21 desktop presentation, passed in Debug and Release with zero warnings/errors). Added Phase10Corrections.bas, binary spool comparison and seeded FD images to the acceptance runner, with CGA and EGA cases for both actual hosts and ASCII/FF/FE files. The new Windows presentation fixture verifies the final white raster and its fixed geometry after a BIOS shadow write and resize. Final code review reproduced a BLOAD of an active keyboard ring trapping a stale F1 word, and moved guest-word classification to statement checkpoints and logical key consumption. Its regression and real CLI probe verified zero false traps and the replacement Z key. Repeated the entire acceptance suite after this correction, passing all 192 actual interpreter runs. The X# review scanner found zero risks among 29 changed X# files. Reference heading coverage remains 339 standard form groups, with 177 verified, 128 modeled and 34 awaiting authentic comparison.
 
 - 2026-12-27 — Phase 10 BIOS increment (689 Debug tests passed, zero build warnings/errors). Reviewed the IBM BIOS data-area layout and PC/XT M7 mode-set table. Installed-device addresses, equipment bits, memory size and keyboard bounds initialize guest RAM. The video state stores writable BIOS shadow data, refreshing the relevant fields through mode, page, cursor and color operations. Raw ports affect the modeled hardware and rendered frame independently. CGA uses the M7 defaults and mode 6 color select 3Fh. Tests cover BDA image round trips, page/cursor independence, raw register changes and installed-device address stability. Actual Debug CLI returned 640 KiB, retained the equipment word through WIDTH, read the guest cursor POKE, restored the cursor on LOCATE and reported 4,42,18 and 6,30,63 for the applicable CGA mode/control/color fields. Exact firmware effects and SCREEN 0 color-switch interpretation remain authentic comparisons.

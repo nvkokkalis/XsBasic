@@ -199,4 +199,93 @@ PUBLIC CLASS ProgramDeviceTransferTests
         Submit(session,"RUN")
         Submit(session,"IF A%<>7 THEN ERROR 5")
     END METHOD
+    [Theory];
+    [InlineData("MERGE",0xFF)];
+    [InlineData("MERGE",0xFE)];
+    [InlineData("CHAIN MERGE",0xFF)];
+    [InlineData("CHAIN MERGE",0xFE)];
+    PUBLIC METHOD MergeRejectsTheBinaryMarkerWithoutReadingTheBody(command AS STRING, marker AS INT) AS VOID
+        // DSKCOM OKGET2 tests FF/FE before entering the ASCII loader.
+        VAR device := TestProgramDevice{<BYTE>{(BYTE)marker},TRUE}
+        VAR registered := Dictionary<STRING,Func<IBasicCharacterDevice>>{}
+        registered:Add("PROGRAM",{ => device })
+        VAR options := BasicSessionOptions{3,128,NULL,' ',NULL,BasicPeripheralOptions{NULL,registered}}
+        USING VAR session := BasicSession{BasicTextTerminal{TextReader.Null,TextWriter.Null},BasicPrinters{},FALSE,options}
+        Submit(session,"10 A%=7:END")
+        Assert.False(session:SubmitLine(command+e" \"PROGRAM:\"",CancellationToken.None))
+        Submit(session,"IF ERR<>54 THEN ERROR 5")
+        Assert.Equal(1,device:ReadCount)
+        Assert.True(device:Closed)
+        Submit(session,"RUN")
+        Submit(session,"IF A%<>7 THEN ERROR 5")
+        VAR endpoints := Dictionary<INT,Func<BasicSerialSettings,INT,IBasicSerialEndpoint>>{}
+        endpoints:Add(1,{ settings,capacity =>
+            VAR endpoint := BasicLoopbackSerialEndpoint{capacity}
+            endpoint:Inject(<BYTE>{(BYTE)marker})
+            RETURN endpoint
+        })
+        VAR serialOptions := BasicSessionOptions{3,128,NULL,' ',NULL,BasicPeripheralOptions{NULL,NULL,32,endpoints}}
+        USING VAR serialSession := BasicSession{BasicTextTerminal{TextReader.Null,TextWriter.Null},BasicPrinters{},FALSE,serialOptions}
+        Submit(serialSession,"10 A%=7:END")
+        USING VAR cancellation := CancellationTokenSource{TimeSpan.FromSeconds(2)}
+        Assert.False(serialSession:SubmitLine(command+e" \"COM1:9600,N,8,1,BIN\"",cancellation:Token))
+        Assert.False(cancellation:IsCancellationRequested)
+        Submit(serialSession,"IF ERR<>54 THEN ERROR 5")
+        Submit(serialSession,e"OPEN \"COM1:9600,N,8,1,BIN\" AS 1:CLOSE 1")
+        Submit(serialSession,"RUN")
+        Submit(serialSession,"IF A%<>7 THEN ERROR 5")
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD AsciiDeviceProgramsKeepTheirLogicalEofAndStopAtIt() AS VOID
+        VAR content := BasicText.Encode(e"10 PRINT 1+\n2\r\n20 END\r\n"+((CHAR)26):ToString()+"UNREAD")
+        VAR device := TestProgramDevice{content,TRUE}
+        VAR registered := Dictionary<STRING,Func<IBasicCharacterDevice>>{}
+        registered:Add("PROGRAM",{ => device })
+        VAR options := BasicSessionOptions{3,128,NULL,' ',NULL,BasicPeripheralOptions{NULL,registered}}
+        USING VAR output := StringWriter{}
+        USING VAR session := BasicSession{BasicTextTerminal{TextReader.Null,output},BasicPrinters{},FALSE,options}
+        Submit(session,e"LOAD \"PROGRAM:\",R")
+        Assert.Equal(" 3 "+Environment.NewLine,output:ToString())
+        Assert.Equal(content:Length-6,device:ReadCount)
+        Assert.True(device:Closed)
+    END METHOD
+
+    [Theory];
+    [InlineData("BIN")];
+    [InlineData("ASC")];
+    PUBLIC METHOD AsciiProgramLoadingOverridesTheSerialFileCode(settings AS STRING) AS VOID
+        VAR endpoints := Dictionary<INT,Func<BasicSerialSettings,INT,IBasicSerialEndpoint>>{}
+        endpoints:Add(1,{ parameters,capacity =>
+            VAR endpoint := BasicLoopbackSerialEndpoint{capacity}
+            endpoint:Inject(BasicText.Encode(e"10 PRINT 1+\n2\r\n"+((CHAR)26):ToString()))
+            RETURN endpoint
+        })
+        VAR options := BasicSessionOptions{3,128,NULL,' ',NULL,BasicPeripheralOptions{NULL,NULL,32,endpoints}}
+        USING VAR output := StringWriter{}
+        USING VAR session := BasicSession{BasicTextTerminal{TextReader.Null,output},BasicPrinters{},FALSE,options}
+        USING VAR cancellation := CancellationTokenSource{TimeSpan.FromSeconds(2)}
+        Assert.True(session:SubmitLine(e"RUN \"COM1:9600,N,8,1,"+settings+e"\"",cancellation:Token))
+        Assert.False(cancellation:IsCancellationRequested)
+        Assert.Equal(" 3 "+Environment.NewLine,output:ToString())
+        Submit(session,e"OPEN \"COM1:9600,N,8,1,BIN\" AS 1:CLOSE 1")
+    END METHOD
+
+    [Theory];
+    [InlineData("BIN,LF","3130205052494E5420370D0A1A")];
+    [InlineData("ASC,LF","3130205052494E5420370D0A1A")];
+    [InlineData("BIN","3130205052494E5420370D1A")];
+    PUBLIC METHOD AsciiSaveForcesAsciiEncodingAndDeviceEof(settings AS STRING, expected AS STRING) AS VOID
+        // DSKCOM SAVE ,A calls SCDASC even when OPEN selected BIN.
+        VAR device := TestProgramDevice{<BYTE>{}}
+        VAR endpoints := Dictionary<INT,Func<BasicSerialSettings,INT,IBasicSerialEndpoint>>{}
+        endpoints:Add(1,{ parameters,capacity => device })
+        VAR options := BasicSessionOptions{3,128,NULL,' ',NULL,BasicPeripheralOptions{NULL,NULL,32,endpoints}}
+        USING VAR session := BasicSession{BasicTextTerminal{TextReader.Null,TextWriter.Null},BasicPrinters{},FALSE,options}
+        Submit(session,"10 PRINT 7")
+        Submit(session,e"SAVE \"COM1:9600,N,8,1,"+settings+e"\",A")
+        Assert.Equal(Convert.FromHexString(expected),device:Written:ToArray())
+        Assert.True(device:Closed)
+    END METHOD
+
 END CLASS

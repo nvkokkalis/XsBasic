@@ -244,7 +244,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
         _skipSerialLf := TRUE
     END METHOD
 
-    INTERNAL METHOD ReadByte(cancellation AS CancellationToken, fixedLength AS LOGIC) AS INT
+    INTERNAL METHOD ReadByte(cancellation AS CancellationToken, fixedLength AS LOGIC, preserveTextEof := FALSE AS LOGIC) AS INT
         RequireRead()
         cancellation.ThrowIfCancellationRequested()
         IF _lookahead >= 0
@@ -276,7 +276,9 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
         IF (character == 26 .AND. (!BinaryEncoding .OR. Spec:Device == BasicFileDevice.Keyboard)) .OR. character < 0
             _logicalEof := TRUE
             _header:SetSectorCounts(0,0)
-            RETURN -1
+            // The program codec also needs to distinguish a DOS Ctrl+Z
+            // terminator from physical exhaustion of a modern text stream.
+            RETURN IIF(preserveTextEof .AND. character == 26,26,-1)
         ENDIF
         RETURN character
     END METHOD

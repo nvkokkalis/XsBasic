@@ -18,14 +18,14 @@ PUBLIC PARTIAL CLASS BasicSession
         ENDIF
     END METHOD
 
-    PRIVATE METHOD ListToDestination(filename AS STRING, low AS INT, high AS INT, cancellation AS CancellationToken) AS VOID
+    PRIVATE METHOD ListToDestination(filename AS STRING, low AS INT, high AS INT, cancellation AS CancellationToken, forceAscii := FALSE AS LOGIC) AS VOID
         VAR spec := ProgramSpec(filename,BasicFileMode.Output)
         IF spec:Device == BasicFileDevice.Disk
             VAR content := BasicProgramCodec.EncodeListing(_program,low,high,cancellation,OUT VAR last)
             _runtime:Files:WriteProgram(spec,content,FALSE,cancellation)
             _program:LastLineNumber := last
         ELSE
-            _runtime:Files:WriteDevice(spec,{ device => WriteListing(BasicFileOutput{(BasicDataFile)device,cancellation},low,high,cancellation) })
+            _runtime:Files:WriteDevice(spec,{ device => WriteListing(BasicFileOutput{device,cancellation},low,high,cancellation) },forceAscii)
         ENDIF
     END METHOD
 

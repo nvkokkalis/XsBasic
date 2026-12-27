@@ -151,14 +151,15 @@ INTERNAL SEALED CLASS BasicFileTable
         ENDIF
     END METHOD
 
-    INTERNAL METHOD ReadProgram(spec AS BasicFileSpec, cancellation AS CancellationToken) AS BYTE[]
+    INTERNAL METHOD ReadProgram(spec AS BasicFileSpec, cancellation AS CancellationToken, asciiOnly := FALSE AS LOGIC) AS BYTE[]
+        cancellation.ThrowIfCancellationRequested()
         OpenSlot(0,spec,BasicFileMode.@@Input,FileAccess.Read,BasicFileSharing.Compatibility,128)
         TRY
             // The on-wire protected form can have two EOF bytes beyond
             // the stored program image. Bound non-disk binary loading by
             // the same workspace ceiling used to install the image.
             VAR maximumBinaryBytes := _memory:StringCeiling-_memory:ProgramOrigin+2
-            RETURN _slots[0]:ReadProgramBytes(maximumBinaryBytes,cancellation)
+            RETURN _slots[0]:ReadProgramBytes(maximumBinaryBytes,cancellation,asciiOnly)
         FINALLY
             CloseSlot(0)
         END TRY
@@ -178,7 +179,7 @@ INTERNAL SEALED CLASS BasicFileTable
     INTERNAL METHOD WriteProgram(spec AS BasicFileSpec, content AS BYTE[], binary AS LOGIC, cancellation AS CancellationToken) AS VOID
         cancellation.ThrowIfCancellationRequested()
         IF spec:Device != BasicFileDevice.Disk
-            WriteDevice(spec,{ device => ((BasicDataFile)device):WriteProgramBytes(content,binary,cancellation) })
+            WriteDevice(spec,{ device => device:WriteProgramBytes(content,binary,cancellation) })
             RETURN
         ENDIF
         IF _slots[0] != NULL
@@ -197,9 +198,12 @@ INTERNAL SEALED CLASS BasicFileTable
         END TRY
     END METHOD
 
-    INTERNAL METHOD WriteDevice(spec AS BasicFileSpec, action AS Action<IBasicOutputDevice>) AS VOID
+    INTERNAL METHOD WriteDevice(spec AS BasicFileSpec, action AS Action<BasicDataFile>, forceAscii := FALSE AS LOGIC) AS VOID
         OpenSlot(0,spec,BasicFileMode.Output,FileAccess.Write,BasicFileSharing.Compatibility,128)
         TRY
+            IF forceAscii
+                _slots[0]:MarkAscii()
+            ENDIF
             action:Invoke(_slots[0])
         FINALLY
             CloseSlot(0)

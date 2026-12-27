@@ -27,7 +27,7 @@ PUBLIC PARTIAL CLASS BasicSession
                 VAR spec := ProgramSpec(parser:Expression(1):StringValue(),BasicFileMode.@@Input)
                 RequireEnd(parser)
                 _program:RequireReadable()
-                ApplyProgramTransition(BasicProgramCodec.Merge(_program,_runtime:Files:ReadProgram(spec,cancellation),_runtime:Numeric),BasicProgramTransition.MergeProgram)
+                ApplyProgramTransition(BasicProgramCodec.Merge(_program,_runtime:Files:ReadProgram(spec,cancellation,TRUE),_runtime:Numeric),BasicProgramTransition.MergeProgram)
             CASE "CHAIN"
                 ExecuteChain(parser,cancellation)
             CASE "NEW"
@@ -139,7 +139,7 @@ PUBLIC PARTIAL CLASS BasicSession
         ENDIF
         RequireEnd(parser)
         IF format == BasicProgramFormat.Ascii
-            ListToDestination(filename,0,65529,cancellation)
+            ListToDestination(filename,0,65529,cancellation,TRUE)
             // DSKCOM SAVE ,A enters LIST, which returns to direct mode.
             _stopped := TRUE
         ELSE

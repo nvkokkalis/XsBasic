@@ -1922,11 +1922,13 @@
             "XsBasic.Tests.ChainAndFileLifecycleTests.CommonTransfersTypedValuesArraysAndFieldAliasesInAllFormats",
             "XsBasic.Tests.ChainAndFileLifecycleTests.ChainMergeAllRelocatesFunctionsAndRenumbersLocalDeleteRanges",
             "XsBasic.Tests.ChainAndFileLifecycleTests.InvalidMergeKeepsStateAndMissingChainStartInstallsTheProgram",
-            "XsBasic.Tests.ReferenceFileFormTests.ChainStartMergeDeleteAndEmptyCommonForms"
+            "XsBasic.Tests.ReferenceFileFormTests.ChainStartMergeDeleteAndEmptyCommonForms",
+            "XsBasic.Tests.ProgramDeviceTransferTests.MergeRejectsTheBinaryMarkerWithoutReadingTheBody"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #CHAIN",
-            "FIVEO CHAIN/DOCOMM/CLPFIN; later MERGE/ALL/DELETE semantics"
+            "FIVEO CHAIN/DOCOMM/CLPFIN; later MERGE/ALL/DELETE semantics",
+            "DSKCOM OKGET2 rejects binary program markers before the transfer"
           ]
         },
         {
@@ -3667,11 +3669,14 @@
             "XsBasic.Tests.ProgramCommandTests.MergeReplaysEditsAndFailedImportsPreserveTheProgram",
             "XsBasic.Tests.ProgramDeviceTransferTests.BinaryProgramsReadThroughEmbeddedControlZOnFiniteDevices",
             "XsBasic.Tests.ProgramDeviceTransferTests.BinaryDeviceInputIsBoundedByTheProgramWorkspace",
-            "XsBasic.Tests.ProgramDeviceTransferTests.CancelledContinuousBinaryProgramInputReleasesSlotZero"
+            "XsBasic.Tests.ProgramDeviceTransferTests.CancelledContinuousBinaryProgramInputReleasesSlotZero",
+            "XsBasic.Tests.ProgramDeviceTransferTests.AsciiDeviceProgramsKeepTheirLogicalEofAndStopAtIt",
+            "XsBasic.Tests.ProgramDeviceTransferTests.AsciiProgramLoadingOverridesTheSerialFileCode"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LOAD",
-            "DSKCOM LOAD/MERGE and GIO86 PRGFIL/FSTLOD/SCDBIN, GIOCOM COMSIN"
+            "DSKCOM LOAD/MERGE and GIO86 PRGFIL/FSTLOD/SCDBIN, GIOCOM COMSIN",
+            "DSKCOM MAINGO/SCDASC and GIOCOM COMSIN select ASCII before reading past the program marker"
           ]
         },
         {
@@ -3682,11 +3687,14 @@
             "XsBasic.Tests.ProgramCommandTests.FileCommandErrorsUseBasicNumbersAndValidateOptionsFirst",
             "XsBasic.Tests.ProgramCodecTests.MixedModernLineEndingsRetainNumberedDeletesAndColonStatements",
             "XsBasic.Tests.ProgramCommandTests.MergeReplaysEditsAndFailedImportsPreserveTheProgram",
-            "XsBasic.Tests.ProgramDeviceTransferTests.BinaryProgramsReadThroughEmbeddedControlZOnFiniteDevices"
+            "XsBasic.Tests.ProgramDeviceTransferTests.BinaryProgramsReadThroughEmbeddedControlZOnFiniteDevices",
+            "XsBasic.Tests.ProgramDeviceTransferTests.AsciiDeviceProgramsKeepTheirLogicalEofAndStopAtIt",
+            "XsBasic.Tests.ProgramDeviceTransferTests.AsciiProgramLoadingOverridesTheSerialFileCode"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LOAD",
-            "DSKCOM LOAD/MERGE and GIO86 PRGFIL/FSTLOD/SCDBIN, GIOCOM COMSIN"
+            "DSKCOM LOAD/MERGE and GIO86 PRGFIL/FSTLOD/SCDBIN, GIOCOM COMSIN",
+            "DSKCOM MAINGO/SCDASC and GIOCOM COMSIN select ASCII before reading past the program marker"
           ]
         }
       ],
@@ -3847,11 +3855,13 @@
           "status": "modeled",
           "tests": [
             "XsBasic.Tests.ProgramCommandTests.MergeReplaysEditsAndFailedImportsPreserveTheProgram",
-            "XsBasic.Tests.ProgramCommandTests.ProtectedCommandSavesPreserveBothProtectionAndDestination"
+            "XsBasic.Tests.ProgramCommandTests.ProtectedCommandSavesPreserveBothProtectionAndDestination",
+            "XsBasic.Tests.ProgramDeviceTransferTests.MergeRejectsTheBinaryMarkerWithoutReadingTheBody"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #MERGE",
-            "DSKCOM MERGE and GWMAIN MAIN"
+            "DSKCOM MERGE and GWMAIN MAIN",
+            "DSKCOM OKGET2 detects FF/FE on the first byte"
           ]
         }
       ],
@@ -5245,11 +5255,13 @@
           "tests": [
             "XsBasic.Tests.ProgramCommandTests.SaveLoadAndRunFormsUseAllProgramFormats",
             "XsBasic.Tests.ProgramTokenTests.OversizedLineReferencesAreSyntaxErrors",
-            "XsBasic.Tests.ProgramCodecTests.ProtectedProgramRunsDataAndBranchesWithoutExposingSource"
+            "XsBasic.Tests.ProgramCodecTests.ProtectedProgramRunsDataAndBranchesWithoutExposingSource",
+            "XsBasic.Tests.ProgramDeviceTransferTests.AsciiProgramLoadingOverridesTheSerialFileCode"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #RUN",
-            "GWMAIN RUN and DSKCOM LOAD"
+            "GWMAIN RUN and DSKCOM LOAD",
+            "DSKCOM MAINGO/SCDASC"
           ]
         },
         {
@@ -5298,11 +5310,13 @@
             "XsBasic.Tests.ProgramCommandTests.ProtectedCommandSavesPreserveBothProtectionAndDestination",
             "XsBasic.Tests.ProgramCodecTests.TokenizedFileMatchesReferenceBytes",
             "XsBasic.Tests.ProgramCodecTests.ProtectedFixtureAndHistoricalEofVariants",
-            "XsBasic.Tests.ProgramCodecTests.ProtectedLongRecordMatchesTheReferenceCounterCycles"
+            "XsBasic.Tests.ProgramCodecTests.ProtectedLongRecordMatchesTheReferenceCounterCycles",
+            "XsBasic.Tests.ProgramDeviceTransferTests.AsciiSaveForcesAsciiEncodingAndDeviceEof"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #SAVE",
-            "DSKCOM SAVE and GIODSK PENCOD/PROSAV"
+            "DSKCOM SAVE and GIODSK PENCOD/PROSAV",
+            "DSKCOM GOODSV/SCDASC and GIOCOM COMCLS"
           ]
         },
         {

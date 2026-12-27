@@ -98,51 +98,71 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable, IBasicOutput
         _header:SetByte(BasicFileByteField.FileEncoding,1)
     END METHOD
 
-    INTERNAL METHOD ReadProgramBytes(maximumBinaryBytes AS INT, cancellation AS CancellationToken) AS BYTE[]
+    INTERNAL METHOD MarkAscii() AS VOID
+        _header:SetByte(BasicFileByteField.FileEncoding,0)
+    END METHOD
+
+    INTERNAL METHOD ReadProgramBytes(maximumBinaryBytes AS INT, cancellation AS CancellationToken, asciiOnly AS LOGIC) AS BYTE[]
         _errors:Begin(Spec)
-        IF _disk == NULL
-            VAR first := ReadByte(cancellation,FALSE)
-            IF first < 0
-                RETURN Array.Empty<BYTE>()
+        LOCAL first AS INT
+        IF _disk != NULL
+            VAR marker := BYTE[]{1}
+            first := IIF(_disk:ReadAt(0,marker,0,1) == 0,-1,(INT)marker[0])
+        ELSE
+            first := ReadByte(cancellation,FALSE,TRUE)
+        ENDIF
+        IF first < 0
+            _errors:Clear()
+            RETURN Array.Empty<BYTE>()
+        ENDIF
+        VAR binaryProgram := first == 0xFF .OR. first == 0xFE
+        IF binaryProgram
+            // DSKCOM OKGET2 rejects MERGE on the marker alone. FSTLOD
+            // sets F_CODE before reading the rest of a binary program.
+            IF asciiOnly
+                THROW BasicRuntimeException{54}
             ENDIF
-            VAR binaryProgram := first == 0xFF .OR. first == 0xFE
-            IF binaryProgram
-                // GIO86 FSTLOD sets F_CODE after the program marker. A
-                // Ctrl+Z within the record data is an ordinary byte.
-                MarkBinary()
-            ENDIF
-            VAR content := List<BYTE>{}
-            content:Add((BYTE)first)
-            DO WHILE TRUE
-                VAR character := ReadByte(cancellation,FALSE)
-                IF character < 0
-                    RETURN content:ToArray()
-                ENDIF
-                IF binaryProgram .AND. content:Count >= maximumBinaryBytes
-                    THROW BasicRuntimeException{7}
-                ENDIF
-                content:Add((BYTE)character)
-            ENDDO
-        ENDIF
-        IF _disk:Length > Int32.MaxValue
-            THROW BasicRuntimeException{7}
-        ENDIF
-        VAR result := BYTE[]{(INT)_disk:Length}
-        VAR count := _disk:ReadAt(0,result,0,result:Length)
-        IF count != result:Length
-            Array.Resize<BYTE>(REF result,count)
-        ENDIF
-        IF count > 0 .AND. (result[0] == 0xFF .OR. result[0] == 0xFE)
             MarkBinary()
+        ELSE
+            // MAINGO/SCDASC overrides the device's initial BIN setting.
+            MarkAscii()
         ENDIF
-        _errors:Clear()
-        RETURN result
+        IF _disk != NULL
+            cancellation.ThrowIfCancellationRequested()
+            IF _disk:Length > Int32.MaxValue
+                THROW BasicRuntimeException{7}
+            ENDIF
+            VAR result := BYTE[]{Math.Max(1,(INT)_disk:Length)}
+            result[0] := (BYTE)first
+            VAR count := 1+_disk:ReadAt(1,result,1,result:Length-1)
+            IF count != result:Length
+                Array.Resize<BYTE>(REF result,count)
+            ENDIF
+            _errors:Clear()
+            RETURN result
+        ENDIF
+        VAR content := List<BYTE>{}
+        content:Add((BYTE)first)
+        LOCAL character := first AS INT
+        DO WHILE binaryProgram .OR. character != 26
+            character := ReadByte(cancellation,FALSE,!binaryProgram)
+            IF character < 0
+                EXIT
+            ENDIF
+            IF binaryProgram .AND. content:Count >= maximumBinaryBytes
+                THROW BasicRuntimeException{7}
+            ENDIF
+            content:Add((BYTE)character)
+        ENDDO
+        RETURN content:ToArray()
     END METHOD
 
     INTERNAL METHOD WriteProgramBytes(content AS BYTE[], binary AS LOGIC, cancellation AS CancellationToken) AS VOID
         RequireWrite()
         IF binary
             MarkBinary()
+        ELSE
+            MarkAscii()
         ENDIF
         VAR count := content:Length
         // The disk codec ends with a DOS EOF byte. Device close routines

@@ -44,7 +44,7 @@ PUBLIC PARTIAL CLASS BasicSession
             IF deleteLines
                 overlay:DeleteRange(low,high)
             ENDIF
-            replacement := BasicProgramCodec.Merge(overlay,_runtime:Files:ReadProgram(spec,cancellation),_runtime:Numeric)
+            replacement := BasicProgramCodec.Merge(overlay,_runtime:Files:ReadProgram(spec,cancellation,TRUE),_runtime:Numeric)
         ELSE
             replacement := LoadProgramFile(spec,cancellation)
         ENDIF

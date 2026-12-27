@@ -72,7 +72,7 @@ INTERNAL SEALED CLASS BasicDosEnvironment
     END METHOD
 
     PRIVATE STATIC METHOD ToBasicString(text AS STRING) AS STRING
-        VAR bytes := BasicText.Encode(text)
+        VAR bytes := BasicText.EncodeHostText(text)
         IF bytes:Length > 255
             Array.Resize<BYTE>(REF bytes,255)
         ENDIF

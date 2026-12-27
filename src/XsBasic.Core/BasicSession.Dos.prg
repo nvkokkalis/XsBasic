@@ -1,11 +1,17 @@
 USING System
+USING System.ComponentModel
 USING System.Globalization
+USING System.IO
 USING System.Threading
 NAMESPACE XsBasic.Core
 
 PUBLIC PARTIAL CLASS BasicSession
     PRIVATE METHOD ExecuteDosCommand(keyword AS STRING, parser AS BasicParser, cancellation AS CancellationToken) AS VOID
         VAR fileSystem := _runtime:Files:FileSystem
+        IF keyword == "SHELL"
+            ExecuteShell(parser,cancellation)
+            RETURN
+        ENDIF
         IF keyword == "FILES"
             VAR filter := IIF(AtEnd(parser),"*.*",parser:Expression(1):StringValue())
             RequireEnd(parser)
@@ -33,6 +39,32 @@ PUBLIC PARTIAL CLASS BasicSession
         CASE "ENVIRON"
             _runtime:DosEnvironment:SetEntry(text)
         END SWITCH
+    END METHOD
+
+    PRIVATE METHOD ExecuteShell(parser AS BasicParser, cancellation AS CancellationToken) AS VOID
+        LOCAL command := NULL AS STRING?
+        IF !AtEnd(parser)
+            command := parser:Expression(1):StringValue()
+            IF command:Contains((CHAR)0)
+                THROW BasicRuntimeException{5}
+            ENDIF
+        ENDIF
+        RequireEnd(parser)
+        VAR shellService := _variables:Memory:Options:ShellService
+        IF shellService == NULL
+            THROW BasicRuntimeException{5}
+        ENDIF
+        VAR fileSystem := _runtime:Files:FileSystem
+        _runtime:DosErrors:BeginDisk(fileSystem:DefaultDrive)
+        TRY
+            VAR exitCode := shellService:Run(command,fileSystem:CurrentDirectory,_runtime:DosEnvironment:ChildEnvironment(),_terminal,cancellation)
+            IF command != NULL .AND. exitCode == 9009
+                THROW _runtime:DosErrors:Record(53,2,8,4)
+            ENDIF
+            _runtime:DosErrors:Clear()
+        CATCH ex AS Win32Exception
+            THROW FileError(IOException{ex:Message,ex:NativeErrorCode})
+        END TRY
     END METHOD
 
     PRIVATE METHOD ListDosFiles(listing AS BasicDosListing, cancellation AS CancellationToken) AS VOID

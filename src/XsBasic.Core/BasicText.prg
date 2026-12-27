@@ -4,6 +4,7 @@ NAMESPACE XsBasic.Core
 
 PUBLIC STATIC CLASS BasicText
     PRIVATE STATIC INITONLY _encoding := CreateEncoding() AS Encoding
+    PRIVATE STATIC INITONLY _hostEncoding := Encoding.GetEncoding(437,EncoderFallback.ReplacementFallback,DecoderFallback.ExceptionFallback) AS Encoding
 
     PRIVATE STATIC METHOD CreateEncoding() AS Encoding
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance)
@@ -20,6 +21,10 @@ PUBLIC STATIC CLASS BasicText
 
     PUBLIC STATIC METHOD Decode(bytes AS BYTE[]) AS STRING
         RETURN _encoding:GetString(bytes)
+    END METHOD
+
+    INTERNAL STATIC METHOD EncodeHostText(value AS STRING) AS BYTE[]
+        RETURN _hostEncoding:GetBytes(value)
     END METHOD
 
     PUBLIC STATIC METHOD Compare(left AS STRING, right AS STRING) AS INT

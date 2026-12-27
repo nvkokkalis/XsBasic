@@ -322,6 +322,7 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
             CASE "KILL"
             CASE "NAME"
             CASE "ENVIRON"
+            CASE "SHELL"
                 parser:Take()
                 ExecuteDosCommand(keyword,parser,cancellation)
             CASE "WRITE"

@@ -22,8 +22,9 @@ PUBLIC SEALED CLASS BasicSessionOptions
     PUBLIC PROPERTY ProgramOrigin AS INT AUTO GET
     PUBLIC PROPERTY Mounts AS IReadOnlyDictionary<CHAR,STRING> AUTO GET
     PUBLIC PROPERTY DefaultDrive AS CHAR AUTO GET
+    PUBLIC PROPERTY ShellService AS IBasicShellService? AUTO GET
 
-    PUBLIC CONSTRUCTOR(maxFiles := DefaultFileCount AS INT, maxRecordLength := DefaultRecordLength AS INT, mounts := NULL AS IReadOnlyDictionary<CHAR,STRING>?, defaultDrive := ' ' AS CHAR)
+    PUBLIC CONSTRUCTOR(maxFiles := DefaultFileCount AS INT, maxRecordLength := DefaultRecordLength AS INT, mounts := NULL AS IReadOnlyDictionary<CHAR,STRING>?, defaultDrive := ' ' AS CHAR, shellService := NULL AS IBasicShellService?)
         IF maxFiles < 0 .OR. maxFiles > 255
             THROW ArgumentException{"Maximum file number must be between 0 and 255."}
         ENDIF
@@ -47,6 +48,7 @@ PUBLIC SEALED CLASS BasicSessionOptions
         ENDIF
         SELF:Mounts := ReadOnlyDictionary<CHAR,STRING>{mapped}
         SELF:DefaultDrive := Char.ToUpperInvariant(defaultDrive)
+        SELF:ShellService := shellService
         IF SELF:DefaultDrive != ' ' .AND. (SELF:DefaultDrive < 'A' .OR. SELF:DefaultDrive > 'Z')
             THROW ArgumentException{"The default DOS drive must be a letter A through Z."}
         ENDIF

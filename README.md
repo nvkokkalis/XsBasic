@@ -4,7 +4,7 @@ XsBasic is an X# implementation targeting GW-BASIC 3.23 compatibility. The first
 
 ## Development status
 
-Runnable interpreter with CLI and native Windows Forms hosts. The native terminal supports standard text and graphics modes, screen-line editing, function-key macros, `INKEY$`, `INPUT$`, formatted output and a virtual printer. Phases 0–5 implement program editing, all three BAS formats, advanced graphics and guest storage, historical MBF numeric processing, string operations, DATA/INPUT, byte-backed DEF FN parameter scopes, an ordered control stack and error/continuation handling. All 310 tests pass in Debug and Release, and both Release hosts passed the integrated language fixture in ASCII, tokenized and protected formats and both math modes. Phase 6 data files and DOS services are next. See [PLANS.md](PLANS.md) for current status and remaining compatibility work.
+Runnable interpreter with CLI and native Windows Forms hosts. The native terminal supports standard text and graphics modes, screen-line editing, function-key macros, `INKEY$`, `INPUT$`, formatted output and a virtual printer. Phases 0–5 implement program editing, all three BAS formats, advanced graphics and guest storage, historical MBF numeric processing, string operations, DATA/INPUT, byte-backed DEF FN parameter scopes, an ordered control stack and error/continuation handling. Both Release hosts passed the integrated language fixture in ASCII, tokenized and protected formats and both math modes. Phase 6 adds data files, CHAIN/COMMON, DOS services and configurable SHELL. All 339 tests pass in Debug. Integrated Phase 6 verification is next. See [PLANS.md](PLANS.md) for current status and remaining compatibility work.
 
 ## Prerequisites and development
 
@@ -67,6 +67,8 @@ Random-access files support `FIELD`, `GET`, `PUT`, `LOCK` and `UNLOCK`. FIELD va
 
 `FILES`, `CHDIR`, `MKDIR`, `RMDIR`, `NAME` and `KILL` operate on the session's DOS drives. `ENVIRON` and `ENVIRON$` manage the session environment, and `EXTERR`, `ERDEV` and `ERDEV$` expose modeled DOS and device errors.
 
+Both hosts accept `--shell "$env:ComSpec"` to enable `SHELL` using the Windows command interpreter. `SHELL "command"` executes a command and returns to BASIC. `SHELL` opens an interactive subshell, and `EXIT` returns to BASIC. The child uses the session's working directory and environment and runs with the host's filesystem access. Output appears in the active terminal, and Ctrl+Break cancels the running child. With redirected BASIC input, one-shot commands preserve the BASIC input stream. Use command-level input redirection for the child, or interactive `SHELL` to supply subshell commands from the stream. The default configuration leaves `SHELL` disabled.
+
 | Profile | SCREEN modes |
 |---|---|
 | `ega` (default, 64/128/256 KiB) | 0, 1, 2, 7, 8, 9 |
@@ -86,7 +88,7 @@ PAINT (320,175),2,10
 PALETTE 2,42
 ```
 
-The guest data and display memory supports `DEF SEG`, `PEEK`, `POKE`, `VARPTR`, `VARPTR$`, `FRE`, `CLEAR`, `BLOAD` and `BSAVE`. `INP`, `OUT` and `WAIT` support the modeled video ports, including EGA planes, palettes, font selection and display timing. The language core supports ordinary `MID$` assignment, `LSET` and `RSET`, `DEF FN`, `ON ERROR`, `RESUME`, `STOP` and `CONT`. Data files, CHAIN/COMMON, DOS and device services, keyboard events and authentic historical compatibility checks are tracked in the plan.
+The guest data and display memory supports `DEF SEG`, `PEEK`, `POKE`, `VARPTR`, `VARPTR$`, `FRE`, `CLEAR`, `BLOAD` and `BSAVE`. `INP`, `OUT` and `WAIT` support the modeled video ports, including EGA planes, palettes, font selection and display timing. The language core supports ordinary `MID$` assignment, `LSET` and `RSET`, `DEF FN`, `ON ERROR`, `RESUME`, `STOP` and `CONT`. Remaining device services, clocks, sound, keyboard events and authentic historical compatibility checks are tracked in the plan.
 
 ## Project layout
 

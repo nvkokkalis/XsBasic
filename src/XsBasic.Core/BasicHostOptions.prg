@@ -24,6 +24,7 @@ PUBLIC SEALED CLASS BasicHostOptions
         VAR staticSpecified := FALSE
         VAR mounts := Dictionary<CHAR,STRING>{}
         VAR defaultDrive := ' '
+        LOCAL shellService := NULL AS IBasicShellService?
         DO WHILE index < args:Length
             VAR argument := args[index]
             IF argument == "--double" .OR. String.Equals(argument,"/D",StringComparison.OrdinalIgnoreCase)
@@ -78,6 +79,12 @@ PUBLIC SEALED CLASS BasicHostOptions
                     THROW ArgumentException{"Use --drive followed by one drive letter."}
                 ENDIF
                 defaultDrive := args[index][0]
+            ELSEIF argument == "--shell"
+                index++
+                IF index == args:Length .OR. shellService != NULL .OR. String.IsNullOrWhiteSpace(args[index])
+                    THROW ArgumentException{"Use --shell once, followed by a command interpreter path."}
+                ENDIF
+                shellService := BasicWindowsShell{args[index]}
             ELSEIF argument == "--printer"
                 index++
                 IF index == args:Length .OR. PrinterPath != NULL .OR. String.IsNullOrWhiteSpace(args[index])
@@ -99,14 +106,14 @@ PUBLIC SEALED CLASS BasicHostOptions
             ELSEIF ProgramPath == NULL .AND. !argument:StartsWith("--",StringComparison.Ordinal)
                 ProgramPath := argument
             ELSE
-                THROW ArgumentException{"Usage: XsBasic [program.bas] [--double] [--video ega|ega-mono|cga|mda] [--video-memory 64|128|256] [--printer spool.prn] [--max-files n] [--max-reclen n]"}
+                THROW ArgumentException{"Usage: XsBasic [program.bas] [--double] [--video ega|ega-mono|cga|mda] [--video-memory 64|128|256] [--printer spool.prn] [--max-files n] [--max-reclen n] [--mount A=directory] [--drive A] [--shell cmd.exe]"}
             ENDIF
             index++
         ENDDO
         IF videoMemoryKiB != 0
             VideoProfile := BasicVideoProfile.Parse(VideoProfile:Name,videoMemoryKiB)
         ENDIF
-        SessionOptions := BasicSessionOptions{fileCount,recordLength,mounts,defaultDrive}
+        SessionOptions := BasicSessionOptions{fileCount,recordLength,mounts,defaultDrive,shellService}
         IF ProgramPath != NULL .AND. PrinterPath != NULL .AND. String.Equals(Path.GetFullPath(ProgramPath),Path.GetFullPath(PrinterPath),StringComparison.OrdinalIgnoreCase)
             THROW ArgumentException{"The printer spool must be a different file from the BASIC program."}
         ENDIF

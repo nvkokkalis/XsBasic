@@ -224,6 +224,15 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
         RETURN _keyboard:Inkey(cancellation)
     END METHOD
 
+    INTERNAL PROPERTY ShellInputRedirected AS LOGIC => _streamInput != NULL .AND. !_consoleEcho
+    INTERNAL PROPERTY ShellInputEnded AS LOGIC => ShellInputRedirected .AND. _streamInput:IsEof
+
+    INTERNAL METHOD SkipShellLineFeed() AS VOID
+        IF ShellInputRedirected
+            _streamInput:SkipLineFeed()
+        ENDIF
+    END METHOD
+
     PUBLIC METHOD ReadFixed(count AS INT, cancellation AS CancellationToken) AS STRING
         IF count < 1 .OR. count > 255
             THROW BasicRuntimeException{5}

@@ -13,6 +13,7 @@ INTERNAL SEALED CLASS BasicStreamKeySource IMPLEMENTS IBasicKeySource
     PRIVATE _pending AS Task<INT>?
     PRIVATE _skipLineFeed AS LOGIC
     PRIVATE _eof AS LOGIC
+    INTERNAL PROPERTY IsEof AS LOGIC => _eof
 
     PUBLIC CONSTRUCTOR(reader AS TextReader)
         _reader := reader
@@ -48,6 +49,10 @@ INTERNAL SEALED CLASS BasicStreamKeySource IMPLEMENTS IBasicKeySource
                 ENDIF
             END SWITCH
         ENDDO
+    END METHOD
+
+    INTERNAL METHOD SkipLineFeed() AS VOID
+        _skipLineFeed := TRUE
     END METHOD
 
     PRIVATE METHOD ReadCharacter(waitForInput AS LOGIC, cancellation AS CancellationToken) AS INT

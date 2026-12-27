@@ -23,13 +23,13 @@ Phase 4 implemented packed sprite GET/PUT, PALETTE USING, contiguous numeric arr
 
 Phase 5 implemented the shared byte scanner, historical staged MBF input and output, recoverable numeric diagnostics, original single-precision transcendental routines and optional /D computations, ordinary string mutation, the physical DATA cursor, typed console fields, the ordered execution stack, guest-backed DEF FN parameter blocks, and error and continuation state. A shared language fixture passed 12 Release executable runs across the CLI and native desktop, ASCII/FF/FE files and both math modes, with exact printer bytes and language-controlled graphics. Interactive process checks verified INPUT retry, a stopped error handler, direct ERR/ERL inspection and CONT.
 
-Phase 6 has implemented the configurable file workspace, sequential/append/random files, FIELD aliases, file sharing and locking, terminal-backed devices, file retention and CHAIN/COMMON, DOS directory services, session environment and device/extended errors. The current Debug suite passes all 335 tests with zero build warnings/errors.
+Phase 6 has implemented the configurable file workspace, sequential/append/random files, FIELD aliases, file sharing and locking, terminal-backed devices, file retention and CHAIN/COMMON, DOS directory services, session environment, device/extended errors and opt-in SHELL through the shared terminal. The current Debug suite passes all 339 tests with zero build warnings/errors.
 
-Handlers cover 99 of 118 in-scope statement reference entries and 58 of 66 function entries, with 172 standard reserved-word names and 10 symbolic tokens. There are 19 missing statement entries and 8 missing function entries. Remaining syntax, historical quirks and authentic differential checks are tracked in the [coverage inventory](docs/roadmap.md).
+Handlers cover 100 of 118 in-scope statement reference entries and 58 of 66 function entries, with 172 standard reserved-word names and 10 symbolic tokens. There are 18 missing statement entries and 8 missing function entries. Remaining syntax, historical quirks and authentic differential checks are tracked in the [coverage inventory](docs/roadmap.md).
 
 ### Immediate objective
 
-Phases 0–5 are implemented and verified against reference-based tests and runtime smoke programs. Phase 6 has completed file I/O, FIELD, locks, CHAIN/COMMON, directory commands, environment and extended errors. SHELL and integrated verification are next. Follow [PLANS.md](PLANS.md) through Phase 7 peripherals and events and Phase 8 compatibility closure.
+Phases 0–5 are implemented and verified against reference-based tests and runtime smoke programs. Phase 6 has completed file I/O, FIELD, locks, CHAIN/COMMON, directory commands, environment, extended errors and configurable SHELL. Integrated Phase 6 verification is next. Follow [PLANS.md](PLANS.md) through Phase 7 peripherals and events and Phase 8 compatibility closure.
 
 ### Compatibility boundaries
 

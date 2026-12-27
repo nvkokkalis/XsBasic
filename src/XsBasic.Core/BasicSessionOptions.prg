@@ -22,6 +22,7 @@ PUBLIC SEALED CLASS BasicSessionOptions
     PUBLIC PROPERTY MaxRecordLength AS INT AUTO GET
     PUBLIC PROPERTY ProgramOrigin AS INT AUTO GET
     PUBLIC PROPERTY MaximumMemory AS INT AUTO GET
+    INTERNAL PROPERTY InitialStackSize AS INT AUTO GET
     PUBLIC PROPERTY Mounts AS IReadOnlyDictionary<CHAR,STRING> AUTO GET
     PUBLIC PROPERTY DefaultDrive AS CHAR AUTO GET
     PUBLIC PROPERTY ShellService AS IBasicShellService? AUTO GET
@@ -41,7 +42,11 @@ PUBLIC SEALED CLASS BasicSessionOptions
         ENDIF
         SELF:MaximumMemory := maximumMemory
         ProgramOrigin := WorkspaceSize+(maxFiles+1)*(FileHeaderSize+maxRecordLength)
-        IF ProgramOrigin+3+512+20 >= maximumMemory
+        // GWINIT SMLSTK and the later CLEAR reference choose the smaller
+        // of 512 bytes and one eighth of memory available to BASIC.
+        VAR initialTop := maximumMemory & 65534
+        InitialStackSize := Math.Min(512,(initialTop-ProgramOrigin)/8)
+        IF InitialStackSize <= 0 .OR. ProgramOrigin+3+InitialStackSize+20 >= initialTop
             THROW ArgumentException{"File buffers leave insufficient BASIC memory."}
         ENDIF
         VAR mapped := Dictionary<CHAR,STRING>{}

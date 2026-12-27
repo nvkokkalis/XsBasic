@@ -65,29 +65,27 @@ INTERNAL STATIC CLASS BasicOutputFormatter
     END METHOD
 
     PUBLIC STATIC METHOD Write(parser AS BasicParser, device AS IBasicOutputDevice) AS VOID
-        LOCAL first := TRUE AS LOGIC
-        DO WHILE !parser:AtStatementEnd()
+        IF parser:AtStatementEnd()
+            device:NewLine()
+            RETURN
+        ENDIF
+        DO WHILE TRUE
             VAR value := parser:Expression(1)
-            IF !first
-                device:WriteText(",")
-            ENDIF
             IF value:Kind == '$'
                 device:WriteText(e"\""+value:StringValue()+e"\"")
             ELSE
                 device:WriteText(value:NumberText():TrimStart(' '))
             ENDIF
             parser:ReleaseTemporary(value)
-            first := FALSE
-            IF !parser:Match(",") .AND. !parser:Match(";")
+            IF parser:AtStatementEnd()
                 EXIT
             ENDIF
-            IF parser:AtStatementEnd()
-                THROW BasicRuntimeException{22}
+            IF !parser:Match(",") .AND. !parser:Match(";")
+                THROW BasicRuntimeException{2}
             ENDIF
+            // FIVEO WASEMI writes the comma before the next formula.
+            device:WriteText(",")
         ENDDO
-        IF !parser:AtStatementEnd()
-            THROW BasicRuntimeException{2}
-        ENDIF
         device:NewLine()
     END METHOD
 END CLASS

@@ -303,7 +303,9 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
             ENDIF
         ENDIF
         IF Mode == BasicFileMode.Random .AND. !IsSerial
-            RETURN _randomEof
+            // GIO86 EOF checks a backed-up byte before the file EOF flag.
+            // Sequential reads of a random record can encounter Ctrl+Z.
+            RETURN _lookahead < 0 .AND. (_randomEof .OR. _logicalEof)
         ENDIF
         RequireRead()
         VAR alreadyBuffered := _lookahead >= 0

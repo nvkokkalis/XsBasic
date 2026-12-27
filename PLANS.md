@@ -34,7 +34,9 @@ Phase 8 text and input forms are audited. Debug builds with zero warnings/errors
 
 Phase 8 graphics forms have been audited. Debug builds with zero warnings/errors and all 584 tests pass (574 Core and 10 desktop). New fixtures verify actual GET bytes, every PUT operation, page isolation, palette assignment and text/video-memory aliases in all 19 graphics-mode/profile combinations and all eight text profiles. POINT retains the previous graphics window coordinates in text mode. The form inventory records authentic questions about historical COLOR, PMAP, CIRCLE, DRAW and PAINT behavior.
 
-**Next action:** Audit numbered file, DOS path, record, sharing, lock, lifecycle and shell forms and error precedence.
+Phase 8 file and DOS forms are audited. Debug builds with zero warnings/errors and all 590 tests pass (580 Core and 10 desktop). DSKCOM STRCHR and FIVEO WRITE establish line-input length and separator behavior. GIO86 EOF and GIODSK PGSUB1 establish random-file EOF transitions. GWINIT SMLSTK and the later CLEAR reference establish the default stack size for a reduced /M workspace. CHAIN, COMMON, file-number errors, locks, bare FILES and environment forms have additional coverage.
+
+**Next action:** Audit device, sound, clock, serial, event and guest-port forms with deterministic fixtures.
 
 ## Implementation phases
 
@@ -129,7 +131,7 @@ Phase 8 graphics forms have been audited. Debug builds with zero warnings/errors
 - [x] Audit variables, strings, DATA and DEF FN, control flow, errors and guest storage. Add the documented /M startup memory configuration and default BAS extension, and recognize deferred machine-code syntax.
 - [x] Audit text terminal and keyboard/input/output forms, including redirected EOF and named console devices.
 - [x] Audit graphics and video state across supported adapter modes and capacities, including byte and pixel fixtures.
-- [ ] Audit file and DOS forms, record boundaries, error precedence, file lifecycle and host services.
+- [x] Audit file and DOS forms, record boundaries, error precedence, file lifecycle and host services.
 - [ ] Audit clocks, printer, serial, sound, physical input, events and guest peripheral ports with deterministic fixtures.
 - [ ] Integrated Debug/Release and both-executable acceptance in all BAS formats, architecture review, reproducible verification runner and milestone documentation.
 

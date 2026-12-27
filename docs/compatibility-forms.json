@@ -303,9 +303,15 @@
       "forms": [
         {
           "syntax": "value = ENVIRON[ ]$(x)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.DosServiceTests.EnvironmentIsOrderedCaseSensitiveAndSessionOwned",
+            "XsBasic.Tests.ReferenceFileFormTests.FileErrorFormsAndBareDirectoryListingPreserveOtherHandles"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #ENVIRON$",
+            "Later DOS ENVIRON/ENVIRON$ documentation, including case-sensitive lookup"
+          ]
         }
       ]
     },
@@ -318,9 +324,17 @@
       "forms": [
         {
           "syntax": "is_at_end = EOF(file_num)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.SequentialFileTests.UsingFixedBytesAndPartialInputErrorsKeepTheirFileState",
+            "XsBasic.Tests.SequentialFileTests.SectorAccountingAppendAndFixedReadsUseTheSameBytes",
+            "XsBasic.Tests.ReferenceFileFormTests.RandomEofTracksBackedUpBytesLogicalEndAndSuccessfulPut",
+            "XsBasic.Tests.ReferenceFileFormTests.FileErrorFormsAndBareDirectoryListingPreserveOtherHandles"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #EOF",
+            "GIO86 EOF; GIODSK DSKEOF/PGSUB1"
+          ]
         },
         {
           "syntax": "EOF(0) on standard input",
@@ -345,11 +359,18 @@
       "forms": [
         {
           "syntax": "zero = ERDEV",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.DosServiceTests.CriticalPrinterFailureProvidesDeviceCodeAndName",
+            "XsBasic.Tests.DosServiceTests.ExtendedErrorsDescribeDosFailuresAndSurviveOrdinaryBasicErrors"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #ERDEV",
+            "Later Microsoft DOS ERDEV and critical error reference"
+          ]
         }
-      ]
+      ],
+      "note": "Return modeled DOS/critical-device details using the later Microsoft documentation; PC-BASIC documents its simplified zero result. Physical DOS critical errors still need comparison."
     },
     {
       "kind": "function",
@@ -360,11 +381,18 @@
       "forms": [
         {
           "syntax": "empty = ERDEV[ ]$",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.DosServiceTests.CriticalPrinterFailureProvidesDeviceCodeAndName",
+            "XsBasic.Tests.ReferenceFileFormTests.FileErrorFormsAndBareDirectoryListingPreserveOtherHandles"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #ERDEV$",
+            "Later Microsoft ERDEV$ padded device names"
+          ]
         }
-      ]
+      ],
+      "note": "Return modeled DOS/critical-device details using the later Microsoft documentation; PC-BASIC documents its simplified zero result. Physical DOS critical errors still need comparison."
     },
     {
       "kind": "function",
@@ -442,11 +470,18 @@
       "forms": [
         {
           "syntax": "zero = EXTERR(x)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.DosServiceTests.ExtendedErrorsDescribeDosFailuresAndSurviveOrdinaryBasicErrors",
+            "XsBasic.Tests.DosServiceTests.CriticalPrinterFailureProvidesDeviceCodeAndName"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #EXTERR",
+            "Later DOS extended error reference, selectors 0–3"
+          ]
         }
-      ]
+      ],
+      "note": "Return modeled DOS/critical-device details using the later Microsoft documentation; PC-BASIC documents its simplified zero result. Physical DOS critical errors still need comparison."
     },
     {
       "kind": "function",
@@ -771,11 +806,20 @@
       "forms": [
         {
           "syntax": "location = LOC(file_num)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.SequentialFileTests.SectorAccountingAppendAndFixedReadsUseTheSameBytes",
+            "XsBasic.Tests.RandomFileTests.RandomRecordsSupportSequentialBufferIoAndAccessModes",
+            "XsBasic.Tests.ReferenceFileFormTests.RandomEofTracksBackedUpBytesLogicalEndAndSuccessfulPut",
+            "XsBasic.Tests.SerialTests.SerialGetPutAndDirectIoShareTheReceiveBufferAndFieldStorage"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #LOC",
+            "GIODSK DSKLOC; later LOC for 25-bit random records and COM"
+          ]
         }
-      ]
+      ],
+      "note": "Later reference specifies 25-bit record numbers using single precision; the 1983 source has word records. Exact DOS partial-sector EOF and very large record cases require a 3.23 probe."
     },
     {
       "kind": "function",
@@ -786,9 +830,16 @@
       "forms": [
         {
           "syntax": "length = LOF(file_num)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.SequentialFileTests.SectorAccountingAppendAndFixedReadsUseTheSameBytes",
+            "XsBasic.Tests.RandomFileTests.FieldDescriptorsShareGuestBytesAndSurviveCollection",
+            "XsBasic.Tests.ReferenceFileFormTests.RandomEofTracksBackedUpBytesLogicalEndAndSuccessfulPut"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #LOF",
+            "GIODSK DSKLOF/VALTYP=8"
+          ]
         }
       ]
     },
@@ -1737,29 +1788,62 @@
       "forms": [
         {
           "syntax": "CHAIN file[,line]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ChainAndFileLifecycleTests.CommonTransfersTypedValuesArraysAndFieldAliasesInAllFormats",
+            "XsBasic.Tests.ChainAndFileLifecycleTests.ChainMergeAllRelocatesFunctionsAndRenumbersLocalDeleteRanges",
+            "XsBasic.Tests.ChainAndFileLifecycleTests.InvalidMergeKeepsStateAndMissingChainStartInstallsTheProgram",
+            "XsBasic.Tests.ReferenceFileFormTests.ChainStartMergeDeleteAndEmptyCommonForms"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #CHAIN",
+            "FIVEO CHAIN/DOCOMM/CLPFIN; later MERGE/ALL/DELETE semantics"
+          ]
         },
         {
           "syntax": "CHAIN file[,line],ALL",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ChainAndFileLifecycleTests.CommonTransfersTypedValuesArraysAndFieldAliasesInAllFormats",
+            "XsBasic.Tests.ChainAndFileLifecycleTests.ChainMergeAllRelocatesFunctionsAndRenumbersLocalDeleteRanges",
+            "XsBasic.Tests.ChainAndFileLifecycleTests.InvalidMergeKeepsStateAndMissingChainStartInstallsTheProgram",
+            "XsBasic.Tests.ReferenceFileFormTests.ChainStartMergeDeleteAndEmptyCommonForms"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #CHAIN",
+            "FIVEO CHAIN/DOCOMM/CLPFIN; later MERGE/ALL/DELETE semantics"
+          ]
         },
         {
           "syntax": "CHAIN MERGE file[,line][,ALL]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ChainAndFileLifecycleTests.CommonTransfersTypedValuesArraysAndFieldAliasesInAllFormats",
+            "XsBasic.Tests.ChainAndFileLifecycleTests.ChainMergeAllRelocatesFunctionsAndRenumbersLocalDeleteRanges",
+            "XsBasic.Tests.ChainAndFileLifecycleTests.InvalidMergeKeepsStateAndMissingChainStartInstallsTheProgram",
+            "XsBasic.Tests.ReferenceFileFormTests.ChainStartMergeDeleteAndEmptyCommonForms"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #CHAIN",
+            "FIVEO CHAIN/DOCOMM/CLPFIN; later MERGE/ALL/DELETE semantics"
+          ]
         },
         {
           "syntax": "CHAIN MERGE file[,line][,ALL],DELETE range[,ignored]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ChainAndFileLifecycleTests.CommonTransfersTypedValuesArraysAndFieldAliasesInAllFormats",
+            "XsBasic.Tests.ChainAndFileLifecycleTests.ChainMergeAllRelocatesFunctionsAndRenumbersLocalDeleteRanges",
+            "XsBasic.Tests.ChainAndFileLifecycleTests.InvalidMergeKeepsStateAndMissingChainStartInstallsTheProgram",
+            "XsBasic.Tests.ReferenceFileFormTests.ChainStartMergeDeleteAndEmptyCommonForms"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #CHAIN",
+            "FIVEO CHAIN/DOCOMM/CLPFIN; later MERGE/ALL/DELETE semantics"
+          ]
         }
-      ]
+      ],
+      "note": "Transfers and staged program replacement are tested in each format, including common declarations, ALL and merge/delete. Failed malformed imports retain the previous program as documented."
     },
     {
       "kind": "statement",
@@ -1770,11 +1854,17 @@
       "forms": [
         {
           "syntax": "CHDIR dir_spec",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.DosServiceTests.DrivesDirectoriesWildcardsAndNamesUseSessionPaths"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #CHDIR",
+            "Later DOS directory and drive resolution reference"
+          ]
         }
-      ]
+      ],
+      "note": "Virtual mounted drives, DOS 8.3 names and Windows host filesystem; actual DOS aliases, wildcard ordering and drive capacity require authentic comparison."
     },
     {
       "kind": "statement",
@@ -1813,11 +1903,13 @@
           "tests": [
             "XsBasic.Tests.ReferenceStateFormTests.StartupMemoryCeilingAppliesToClearAndAllocation",
             "XsBasic.Tests.GuestStorageTests.ClearLimitedMemoryAndStackAndPreservesConfiguration",
-            "XsBasic.Tests.ErrorHandlingTests.ClearResetsTrapRegistersAndContinuation"
+            "XsBasic.Tests.ErrorHandlingTests.ClearResetsTrapRegistersAndContinuation",
+            "XsBasic.Tests.ReferenceFileFormTests.LowMemoryStartupDerivesStackFromAvailableWorkspace"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #CLEAR",
-            "BIMISC CLEAR/CLEARC/MAXMEM"
+            "BIMISC CLEAR/CLEARC/MAXMEM",
+            "GWINIT SMLSTK; later CLEAR reference for smaller of 512 or one eighth of available BASIC memory"
           ]
         },
         {
@@ -1826,11 +1918,13 @@
           "tests": [
             "XsBasic.Tests.ReferenceStateFormTests.StartupMemoryCeilingAppliesToClearAndAllocation",
             "XsBasic.Tests.GuestStorageTests.ClearLimitedMemoryAndStackAndPreservesConfiguration",
-            "XsBasic.Tests.ErrorHandlingTests.ClearResetsTrapRegistersAndContinuation"
+            "XsBasic.Tests.ErrorHandlingTests.ClearResetsTrapRegistersAndContinuation",
+            "XsBasic.Tests.ReferenceFileFormTests.LowMemoryStartupDerivesStackFromAvailableWorkspace"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #CLEAR",
-            "BIMISC CLEAR/CLEARC/MAXMEM"
+            "BIMISC CLEAR/CLEARC/MAXMEM",
+            "GWINIT SMLSTK; later CLEAR reference for smaller of 512 or one eighth of available BASIC memory"
           ]
         },
         {
@@ -1839,11 +1933,13 @@
           "tests": [
             "XsBasic.Tests.ReferenceStateFormTests.StartupMemoryCeilingAppliesToClearAndAllocation",
             "XsBasic.Tests.GuestStorageTests.ClearLimitedMemoryAndStackAndPreservesConfiguration",
-            "XsBasic.Tests.ErrorHandlingTests.ClearResetsTrapRegistersAndContinuation"
+            "XsBasic.Tests.ErrorHandlingTests.ClearResetsTrapRegistersAndContinuation",
+            "XsBasic.Tests.ReferenceFileFormTests.LowMemoryStartupDerivesStackFromAvailableWorkspace"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #CLEAR",
-            "BIMISC CLEAR/CLEARC/MAXMEM"
+            "BIMISC CLEAR/CLEARC/MAXMEM",
+            "GWINIT SMLSTK; later CLEAR reference for smaller of 512 or one eighth of available BASIC memory"
           ]
         },
         {
@@ -1852,11 +1948,13 @@
           "tests": [
             "XsBasic.Tests.ReferenceStateFormTests.StartupMemoryCeilingAppliesToClearAndAllocation",
             "XsBasic.Tests.GuestStorageTests.ClearLimitedMemoryAndStackAndPreservesConfiguration",
-            "XsBasic.Tests.ErrorHandlingTests.ClearResetsTrapRegistersAndContinuation"
+            "XsBasic.Tests.ErrorHandlingTests.ClearResetsTrapRegistersAndContinuation",
+            "XsBasic.Tests.ReferenceFileFormTests.LowMemoryStartupDerivesStackFromAvailableWorkspace"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #CLEAR",
-            "BIMISC CLEAR/CLEARC/MAXMEM"
+            "BIMISC CLEAR/CLEARC/MAXMEM",
+            "GWINIT SMLSTK; later CLEAR reference for smaller of 512 or one eighth of available BASIC memory"
           ]
         }
       ],
@@ -1871,15 +1969,29 @@
       "forms": [
         {
           "syntax": "CLOSE",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.FileOpenTests.BothOpenFormsAndStaticSlotsFollowTheFileModeRules",
+            "XsBasic.Tests.ChainAndFileLifecycleTests.DisposedSessionFlushesAndReleasesFilesAndCannotReopenThem",
+            "XsBasic.Tests.ReferenceFileFormTests.FileErrorFormsAndBareDirectoryListingPreserveOtherHandles"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #CLOSE",
+            "GIO86 CLOSE/CLOS1/CLSALL; GIODSK DSKCLS"
+          ]
         },
         {
           "syntax": "CLOSE [#]file[, [#]file ...]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.FileOpenTests.BothOpenFormsAndStaticSlotsFollowTheFileModeRules",
+            "XsBasic.Tests.ChainAndFileLifecycleTests.DisposedSessionFlushesAndReleasesFilesAndCannotReopenThem",
+            "XsBasic.Tests.ReferenceFileFormTests.FileErrorFormsAndBareDirectoryListingPreserveOtherHandles"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #CLOSE",
+            "GIO86 CLOSE/CLOS1/CLSALL; GIODSK DSKCLS"
+          ]
         }
       ]
     },
@@ -2001,27 +2113,51 @@
       "forms": [
         {
           "syntax": "COMMON",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ChainAndFileLifecycleTests.CommonTransfersTypedValuesArraysAndFieldAliasesInAllFormats",
+            "XsBasic.Tests.ReferenceFileFormTests.ChainStartMergeDeleteAndEmptyCommonForms"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #COMMON",
+            "FIVEO DOCOMM/NXTCOM/COMADY; COMMON is skipped during execution"
+          ]
         },
         {
           "syntax": "COMMON scalar[, ...]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ChainAndFileLifecycleTests.CommonTransfersTypedValuesArraysAndFieldAliasesInAllFormats",
+            "XsBasic.Tests.ReferenceFileFormTests.ChainStartMergeDeleteAndEmptyCommonForms"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #COMMON",
+            "FIVEO DOCOMM/NXTCOM/COMADY; COMMON is skipped during execution"
+          ]
         },
         {
           "syntax": "COMMON array()[, ...]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ChainAndFileLifecycleTests.CommonTransfersTypedValuesArraysAndFieldAliasesInAllFormats",
+            "XsBasic.Tests.ReferenceFileFormTests.ChainStartMergeDeleteAndEmptyCommonForms"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #COMMON",
+            "FIVEO DOCOMM/NXTCOM/COMADY; COMMON is skipped during execution"
+          ]
         },
         {
           "syntax": "COMMON array(index)[, ...]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ChainAndFileLifecycleTests.CommonTransfersTypedValuesArraysAndFieldAliasesInAllFormats",
+            "XsBasic.Tests.ReferenceFileFormTests.ChainStartMergeDeleteAndEmptyCommonForms"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #COMMON",
+            "FIVEO DOCOMM/NXTCOM/COMADY; COMMON is skipped during execution"
+          ]
         }
       ]
     },
@@ -2503,15 +2639,27 @@
       "forms": [
         {
           "syntax": "ENVIRON \"name=value\"",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.DosServiceTests.EnvironmentIsOrderedCaseSensitiveAndSessionOwned",
+            "XsBasic.Tests.ReferenceFileFormTests.FileErrorFormsAndBareDirectoryListingPreserveOtherHandles"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #ENVIRON",
+            "Later Microsoft ENVIRON and ENVIRON$ table operations"
+          ]
         },
         {
           "syntax": "ENVIRON \"name=\"",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.DosServiceTests.EnvironmentIsOrderedCaseSensitiveAndSessionOwned",
+            "XsBasic.Tests.ReferenceFileFormTests.FileErrorFormsAndBareDirectoryListingPreserveOtherHandles"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #ENVIRON",
+            "Later Microsoft ENVIRON and ENVIRON$ table operations"
+          ]
         }
       ]
     },
@@ -2567,15 +2715,29 @@
       "forms": [
         {
           "syntax": "FIELD [#]file",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.RandomFileTests.FieldDescriptorsShareGuestBytesAndSurviveCollection",
+            "XsBasic.Tests.ReferenceFileFormTests.RandomEofTracksBackedUpBytesLogicalEndAndSuccessfulPut",
+            "XsBasic.Tests.ReferenceFileFormTests.FileErrorFormsAndBareDirectoryListingPreserveOtherHandles"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #FIELD",
+            "DSKCOM FIELD; GIODSK FD_DAT/FD_OPS"
+          ]
         },
         {
           "syntax": "FIELD [#]file,width AS variable[, ...]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.RandomFileTests.FieldDescriptorsShareGuestBytesAndSurviveCollection",
+            "XsBasic.Tests.ReferenceFileFormTests.RandomEofTracksBackedUpBytesLogicalEndAndSuccessfulPut",
+            "XsBasic.Tests.ReferenceFileFormTests.FileErrorFormsAndBareDirectoryListingPreserveOtherHandles"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #FIELD",
+            "DSKCOM FIELD; GIODSK FD_DAT/FD_OPS"
+          ]
         }
       ]
     },
@@ -2588,11 +2750,18 @@
       "forms": [
         {
           "syntax": "FILES [filter_spec]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.DosServiceTests.DrivesDirectoriesWildcardsAndNamesUseSessionPaths",
+            "XsBasic.Tests.ReferenceFileFormTests.FileErrorFormsAndBareDirectoryListingPreserveOtherHandles"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #FILES",
+            "Later FILES wildcard/drive reference; hosted DOS-name projection"
+          ]
         }
-      ]
+      ],
+      "note": "Virtual mounted drives, DOS 8.3 names and Windows host filesystem; actual DOS aliases, wildcard ordering and drive capacity require authentic comparison."
     },
     {
       "kind": "statement",
@@ -2625,11 +2794,19 @@
       "forms": [
         {
           "syntax": "GET [#] file_number [, record_number]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.RandomFileTests.RandomRecordsSupportSequentialBufferIoAndAccessModes",
+            "XsBasic.Tests.RandomFileTests.FieldDescriptorsShareGuestBytesAndSurviveCollection",
+            "XsBasic.Tests.ReferenceFileFormTests.RandomEofTracksBackedUpBytesLogicalEndAndSuccessfulPut"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #GET-files",
+            "GIO86 DPUTG/ADRGET; GIODSK DSKRND/PGSUB1; later 25-bit records"
+          ]
         }
-      ]
+      ],
+      "note": "Later reference specifies 25-bit record numbers using single precision; the 1983 source has word records. Exact DOS partial-sector EOF and very large record cases require a 3.23 probe."
     },
     {
       "kind": "statement",
@@ -3010,11 +3187,17 @@
       "forms": [
         {
           "syntax": "KILL filter_spec",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.DosServiceTests.DrivesDirectoriesWildcardsAndNamesUseSessionPaths"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #KILL",
+            "Later DOS wildcard and file sharing reference"
+          ]
         }
-      ]
+      ],
+      "note": "Virtual mounted drives, DOS 8.3 names and Windows host filesystem; actual DOS aliases, wildcard ordering and drive capacity require authentic comparison."
     },
     {
       "kind": "statement",
@@ -3176,11 +3359,13 @@
           "status": "verified",
           "tests": [
             "XsBasic.Tests.SequentialFileTests.WriteInputAndLineInputRoundTripCp437Fields",
-            "XsBasic.Tests.SequentialFileTests.FileWidthNumericPrefixesAndNestedFixedInput"
+            "XsBasic.Tests.SequentialFileTests.FileWidthNumericPrefixesAndNestedFixedInput",
+            "XsBasic.Tests.ReferenceFileFormTests.LineInputStopsAtTheStringLimitWithoutDiscardingTheRemainingLine"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LINE-INPUT-file",
-            "GIO86 sequential input"
+            "GIO86 sequential input",
+            "DSKCOM STRCHR/QUIT2B"
           ]
         }
       ]
@@ -3374,23 +3559,45 @@
       "forms": [
         {
           "syntax": "LOCK [#]file",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.RandomFileTests.RecordLocksProtectOtherFileNumbersAndReleaseOnClose",
+            "XsBasic.Tests.RandomFileTests.NativeRangeLocksEnforceSharedFileAccess",
+            "XsBasic.Tests.ReferenceFileFormTests.FileErrorFormsAndBareDirectoryListingPreserveOtherHandles"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #LOCK",
+            "Later DOS LOCK/SHARE reference; host range locks"
+          ]
         },
         {
           "syntax": "LOCK [#]file,first",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.RandomFileTests.RecordLocksProtectOtherFileNumbersAndReleaseOnClose",
+            "XsBasic.Tests.RandomFileTests.NativeRangeLocksEnforceSharedFileAccess",
+            "XsBasic.Tests.ReferenceFileFormTests.FileErrorFormsAndBareDirectoryListingPreserveOtherHandles"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #LOCK",
+            "Later DOS LOCK/SHARE reference; host range locks"
+          ]
         },
         {
           "syntax": "LOCK [#]file,[first] TO last",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.RandomFileTests.RecordLocksProtectOtherFileNumbersAndReleaseOnClose",
+            "XsBasic.Tests.RandomFileTests.NativeRangeLocksEnforceSharedFileAccess",
+            "XsBasic.Tests.ReferenceFileFormTests.FileErrorFormsAndBareDirectoryListingPreserveOtherHandles"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #LOCK",
+            "Later DOS LOCK/SHARE reference; host range locks"
+          ]
         }
-      ]
+      ],
+      "note": "Modeled as available SHARE services with native Windows byte-range locks and per-session bookkeeping; DOS SHARE resource limits require authentic environment."
     },
     {
       "kind": "statement",
@@ -3498,11 +3705,17 @@
       "forms": [
         {
           "syntax": "MKDIR dir_spec",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.DosServiceTests.DrivesDirectoriesWildcardsAndNamesUseSessionPaths"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #MKDIR",
+            "Later DOS MKDIR and directory errors"
+          ]
         }
-      ]
+      ],
+      "note": "Virtual mounted drives, DOS 8.3 names and Windows host filesystem; actual DOS aliases, wildcard ordering and drive capacity require authentic comparison."
     },
     {
       "kind": "statement",
@@ -3534,11 +3747,17 @@
       "forms": [
         {
           "syntax": "NAME old_name AS new_name",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.DosServiceTests.DrivesDirectoriesWildcardsAndNamesUseSessionPaths"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #NAME",
+            "Later DOS NAME and cross-drive errors"
+          ]
         }
-      ]
+      ],
+      "note": "Virtual mounted drives, DOS 8.3 names and Windows host filesystem; actual DOS aliases, wildcard ordering and drive capacity require authentic comparison."
     },
     {
       "kind": "statement",
@@ -3748,21 +3967,48 @@
       "forms": [
         {
           "syntax": "OPEN mode,[#]file,spec[,length]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.FileOpenTests.BothOpenFormsAndStaticSlotsFollowTheFileModeRules",
+            "XsBasic.Tests.FileOpenTests.ShareAndAccessModesAreValidatedBeforeOpening",
+            "XsBasic.Tests.FileOpenTests.MountedPathsAndInternalProgramFileOperationsShareTheResolver",
+            "XsBasic.Tests.ReferenceFileFormTests.RandomEofTracksBackedUpBytesLogicalEndAndSuccessfulPut",
+            "XsBasic.Tests.SerialTests.SerialParametersAndBufferOptionsFollowTheReferenceDefaults"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #OPEN",
+            "GIO86 OPEN and file mode dispatch; MSDOSU static workspace; later access/share options"
+          ]
         },
         {
           "syntax": "OPEN spec [FOR mode] [ACCESS access] [SHARED|LOCK lock] AS [#]file [LEN=length]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.FileOpenTests.BothOpenFormsAndStaticSlotsFollowTheFileModeRules",
+            "XsBasic.Tests.FileOpenTests.ShareAndAccessModesAreValidatedBeforeOpening",
+            "XsBasic.Tests.FileOpenTests.MountedPathsAndInternalProgramFileOperationsShareTheResolver",
+            "XsBasic.Tests.ReferenceFileFormTests.RandomEofTracksBackedUpBytesLogicalEndAndSuccessfulPut",
+            "XsBasic.Tests.SerialTests.SerialParametersAndBufferOptionsFollowTheReferenceDefaults"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #OPEN",
+            "GIO86 OPEN and file mode dispatch; MSDOSU static workspace; later access/share options"
+          ]
         },
         {
           "syntax": "OPEN serial spec with positional settings and named options",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.FileOpenTests.BothOpenFormsAndStaticSlotsFollowTheFileModeRules",
+            "XsBasic.Tests.FileOpenTests.ShareAndAccessModesAreValidatedBeforeOpening",
+            "XsBasic.Tests.FileOpenTests.MountedPathsAndInternalProgramFileOperationsShareTheResolver",
+            "XsBasic.Tests.ReferenceFileFormTests.RandomEofTracksBackedUpBytesLogicalEndAndSuccessfulPut",
+            "XsBasic.Tests.SerialTests.SerialParametersAndBufferOptionsFollowTheReferenceDefaults"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #OPEN",
+            "GIO86 OPEN and file mode dispatch; MSDOSU static workspace; later access/share options"
+          ]
         }
       ],
       "note": "Includes serial settings and numbered device files."
@@ -4154,11 +4400,19 @@
       "forms": [
         {
           "syntax": "PUT [#] file_number [, record_number]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.RandomFileTests.RandomRecordsSupportSequentialBufferIoAndAccessModes",
+            "XsBasic.Tests.RandomFileTests.FieldDescriptorsShareGuestBytesAndSurviveCollection",
+            "XsBasic.Tests.ReferenceFileFormTests.RandomEofTracksBackedUpBytesLogicalEndAndSuccessfulPut"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #PUT-files",
+            "GIO86 DPUTG; GIODSK DSKRND/PUTSUB/PGSUB1"
+          ]
         }
-      ]
+      ],
+      "note": "Later reference specifies 25-bit record numbers using single precision; the 1983 source has word records. Exact DOS partial-sector EOF and very large record cases require a 3.23 probe."
     },
     {
       "kind": "statement",
@@ -4421,9 +4675,16 @@
       "forms": [
         {
           "syntax": "RESET",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.FileOpenTests.BothOpenFormsAndStaticSlotsFollowTheFileModeRules",
+            "XsBasic.Tests.ReferenceFileFormTests.RandomEofTracksBackedUpBytesLogicalEndAndSuccessfulPut",
+            "XsBasic.Tests.ChainAndFileLifecycleTests.ProgramTransitionsAndContinuationRetainOrCloseFiles"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #RESET",
+            "GIO86 CLSALL; clear file state"
+          ]
         }
       ]
     },
@@ -4567,11 +4828,17 @@
       "forms": [
         {
           "syntax": "RMDIR dir_spec",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.DosServiceTests.DrivesDirectoriesWildcardsAndNamesUseSessionPaths"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #RMDIR",
+            "Later DOS RMDIR directory errors"
+          ]
         }
-      ]
+      ],
+      "note": "Virtual mounted drives, DOS 8.3 names and Windows host filesystem; actual DOS aliases, wildcard ordering and drive capacity require authentic comparison."
     },
     {
       "kind": "statement",
@@ -4760,17 +5027,34 @@
       "forms": [
         {
           "syntax": "SHELL",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ShellTests.DisabledAndInjectedShellUseTheSessionEnvironmentAndDirectory",
+            "XsBasic.Tests.ShellTests.ConfiguredWindowsCommandReceivesEnvironmentAndLeavesRedirectedBasicInput",
+            "XsBasic.Tests.ShellTests.InteractiveWindowsShellConsumesInputThroughExitAndReturnsControl",
+            "XsBasic.Tests.ShellTests.CancellationStopsOwnedShellAndReturnsTheNativeKeyboardToBasic"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #SHELL",
+            "Later DOS SHELL command and session environment reference"
+          ]
         },
         {
           "syntax": "SHELL command",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ShellTests.DisabledAndInjectedShellUseTheSessionEnvironmentAndDirectory",
+            "XsBasic.Tests.ShellTests.ConfiguredWindowsCommandReceivesEnvironmentAndLeavesRedirectedBasicInput",
+            "XsBasic.Tests.ShellTests.InteractiveWindowsShellConsumesInputThroughExitAndReturnsControl",
+            "XsBasic.Tests.ShellTests.CancellationStopsOwnedShellAndReturnsTheNativeKeyboardToBasic"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #SHELL",
+            "Later DOS SHELL command and session environment reference"
+          ]
         }
-      ]
+      ],
+      "note": "Configured Windows command interpreter shares session directory, environment, streams and cancellation. DOS process, errors and code page behavior remain modeled."
     },
     {
       "kind": "statement",
@@ -4980,23 +5264,45 @@
       "forms": [
         {
           "syntax": "UNLOCK [#]file",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.RandomFileTests.RecordLocksProtectOtherFileNumbersAndReleaseOnClose",
+            "XsBasic.Tests.RandomFileTests.NativeRangeLocksEnforceSharedFileAccess",
+            "XsBasic.Tests.ReferenceFileFormTests.FileErrorFormsAndBareDirectoryListingPreserveOtherHandles"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #UNLOCK",
+            "Later DOS UNLOCK/SHARE reference; matching host range locks"
+          ]
         },
         {
           "syntax": "UNLOCK [#]file,first",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.RandomFileTests.RecordLocksProtectOtherFileNumbersAndReleaseOnClose",
+            "XsBasic.Tests.RandomFileTests.NativeRangeLocksEnforceSharedFileAccess",
+            "XsBasic.Tests.ReferenceFileFormTests.FileErrorFormsAndBareDirectoryListingPreserveOtherHandles"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #UNLOCK",
+            "Later DOS UNLOCK/SHARE reference; matching host range locks"
+          ]
         },
         {
           "syntax": "UNLOCK [#]file,[first] TO last",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.RandomFileTests.RecordLocksProtectOtherFileNumbersAndReleaseOnClose",
+            "XsBasic.Tests.RandomFileTests.NativeRangeLocksEnforceSharedFileAccess",
+            "XsBasic.Tests.ReferenceFileFormTests.FileErrorFormsAndBareDirectoryListingPreserveOtherHandles"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #UNLOCK",
+            "Later DOS UNLOCK/SHARE reference; matching host range locks"
+          ]
         }
-      ]
+      ],
+      "note": "Modeled as available SHARE services with native Windows byte-range locks and per-session bookkeeping; DOS SHARE resource limits require authentic environment."
     },
     {
       "kind": "statement",
@@ -5267,11 +5573,13 @@
           "tests": [
             "XsBasic.Tests.PrintTests.WriteUsesMachineReadableSeparatorsAndQuotes",
             "XsBasic.Tests.ReferenceTerminalFormTests.PrintShorthandAndEmptyOutputListsUseTheSameFormatter",
-            "XsBasic.Tests.SequentialFileTests.WriteInputAndLineInputRoundTripCp437Fields"
+            "XsBasic.Tests.SequentialFileTests.WriteInputAndLineInputRoundTripCp437Fields",
+            "XsBasic.Tests.ReferenceFileFormTests.WriteEmitsSeparatorsBeforeTheFollowingOperand"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #WRITE",
-            "GIO86 WRITE; numeric output routines"
+            "GIO86 WRITE; numeric output routines",
+            "FIVEO WRITE/WASEMI emits separators before FRMEVL"
           ]
         },
         {
@@ -5280,11 +5588,13 @@
           "tests": [
             "XsBasic.Tests.PrintTests.WriteUsesMachineReadableSeparatorsAndQuotes",
             "XsBasic.Tests.ReferenceTerminalFormTests.PrintShorthandAndEmptyOutputListsUseTheSameFormatter",
-            "XsBasic.Tests.SequentialFileTests.WriteInputAndLineInputRoundTripCp437Fields"
+            "XsBasic.Tests.SequentialFileTests.WriteInputAndLineInputRoundTripCp437Fields",
+            "XsBasic.Tests.ReferenceFileFormTests.WriteEmitsSeparatorsBeforeTheFollowingOperand"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #WRITE",
-            "GIO86 WRITE; numeric output routines"
+            "GIO86 WRITE; numeric output routines",
+            "FIVEO WRITE/WASEMI emits separators before FRMEVL"
           ]
         }
       ]
@@ -5484,11 +5794,13 @@
           "status": "modeled",
           "tests": [
             "XsBasic.Tests.FileWorkspaceTests.HistoricalFileConfigurationAndPointers",
-            "XsBasic.Tests.ReferenceStateFormTests.StartupMemoryOptionsValidateCombinedWorkspace"
+            "XsBasic.Tests.ReferenceStateFormTests.StartupMemoryOptionsValidateCombinedWorkspace",
+            "XsBasic.Tests.ReferenceFileFormTests.LowMemoryStartupDerivesStackFromAvailableWorkspace"
           ],
           "evidence": [
             "Microsoft GW-BASIC User's Guide, chapter 2.3",
-            "GWINIT SCANSW; later 3.23 static file workspace"
+            "GWINIT SCANSW; later 3.23 static file workspace",
+            "GWINIT SMLSTK; later CLEAR reference for smaller of 512 or one eighth of available BASIC memory"
           ]
         }
       ]
@@ -5505,11 +5817,13 @@
           "status": "modeled",
           "tests": [
             "XsBasic.Tests.FileWorkspaceTests.HistoricalFileConfigurationAndPointers",
-            "XsBasic.Tests.ReferenceStateFormTests.StartupMemoryOptionsValidateCombinedWorkspace"
+            "XsBasic.Tests.ReferenceStateFormTests.StartupMemoryOptionsValidateCombinedWorkspace",
+            "XsBasic.Tests.ReferenceFileFormTests.LowMemoryStartupDerivesStackFromAvailableWorkspace"
           ],
           "evidence": [
             "Microsoft GW-BASIC User's Guide, chapter 2.3",
-            "GWINIT SCANSW; later 3.23 static file workspace"
+            "GWINIT SCANSW; later 3.23 static file workspace",
+            "GWINIT SMLSTK; later CLEAR reference for smaller of 512 or one eighth of available BASIC memory"
           ]
         }
       ]
@@ -5588,11 +5902,13 @@
           "status": "modeled",
           "tests": [
             "XsBasic.Tests.ReferenceStateFormTests.StartupMemoryCeilingAppliesToClearAndAllocation",
-            "XsBasic.Tests.ReferenceStateFormTests.StartupMemoryOptionsValidateCombinedWorkspace"
+            "XsBasic.Tests.ReferenceStateFormTests.StartupMemoryOptionsValidateCombinedWorkspace",
+            "XsBasic.Tests.ReferenceFileFormTests.LowMemoryStartupDerivesStackFromAvailableWorkspace"
           ],
           "evidence": [
             "Microsoft GW-BASIC User's Guide, chapter 2.3",
-            "GWINIT SCANSW; ITSA86 MAPCLC; BIMISC CLEAR/MAXMEM; later /M n,m description"
+            "GWINIT SCANSW; ITSA86 MAPCLC; BIMISC CLEAR/MAXMEM; later /M n,m description",
+            "GWINIT SMLSTK; later CLEAR reference for smaller of 512 or one eighth of available BASIC memory"
           ]
         },
         {
@@ -5600,11 +5916,13 @@
           "status": "modeled",
           "tests": [
             "XsBasic.Tests.ReferenceStateFormTests.StartupMemoryCeilingAppliesToClearAndAllocation",
-            "XsBasic.Tests.ReferenceStateFormTests.StartupMemoryOptionsValidateCombinedWorkspace"
+            "XsBasic.Tests.ReferenceStateFormTests.StartupMemoryOptionsValidateCombinedWorkspace",
+            "XsBasic.Tests.ReferenceFileFormTests.LowMemoryStartupDerivesStackFromAvailableWorkspace"
           ],
           "evidence": [
             "Microsoft GW-BASIC User's Guide, chapter 2.3",
-            "GWINIT SCANSW; ITSA86 MAPCLC; BIMISC CLEAR/MAXMEM; later /M n,m description"
+            "GWINIT SCANSW; ITSA86 MAPCLC; BIMISC CLEAR/MAXMEM; later /M n,m description",
+            "GWINIT SMLSTK; later CLEAR reference for smaller of 512 or one eighth of available BASIC memory"
           ]
         },
         {
@@ -5612,11 +5930,13 @@
           "status": "modeled",
           "tests": [
             "XsBasic.Tests.ReferenceStateFormTests.StartupMemoryCeilingAppliesToClearAndAllocation",
-            "XsBasic.Tests.ReferenceStateFormTests.StartupMemoryOptionsValidateCombinedWorkspace"
+            "XsBasic.Tests.ReferenceStateFormTests.StartupMemoryOptionsValidateCombinedWorkspace",
+            "XsBasic.Tests.ReferenceFileFormTests.LowMemoryStartupDerivesStackFromAvailableWorkspace"
           ],
           "evidence": [
             "Microsoft GW-BASIC User's Guide, chapter 2.3",
-            "GWINIT SCANSW; ITSA86 MAPCLC; BIMISC CLEAR/MAXMEM; later /M n,m description"
+            "GWINIT SCANSW; ITSA86 MAPCLC; BIMISC CLEAR/MAXMEM; later /M n,m description",
+            "GWINIT SMLSTK; later CLEAR reference for smaller of 512 or one eighth of available BASIC memory"
           ]
         }
       ],

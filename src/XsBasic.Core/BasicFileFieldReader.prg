@@ -13,8 +13,13 @@ INTERNAL STATIC CLASS BasicFileFieldReader
         VAR bytes := List<BYTE>{}
         IF wholeLine
             DO WHILE character >= 0 .AND. character != 13
-                IF character != 0 .AND. bytes:Count < 255
+                IF character != 0
                     bytes:Add((BYTE)character)
+                    // DSKCOM STRCHR transfers the full 255-byte string
+                    // immediately. The next input sees the next file byte.
+                    IF bytes:Count == 255
+                        RETURN BasicValue{BasicText.Decode(bytes:ToArray())}
+                    ENDIF
                 ENDIF
                 character := dataFile:ReadByte(cancellation,FALSE)
             ENDDO

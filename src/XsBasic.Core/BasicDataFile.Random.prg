@@ -41,6 +41,9 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
                     _characterDevice:WriteByte(Bytes[RecordAddress+index],cancellation)
                 NEXT
             ENDIF
+            // GIODSK PGSUB1 initializes the transfer's EOF state for PUT
+            // as well as GET. A successful write replaces a prior EOF.
+            _randomEof := FALSE
         ELSE
             // Read into a complete, zero-filled record before replacing the
             // shared field buffer, including on a short read at physical EOF.

@@ -12,7 +12,7 @@ INTERNAL SEALED CLASS BasicDataSegment
     PUBLIC PROPERTY ProgramOrigin AS INT => Options:ProgramOrigin
     PUBLIC PROPERTY Bytes AS BYTE[] AUTO GET := BYTE[]{65536}
     PUBLIC PROPERTY TopMemory AS INT AUTO GET PRIVATE SET
-    PUBLIC PROPERTY StackSize AS INT AUTO GET PRIVATE SET := 512
+    PUBLIC PROPERTY StackSize AS INT AUTO GET PRIVATE SET
     PUBLIC PROPERTY StringCeiling AS INT => TopMemory-StackSize-2
     PUBLIC PROPERTY ProgramEnd AS INT AUTO GET PRIVATE SET
     PUBLIC PROPERTY ScalarEnd AS INT AUTO GET PRIVATE SET
@@ -23,7 +23,8 @@ INTERNAL SEALED CLASS BasicDataSegment
 
     PUBLIC CONSTRUCTOR(options AS BasicSessionOptions)
         SELF:Options := options
-        TopMemory := options:MaximumMemory
+        TopMemory := options:MaximumMemory & 65534
+        StackSize := options:InitialStackSize
         ProgramEnd := ProgramOrigin+3
         ClearData()
         FOR VAR number := 0 UPTO options:MaxFiles

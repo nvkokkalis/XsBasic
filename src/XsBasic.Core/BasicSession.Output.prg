@@ -10,6 +10,9 @@ PUBLIC PARTIAL CLASS BasicSession
             ListToDestination(parser:Expression(1):StringValue(),low,high,cancellation)
         ELSE
             RequireEnd(parser)
+            IF printer
+                _runtime:DosErrors:Begin(BasicFileSpec{BasicFileDevice.Printer1})
+            ENDIF
             VAR device := IIF(printer,(IBasicOutputDevice)_runtime:Printers:GetPort(1),(IBasicOutputDevice)_terminal)
             WriteListing(device,low,high,cancellation)
         ENDIF
@@ -52,8 +55,18 @@ PUBLIC PARTIAL CLASS BasicSession
         TRY
             _runtime:Printers:FinishReady()
         CATCH ex AS IOException
+            _runtime:DosErrors:Begin(BasicFileSpec{BasicFileDevice.Printer1})
             FinishUnhandledError(FileError(ex))
             _terminal:PublishSnapshot(TRUE)
+        END TRY
+    END METHOD
+
+    PRIVATE METHOD FinishPrinterReady() AS VOID
+        TRY
+            _runtime:Printers:FinishReady()
+        CATCH ex AS IOException
+            _runtime:DosErrors:Begin(BasicFileSpec{BasicFileDevice.Printer1})
+            THROW FileError(ex)
         END TRY
     END METHOD
 END CLASS

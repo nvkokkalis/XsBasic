@@ -18,7 +18,7 @@
 | Input | INPUT, LINE INPUT, INPUT$, INKEY$, KEY macros and events | INPUT and LINE INPUT prompts, shared CP437 field parsing, destination-precision numeric input, retry and validation before assignment tested. Keyboard INKEY$ and INPUT$, extended e-ASCII, native logical-line editing, prompt protection, pause, break, CONT and KEY macro expansion/labels tested. Remaining editor edge cases, file INPUT$ and event traps pending. |
 | ASCII program files | LOAD, SAVE ,A, MERGE, CHAIN, RUN filename | LOAD/RUN filename expressions and ,R, SAVE ,A, LIST to file, transactional MERGE, CHAIN/COMMON, all-format variable transfer and data-file retention tested. |
 | Data files | OPEN, CLOSE, RESET, EOF, LOC, LOF, FIELD, LSET, RSET, MID$ statement, GET/PUT, INPUT#, LINE INPUT#, PRINT#, WRITE#, LOCK, UNLOCK | Static slots and file-number VARPTR, sequential/append/random streams and field aliases, access/share modes, exact file bytes, position functions and Windows record locks tested. Program-transition integration and authentic edge cases remain. |
-| DOS services | FILES, CHDIR, MKDIR, RMDIR, NAME, KILL, ENVIRON, ENVIRON$, SHELL service | Planned |
+| DOS services | FILES, CHDIR, MKDIR, RMDIR, NAME, KILL, ENVIRON, ENVIRON$, SHELL service | DOS directory commands, path/drive mappings, wildcard filtering, Windows aliases, session environment and EXTERR/ERDEV/ERDEV$ tested. SHELL is next. |
 | Clock and events | DATE$, TIME$, TIMER, ON TIMER, ON KEY, ON COM, ON PLAY, ON PEN, ON STRIG, event switches | Planned |
 | Devices | LPRINT, LLIST, LPOS, LCOPY, COM, PEN, STICK, STRIG, MOTOR, IOCTL, IOCTL$, device-specific WIDTH/GET/PUT | Virtual printer LPRINT/LLIST/LPOS, LCOPY no-op and printer WIDTH tested with CP437 spool bytes. Other devices and data-file access pending. |
 | Sound | BEEP, SOUND, PLAY, PLAY function and events | Planned |
@@ -30,12 +30,12 @@
 Inventory each statement/function form against the [reference index](references.md) during the relevant phase, including errors, configuration differences, original syntax and dialect-specific variants. Add test references and observed behavior as individual cases are verified. The table is a group-level starting inventory; verify completeness before milestone closure.
 ## Detailed coverage inventory
 
-Compared the PC-BASIC reference's 124 statement and 67 function headings with IBMRES.ASM and current dispatch. Excluding four OEM-only statement entries and two machine-code statement entries, handlers currently cover 92 of 118 entries, with 26 remaining. Phase 4 added nine statement entries (graphical GET and PUT, PALETTE USING, DEF SEG, POKE, BLOAD, BSAVE, OUT and WAIT) and five function entries (FRE, VARPTR, VARPTR$, PEEK and INP). Phase 5 added ordinary MID$, LSET and RSET assignments. Phase 6 added OPEN, CLOSE, RESET, INPUT#, LINE INPUT#, FIELD, file GET/PUT, LOCK/UNLOCK and CHAIN/COMMON. Excluding USR, 54 of 66 function entries have handlers and 12 are missing. The 172 standard word-token names and 10 symbolic tokens match the reference inventory. Existing handlers still require form-level verification.
+Compared the PC-BASIC reference's 124 statement and 67 function headings with IBMRES.ASM and current dispatch. Excluding four OEM-only statement entries and two machine-code statement entries, handlers currently cover 99 of 118 entries, with 19 remaining. Phase 4 added nine statement entries (graphical GET and PUT, PALETTE USING, DEF SEG, POKE, BLOAD, BSAVE, OUT and WAIT) and five function entries (FRE, VARPTR, VARPTR$, PEEK and INP). Phase 5 added ordinary MID$, LSET and RSET assignments. Phase 6 added the data-file and CHAIN/COMMON statements and DOS directory/environment operations. Excluding USR, 58 of 66 function entries have handlers and 8 are missing. The 172 standard word-token names and 10 symbolic tokens match the reference inventory. Existing handlers still require form-level verification.
 
 | Missing group | Statement entries or variants | Function entries |
 |---|---|---|
 | Terminal | KEY event definition/event switch and remaining file/device WIDTH forms | |
-| DOS | FILES, CHDIR, MKDIR, RMDIR, NAME, KILL, ENVIRON, SHELL | ENVIRON$, ERDEV, ERDEV$, EXTERR |
+| DOS | SHELL | |
 | Devices/events | BEEP, SOUND, PLAY statement/event switch, COM, IOCTL, MOTOR, PEN, STRIG switches, DATE$, TIME$, TIMER, ON event, communications GET/PUT | DATE$, TIME$, TIMER, PLAY, PEN, STICK, STRIG, IOCTL$ |
 
 Protected and tokenized forms of LOAD/SAVE/RUN are implemented. CALL/CALLS, DEF USR and USR machine execution remain deferred. NOISE, TERM, BEEP ON/OFF and SOUND ON/OFF are OEM-specific. Track each form with reference and test evidence as it is implemented.

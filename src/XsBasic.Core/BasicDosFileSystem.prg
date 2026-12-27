@@ -47,17 +47,20 @@ END CLASS
 
 // Current directories and mounted roots belong to the BASIC session. The
 // host process's current directory is only read at construction time.
-INTERNAL SEALED CLASS BasicDosFileSystem
+INTERNAL SEALED PARTIAL CLASS BasicDosFileSystem
     PRIVATE INITONLY _drives := Dictionary<CHAR,BasicDosDrive>{} AS Dictionary<CHAR,BasicDosDrive>
     PRIVATE INITONLY _defaultDrive AS CHAR
+    PRIVATE INITONLY _errors AS BasicDosErrors
 
-    INTERNAL CONSTRUCTOR(options AS BasicSessionOptions)
-        VAR current := Directory.GetCurrentDirectory()
+    INTERNAL CONSTRUCTOR(options AS BasicSessionOptions, errors AS BasicDosErrors)
+        _errors := errors
+        VAR current := BasicWindowsFileNames.Canonical(Directory.GetCurrentDirectory())
         VAR root := Path.GetPathRoot(current) ?? current
         VAR nativeDrive := IIF(root:Length >= 2 .AND. root[1] == ':',Char.ToUpperInvariant(root[0]),'C')
         _drives:Add(nativeDrive,BasicDosDrive{root,current,FALSE})
         FOREACH entry AS KeyValuePair<CHAR,STRING> IN options:Mounts
-            _drives[entry:Key] := BasicDosDrive{entry:Value,entry:Value,TRUE}
+            VAR mounted := BasicWindowsFileNames.Canonical(entry:Value)
+            _drives[entry:Key] := BasicDosDrive{mounted,mounted,TRUE}
         NEXT
         _defaultDrive := IIF(options:DefaultDrive == ' ',nativeDrive,options:DefaultDrive)
         IF options:DefaultDrive != ' '
@@ -78,7 +81,8 @@ INTERNAL SEALED CLASS BasicDosFileSystem
         ENDIF
         VAR root := letter:ToString()+":\"
         IF !OperatingSystem.IsWindows() .OR. !Directory.Exists(root)
-            THROW BasicRuntimeException{71}
+            _errors:BeginDisk(letter)
+            THROW _errors:Critical(71,21,5,7)
         ENDIF
         mapped := BasicDosDrive{root,root,FALSE}
         _drives:Add(letter,mapped)
@@ -156,7 +160,7 @@ INTERNAL SEALED CLASS BasicDosFileSystem
             // Preserve explicit native UNC paths as well as native drive paths.
             IF text:StartsWith(e"\\\\",StringComparison.Ordinal)
                 VAR nativePath := IIF(isDirectory,text,WithExtension(text,programExtension))
-                RETURN BasicFileSpec{BasicFileDevice.Disk,Path.GetFullPath(nativePath),_defaultDrive}
+                RETURN BasicFileSpec{BasicFileDevice.Disk,BasicWindowsFileNames.Canonical(nativePath),_defaultDrive}
             ENDIF
             VAR letter := _defaultDrive
             VAR explicitDrive := text:Length >= 2 .AND. text[1] == ':'
@@ -174,6 +178,7 @@ INTERNAL SEALED CLASS BasicDosFileSystem
                 THROW BasicRuntimeException{64}
             ENDIF
             VAR drive := GetDrive(letter)
+            _errors:BeginDisk(letter)
             VAR rooted := text:StartsWith((CHAR)92) .OR. text:StartsWith('/')
             VAR nativeAbsolute := rooted .AND. !drive:Mounted .AND. (explicitDrive .OR. !OperatingSystem.IsWindows())
             VAR current := IIF(rooted,drive:Root,drive:Current)
@@ -209,10 +214,12 @@ INTERNAL SEALED CLASS BasicDosFileSystem
                         current := alternate
                         LOOP
                     ENDIF
+                ELSEIF !nativeAbsolute
+                    THROW BasicRuntimeException{64}
                 ENDIF
                 current := exact
             NEXT
-            RETURN BasicFileSpec{BasicFileDevice.Disk,Path.GetFullPath(current),letter}
+            RETURN BasicFileSpec{BasicFileDevice.Disk,BasicWindowsFileNames.Canonical(current),letter}
         CATCH AS ArgumentException
             THROW BasicRuntimeException{64}
         CATCH AS NotSupportedException

@@ -12,6 +12,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable, IBasicOutput
     PRIVATE INITONLY _disk AS BasicDiskHandle?
     PRIVATE INITONLY _terminal AS BasicTextTerminal
     PRIVATE INITONLY _printers AS BasicPrinters
+    PRIVATE INITONLY _errors AS BasicDosErrors
     PRIVATE _position AS INT64
     PRIVATE _closed AS LOGIC
     INTERNAL PROPERTY Number AS INT AUTO GET
@@ -24,7 +25,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable, IBasicOutput
     INTERNAL PROPERTY RecordAddress AS INT => Block+BasicSessionOptions.FileHeaderSize
     INTERNAL PROPERTY Bytes AS BYTE[] => _memory:Bytes
 
-    INTERNAL CONSTRUCTOR(memory AS BasicDataSegment, number AS INT, spec AS BasicFileSpec, mode AS BasicFileMode, requestedAccess AS FileAccess, recordLength AS INT, disk AS BasicDiskHandle?, terminal AS BasicTextTerminal, printers AS BasicPrinters)
+    INTERNAL CONSTRUCTOR(memory AS BasicDataSegment, number AS INT, spec AS BasicFileSpec, mode AS BasicFileMode, requestedAccess AS FileAccess, recordLength AS INT, disk AS BasicDiskHandle?, terminal AS BasicTextTerminal, printers AS BasicPrinters, errors AS BasicDosErrors)
         _memory := memory
         SELF:Number := number
         SELF:Spec := spec
@@ -34,6 +35,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable, IBasicOutput
         _disk := disk
         _terminal := terminal
         _printers := printers
+        _errors := errors
         Block := memory:Options:FileBlock(number)
         Array.Clear(Bytes,Block,BasicSessionOptions.FileHeaderSize+memory:Options:MaxRecordLength)
         Bytes[Block+1] := (BYTE)number
@@ -92,6 +94,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable, IBasicOutput
     END METHOD
 
     INTERNAL METHOD ReadProgramBytes(cancellation AS CancellationToken) AS BYTE[]
+        _errors:Begin(Spec)
         IF _disk == NULL
             VAR content := List<BYTE>{}
             DO WHILE TRUE
@@ -110,6 +113,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable, IBasicOutput
         IF count != result:Length
             Array.Resize<BYTE>(REF result,count)
         ENDIF
+        _errors:Clear()
         RETURN result
     END METHOD
 
@@ -129,16 +133,21 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable, IBasicOutput
             RETURN
         ENDIF
         _closed := TRUE
+        _errors:Begin(Spec)
         TRY
             IF _disk != NULL .AND. (Mode == BasicFileMode.Output .OR. Mode == BasicFileMode.Append)
                 WriteDiskByte(26)
                 FlushSector()
                 _disk:SetLength(_position)
                 UpdateSize()
+                _errors:Clear()
             ENDIF
         FINALLY
             Bytes[Block+6] := 0
             _disk?:Dispose()
         END TRY
+        IF _disk != NULL
+            _errors:Clear()
+        ENDIF
     END METHOD
 END CLASS

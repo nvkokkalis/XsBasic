@@ -78,7 +78,7 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
             ENDIF
             _direct := BasicProgramTokens.FromSource(source,_runtime:Numeric):Tokens
             ExecuteFrom(BasicAddress{-1,0},cancellation)
-            _runtime:Printers:FinishReady()
+            FinishPrinterReady()
             RETURN TRUE
         CATCH ex AS BasicRuntimeException
             CancelAuto()
@@ -112,7 +112,7 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
             IF _destination != NULL
                 ExecuteFrom(_destination,cancellation)
             ENDIF
-            _runtime:Printers:FinishReady()
+            FinishPrinterReady()
             RETURN TRUE
         CATCH ex AS BasicRuntimeException
             FinishUnhandledError(ex)
@@ -315,6 +315,15 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
             CASE "UNLOCK"
                 parser:Take()
                 ExecuteFileLock(parser,keyword == "LOCK")
+            CASE "FILES"
+            CASE "CHDIR"
+            CASE "MKDIR"
+            CASE "RMDIR"
+            CASE "KILL"
+            CASE "NAME"
+            CASE "ENVIRON"
+                parser:Take()
+                ExecuteDosCommand(keyword,parser,cancellation)
             CASE "WRITE"
                 parser:Take()
                 BasicOutputFormatter.Write(parser,ReadOutputDevice(parser))
@@ -326,6 +335,7 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
                 BasicOutputFormatter.Print(parser,ReadOutputDevice(parser))
             CASE "LPRINT"
                 parser:Take()
+                _runtime:DosErrors:Begin(BasicFileSpec{BasicFileDevice.Printer1})
                 BasicOutputFormatter.Print(parser,_runtime:Printers:GetPort(1))
             CASE "LCOPY"
                 parser:Take()

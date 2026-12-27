@@ -63,7 +63,7 @@ INTERNAL SEALED CLASS BasicDiskHandle IMPLEMENTS IDisposable
     END CONSTRUCTOR
 
     INTERNAL STATIC METHOD Open(owner AS OBJECT, filename AS STRING, mode AS BasicFileMode, requestedAccess AS FileAccess, sharing AS BasicFileSharing) AS BasicDiskHandle
-        filename := Path.GetFullPath(filename)
+        filename := BasicWindowsFileNames.Canonical(filename)
         Monitor.Enter(_gate)
         TRY
             LOCAL lease := NULL AS BasicDiskLease?
@@ -182,7 +182,7 @@ INTERNAL SEALED CLASS BasicDiskHandle IMPLEMENTS IDisposable
                 LOOP
             ENDIF
             IF existing:_ranges:Exists({ item => item:Overlaps(start,length) })
-                THROW BasicRuntimeException{70}
+                THROW IOException{"File range is locked.",33}
             ENDIF
         NEXT
     END METHOD
@@ -199,7 +199,7 @@ INTERNAL SEALED CLASS BasicDiskHandle IMPLEMENTS IDisposable
             ELSE
                 VAR index := _ranges:FindIndex({ item => item:Start == start .AND. item:Length == length })
                 IF index < 0
-                    THROW BasicRuntimeException{70}
+                    THROW IOException{"File range is not locked by this file number.",33}
                 ENDIF
                 IF OperatingSystem.IsWindows()
                     _lease:Stream:Unlock(start,length)
@@ -223,10 +223,50 @@ INTERNAL SEALED CLASS BasicDiskHandle IMPLEMENTS IDisposable
     INTERNAL STATIC METHOD WriteProgram(filename AS STRING, content AS BYTE[]) AS VOID
         Monitor.Enter(_gate)
         TRY
+            filename := BasicWindowsFileNames.Canonical(filename)
             IF IsOpen(filename)
                 THROW BasicRuntimeException{55}
             ENDIF
             BasicDiskFile.WriteBytes(filename,content)
+        FINALLY
+            Monitor.Exit(_gate)
+        END TRY
+    END METHOD
+
+    INTERNAL STATIC METHOD DeleteFile(filename AS STRING) AS VOID
+        Monitor.Enter(_gate)
+        TRY
+            filename := BasicWindowsFileNames.Canonical(filename)
+            IF IsOpen(filename)
+                THROW BasicRuntimeException{55}
+            ENDIF
+            IF !File.Exists(filename)
+                THROW FileNotFoundException{"File not found",filename}
+            ENDIF
+            IF (File.GetAttributes(filename) & (FileAttributes.Hidden | FileAttributes.System | FileAttributes.ReadOnly)) != 0
+                THROW UnauthorizedAccessException{"File is protected by its DOS attributes."}
+            ENDIF
+            File.Delete(filename)
+        FINALLY
+            Monitor.Exit(_gate)
+        END TRY
+    END METHOD
+
+    INTERNAL STATIC METHOD RenameFile(oldName AS STRING, newName AS STRING) AS VOID
+        Monitor.Enter(_gate)
+        TRY
+            oldName := BasicWindowsFileNames.Canonical(oldName)
+            newName := BasicWindowsFileNames.Canonical(newName)
+            IF IsOpen(oldName) .OR. IsOpen(newName)
+                THROW BasicRuntimeException{55}
+            ENDIF
+            IF !File.Exists(oldName)
+                THROW FileNotFoundException{"File not found",oldName}
+            ENDIF
+            IF (File.GetAttributes(oldName) & (FileAttributes.Hidden | FileAttributes.System)) != 0
+                THROW UnauthorizedAccessException{"File is protected by its DOS attributes."}
+            ENDIF
+            File.Move(oldName,newName,FALSE)
         FINALLY
             Monitor.Exit(_gate)
         END TRY

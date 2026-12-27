@@ -286,6 +286,23 @@ PUBLIC CLASS BasicParser
             left := BasicValue{_runtime:ErrorCode,'%'}
         ELSEIF s == "ERL"
             left := BasicValue{_runtime:ErrorLine,'!'}
+        ELSEIF s == "ERDEV" .OR. s == "ERDEV$"
+            IF s == "ERDEV$" .OR. Match("$")
+                left := vars:MaterializeTemporary(BasicValue{_runtime:DosErrors:DeviceName})
+            ELSE
+                left := BasicValue{_runtime:DosErrors:DeviceError,'%'}
+            ENDIF
+        ELSEIF s == "EXTERR"
+            Require("(")
+            VAR selector := BasicArithmetic.IntegerValue(Expression(1))
+            Require(")")
+            left := BasicValue{_runtime:DosErrors:Extended(selector),'%'}
+        ELSEIF s == "ENVIRON$" .OR. (s == "ENVIRON" .AND. Match("$"))
+            Require("(")
+            VAR argument := Expression(1)
+            Require(")")
+            VAR result := BasicValue{_runtime:DosEnvironment:GetEntry(argument)}
+            left := vars:FinishResult(result,<BasicValue>{argument})
         ELSEIF kind == BasicTokenKind.Keyword .AND. BasicFunctions.Contains(s)
             left := BasicFunctions.Evaluate(s,SELF)
         ELSE

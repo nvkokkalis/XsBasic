@@ -24,6 +24,7 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 | BasicDataSegment | Own the linked program, variable and array tables, string heap and allocation limits |
 | BasicSessionOptions | Define static file workspace, record-buffer capacity and per-session program origin |
 | BasicDosFileSystem / BasicDosErrors | Resolve DOS paths and devices within a session and translate host I/O errors |
+| BasicDosEnvironment | Own the inherited and BASIC-modified environment entries with historical lookup and enumeration |
 | BasicFileTable / BasicDataFile / BasicDiskHandle | Own file-number slots, guest file blocks and shared host file leases |
 | BasicProgramImage / BasicProgramRelocation | Share linked program records with file codecs and relocate retained execution addresses |
 | BasicGuestMemory | Route wrapping segment/offset addresses to BASIC storage, adapter memory and guest RAM |
@@ -99,3 +100,5 @@ BasicDosFileSystem resolves native and DOS-style paths with per-session drive ro
 Random GET and PUT transfer one complete logical record from the shared guest buffer. FIELD creates ordinary string descriptors pointing into this fixed workspace, so array elements, SWAP, guest memory access and string mutation share the same bytes. The string collector leaves static file-buffer pointers in place, and ordinary assignment allocates a separate string. BasicDiskHandle checks native and in-session record locks against file transfers and releases them when their owning file numbers close.
 
 Program transitions prepare a new linked image before applying file-retention and language-reset policies. RUN/LOAD ,R and CHAIN preserve open slots. BasicVariables prepares CHAIN in a separate guest segment, rebuilding selected scalar and array records, copying raw numeric bytes, detaching ordinary strings and retaining static FIELD aliases. COMMON declarations are scanned from stored statement entries. A successful chain adopts only its live language allocations and leaves the fixed file workspace in place. MERGE retains the default type table and relocates eligible earlier DEF FN definitions when ALL is specified.
+
+DOS directory operations use the same path resolver and Windows alias adapter as numbered files. FILES and KILL match name and extension components independently. Rename and deletion coordinate with the open-file lease table. BasicDosEnvironment snapshots inherited entries, preserves their case and supports ordered replacement and deletion without mutating the process environment. BasicDosErrors records the latest extended DOS result and critical device information separately from the language's ERR/ERL and ON ERROR state.

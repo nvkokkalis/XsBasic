@@ -25,6 +25,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
             THROW BasicRuntimeException{63}
         ENDIF
         VAR position := (recordNumber-1)*RecordLength
+        _errors:Begin(Spec)
         IF writing
             IF _disk != NULL
                 _disk:WriteAt(position,Bytes,RecordAddress,RecordLength)
@@ -37,6 +38,9 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
             VAR amount := IIF(_disk == NULL,0,_disk:ReadAt(position,record,0,record:Length))
             Array.Copy(record,0,Bytes,RecordAddress,RecordLength)
             _randomEof := amount != RecordLength
+        ENDIF
+        IF _disk != NULL
+            _errors:Clear()
         ENDIF
         _lastRecord := recordNumber
         _recordPosition := 0
@@ -64,6 +68,8 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
             start := (first-1)*RecordLength
             length := (last-first+1)*RecordLength
         ENDIF
+        _errors:Begin(Spec)
         _disk:SetLock(locking,start,length)
+        _errors:Clear()
     END METHOD
 END CLASS

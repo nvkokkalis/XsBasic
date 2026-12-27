@@ -65,6 +65,8 @@ Both hosts accept `--mount A=C:\data` (repeat for additional drives) and `--driv
 
 Random-access files support `FIELD`, `GET`, `PUT`, `LOCK` and `UNLOCK`. FIELD variables map the guest record buffer directly and use ordinary `LSET`, `RSET` and `MID$` assignments. Record bytes and file-number pointers are visible through `PEEK`, `POKE` and `VARPTR(#n)`.
 
+`FILES`, `CHDIR`, `MKDIR`, `RMDIR`, `NAME` and `KILL` operate on the session's DOS drives. `ENVIRON` and `ENVIRON$` manage the session environment, and `EXTERR`, `ERDEV` and `ERDEV$` expose modeled DOS and device errors.
+
 | Profile | SCREEN modes |
 |---|---|
 | `ega` (default, 64/128/256 KiB) | 0, 1, 2, 7, 8, 9 |

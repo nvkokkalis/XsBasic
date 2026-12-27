@@ -73,6 +73,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
     END METHOD
 
     PRIVATE METHOD WriteByte(character AS BYTE) AS VOID
+        _errors:Begin(Spec)
         SWITCH Spec:Device
         CASE BasicFileDevice.Disk
         CASE BasicFileDevice.NullDevice
@@ -122,15 +123,19 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
 
     PRIVATE METHOD FlushSector() AS VOID
         IF _sectorCount > 0
+            _errors:Begin(Spec)
             _disk:WriteAt(_sectorStart,Bytes,SectorAddress,_sectorCount)
             UpdateSize()
+            _errors:Clear()
         ENDIF
     END METHOD
 
     PRIVATE METHOD FillInputSector() AS VOID
+        _errors:Begin(Spec)
         _sectorStart := _position
         Array.Clear(Bytes,SectorAddress,SectorSize)
         _sectorCount := _disk:ReadAt(_sectorStart,Bytes,SectorAddress,SectorSize)
+        _errors:Clear()
         _location++
         Bytes[Block+47] := (BYTE)_sectorCount
         Bytes[Block+48] := (BYTE)_sectorCount

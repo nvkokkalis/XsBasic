@@ -13,6 +13,7 @@ PUBLIC SEALED PARTIAL CLASS BasicRuntime
     INTERNAL PROPERTY DirectMode AS LOGIC AUTO GET SET := TRUE
     INTERNAL PROPERTY Errors AS BasicErrorState AUTO GET := BasicErrorState{}
     INTERNAL PROPERTY DosErrors AS BasicDosErrors AUTO GET := BasicDosErrors{}
+    INTERNAL PROPERTY DosEnvironment AS BasicDosEnvironment AUTO GET := BasicDosEnvironment{}
     INTERNAL PROPERTY Files AS BasicFileTable AUTO GET
     PUBLIC PROPERTY ErrorCode AS INT => Errors:Code
     PUBLIC PROPERTY ErrorLine AS INT => Errors:Line

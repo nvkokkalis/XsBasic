@@ -17,7 +17,7 @@ INTERNAL SEALED CLASS BasicFileTable
         _terminal := terminal
         _printers := printers
         _slots := BasicDataFile[]{memory:Options:MaxFiles+1}
-        FileSystem := BasicDosFileSystem{memory:Options}
+        FileSystem := BasicDosFileSystem{memory:Options,errors}
     END CONSTRUCTOR
 
     INTERNAL STATIC METHOD DefaultAccess(mode AS BasicFileMode) AS FileAccess
@@ -77,11 +77,12 @@ INTERNAL SEALED CLASS BasicFileTable
             requestedAccess := FileAccess.Write
         END SWITCH
         LOCAL disk := NULL AS BasicDiskHandle?
+        _errors:Begin(spec)
         TRY
             IF spec:Device == BasicFileDevice.Disk
                 disk := BasicDiskHandle.Open(SELF,spec:HostPath,mode,requestedAccess,sharing)
             ENDIF
-            _slots[number] := BasicDataFile{_memory,number,spec,mode,requestedAccess,recordLength,disk,_terminal,_printers}
+            _slots[number] := BasicDataFile{_memory,number,spec,mode,requestedAccess,recordLength,disk,_terminal,_printers,_errors}
             _errors:Clear()
         CATCH ex AS BasicRuntimeException
             _memory:Bytes[_memory:Options:FileBlock(number)+6] := 0
@@ -102,7 +103,9 @@ INTERNAL SEALED CLASS BasicFileTable
         IF number == 0 .OR. number >= _slots:Length .OR. _slots[number] == NULL
             THROW BasicRuntimeException{missingError}
         ENDIF
-        RETURN _slots[number]
+        VAR dataFile := _slots[number]
+        _errors:Begin(dataFile:Spec)
+        RETURN dataFile
     END METHOD
 
     INTERNAL METHOD Close(number AS INT) AS VOID
@@ -150,7 +153,8 @@ INTERNAL SEALED CLASS BasicFileTable
         IF _slots[0] != NULL
             THROW BasicRuntimeException{55}
         ENDIF
-        _slots[0] := BasicDataFile{_memory,0,spec,BasicFileMode.Output,FileAccess.Write,128,NULL,_terminal,_printers}
+        _errors:Begin(spec)
+        _slots[0] := BasicDataFile{_memory,0,spec,BasicFileMode.Output,FileAccess.Write,128,NULL,_terminal,_printers,_errors}
         TRY
             BasicDiskHandle.WriteProgram(spec:HostPath,content)
             _errors:Clear()

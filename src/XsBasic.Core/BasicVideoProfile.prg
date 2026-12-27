@@ -15,6 +15,7 @@ PUBLIC SEALED CLASS BasicVideoProfile
     PUBLIC PROPERTY VideoMemory AS INT AUTO GET
     PUBLIC PROPERTY RefreshHz AS INT AUTO GET
     PUBLIC PROPERTY IsMonochrome AS LOGIC => Adapter == BasicVideoAdapter.Mda .OR. Adapter == BasicVideoAdapter.EgaMonochrome
+    PUBLIC PROPERTY IsEga AS LOGIC => Adapter == BasicVideoAdapter.EgaColor .OR. Adapter == BasicVideoAdapter.EgaMonochrome
     PUBLIC PROPERTY TextBlinkMilliseconds AS INT => 16000/RefreshHz
     PUBLIC PROPERTY CursorBlinkMilliseconds AS INT => 16000/RefreshHz
 
@@ -45,13 +46,21 @@ PUBLIC SEALED CLASS BasicVideoProfile
         END SWITCH
     END METHOD
 
+    PUBLIC STATIC METHOD Parse(name AS STRING, videoMemoryKiB AS INT) AS BasicVideoProfile
+        VAR selected := Parse(name)
+        IF !selected:IsEga .OR. (videoMemoryKiB != 64 .AND. videoMemoryKiB != 128 .AND. videoMemoryKiB != 256)
+            THROW ArgumentException{"Use --video-memory 64, 128 or 256 with an EGA profile."}
+        ENDIF
+        RETURN BasicVideoProfile{selected:Adapter,selected:Name,videoMemoryKiB*1024,selected:RefreshHz}
+    END METHOD
+
     PUBLIC METHOD GetMode(screenMode AS INT, textColumns AS INT) AS BasicDisplayMode
         IF screenMode == 0
             RETURN TextMode(textColumns)
         ENDIF
         IF IsMonochrome
-            IF Adapter == BasicVideoAdapter.EgaMonochrome .AND. screenMode == 10
-                RETURN GraphicsMode(10,640,350,2,4,9,BasicBitmapFont.Ega8x14)
+            IF Adapter == BasicVideoAdapter.EgaMonochrome .AND. screenMode == 10 .AND. VideoMemory >= 131072
+                RETURN GraphicsMode(10,640,350,VideoMemory/131072,4,9,BasicBitmapFont.Ega8x14)
             ENDIF
             THROW BasicRuntimeException{5}
         ENDIF
@@ -64,11 +73,14 @@ PUBLIC SEALED CLASS BasicVideoProfile
         IF Adapter == BasicVideoAdapter.EgaColor
             SWITCH screenMode
             CASE 7
-                RETURN GraphicsMode(7,320,200,8,16,16,BasicBitmapFont.Cga8x8)
+                RETURN GraphicsMode(7,320,200,VideoMemory/32768,16,16,BasicBitmapFont.Cga8x8)
             CASE 8
-                RETURN GraphicsMode(8,640,200,4,16,16,BasicBitmapFont.Cga8x8)
+                RETURN GraphicsMode(8,640,200,VideoMemory/65536,16,16,BasicBitmapFont.Cga8x8)
             CASE 9
-                RETURN GraphicsMode(9,640,350,2,16,64,BasicBitmapFont.Ega8x14)
+                IF VideoMemory == 65536
+                    RETURN GraphicsMode(9,640,350,1,4,16,BasicBitmapFont.Ega8x14)
+                ENDIF
+                RETURN GraphicsMode(9,640,350,VideoMemory/131072,16,64,BasicBitmapFont.Ega8x14)
             END SWITCH
         ENDIF
         THROW BasicRuntimeException{5}

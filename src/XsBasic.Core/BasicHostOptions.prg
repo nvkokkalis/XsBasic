@@ -12,6 +12,7 @@ PUBLIC SEALED CLASS BasicHostOptions
     PUBLIC CONSTRUCTOR(args AS STRING[])
         VAR index := 0
         VAR videoSpecified := FALSE
+        VAR videoMemoryKiB := 0
         DO WHILE index < args:Length
             VAR argument := args[index]
             IF argument == "--printer"
@@ -27,13 +28,21 @@ PUBLIC SEALED CLASS BasicHostOptions
                 ENDIF
                 VideoProfile := BasicVideoProfile.Parse(args[index])
                 videoSpecified := TRUE
+            ELSEIF argument == "--video-memory"
+                index++
+                IF index == args:Length .OR. videoMemoryKiB != 0 .OR. !Int32.TryParse(args[index],OUT videoMemoryKiB) .OR. videoMemoryKiB == 0
+                    THROW ArgumentException{"Use --video-memory once, followed by 64, 128 or 256 KiB."}
+                ENDIF
             ELSEIF ProgramPath == NULL .AND. !argument:StartsWith("--",StringComparison.Ordinal)
                 ProgramPath := argument
             ELSE
-                THROW ArgumentException{"Usage: XsBasic [program.bas] [--video ega|ega-mono|cga|mda] [--printer spool.prn]"}
+                THROW ArgumentException{"Usage: XsBasic [program.bas] [--video ega|ega-mono|cga|mda] [--video-memory 64|128|256] [--printer spool.prn]"}
             ENDIF
             index++
         ENDDO
+        IF videoMemoryKiB != 0
+            VideoProfile := BasicVideoProfile.Parse(VideoProfile:Name,videoMemoryKiB)
+        ENDIF
         IF ProgramPath != NULL .AND. PrinterPath != NULL .AND. String.Equals(Path.GetFullPath(ProgramPath),Path.GetFullPath(PrinterPath),StringComparison.OrdinalIgnoreCase)
             THROW ArgumentException{"The printer spool must be a different file from the BASIC program."}
         ENDIF

@@ -42,7 +42,7 @@ INTERNAL SEALED PARTIAL CLASS BasicGraphicsState
         // The original PAINT scans contiguous spans and queues neighboring
         // rows. A per-operation stop mask also handles patterns that paint
         // some pixels with their original color, without revisiting them.
-        VAR stopped := LOGIC[]{Pixels:Length}
+        VAR stopped := LOGIC[]{Mode:PixelWidth*Mode:PixelHeight}
         IF pattern != NULL
             MarkExistingTiles(stopped,pattern,background,cancellation)
         ENDIF
@@ -64,10 +64,14 @@ INTERNAL SEALED PARTIAL CLASS BasicGraphicsState
                 right++
             ENDDO
             VAR rowOffset := y*Mode:PixelWidth
-            FOR VAR x := left UPTO right
-                stopped[rowOffset+x] := TRUE
-                Pixels[rowOffset+x] := IIF(pattern == NULL,(BYTE)fillColor,pattern:ColorAt(x,y))
-            NEXT
+            Array.Fill(stopped,TRUE,rowOffset+left,right-left+1)
+            IF pattern == NULL
+                _video:FillActiveSpan(y,left,right-left+1,(BYTE)fillColor)
+            ELSE
+                FOR VAR x := left UPTO right
+                    _video:WriteActivePixel(x,y,pattern:ColorAt(x,y))
+                NEXT
+            ENDIF
             IF y > _viewport:Top
                 QueueAdjacentSpans(pending,left,right,y-1,stopped,fillColor,border)
             ENDIF
@@ -84,7 +88,7 @@ INTERNAL SEALED PARTIAL CLASS BasicGraphicsState
 
     PRIVATE METHOD CanPaint(x AS INT, y AS INT, stopped AS LOGIC[], fillColor AS INT, border AS INT) AS LOGIC
         VAR index := y*Mode:PixelWidth+x
-        VAR existing := (INT)Pixels[index]
+        VAR existing := (INT)_video:ReadActivePixel(x,y)
         RETURN !stopped[index] .AND. existing != border .AND. existing != fillColor
     END METHOD
 
@@ -119,7 +123,7 @@ INTERNAL SEALED PARTIAL CLASS BasicGraphicsState
                 VAR matches := TRUE
                 VAR last := Math.Min(Mode:PixelWidth-1,block+pattern:Width-1)
                 FOR VAR x := block UPTO last
-                    IF Pixels[y*Mode:PixelWidth+x] != pattern:ColorAt(x,y)
+                    IF _video:ReadActivePixel(x,y) != pattern:ColorAt(x,y)
                         matches := FALSE
                         EXIT
                     ENDIF

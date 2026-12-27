@@ -39,6 +39,25 @@ PUBLIC CLASS VideoProfileTests
         Assert.Throws<BasicRuntimeException>({ => BasicVideoProfile.Mda:GetMode(1,80) })
         Assert.Throws<BasicRuntimeException>({ => BasicVideoProfile.Ega:GetMode(10,80) })
         Assert.Throws<BasicRuntimeException>({ => BasicVideoProfile.EgaMono:GetMode(7,80) })
+        Assert.Equal(65536,BasicHostOptions{<STRING>{"--video-memory","64","--video","ega"}}:VideoProfile:VideoMemory)
+        Assert.Throws<ArgumentException>({ => BasicHostOptions{<STRING>{"--video","cga","--video-memory","64"}} })
+        Assert.Throws<ArgumentException>({ => BasicHostOptions{<STRING>{"--video-memory","192"}} })
+    END METHOD
+
+    [Theory];
+    [InlineData("ega",64,7,2,16,16)];
+    [InlineData("ega",128,7,4,16,16)];
+    [InlineData("ega",64,8,1,16,16)];
+    [InlineData("ega",128,8,2,16,16)];
+    [InlineData("ega",64,9,1,4,16)];
+    [InlineData("ega",128,9,1,16,64)];
+    [InlineData("ega-mono",128,10,1,4,9)];
+    PUBLIC METHOD DocumentedEgaMemoryCapacity(profileName AS STRING, kibibytes AS INT, screenMode AS INT, pages AS INT, attributes AS INT, colors AS INT) AS VOID
+        VAR selected := BasicVideoProfile.Parse(profileName,kibibytes):GetMode(screenMode,80)
+        Assert.Equal(pages,selected:PageCount)
+        Assert.Equal(attributes,selected:AttributeCount)
+        Assert.Equal(colors,selected:ColorCount)
+        Assert.Throws<BasicRuntimeException>({ => BasicVideoProfile.Parse("ega-mono",64):GetMode(10,80) })
     END METHOD
 
     [Fact];

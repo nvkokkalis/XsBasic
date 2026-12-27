@@ -29,7 +29,7 @@ INTERNAL SEALED CLASS BasicPaletteState
         CASE 2
             _mapping := <INT>{0,15}
         CASE 9
-            _mapping := <INT>{0,1,2,3,4,5,20,7,56,57,58,59,60,61,62,63}
+            _mapping := IIF(_mode:AttributeCount == 4,<INT>{0,11,12,15},<INT>{0,1,2,3,4,5,20,7,56,57,58,59,60,61,62,63})
         CASE 10
             // SCREEN 10 uses the nine combinations of off, normal and high
             // intensity during the two hardware blink phases.
@@ -122,7 +122,7 @@ INTERNAL SEALED CLASS BasicPaletteState
             VAR colorNumber := _mapping[index]
             SWITCH _mode:ScreenMode
             CASE 9
-                colors[index] := BasicVideoPalette.EgaColor(colorNumber)
+                colors[index] := IIF(_mode:ColorCount == 16,BasicVideoPalette.Ega[colorNumber],BasicVideoPalette.EgaColor(colorNumber))
             CASE 10
                 colors[index] := BasicVideoPalette.MonoLevel(IIF(blinkVisible,colorNumber/3,colorNumber%3))
             OTHERWISE

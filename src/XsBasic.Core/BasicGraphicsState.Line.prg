@@ -50,7 +50,7 @@ INTERNAL SEALED PARTIAL CLASS BasicGraphicsState
         ENDIF
         VAR width := right-left+1
         FOR VAR y := top UPTO bottom
-            Array.Fill(Pixels,(BYTE)attribute,y*Mode:PixelWidth+left,width)
+            _video:FillActiveSpan(y,left,width,(BYTE)attribute)
             IF (y-top)%32 == 31
                 Checkpoint(cancellation)
             ENDIF

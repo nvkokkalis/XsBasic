@@ -43,7 +43,7 @@ PUBLIC SEALED CLASS BasicRuntime
         SELF:Variables := variables
         SELF:Terminal := terminal
         SELF:Printers := printers
-        GuestMemory := BasicGuestMemory{variables}
+        GuestMemory := BasicGuestMemory{variables,terminal:Video}
     END CONSTRUCTOR
 
     INTERNAL METHOD RequireMemoryAccess() AS VOID

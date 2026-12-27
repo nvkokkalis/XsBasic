@@ -1,32 +1,53 @@
 USING System
 NAMESPACE XsBasic.Core
 
-// Text pages store character/attribute bytes. Graphics pages store only the
-// actual pixel indices, while both retain the screen editor's line metadata.
+// BASIC pages are views of adapter memory and own only editor metadata.
 INTERNAL SEALED CLASS BasicVideoPage
     PRIVATE INITONLY _mode AS BasicDisplayMode
-    PUBLIC PROPERTY Cells AS BYTE[] AUTO GET
-    PUBLIC PROPERTY Attributes AS BYTE[] AUTO GET
-    PUBLIC PROPERTY Pixels AS BYTE[] AUTO GET
+    PRIVATE INITONLY _memory AS BasicVideoMemory
+    PRIVATE INITONLY _pageNumber AS INT
     PUBLIC PROPERTY Lengths AS INT[] AUTO GET := INT[]{25}
     PUBLIC PROPERTY Terminators AS BasicLineTerminator[] AUTO GET := BasicLineTerminator[]{25}
     PUBLIC PROPERTY Row AS INT AUTO GET SET := 1
     PUBLIC PROPERTY Column AS INT AUTO GET SET
 
-    PUBLIC CONSTRUCTOR(mode AS BasicDisplayMode, attribute AS BYTE)
+    PUBLIC CONSTRUCTOR(memory AS BasicVideoMemory, mode AS BasicDisplayMode, pageNumber AS INT, attribute AS BYTE)
+        _memory := memory
         _mode := mode
-        VAR cellCount := IIF(mode:IsGraphics,0,mode:Columns*mode:Rows)
-        Cells := BYTE[]{cellCount}
-        Attributes := BYTE[]{cellCount}
-        Pixels := BYTE[]{IIF(mode:IsGraphics,mode:PixelWidth*mode:PixelHeight,0)}
-        Array.Fill(Cells,(BYTE)32)
-        Array.Fill(Attributes,attribute)
+        _pageNumber := pageNumber
+        _memory:ClearPage(pageNumber,attribute)
     END CONSTRUCTOR
+
+    PUBLIC METHOD ReadPixel(x AS INT, y AS INT) AS BYTE
+        RETURN _memory:ReadPixel(_pageNumber,x,y)
+    END METHOD
+
+    PUBLIC METHOD WritePixel(x AS INT, y AS INT, attribute AS BYTE) AS VOID
+        _memory:WritePixel(_pageNumber,x,y,attribute)
+    END METHOD
+
+    PUBLIC METHOD FillSpan(y AS INT, first AS INT, count AS INT, attribute AS BYTE) AS VOID
+        _memory:FillSpan(_pageNumber,y,first,count,attribute)
+    END METHOD
+
+    PUBLIC METHOD CapturePixels() AS BYTE[]
+        RETURN _memory:CapturePixels(_pageNumber)
+    END METHOD
+
+    PUBLIC METHOD CaptureText(characters OUT BYTE[], attributes OUT BYTE[]) AS VOID
+        VAR cellCount := _mode:Columns*_mode:Rows
+        characters := BYTE[]{cellCount}
+        attributes := BYTE[]{cellCount}
+        FOR VAR index := 0 UPTO cellCount-1
+            _memory:ReadCell(_pageNumber,index,OUT VAR character,OUT VAR attribute)
+            characters[index] := character
+            attributes[index] := attribute
+        NEXT
+    END METHOD
 
     PUBLIC METHOD WriteCell(index AS INT, character AS BYTE, attribute AS BYTE) AS VOID
         IF !_mode:IsGraphics
-            Cells[index] := character
-            Attributes[index] := attribute
+            _memory:WriteCell(_pageNumber,index,character,attribute)
             RETURN
         ENDIF
         VAR x := (index % _mode:Columns)*_mode:CellWidth
@@ -35,17 +56,15 @@ INTERNAL SEALED CLASS BasicVideoPage
         VAR background := (BYTE)((INT)attribute >> 4)
         FOR VAR scanline := 0 UPTO _mode:CellHeight-1
             VAR mask := _mode:Font:RowMask(character,scanline)
-            VAR offset := (y+scanline)*_mode:PixelWidth+x
             FOR VAR column := 0 UPTO _mode:CellWidth-1
-                Pixels[offset+column] := IIF((mask & (1 << (_mode:CellWidth-1-column))) != 0,foreground,background)
+                WritePixel(x+column,y+scanline,IIF((mask & (1 << (_mode:CellWidth-1-column))) != 0,foreground,background))
             NEXT
         NEXT
     END METHOD
 
     PUBLIC METHOD ReadCell(index AS INT, character OUT BYTE, attribute OUT BYTE) AS VOID
         IF !_mode:IsGraphics
-            character := Cells[index]
-            attribute := Attributes[index]
+            _memory:ReadCell(_pageNumber,index,OUT character,OUT attribute)
             RETURN
         ENDIF
         VAR x := (index % _mode:Columns)*_mode:CellWidth
@@ -53,10 +72,9 @@ INTERNAL SEALED CLASS BasicVideoPage
         VAR masks := INT[]{_mode:CellHeight}
         VAR foreground := (BYTE)0
         FOR VAR scanline := 0 UPTO _mode:CellHeight-1
-            VAR offset := (y+scanline)*_mode:PixelWidth+x
             VAR mask := 0
             FOR VAR column := 0 UPTO _mode:CellWidth-1
-                VAR colorIndex := Pixels[offset+column]
+                VAR colorIndex := ReadPixel(x+column,y+scanline)
                 mask <<= 1
                 IF colorIndex != 0
                     mask |= 1
@@ -73,13 +91,15 @@ INTERNAL SEALED CLASS BasicVideoPage
 
     PUBLIC METHOD BlankRows(first AS INT, last AS INT, attribute AS BYTE) AS VOID
         IF _mode:IsGraphics
-            VAR stride := _mode:PixelWidth*_mode:CellHeight
-            Array.Clear(Pixels,(first-1)*stride,(last-first+1)*stride)
+            FOR VAR row := (first-1)*_mode:CellHeight UPTO last*_mode:CellHeight-1
+                FillSpan(row,0,_mode:PixelWidth,0)
+            NEXT
         ELSE
             VAR start := (first-1)*_mode:Columns
             VAR count := (last-first+1)*_mode:Columns
-            Array.Fill(Cells,(BYTE)32,start,count)
-            Array.Fill(Attributes,attribute,start,count)
+            FOR VAR index := start UPTO start+count-1
+                WriteCell(index,32,attribute)
+            NEXT
         ENDIF
         ResetLogicalRows(first,last)
     END METHOD
@@ -90,21 +110,29 @@ INTERNAL SEALED CLASS BasicVideoPage
     END METHOD
 
     PUBLIC METHOD CopyRows(source AS INT, destination AS INT, count AS INT) AS VOID
-        IF _mode:IsGraphics
-            VAR stride := _mode:PixelWidth*_mode:CellHeight
-            Array.Copy(Pixels,(source-1)*stride,Pixels,(destination-1)*stride,count*stride)
-        ELSE
-            Array.Copy(Cells,(source-1)*_mode:Columns,Cells,(destination-1)*_mode:Columns,count*_mode:Columns)
-            Array.Copy(Attributes,(source-1)*_mode:Columns,Attributes,(destination-1)*_mode:Columns,count*_mode:Columns)
-        ENDIF
+        VAR stepSize := IIF(destination > source,-1,1)
+        VAR position := IIF(stepSize < 0,count-1,0)
+        FOR VAR copied := 0 UPTO count-1
+            VAR fromRow := source-1+position
+            VAR toRow := destination-1+position
+            IF _mode:IsGraphics
+                FOR VAR scanline := 0 UPTO _mode:CellHeight-1
+                    _memory:CopyScanline(_pageNumber,fromRow*_mode:CellHeight+scanline,toRow*_mode:CellHeight+scanline)
+                NEXT
+            ELSE
+                FOR VAR column := 0 UPTO _mode:Columns-1
+                    _memory:ReadCell(_pageNumber,fromRow*_mode:Columns+column,OUT VAR character,OUT VAR attribute)
+                    _memory:WriteCell(_pageNumber,toRow*_mode:Columns+column,character,attribute)
+                NEXT
+            ENDIF
+            position += stepSize
+        NEXT
         Array.Copy(Lengths,source-1,Lengths,destination-1,count)
         Array.Copy(Terminators,source-1,Terminators,destination-1,count)
     END METHOD
 
     PUBLIC METHOD CopyContents(source AS BasicVideoPage) AS VOID
-        Array.Copy(source:Pixels,Pixels,Pixels:Length)
-        Array.Copy(source:Cells,Cells,Cells:Length)
-        Array.Copy(source:Attributes,Attributes,Attributes:Length)
+        _memory:CopyPage(source:_pageNumber,_pageNumber)
         Array.Copy(source:Lengths,Lengths,Lengths:Length)
         Array.Copy(source:Terminators,Terminators,Terminators:Length)
     END METHOD

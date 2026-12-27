@@ -13,11 +13,11 @@ PUBLIC SEALED CLASS BasicTextSnapshot INHERIT BasicDisplaySnapshot
     PUBLIC PROPERTY CursorVisible AS LOGIC AUTO GET
     PUBLIC PROPERTY CursorStart AS INT AUTO GET
     PUBLIC PROPERTY CursorEnd AS INT AUTO GET
-    INTERNAL CONSTRUCTOR(revision AS INT64, mode AS BasicDisplayMode, active AS INT, visible AS INT, characters AS BYTE[], attributes AS BYTE[], row AS INT, column AS INT, cursorVisible AS LOGIC, cursorStart AS INT, cursorEnd AS INT, palette AS ImmutableArray<INT>, border AS INT, borderColor AS INT)
+    INTERNAL CONSTRUCTOR(revision AS INT64, mode AS BasicDisplayMode, active AS INT, visible AS INT, characters AS BYTE[], attributes AS BYTE[], row AS INT, column AS INT, cursorVisible AS LOGIC, cursorStart AS INT, cursorEnd AS INT, palette AS ImmutableArray<INT>, border AS INT, borderColor AS INT, font := NULL AS BasicBitmapFont?)
         SUPER(revision,mode,active,visible,palette,palette,border,borderColor)
         SELF:Characters := ImmutableArray.CreateRange<BYTE>(characters)
         SELF:Attributes := ImmutableArray.CreateRange<BYTE>(attributes)
-        SELF:Font := mode:Font
+        SELF:Font := font ?? mode:Font
         SELF:CursorRow := row
         SELF:CursorColumn := column
         SELF:CursorVisible := cursorVisible

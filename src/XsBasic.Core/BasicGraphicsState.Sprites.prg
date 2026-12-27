@@ -35,7 +35,7 @@ INTERNAL SEALED PARTIAL CLASS BasicGraphicsState
         FOR VAR row := 0 UPTO bounds:Height-1
             cancellation.ThrowIfCancellationRequested()
             FOR VAR column := 0 UPTO bounds:Width-1
-                VAR attribute := (INT)Pixels[(bounds:Top+row)*Mode:PixelWidth+bounds:Left+column]
+                VAR attribute := (INT)_video:ReadActivePixel(bounds:Left+column,bounds:Top+row)
                 packing:WritePixel(result,4+row*rowSize,stride,column,attribute)
             NEXT
         NEXT
@@ -64,8 +64,9 @@ INTERNAL SEALED PARTIAL CLASS BasicGraphicsState
             ENDIF
             FOR VAR column := 0 UPTO width-1
                 VAR incoming := packing:ReadPixel(bytes,row*rowSize,stride,column)
-                VAR index := (location:Y+row)*Mode:PixelWidth+location:X+column
-                VAR previous := (INT)Pixels[index]
+                VAR x := location:X+column
+                VAR y := location:Y+row
+                VAR previous := (INT)_video:ReadActivePixel(x,y)
                 SWITCH action
                 CASE BasicSpriteAction.Preset
                     incoming := incoming ~ (Mode:AttributeCount-1)
@@ -76,7 +77,7 @@ INTERNAL SEALED PARTIAL CLASS BasicGraphicsState
                 CASE BasicSpriteAction.Xor
                     incoming := previous ~ incoming
                 END SWITCH
-                Pixels[index] := (BYTE)incoming
+                _video:WriteActivePixel(x,y,(BYTE)incoming)
             NEXT
         NEXT
         Changed()

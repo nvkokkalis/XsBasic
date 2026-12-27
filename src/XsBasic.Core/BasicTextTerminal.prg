@@ -325,6 +325,7 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
     END METHOD
 
     INTERNAL PROPERTY PaletteEntryCount AS INT => _video:PaletteEntryCount
+    INTERNAL PROPERTY Video AS BasicVideoState => _video
 
     INTERNAL METHOD AssignPalette(colors AS INT[]) AS VOID
         _video:AssignPalette(colors)

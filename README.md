@@ -60,12 +60,14 @@ Both hosts accept `--video` to select the adapter profile. The desktop displays 
 
 | Profile | SCREEN modes |
 |---|---|
-| `ega` (default, 256 KiB) | 0, 1, 2, 7, 8, 9 |
-| `ega-mono` (256 KiB) | 0, 10 |
+| `ega` (default, 64/128/256 KiB) | 0, 1, 2, 7, 8, 9 |
+| `ega-mono` (64/128/256 KiB) | 0, 10 (128 KiB or more) |
 | `cga` | 0, 1, 2 |
 | `mda` | 0 |
 
-The graphics subsystem supports active/visible pages, PALETTE, COLOR, PCOPY, WIDTH, graphical text, PSET/PRESET/POINT, LINE, VIEW, WINDOW, PMAP, CIRCLE, PAINT and DRAW. Try entering the following lines in the desktop's default EGA profile.
+Use `--video-memory 64`, `--video-memory 128` or `--video-memory 256` with either EGA profile. The default is 256 KiB. Available graphics pages and SCREEN 9 colors follow the selected capacity.
+
+The graphics subsystem supports active/visible pages, PALETTE and PALETTE USING, COLOR, PCOPY, WIDTH, graphical text, PSET/PRESET/POINT, LINE, VIEW, WINDOW, PMAP, CIRCLE, PAINT, DRAW and graphics GET/PUT. Try entering the following lines in the desktop's default EGA profile.
 
 ```basic
 SCREEN 9:KEY OFF
@@ -75,7 +77,7 @@ PAINT (320,175),2,10
 PALETTE 2,42
 ```
 
-Array-backed sprites and palettes, guest video memory, remaining language semantics, keyboard event traps, data files, CHAIN/COMMON, peripherals and authentic historical compatibility checks are tracked in the plan.
+The guest data and display memory supports `DEF SEG`, `PEEK`, `POKE`, `VARPTR`, `VARPTR$`, `FRE`, `CLEAR`, `BLOAD` and `BSAVE`. Video ports, remaining language semantics, keyboard event traps, data files, CHAIN/COMMON, peripherals and authentic historical compatibility checks are tracked in the plan.
 
 ## Project layout
 

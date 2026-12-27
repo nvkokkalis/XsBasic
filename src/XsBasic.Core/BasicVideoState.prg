@@ -37,7 +37,8 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
     PRIVATE _mode AS BasicDisplayMode
     PUBLIC PROPERTY Mode AS BasicDisplayMode => _mode
     PUBLIC PROPERTY Graphics AS BasicGraphicsState AUTO GET
-    PUBLIC PROPERTY ActivePixels AS BYTE[] => CurrentPage:Pixels
+    PRIVATE INITONLY _memory AS BasicVideoMemory
+    INTERNAL PROPERTY VideoMemory AS BasicVideoMemory => _memory
     PUBLIC PROPERTY Revision AS INT64 AUTO GET PRIVATE SET
     PRIVATE _editorActive AS LOGIC
     PRIVATE _insertMode AS LOGIC
@@ -90,6 +91,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
     PUBLIC CONSTRUCTOR(functionKeys AS BasicFunctionKeys, profile AS BasicVideoProfile)
         _functionKeys := functionKeys
         _mode := profile:GetMode(0,80)
+        _memory := BasicVideoMemory{_mode}
         _palette := BasicPaletteState{_mode,_colorburst}
         Graphics := BasicGraphicsState{SELF}
         ResetPages(0,0)
@@ -345,9 +347,10 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
     END METHOD
 
     PRIVATE METHOD ResetPages(active AS INT, visible AS INT) AS VOID
+        _memory:SelectMode(_mode)
         _pages := BasicVideoPage[]{_mode:PageCount}
         FOR VAR index := 0 UPTO _pages:Length-1
-            _pages[index] := BasicVideoPage{_mode,AttributeByte}
+            _pages[index] := BasicVideoPage{_memory,_mode,index,AttributeByte}
             _pages[index]:Row := TopRow
         NEXT
         ActivePage := active
@@ -387,7 +390,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         ENDIF
         IF (_colorburst == 0) != (colorburst == 0)
             Clear(0)
-            _pages[active] := BasicVideoPage{_mode,AttributeByte}
+            _pages[active] := BasicVideoPage{_memory,_mode,active,AttributeByte}
             _pages[active]:Row := TopRow
             _palette:SetColorburst(colorburst)
             IF _mode:IsGraphics
@@ -501,6 +504,18 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         Revision++
     END METHOD
 
+    PUBLIC METHOD ReadActivePixel(x AS INT, y AS INT) AS BYTE
+        RETURN CurrentPage:ReadPixel(x,y)
+    END METHOD
+
+    PUBLIC METHOD WriteActivePixel(x AS INT, y AS INT, attribute AS BYTE) AS VOID
+        CurrentPage:WritePixel(x,y,attribute)
+    END METHOD
+
+    PUBLIC METHOD FillActiveSpan(y AS INT, first AS INT, count AS INT, attribute AS BYTE) AS VOID
+        CurrentPage:FillSpan(y,first,count,attribute)
+    END METHOD
+
     PUBLIC METHOD SetView(first AS INT, last AS INT) AS VOID
         IF first < 1 .OR. last > 24 .OR. first > last
             THROW BasicRuntimeException{5}
@@ -538,12 +553,13 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
             VAR alternatePalette := _palette:Colors(FALSE)
             VAR borderColor := IIF(_mode:ScreenMode == 1,palette[0],BasicVideoPalette.Ega[0])
             VAR first := IIF(_editorActive .AND. _insertMode,_mode:CellHeight/2,0)
-            RETURN BasicIndexedSnapshot{Revision,_mode,ActivePage,VisiblePage,shown:Pixels,palette,alternatePalette,0,borderColor,row,column,cursorShown,first,_mode:CellHeight-1,Foreground}
+            RETURN BasicIndexedSnapshot{Revision,_mode,ActivePage,VisiblePage,shown:CapturePixels(),palette,alternatePalette,0,borderColor,row,column,cursorShown,first,_mode:CellHeight-1,Foreground}
         ENDIF
         VAR firstScanline := IIF(_editorActive,IIF(_insertMode,_mode:CellHeight/2,_mode:CellHeight-2),CursorStart)
         VAR lastScanline := IIF(_editorActive,_mode:CellHeight-1,CursorEnd)
         VAR textBorder := IIF(_mode:Profile:IsMonochrome,0,Border)
-        RETURN BasicTextSnapshot{Revision,_mode,ActivePage,VisiblePage,shown:Cells,shown:Attributes,row,column,cursorShown,firstScanline,lastScanline,palette,textBorder,palette[textBorder]}
+        shown:CaptureText(OUT VAR characters,OUT VAR attributes)
+        RETURN BasicTextSnapshot{Revision,_mode,ActivePage,VisiblePage,characters,attributes,row,column,cursorShown,firstScanline,lastScanline,palette,textBorder,palette[textBorder],_memory:CaptureFont()}
     END METHOD
 
     PUBLIC METHOD ScreenValue(row AS INT, column AS INT, attribute AS LOGIC) AS INT

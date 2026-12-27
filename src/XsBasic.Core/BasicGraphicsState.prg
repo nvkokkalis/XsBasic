@@ -64,7 +64,6 @@ INTERNAL SEALED PARTIAL CLASS BasicGraphicsState
     PUBLIC PROPERTY Viewport AS BasicPixelBounds => _viewport
     PUBLIC PROPERTY CurrentPoint AS BasicPixelPoint => _current
     PRIVATE PROPERTY Mode AS BasicDisplayMode => _video:Mode
-    PRIVATE PROPERTY Pixels AS BYTE[] => _video:ActivePixels
     PRIVATE PROPERTY OriginX AS INT => IIF(_relativeView,_viewport:Left,0)
     PRIVATE PROPERTY OriginY AS INT => IIF(_relativeView,_viewport:Top,0)
 
@@ -252,7 +251,7 @@ INTERNAL SEALED PARTIAL CLASS BasicGraphicsState
         IF !_viewport:Contains(location:X,location:Y)
             RETURN -1
         ENDIF
-        RETURN Pixels[location:Y*Mode:PixelWidth+location:X]
+        RETURN _video:ReadActivePixel(location:X,location:Y)
     END METHOD
 
     PUBLIC METHOD AttributeValue(attribute AS INT) AS INT
@@ -274,7 +273,7 @@ INTERNAL SEALED PARTIAL CLASS BasicGraphicsState
 
     PRIVATE METHOD SetPixel(x AS INT, y AS INT, attribute AS INT) AS VOID
         IF _viewport:Contains(x,y)
-            Pixels[y*Mode:PixelWidth+x] := (BYTE)attribute
+            _video:WriteActivePixel(x,y,(BYTE)attribute)
         ENDIF
     END METHOD
 

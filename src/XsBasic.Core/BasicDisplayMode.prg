@@ -18,6 +18,29 @@ PUBLIC SEALED CLASS BasicDisplayMode
     PUBLIC PROPERTY AttributeCount AS INT AUTO GET
     PUBLIC PROPERTY ColorCount AS INT AUTO GET
     PUBLIC PROPERTY IsGraphics AS LOGIC => ScreenMode != 0
+    PUBLIC PROPERTY BytesPerScanline AS INT => IIF(!IsGraphics,Columns*2,IIF(ScreenMode <= 2,80,PixelWidth/8))
+    PUBLIC PROPERTY VideoPageBytes AS INT
+        GET
+            SWITCH ScreenMode
+            CASE 0
+                RETURN IIF(Columns == 40,2048,4096)
+            CASE 1
+            CASE 2
+                RETURN 16384
+            CASE 7
+                RETURN 32768
+            CASE 8
+                RETURN 65536
+            CASE 9
+                RETURN IIF(AttributeCount == 4,65536,131072)
+            CASE 10
+                RETURN 131072
+            END SWITCH
+            RETURN PixelWidth*PixelHeight
+        END GET
+    END PROPERTY
+    INTERNAL PROPERTY PlanePageStride AS INT => IIF(ScreenMode == 7,8192,IIF(ScreenMode == 8,16384,32768))
+    INTERNAL PROPERTY PlaneCount AS INT => IIF(AttributeCount == 16,4,IIF(AttributeCount == 4,2,1))
 
     PUBLIC CONSTRUCTOR(screenMode AS INT, pixelWidth AS INT, pixelHeight AS INT, columns AS INT, rows AS INT, pageCount AS INT)
         SELF(screenMode,pixelWidth,pixelHeight,columns,rows,pageCount,4,3)

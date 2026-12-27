@@ -4,13 +4,15 @@ NAMESPACE XsBasic.Core
 // 8086's 20-bit physical address and block offsets wrap at sixteen bits.
 INTERNAL SEALED CLASS BasicGuestMemory
     PRIVATE INITONLY _variables AS BasicVariables
+    PRIVATE INITONLY _video AS BasicVideoState
     PRIVATE INITONLY _ram := BYTE[]{0xA0000} AS BYTE[]
     PUBLIC PROPERTY Segment AS INT AUTO GET SET := BasicDataSegment.DefaultSegment
     PUBLIC PROPERTY ProgramDirty AS LOGIC AUTO GET PRIVATE SET
     PRIVATE CONST DataBase := BasicDataSegment.DefaultSegment*16 AS INT
 
-    PUBLIC CONSTRUCTOR(variables AS BasicVariables)
+    PUBLIC CONSTRUCTOR(variables AS BasicVariables, video AS BasicVideoState)
         _variables := variables
+        _video := video
     END CONSTRUCTOR
 
     PUBLIC METHOD AcceptProgram() AS VOID
@@ -27,6 +29,9 @@ INTERNAL SEALED CLASS BasicGuestMemory
         IF dataOffset >= 0 .AND. dataOffset < 65536
             RETURN _variables:Memory:Bytes[dataOffset]
         ENDIF
+        IF _video:TryReadGuestByte(address,OUT VAR value)
+            RETURN value
+        ENDIF
         RETURN IIF(address < _ram:Length,_ram[address],(BYTE)0)
     END METHOD
 
@@ -39,6 +44,8 @@ INTERNAL SEALED CLASS BasicGuestMemory
                 ProgramDirty := TRUE
             ENDIF
             _variables:MemoryWritten(dataOffset)
+        ELSEIF _video:TryWriteGuestByte(address,value)
+            RETURN
         ELSEIF address < _ram:Length
             _ram[address] := value
         ENDIF

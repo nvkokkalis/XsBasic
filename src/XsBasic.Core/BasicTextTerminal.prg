@@ -6,6 +6,8 @@ NAMESPACE XsBasic.Core
 // Stream I/O and BASIC terminal operations share the session's video state.
 PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
     PRIVATE INITONLY _streamInput AS BasicStreamKeySource?
+    PRIVATE INITONLY _consoleEcho AS LOGIC
+    PRIVATE INITONLY _consoleLines AS IBasicConsoleLineSource?
     PRIVATE INITONLY _output AS TextWriter
     PRIVATE INITONLY _video AS BasicVideoState
     PRIVATE INITONLY _keyboard AS BasicKeyboardDevice
@@ -75,6 +77,8 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
 
     PRIVATE CONSTRUCTOR(streamInput AS BasicStreamKeySource?, output AS TextWriter, keyboard AS IBasicKeySource?, publisher AS BasicDisplayPublisher?, profile AS BasicVideoProfile)
         _streamInput := streamInput
+        _consoleEcho := streamInput != NULL .AND. keyboard != NULL
+        _consoleLines := keyboard ASTYPE IBasicConsoleLineSource
         _output := output
         _keyboard := BasicKeyboardDevice{keyboard ?? streamInput}
         _video := BasicVideoState{_keyboard:FunctionKeys,profile}
@@ -112,8 +116,24 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
         RETURN BasicScreenEditor{_video,_keyboard,_publisher,SELF:EchoEditorByte}:ReadLine(TRUE,FALSE,cancellation)
     END METHOD
 
-    INTERNAL METHOD EndCommandInput() AS VOID
+    INTERNAL METHOD ReadAutomaticLine(prompt AS STRING, cancellation AS CancellationToken) AS STRING?
+        IF Column != 0
+            NewLine()
+        ENDIF
+        WriteText(prompt)
         IF _streamInput == NULL
+            RETURN ReadCommandLine(cancellation)
+        ENDIF
+        IF _consoleLines != NULL
+            _output:Flush()
+            RETURN prompt+_consoleLines:ReadAutomaticBody(255-prompt:Length,cancellation)
+        ENDIF
+        VAR body := ReadLine(cancellation)
+        RETURN IIF(body == NULL,NULL,prompt+body)
+    END METHOD
+
+    INTERNAL METHOD EndCommandInput(autoEntry AS LOGIC) AS VOID
+        IF _streamInput == NULL .OR. (autoEntry .AND. !_consoleEcho)
             NewLine()
         ELSE
             // The console has already echoed Enter. Advance the virtual screen.

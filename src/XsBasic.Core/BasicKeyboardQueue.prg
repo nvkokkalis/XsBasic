@@ -43,6 +43,12 @@ PUBLIC INTERFACE IBasicKeySource
     METHOD WaitUntilReady(cancellation AS CancellationToken) AS VOID
 END INTERFACE
 
+// Physical consoles can edit an automatic-line body with cancellable key
+// reads. The native terminal and redirected input use their existing readers.
+PUBLIC INTERFACE IBasicConsoleLineSource
+    METHOD ReadAutomaticBody(maximumLength AS INT, cancellation AS CancellationToken) AS STRING
+END INTERFACE
+
 // A host posts keys without waiting. The interpreter is the sole consumer.
 PUBLIC SEALED CLASS BasicKeyboardQueue IMPLEMENTS IBasicKeySource, IDisposable
     PRIVATE INITONLY _keys := BlockingCollection<BasicKeyStroke>{} AS BlockingCollection<BasicKeyStroke>

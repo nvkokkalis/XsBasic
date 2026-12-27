@@ -53,25 +53,29 @@ PUBLIC SEALED CLASS BasicInteractiveRunner
         DO WHILE !cancellation:IsCancellationRequested .AND. !_session:ExitRequested
             VAR operation := BeginOperation(cancellation)
             TRY
-                VAR line := _terminal:ReadCommandLine(operation:Token)
+                VAR autoPrompt := _session:AutoPrompt
+                VAR line := IIF(autoPrompt == NULL,_terminal:ReadCommandLine(operation:Token),_terminal:ReadAutomaticLine(autoPrompt,operation:Token))
                 IF line == NULL
+                    _session:CancelAuto()
                     RETURN
                 ENDIF
-                _terminal:EndCommandInput()
+                _terminal:EndCommandInput(autoPrompt != NULL)
                 operation:Token:ThrowIfCancellationRequested()
-                IF String.IsNullOrWhiteSpace(line)
+                IF autoPrompt == NULL .AND. String.IsNullOrWhiteSpace(line)
                     LOOP
                 ENDIF
-                VAR numbered := BasicProgram.IsNumberedLine(line)
+                VAR numbered := autoPrompt != NULL .OR. BasicProgram.IsNumberedLine(line)
                 VAR succeeded := _session:SubmitLine(line,operation:Token)
                 IF !cancellation:IsCancellationRequested .AND. !_session:ExitRequested
                     FinishCommand(numbered,succeeded)
                 ENDIF
             CATCH AS OperationCanceledException
+                _session:CancelAuto()
                 IF !cancellation:IsCancellationRequested
                     ShowPrompt()
                 ENDIF
             CATCH AS IOException
+                _session:CancelAuto()
                 IF _terminal:Column != 0
                     _terminal:NewLine()
                 ENDIF
@@ -85,6 +89,9 @@ PUBLIC SEALED CLASS BasicInteractiveRunner
     END METHOD
 
     PRIVATE METHOD FinishCommand(numbered AS LOGIC, succeeded AS LOGIC) AS VOID
+        IF _session:AutoPrompt != NULL
+            RETURN
+        ENDIF
         VAR request := _session:TakeEditRequest()
         IF request != NULL
             IF request:AfterError

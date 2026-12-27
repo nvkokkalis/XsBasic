@@ -52,6 +52,10 @@ PUBLIC PARTIAL CLASS BasicSession
         TRY
             _pendingEdit := NULL
             cancellation.ThrowIfCancellationRequested()
+            IF _autoLine >= 0
+                AcceptAutoLine(source)
+                RETURN TRUE
+            ENDIF
             IF _program:TryEdit(source)
                 ClearExecution()
                 RETURN TRUE
@@ -61,10 +65,13 @@ PUBLIC PARTIAL CLASS BasicSession
             _runtime:Printers:FinishReady()
             RETURN TRUE
         CATCH ex AS BasicRuntimeException
+            CancelAuto()
             FinishUnhandledError(ex)
         CATCH ex AS IOException
+            CancelAuto()
             FinishUnhandledError(FileError(ex))
         CATCH AS OperationCanceledException
+            CancelAuto()
             InterruptExecution()
         FINALLY
             _lineNumber := -1
@@ -325,6 +332,7 @@ PUBLIC PARTIAL CLASS BasicSession
             CASE "DELETE"
             CASE "RENUM"
             CASE "EDIT"
+            CASE "AUTO"
                 parser:Take()
                 ExecuteProgramCommand(keyword,parser,cancellation)
                 IF _stopped .OR. _destination != NULL

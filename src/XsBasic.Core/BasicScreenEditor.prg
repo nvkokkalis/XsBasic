@@ -41,6 +41,9 @@ INTERNAL SEALED CLASS BasicScreenEditor
                 ENDIF
                 cancellation.ThrowIfCancellationRequested()
                 VAR code := EditorCode(key)
+                IF code == 3
+                    THROW OperationCanceledException{cancellation}
+                ENDIF
                 IF code >= 0 .AND. code != 13
                     _echo((BYTE)code)
                 ENDIF

@@ -47,6 +47,8 @@ PUBLIC PARTIAL CLASS BasicSession
             CASE "EDIT"
                 EditProgram(parser)
                 _stopped := TRUE
+            CASE "AUTO"
+                BeginAuto(parser)
             END SWITCH
         CATCH AS UnauthorizedAccessException
             THROW BasicRuntimeException{70}
@@ -99,6 +101,7 @@ PUBLIC PARTIAL CLASS BasicSession
         _destination := NULL
         IF transition != BasicProgramTransition.MergeProgram
             _traceEnabled := FALSE
+            CancelAuto()
         ENDIF
         ClearExecution()
         IF transition == BasicProgramTransition.RunProgram .OR. transition == BasicProgramTransition.RunKeepingFiles

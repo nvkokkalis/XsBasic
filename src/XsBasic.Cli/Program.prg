@@ -15,7 +15,21 @@ FUNCTION Start(args AS STRING[]) AS INT
             RETURN IIF(session:RunFile(options:ProgramPath,CancellationToken.None),0,1)
         ENDIF
         VAR runner := BasicInteractiveRunner{terminal,printers}
-        runner:Run(NULL,CancellationToken.None)
+        LOCAL breakHandler AS ConsoleCancelEventHandler
+        breakHandler := { sender, eventArgs =>
+            eventArgs:Cancel := TRUE
+            runner:RequestBreak()
+        }
+        IF !Console.IsInputRedirected
+            Console.CancelKeyPress += breakHandler
+        ENDIF
+        TRY
+            runner:Run(NULL,CancellationToken.None)
+        FINALLY
+            IF !Console.IsInputRedirected
+                Console.CancelKeyPress -= breakHandler
+            ENDIF
+        END TRY
         RETURN 0
     CATCH ex AS ArgumentException
         Console.Error:WriteLine(ex:Message)

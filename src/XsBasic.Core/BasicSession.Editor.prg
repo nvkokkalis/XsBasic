@@ -16,6 +16,68 @@ INTERNAL SEALED CLASS BasicEditRequest
 END CLASS
 
 PUBLIC PARTIAL CLASS BasicSession
+    PRIVATE _autoLine := -1 AS INT
+    PRIVATE _autoIncrement := 10 AS INT
+
+    INTERNAL PROPERTY AutoPrompt AS STRING?
+        GET
+            IF _autoLine < 0
+                RETURN NULL
+            ENDIF
+            RETURN _autoLine:ToString(CultureInfo.InvariantCulture)+IIF(_program:FindLine(_autoLine) == NULL," ","*")
+        END GET
+    END PROPERTY
+
+    INTERNAL METHOD CancelAuto() AS VOID
+        _autoLine := -1
+    END METHOD
+
+    PRIVATE METHOD BeginAuto(parser AS BasicParser) AS VOID
+        _program:RequireReadable()
+        LOCAL first := 10 AS INT
+        LOCAL increment := 10 AS INT
+        IF !AtEnd(parser) .AND. parser:Peek() != ","
+            first := ReadListingLineNumber(parser)
+        ENDIF
+        IF parser:Match(",")
+            increment := IIF(AtEnd(parser),_autoIncrement,ReadLineNumber(parser))
+        ENDIF
+        RequireEnd(parser)
+        IF increment == 0
+            THROW BasicRuntimeException{5}
+        ENDIF
+        _autoLine := first
+        _autoIncrement := increment
+        _stopped := TRUE
+    END METHOD
+
+    PRIVATE METHOD AcceptAutoLine(source AS STRING) AS VOID
+        VAR existingPrompt := _program:FindLine(_autoLine) != NULL
+        IF !BasicProgram.TryReadNumberedLine(source,OUT VAR number,OUT VAR body)
+            // Headless callers may supply just the body, as redirected input
+            // does. The native editor submits the full editable logical line.
+            source := AutoPrompt+source
+            IF !BasicProgram.TryReadNumberedLine(source,OUT number,OUT body)
+                THROW BasicRuntimeException{2}
+            ENDIF
+        ENDIF
+        IF existingPrompt .AND. body:StartsWith('*')
+            body := body:Substring(1)
+        ENDIF
+        VAR following := number+_autoIncrement
+        IF String.IsNullOrWhiteSpace(body)
+            // MAIN preserves an existing line on empty automatic input.
+            _program:LastLineNumber := number
+            IF following > 65529
+                THROW BasicRuntimeException{8}
+            ENDIF
+        ELSE
+            _program:TryEdit(number:ToString(CultureInfo.InvariantCulture)+body)
+        ENDIF
+        ClearExecution()
+        _autoLine := IIF(following > 65529,-1,following)
+    END METHOD
+
     INTERNAL METHOD TakeEditRequest() AS BasicEditRequest?
         VAR request := _pendingEdit
         _pendingEdit := NULL

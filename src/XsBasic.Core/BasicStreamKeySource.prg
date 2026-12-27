@@ -35,6 +35,8 @@ INTERNAL SEALED CLASS BasicStreamKeySource IMPLEMENTS IBasicKeySource
                 RETURN IIF(entered:Count == 0,NULL,BasicText.Decode(entered:ToArray()))
             ENDIF
             SWITCH (INT)key:CharacterCode
+            CASE 3
+                THROW OperationCanceledException{cancellation}
             CASE 13
                 _skipLineFeed := TRUE
                 RETURN BasicText.Decode(entered:ToArray())

@@ -12,6 +12,7 @@ INTERNAL SEALED CLASS BasicLogicalLine
     PUBLIC PROPERTY FirstRow AS INT AUTO GET SET
     PUBLIC PROPERTY LastRow AS INT AUTO GET SET
     PUBLIC PROPERTY CursorOffset AS INT AUTO GET SET
+    PUBLIC PROPERTY PhysicalEndOffset AS INT AUTO GET SET
     PUBLIC PROPERTY Bytes AS List<BYTE> AUTO GET := List<BYTE>{}
     PUBLIC PROPERTY Attributes AS List<BYTE> AUTO GET := List<BYTE>{}
 
@@ -154,6 +155,20 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
                 AdvanceRow()
             CASE 10
                 IF !followsCr
+                    IF _column == Width
+                        // SCNDRV LFWRAP reserves a terminator cell on a
+                        // new physical row when the preceding row is full.
+                        CurrentPage:Terminators[_row-1] := BasicLineTerminator.Wrap
+                        _column := 0
+                        IF _row < BottomRow
+                            VAR movable := BottomRow-_row-1
+                            IF movable > 0
+                                CopyRows(_row+1,_row+2,movable)
+                            ENDIF
+                            BlankRows(_row+1,_row+1)
+                        ENDIF
+                        AdvanceRow()
+                    ENDIF
                     CurrentPage:Lengths[_row-1] := Math.Max(CurrentPage:Lengths[_row-1],_column)
                     CurrentPage:Terminators[_row-1] := BasicLineTerminator.LineFeed
                     _column := 0

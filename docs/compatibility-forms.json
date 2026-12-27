@@ -2693,11 +2693,16 @@
           "tests": [
             "XsBasic.Tests.ScreenEditorTests.EditDotDisplaysStoredLineAndAcceptsReplacementFromScreen",
             "XsBasic.Tests.ProgramEditingTests.EditReportsTheHistoricalArgumentErrors",
-            "XsBasic.Tests.ScreenEditorTests.SyntaxErrorReturnsToOffendingStoredLine"
+            "XsBasic.Tests.ScreenEditorTests.SyntaxErrorReturnsToOffendingStoredLine",
+            "XsBasic.Tests.ScreenEditorTests.OverwriteLineFeedAppendsAtThePhysicalRowEnd",
+            "XsBasic.Tests.ScreenEditorTests.InsertLineFeedSplitsTheExistingTextAndOverwriteReusesIt",
+            "XsBasic.Tests.ScreenEditorTests.FullRowLineFeedKeepsItsOwnTerminatorRow",
+            "XsBasic.Tests.ScreenEditorTests.EditorBellResetsInsertMode"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #EDIT",
-            "SCNEDT EDIT/ERREDT"
+            "SCNEDT EDIT/ERREDT",
+            "SCNDRV LFEED/LFWRAP/CTLITB logical row editing"
           ]
         },
         {
@@ -2706,11 +2711,16 @@
           "tests": [
             "XsBasic.Tests.ScreenEditorTests.EditDotDisplaysStoredLineAndAcceptsReplacementFromScreen",
             "XsBasic.Tests.ProgramEditingTests.EditReportsTheHistoricalArgumentErrors",
-            "XsBasic.Tests.ScreenEditorTests.SyntaxErrorReturnsToOffendingStoredLine"
+            "XsBasic.Tests.ScreenEditorTests.SyntaxErrorReturnsToOffendingStoredLine",
+            "XsBasic.Tests.ScreenEditorTests.OverwriteLineFeedAppendsAtThePhysicalRowEnd",
+            "XsBasic.Tests.ScreenEditorTests.InsertLineFeedSplitsTheExistingTextAndOverwriteReusesIt",
+            "XsBasic.Tests.ScreenEditorTests.FullRowLineFeedKeepsItsOwnTerminatorRow",
+            "XsBasic.Tests.ScreenEditorTests.EditorBellResetsInsertMode"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #EDIT",
-            "SCNEDT EDIT/ERREDT"
+            "SCNEDT EDIT/ERREDT",
+            "SCNDRV LFEED/LFWRAP/CTLITB logical row editing"
           ]
         }
       ]
@@ -3149,11 +3159,14 @@
             "XsBasic.Tests.InputTests.InputRetriesAndAssignsAfterValidation",
             "XsBasic.Tests.InputTests.InputPreservesQuotedCommasAndSequentialSubscripts",
             "XsBasic.Tests.InputTests.DoubleInputUsesFindblAndQuotedFieldsRequireAValidTerminator",
-            "XsBasic.Tests.ReferenceTerminalFormTests.InputPromptSeparatorAndLeadingSemicolonForms"
+            "XsBasic.Tests.ReferenceTerminalFormTests.InputPromptSeparatorAndLeadingSemicolonForms",
+            "XsBasic.Tests.ScreenEditorTests.InsertTabMovesFollowingTextAndPreservesTheInputPrompt",
+            "XsBasic.Tests.ScreenEditorTests.OverwriteLineFeedAppendsAtThePhysicalRowEnd"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #INPUT",
-            "GWMAIN INPUT/SCNVAL/QINLIN"
+            "GWMAIN INPUT/SCNVAL/QINLIN",
+            "SCNDRV LTABIL and LFED30; Microsoft screen editor guide section 4.3"
           ]
         },
         {
@@ -3511,11 +3524,14 @@
           "status": "verified",
           "tests": [
             "XsBasic.Tests.InputTests.LineInputPreservesWhitespaceAndSeparators",
-            "XsBasic.Tests.ReferenceTerminalFormTests.InputPromptSeparatorAndLeadingSemicolonForms"
+            "XsBasic.Tests.ReferenceTerminalFormTests.InputPromptSeparatorAndLeadingSemicolonForms",
+            "XsBasic.Tests.ScreenEditorTests.InsertTabMovesFollowingTextAndPreservesTheInputPrompt",
+            "XsBasic.Tests.ScreenEditorTests.OverwriteLineFeedAppendsAtThePhysicalRowEnd"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LINE-INPUT",
-            "GWMAIN QINLIN; later reference LINE INPUT"
+            "GWMAIN QINLIN; later reference LINE INPUT",
+            "SCNDRV LTABIL and LFED30; Microsoft screen editor guide section 4.3"
           ]
         },
         {
@@ -3523,11 +3539,14 @@
           "status": "verified",
           "tests": [
             "XsBasic.Tests.InputTests.LineInputPreservesWhitespaceAndSeparators",
-            "XsBasic.Tests.ReferenceTerminalFormTests.InputPromptSeparatorAndLeadingSemicolonForms"
+            "XsBasic.Tests.ReferenceTerminalFormTests.InputPromptSeparatorAndLeadingSemicolonForms",
+            "XsBasic.Tests.ScreenEditorTests.InsertTabMovesFollowingTextAndPreservesTheInputPrompt",
+            "XsBasic.Tests.ScreenEditorTests.OverwriteLineFeedAppendsAtThePhysicalRowEnd"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LINE-INPUT",
-            "GWMAIN QINLIN; later reference LINE INPUT"
+            "GWMAIN QINLIN; later reference LINE INPUT",
+            "SCNDRV LTABIL and LFED30; Microsoft screen editor guide section 4.3"
           ]
         }
       ]

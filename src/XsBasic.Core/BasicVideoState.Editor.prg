@@ -28,6 +28,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
             ENDIF
             IF row == _row
                 logicalLine:CursorOffset := logicalLine:Bytes:Count+IIF(terminator == BasicLineTerminator.LineFeed,Math.Min(_column,length),_column)
+                logicalLine:PhysicalEndOffset := logicalLine:Bytes:Count+length
             ENDIF
             VAR start := (row-1)*Width
             FOR VAR column := 0 UPTO length-1
@@ -60,7 +61,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
                 rows:Add(BasicLineLayoutRow{first,length,BasicLineTerminator.EndOfLine})
                 EXIT
             ENDIF
-            IF logicalLine:Bytes[offset] == 10
+            IF length < Width .AND. logicalLine:Bytes[offset] == 10
                 rows:Add(BasicLineLayoutRow{first,length,BasicLineTerminator.LineFeed})
                 offset++
             ELSE

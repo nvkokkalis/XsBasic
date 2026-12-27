@@ -70,10 +70,12 @@ INTERNAL SEALED CLASS BasicScreenEditor
                 CASE 5 // Ctrl+End
                     Truncate(line,offset)
                     _video:ReplaceLogicalLine(line,Math.Min(offset,line:Bytes:Count))
+                    ResetInsert()
                 CASE 21 // Ctrl+U or Esc
                 CASE 27
                     Truncate(line,_inputStart)
                     _video:ReplaceLogicalLine(line,_inputStart)
+                    ResetInsert()
                 CASE 18 // Insert
                     _insert := !_insert
                     _video:SetInsertMode(_insert)
@@ -102,15 +104,10 @@ INTERNAL SEALED CLASS BasicScreenEditor
                         _video:EraseFollowingRows()
                     ENDIF
                 CASE 7
+                    ResetInsert()
                     _video:RingBell()
                 CASE 9 // Eight-column tab stops.
-                    VAR target := offset+8-(_video:Column%8)
-                    IF target > line:Bytes:Count .AND. target <= MaximumLength()
-                        PadLine(line,target)
-                        _video:ReplaceLogicalLine(line,target)
-                    ELSE
-                        _video:PositionInLine(line,target)
-                    ENDIF
+                    Tab(line,offset)
                 CASE 11 // Home
                     IF commandInput
                         _video:EditorHome()
@@ -130,7 +127,7 @@ INTERNAL SEALED CLASS BasicScreenEditor
                     _video:FinishEditorLine(line)
                     ResetInsert()
                 CASE 10 // Explicit logical-line continuation.
-                    TypeByte(line,offset,10,TRUE)
+                    ContinueLine(line,offset)
                 OTHERWISE
                     IF code >= 32
                         TypeByte(line,offset,(BYTE)code,_insert)
@@ -196,6 +193,46 @@ INTERNAL SEALED CLASS BasicScreenEditor
             line:Attributes[offset] := _video:EditorAttribute
         ENDIF
         _video:ReplaceLogicalLine(line,offset+1)
+    END METHOD
+
+    PRIVATE METHOD Tab(line AS BasicLogicalLine, offset AS INT) AS VOID
+        VAR spaces := 8-((_video:CursorColumn-1)%8)
+        IF _insert
+            // SCNDRV LTABIL inserts blanks through the next tab stop.
+            IF offset >= MaximumLength()
+                RETURN
+            ENDIF
+            PadLine(line,offset)
+            VAR count := Math.Min(spaces,MaximumLength()-line:Bytes:Count)
+            IF count > 0
+                line:Bytes:InsertRange(offset,Enumerable.Repeat<BYTE>(32,count))
+                line:Attributes:InsertRange(offset,Enumerable.Repeat<BYTE>(_video:EditorAttribute,count))
+                Recolor(line,offset)
+                _video:ReplaceLogicalLine(line,offset+count)
+            ENDIF
+        ELSE
+            VAR target := Math.Min(MaximumLength(),offset+spaces)
+            IF target > line:Bytes:Count
+                PadLine(line,target)
+                _video:ReplaceLogicalLine(line,target)
+            ELSE
+                _video:PositionInLine(line,target)
+            ENDIF
+        ENDIF
+    END METHOD
+
+    PRIVATE METHOD ContinueLine(line AS BasicLogicalLine, offset AS INT) AS VOID
+        // SCNDRV LFEED splits existing text only in insert mode. In
+        // overwrite mode LFED30 appends at the physical row's end and
+        // reuses an existing LF terminator.
+        VAR physicalEnd := Math.Max(_inputStart,line:PhysicalEndOffset)
+        IF _insert .AND. offset < physicalEnd
+            TypeByte(line,offset,10,TRUE)
+        ELSEIF physicalEnd < line:Bytes:Count .AND. line:Bytes[physicalEnd] == 10
+            _video:PositionInLine(line,physicalEnd+1)
+        ELSE
+            TypeByte(line,physicalEnd,10,TRUE)
+        ENDIF
     END METHOD
 
     PRIVATE METHOD Move(line AS BasicLogicalLine, rows AS INT, columns AS INT) AS VOID

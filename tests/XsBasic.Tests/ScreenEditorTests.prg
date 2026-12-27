@@ -6,6 +6,134 @@ USING XsBasic.Core
 NAMESPACE XsBasic.Tests
 
 PUBLIC CLASS ScreenEditorTests
+    [Theory];
+    [InlineData(0,40)];
+    [InlineData(0,80)];
+    [InlineData(7,40)];
+    [InlineData(8,80)];
+    PUBLIC METHOD OverwriteLineFeedAppendsAtThePhysicalRowEnd(mode AS INT, width AS INT) AS VOID
+        USING VAR keyboard := BasicKeyboardQueue{}
+        VAR terminal := BasicTextTerminal{keyboard,TextWriter.Null,BasicDisplayPublisher{}}
+        terminal:SelectScreen(mode,0,0,0)
+        IF mode == 0
+            terminal:SetWidth(width)
+        ENDIF
+        Assert.Equal(width,terminal:Width)
+        PostText(keyboard,"ABCDE")
+        Key(keyboard,0x4B)
+        Key(keyboard,0x4B)
+        keyboard:PostCharacter(10)
+        PostText(keyboard,"X")
+        keyboard:PostCharacter(13)
+        // SCNDRV LFED30 appends the LF at the physical line's end.
+        Assert.Equal(e"ABCDE\nX",terminal:ReadCommandLine(CancellationToken.None))
+        Assert.Equal(69,terminal:ScreenValue(1,5,FALSE))
+        Assert.Equal(88,terminal:ScreenValue(2,1,FALSE))
+        Assert.Equal(2,terminal:CursorRow)
+        Assert.Equal(2,terminal:CursorColumn)
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD InsertLineFeedSplitsTheExistingTextAndOverwriteReusesIt() AS VOID
+        USING VAR keyboard := BasicKeyboardQueue{}
+        VAR terminal := BasicTextTerminal{keyboard,TextWriter.Null,BasicDisplayPublisher{}}
+        PostText(keyboard,"ABCDE")
+        Key(keyboard,0x4B)
+        Key(keyboard,0x4B)
+        Key(keyboard,0x52)
+        keyboard:PostCharacter(10)
+        PostText(keyboard,"X")
+        keyboard:PostCharacter(13)
+        Assert.Equal(e"ABC\nXDE",terminal:ReadCommandLine(CancellationToken.None))
+        Key(keyboard,0x47)
+        keyboard:PostCharacter(10)
+        PostText(keyboard,"Y")
+        keyboard:PostCharacter(13)
+        Assert.Equal(e"ABC\nYDE",terminal:ReadCommandLine(CancellationToken.None))
+        Assert.Equal(89,terminal:ScreenValue(2,1,FALSE))
+    END METHOD
+
+    [Theory];
+    [InlineData(0,40)];
+    [InlineData(0,80)];
+    [InlineData(7,40)];
+    [InlineData(8,80)];
+    PUBLIC METHOD InsertTabMovesFollowingTextAndPreservesTheInputPrompt(mode AS INT, width AS INT) AS VOID
+        USING VAR keyboard := BasicKeyboardQueue{}
+        VAR terminal := BasicTextTerminal{keyboard,TextWriter.Null,BasicDisplayPublisher{}}
+        terminal:SelectScreen(mode,0,0,0)
+        IF mode == 0
+            terminal:SetWidth(width)
+        ENDIF
+        terminal:WriteText("P: ")
+        PostText(keyboard,"ABCDE")
+        Key(keyboard,0x4B)
+        Key(keyboard,0x4B)
+        Key(keyboard,0x52)
+        keyboard:PostCharacter(9)
+        PostText(keyboard,"X")
+        keyboard:PostCharacter(13)
+        Assert.Equal("ABC  XDE",terminal:ReadLine())
+        Assert.Equal(80,terminal:ScreenValue(1,1,FALSE))
+        Assert.Equal(32,terminal:ScreenValue(1,7,FALSE))
+        Assert.Equal(88,terminal:ScreenValue(1,9,FALSE))
+        Assert.Equal(69,terminal:ScreenValue(1,11,FALSE))
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD EditorBellResetsInsertMode() AS VOID
+        USING VAR keyboard := BasicKeyboardQueue{}
+        VAR terminal := BasicTextTerminal{keyboard,TextWriter.Null,BasicDisplayPublisher{}}
+        LOCAL rings := 0 AS INT
+        terminal:BellHandler := { => rings++ }
+        PostText(keyboard,"ABCDE")
+        Key(keyboard,0x4B)
+        Key(keyboard,0x4B)
+        Key(keyboard,0x52)
+        keyboard:PostCharacter(7)
+        PostText(keyboard,"X")
+        keyboard:PostCharacter(13)
+        // SCNDRV CTLITB includes the bell among insert-cancelling controls.
+        Assert.Equal("ABCXE",terminal:ReadCommandLine(CancellationToken.None))
+        Assert.Equal(1,rings)
+    END METHOD
+
+    [Theory];
+    [InlineData(40,FALSE)];
+    [InlineData(80,FALSE)];
+    [InlineData(40,TRUE)];
+    [InlineData(80,TRUE)];
+    PUBLIC METHOD FullRowLineFeedKeepsItsOwnTerminatorRow(width AS INT, scroll AS LOGIC) AS VOID
+        USING VAR keyboard := BasicKeyboardQueue{}
+        VAR terminal := BasicTextTerminal{keyboard,TextWriter.Null,BasicDisplayPublisher{}}
+        terminal:SetWidth(width)
+        IF scroll
+            terminal:Locate(terminal:BottomRow,1,0,6,7)
+        ENDIF
+        PostText(keyboard,String{'A',width})
+        keyboard:PostCharacter(10)
+        PostText(keyboard,"B")
+        keyboard:PostCharacter(13)
+        // LFWRAP reserves a cell for the continuation after a full row.
+        Assert.Equal(String{'A',width}+e"\nB",terminal:ReadCommandLine(CancellationToken.None))
+        VAR finalRow := IIF(scroll,terminal:BottomRow,3)
+        Assert.Equal(finalRow,terminal:CursorRow)
+        Assert.Equal(65,terminal:ScreenValue(finalRow-2,width,FALSE))
+        Assert.Equal(32,terminal:ScreenValue(finalRow-1,1,FALSE))
+        Assert.Equal(66,terminal:ScreenValue(finalRow,1,FALSE))
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD PrintedFullRowContinuationCanBeEditedAsOneLogicalLine() AS VOID
+        USING VAR keyboard := BasicKeyboardQueue{}
+        VAR terminal := BasicTextTerminal{keyboard,TextWriter.Null,BasicDisplayPublisher{}}
+        terminal:SetWidth(40)
+        terminal:WriteText(String{'A',40}+e"\nB")
+        Assert.Equal(3,terminal:CursorRow)
+        keyboard:PostCharacter(13)
+        Assert.Equal(String{'A',40}+e"\nB",terminal:ReadCommandLine(CancellationToken.None))
+    END METHOD
+
     [Fact];
     PUBLIC METHOD EditorInsertDeleteAndWordMotionPreserveProgramPrompt() AS VOID
         USING VAR keyboard := BasicKeyboardQueue{}

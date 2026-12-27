@@ -112,10 +112,11 @@ INTERNAL SEALED CLASS BasicSoundEngine IMPLEMENTS IDisposable
     END METHOD
 
     INTERNAL METHOD Beep(cancellation AS CancellationToken) AS VOID
+        // GWSTS BEEPS passes foreground mode directly to DONOTE, leaving
+        // MMODE unchanged. Finish the preceding finite tones first.
+        WaitForDrain(cancellation)
         Enqueue(BasicSpeakerTone{800,TimeSpan.FromMilliseconds(250)},cancellation)
-        IF !Background
-            WaitForDrain(cancellation)
-        ENDIF
+        WaitForDrain(cancellation)
     END METHOD
 
     INTERNAL METHOD Sound(frequency AS INT, duration AS BasicMbf, cancellation AS CancellationToken) AS VOID

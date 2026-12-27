@@ -24,6 +24,15 @@ INTERNAL SEALED CLASS CapturingAudioSink IMPLEMENTS IBasicAudioSink
     END METHOD
 END CLASS
 
+INTERNAL SEALED CLASS AdvancingSoundClock INHERIT TimeProvider
+    PRIVATE _ticks AS INT64
+    PUBLIC OVERRIDE PROPERTY TimestampFrequency AS INT64 => TimeSpan.TicksPerSecond
+
+    PUBLIC OVERRIDE METHOD GetTimestamp() AS INT64
+        RETURN Interlocked.Add(REF _ticks,25*TimeSpan.TicksPerMillisecond)
+    END METHOD
+END CLASS
+
 PUBLIC CLASS SoundTests
     PRIVATE STATIC METHOD SessionWith(clockSource AS TimeProvider, sink AS CapturingAudioSink) AS BasicSession
         VAR peripherals := BasicPeripheralOptions{clockSource,NULL,256,NULL,{ => sink }}
@@ -91,6 +100,22 @@ PUBLIC CLASS SoundTests
         Assert.Equal(800,sink:Tones[1]:Frequency)
         session:Dispose()
         Assert.True(sink:Closed)
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD BeepDrainsForegroundToneWithoutChangingBackgroundMusicMode() AS VOID
+        // GWSTS BEEPS loads AL=0 independently of the current MMODE.
+        VAR sink := CapturingAudioSink{}
+        USING VAR session := SessionWith(AdvancingSoundClock{},sink)
+        Submit(session,e"PLAY \"MB\":SOUND 400,18:BEEP:IF PLAY(0)<>0 THEN ERROR 5")
+        Assert.Equal(2,sink:Tones:Count)
+        Assert.Equal(800,sink:Tones[1]:Frequency)
+        Assert.Equal(250.0,sink:Tones[1]:Duration:TotalMilliseconds)
+        Submit(session,"SOUND 400,18:SOUND 500,18:IF PLAY(0)<>1 THEN ERROR 5")
+        Submit(session,"SOUND 400,0")
+        // An indefinite background tone does not prevent a foreground beep.
+        Submit(session,"SOUND 400,18:SOUND 500,.01:BEEP:IF PLAY(0)<>0 THEN ERROR 5")
+        Assert.Equal(800,sink:Tones[sink:Tones:Count-1]:Frequency)
     END METHOD
 
     [Fact];

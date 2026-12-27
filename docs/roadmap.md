@@ -37,6 +37,8 @@ Phase 9 implements the later documented VARPTR(#n) header fields and a guest phy
 
 The video audit verifies the old/new active-page clearing rule and preservation of EGA memory aliases, WIDTH's black border, LOCATE's omitted stop scan line and the steady graphics editing cursor. The native rendering fixture follows an unaffected SCREEN 7 page through SCREEN 8, text mode and back to the visible graphics raster. Text cursor scan lines survive insert-mode toggling. Historical hardware cursor geometry and page padding remain authentic comparison questions. [Microsoft LOCATE](https://gw-basic.netlify.app/files/tuts/gw-man/locate) · [Microsoft WIDTH](https://gw-basic.netlify.app/files/tuts/gw-man/width) · [Microsoft KB 26088](https://jeffpar.github.io/kbarchive/kb/026/Q26088/)
 
+The sound engine waits for foreground BEEP independently of PLAY's background setting, with queue and cancellation tests derived from GWSTS BEEPS. Independent rational fixtures verify 144 signed MBF addition, subtraction, multiplication and division results through real BASIC expressions at 24- and 56-bit precision.
+
 Phase 8 program-form audit checks the independent complete 182-token table against actual FF records. GWMAIN CHKRES supports the spaced GO TO/GO SUB partial spelling even when the target digits immediately follow. The ASCII reader also recognizes independently numbered mixed-ending physical lines with deletions and colon-leading statements. The per-form inventory links the program/editor and file-codec cases, including documented atomic import behavior and the remaining unusual historical binary layouts.
 ## Detailed coverage inventory
 

@@ -50,7 +50,9 @@ The guest file-control-block and device increment passed all 626 Debug tests (60
 
 The video and cursor increment passed all 631 Debug tests (611 Core and 20 desktop), zero build warnings/errors, and actual CLI graphics and CGA WIDTH checks. The new Windows Forms rendering test verifies preserved EGA page data in ASCII, FF and FE program executions.
 
-**Next action** — Complete the Phase 9 foreground BEEP and independent MBF regression increment.
+The sound and independent arithmetic increment passed all 668 Debug tests (648 Core and 20 desktop), including 144 fixed signed MBF operation results.
+
+**Next action** — Complete Phase 9 inventory reconciliation, architecture review and integrated Debug/Release acceptance, then update the milestone status.
 
 ## Implementation phases
 
@@ -157,7 +159,7 @@ Each standard entry in [the form inventory](docs/compatibility-forms.json) recor
 - [x] Synchronize physical console line editing with the virtual screen, implement prefilled EDIT and syntax-error editing, and verify cursor queries, AUTO and continuation with actual keystrokes.
 - [x] Introduce a cohesive guest file-control-block layout with documented mode, device, width, position, record and physical-sector fields. Preserve FIELD aliases, file access, sharing and record behavior. Support the legacy and default KYBD: open forms and separate raw serial GET/PUT from sequential EOF processing.
 - [x] Preserve unrelated video memory across mode transitions, reset the WIDTH border, handle omitted LOCATE scan lines and graphics cursor visibility, and preserve the text cursor shape during editing.
-- [ ] Make BEEP foreground independently of the PLAY background mode. Retain independently calculated signed MBF arithmetic vectors as regression evidence.
+- [x] Make BEEP foreground independently of the PLAY background mode. Retain independently calculated signed MBF arithmetic vectors as regression evidence.
 - [ ] Reconcile the inventory against the local reference headings, link all new cases, and run integrated Debug/Release and both-host acceptance. Update the goal, architecture, reference index and authentic comparison backlog.
 
 Keep the native Windows window as the complete interactive text/graphics terminal. The CLI supports host-script execution and physical-console line editing. The 1989 manual, earlier Microsoft assembly and local PC-BASIC documentation establish the current corrections. Record any remaining conflict or timing uncertainty for later authentic comparison.
@@ -179,6 +181,8 @@ For each independently testable implementation step:
 Keep failing or incomplete steps open with the observed blocker and next action. Record completed work and verification commands below.
 
 ## Progress and decisions
+
+- 2026-12-27 — Phase 9 sound and arithmetic increment (668 Debug tests passed, zero build warnings/errors). Reviewed GWSTS BEEPS/DOSND/JDNOTE and MATH2 normalization/rounding routines. BEEP uses the foreground drain path independently of MMODE, finishing preceding finite tones, replacing an indefinite active tone and waiting for the 250 ms beep while retaining the background setting. The OEM DONOTE queue implementation is absent from the source; exact queue preemption remains an authentic timing question. Added 18 signed operand pairs per MBF precision, with four expected operation results each from an independent exact-rational calculation. The 36 theory cases execute through CV/MK and BASIC binary expressions and cover all mantissa bits, ties, cancellation, exponent gaps and underflow. The actual Phase9Corrections.bas fixture and its desktop presentation test now exercise foreground BEEP and subsequent background SOUND.
 
 - 2026-12-27 — Phase 9 video and cursor increment (631 Debug tests passed, zero build warnings/errors). Reviewed GWSTS LOCATE/GTPRMS/GWWID, SCNDRV and the local PC-BASIC SCREEN erase and LOCATE notes. Mode changes clear the old and new active video pages through their respective memory layouts. Other physical bytes remain available to aliased pages, subject to adapter font-map initialization, with fresh editor metadata for the new geometry. WIDTH changes reset the border. LOCATE uses the supplied start as the default stop, and graphics cursor options leave the software input cursor unchanged. Microsoft KB 26088 describes the steady graphics input block. Indexed snapshots capture its nonflashing behavior; text editing retains the configured scan lines when insert mode is toggled off. The insert-mode shape and initial hardware cursor dimensions remain modeled. Tests verify EGA page aliases, CGA border and BIOS fields, omitted LOCATE parameters, actual queued graphics/text editing and rendered native pixels. The Phase9Corrections.bas and CGA Phase8Profiles.bas CLI runs passed. The new presentation test verifies the page-2 raster in all three BASIC file formats.
 

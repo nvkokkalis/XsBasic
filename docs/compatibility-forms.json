@@ -1766,11 +1766,12 @@
           "syntax": "BEEP",
           "status": "modeled",
           "tests": [
-            "XsBasic.Tests.SoundTests.ForegroundAudioCanBeCancelledAndBellUsesTheSharedSink"
+            "XsBasic.Tests.SoundTests.ForegroundAudioCanBeCancelledAndBellUsesTheSharedSink",
+            "XsBasic.Tests.SoundTests.BeepDrainsForegroundToneWithoutChangingBackgroundMusicMode"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #BEEP",
-            "GWSTS BEEPS/DOSND nominal 800 Hz"
+            "GWSTS BEEPS/DOSND: 800 Hz, 100 duration units, foreground AL=0 independent of MMODE"
           ]
         }
       ]
@@ -5974,6 +5975,7 @@
             "XsBasic.Tests.ReferenceNumericFormTests.OperatorFormsAndPrecedence",
             "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors",
             "XsBasic.Tests.MbfTests.ExactRationalArithmeticUsesAllMantissaBits",
+            "XsBasic.Tests.MbfTests.SignedArithmeticMatchesIndependentRationalVectors",
             "XsBasic.Tests.MathCompatibilityTests.SingleTranscendentalsUseTheSourceCoefficientRounding",
             "XsBasic.Tests.MathCompatibilityTests.OptionalDoubleMathPreservesMathematicalPrecision"
           ],
@@ -5983,7 +5985,7 @@
           ]
         }
       ],
-      "note": "Integer and MBF arithmetic and default-power source fixtures pass. Exact 3.23 /D and intermediate guard-bit rounding need authentic differential evidence."
+      "note": "Integer and MBF arithmetic and default-power source fixtures pass. Independent exact-rational vectors cover 144 signed addition, subtraction, multiplication and division results through BASIC CV/MK at both MBF precisions. Exact 3.23 /D and intermediate guard-bit rounding need authentic differential evidence."
     },
     {
       "kind": "operator",

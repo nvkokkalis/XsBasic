@@ -13,7 +13,7 @@ PUBLIC SEALED CLASS BasicHostOptions
     PUBLIC PROPERTY DoubleMath AS LOGIC AUTO GET PRIVATE SET
     PUBLIC PROPERTY SessionOptions AS BasicSessionOptions AUTO GET PRIVATE SET
 
-    PUBLIC CONSTRUCTOR(args AS STRING[])
+    PUBLIC CONSTRUCTOR(args AS STRING[], autoSound := FALSE AS LOGIC)
         VAR index := 0
         VAR videoSpecified := FALSE
         VAR videoMemoryKiB := 0
@@ -27,6 +27,8 @@ PUBLIC SEALED CLASS BasicHostOptions
         VAR serialBufferSize := 256
         VAR serialSizeSpecified := FALSE
         VAR serialEndpoints := Dictionary<INT,Func<BasicSerialSettings,INT,IBasicSerialEndpoint>>{}
+        VAR soundMode := "auto"
+        VAR soundSpecified := FALSE
         LOCAL shellService := NULL AS IBasicShellService?
         DO WHILE index < args:Length
             VAR argument := args[index]
@@ -103,6 +105,16 @@ PUBLIC SEALED CLASS BasicHostOptions
                 IF index == args:Length .OR. !serialEndpoints:TryAdd(portNumber,ParseSerialEndpoint(args[index]))
                     THROW ArgumentException{"Configure each COM port once, using loopback or port:COMn."}
                 ENDIF
+            ELSEIF argument == "--sound"
+                index++
+                IF index == args:Length .OR. soundSpecified
+                    THROW ArgumentException{"Use --sound once, followed by auto, on or off."}
+                ENDIF
+                soundMode := args[index]:ToLowerInvariant()
+                IF soundMode != "auto" .AND. soundMode != "on" .AND. soundMode != "off"
+                    THROW ArgumentException{"Use --sound auto, on or off."}
+                ENDIF
+                soundSpecified := TRUE
             ELSEIF argument == "--shell"
                 index++
                 IF index == args:Length .OR. shellService != NULL .OR. String.IsNullOrWhiteSpace(args[index])
@@ -130,14 +142,19 @@ PUBLIC SEALED CLASS BasicHostOptions
             ELSEIF ProgramPath == NULL .AND. !argument:StartsWith("--",StringComparison.Ordinal)
                 ProgramPath := argument
             ELSE
-                THROW ArgumentException{"Usage: XsBasic [program.bas] [--double] [--video ega|ega-mono|cga|mda] [--video-memory 64|128|256] [--printer spool.prn] [--max-files n] [--max-reclen n] [--mount A=directory] [--drive A] [--shell cmd.exe] [--serial-buffer-size n] [--com1 loopback|port:COMn] [--com2 loopback|port:COMn]"}
+                THROW ArgumentException{"Usage: XsBasic [program.bas] [--double] [--video ega|ega-mono|cga|mda] [--video-memory 64|128|256] [--printer spool.prn] [--max-files n] [--max-reclen n] [--mount A=directory] [--drive A] [--shell cmd.exe] [--serial-buffer-size n] [--com1 loopback|port:COMn] [--com2 loopback|port:COMn] [--sound auto|on|off]"}
             ENDIF
             index++
         ENDDO
         IF videoMemoryKiB != 0
             VideoProfile := BasicVideoProfile.Parse(VideoProfile:Name,videoMemoryKiB)
         ENDIF
-        SessionOptions := BasicSessionOptions{fileCount,recordLength,mounts,defaultDrive,shellService,BasicPeripheralOptions{NULL,NULL,serialBufferSize,serialEndpoints}}
+        LOCAL audioFactory := NULL AS Func<IBasicAudioSink>?
+        IF soundMode == "on" .OR. (soundMode == "auto" .AND. autoSound)
+            VAR required := soundMode == "on"
+            audioFactory := { => BasicWindowsAudioSink{required} }
+        ENDIF
+        SessionOptions := BasicSessionOptions{fileCount,recordLength,mounts,defaultDrive,shellService,BasicPeripheralOptions{NULL,NULL,serialBufferSize,serialEndpoints,audioFactory}}
         IF ProgramPath != NULL .AND. PrinterPath != NULL .AND. String.Equals(Path.GetFullPath(ProgramPath),Path.GetFullPath(PrinterPath),StringComparison.OrdinalIgnoreCase)
             THROW ArgumentException{"The printer spool must be a different file from the BASIC program."}
         ENDIF

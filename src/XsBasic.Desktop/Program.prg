@@ -10,7 +10,7 @@ FUNCTION Start(args AS STRING[]) AS INT
     Application.EnableVisualStyles()
     Application.SetCompatibleTextRenderingDefault(FALSE)
     TRY
-        VAR options := BasicHostOptions{args}
+        VAR options := BasicHostOptions{args,TRUE}
         USING VAR printerStream := options:OpenPrinterStream()
         VAR window := BasicDesktopForm{options:ProgramPath,BasicPrinters{printerStream},options:VideoProfile,options:DoubleMath,options:SessionOptions}
         TRY

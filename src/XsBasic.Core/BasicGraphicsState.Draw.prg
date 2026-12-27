@@ -14,8 +14,8 @@ INTERNAL SEALED PARTIAL CLASS BasicGraphicsState
 
     PUBLIC METHOD Draw(source AS STRING, runtime AS BasicRuntime, cancellation AS CancellationToken) AS VOID
         RequireGraphics()
-        VAR frames := Stack<BasicDrawMacroReader>{}
-        frames:Push(BasicDrawMacroReader{source,runtime,cancellation})
+        VAR frames := Stack<BasicMacroReader>{}
+        frames:Push(BasicMacroReader{source,runtime,cancellation})
         VAR blankMove := FALSE
         VAR returnAfter := FALSE
         DO WHILE frames:Count > 0
@@ -65,7 +65,7 @@ INTERNAL SEALED PARTIAL CLASS BasicGraphicsState
                 IF nested:Length > 0
                     // MACLNG checks for a two-word continuation on the stack.
                     runtime:RequireStack(frames:Count*4)
-                    frames:Push(BasicDrawMacroReader{nested,runtime,cancellation})
+                    frames:Push(BasicMacroReader{nested,runtime,cancellation})
                 ENDIF
             CASE 'M'
                 VAR relative := macro:Peek() == '+' .OR. macro:Peek() == '-'

@@ -5,7 +5,7 @@ NAMESPACE XsBasic.Core
 
 // The host owns the lifetime; a separate operation token permits Ctrl+Break
 // to interrupt a command or INPUT without ending the interpreter session.
-PUBLIC SEALED CLASS BasicInteractiveRunner
+PUBLIC SEALED CLASS BasicInteractiveRunner IMPLEMENTS IDisposable
     PRIVATE INITONLY _terminal AS BasicTextTerminal
     PRIVATE INITONLY _session AS BasicSession
     PRIVATE INITONLY _gate := OBJECT{} AS OBJECT
@@ -36,6 +36,10 @@ PUBLIC SEALED CLASS BasicInteractiveRunner
         FINALLY
             Monitor.Exit(_gate)
         END TRY
+    END METHOD
+
+    PUBLIC METHOD Dispose() AS VOID
+        _session:Dispose()
     END METHOD
 
     // Called on the interpreter thread. The terminal and session are never

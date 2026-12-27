@@ -45,7 +45,6 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form
         SUPER()
         _filename := filename
         VAR terminal := BasicTextTerminal{_keyboard,TextWriter.Null,_publisher,profile}
-        terminal:BellHandler := { => System.Media.SystemSounds.Beep.Play() }
         _runner := BasicInteractiveRunner{terminal,printers,doubleMath,options}
         SELF:Text := "XsBasic"
         SELF:BackColor := Color.Black
@@ -172,8 +171,12 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form
             CATCH AS Exception
                 ExitCode := 1
             FINALLY
-                _keyboard:Dispose()
-                _shutdown:Dispose()
+                TRY
+                    _runner:Dispose()
+                FINALLY
+                    _keyboard:Dispose()
+                    _shutdown:Dispose()
+                END TRY
             END TRY
         ENDIF
         SUPER:Dispose(disposing)

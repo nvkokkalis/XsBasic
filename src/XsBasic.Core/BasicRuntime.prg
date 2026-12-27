@@ -37,7 +37,12 @@ PUBLIC SEALED PARTIAL CLASS BasicRuntime
         ExecutionStack := BasicExecutionStack{variables:Memory}
         Numeric := BasicNumericContext{terminal,Errors}
         Peripherals := BasicPeripheralServices{variables:Memory:Options:Peripherals,DosErrors}
-        Files := BasicFileTable{variables:Memory,DosErrors,terminal,printers,Peripherals:Serial}
+        TRY
+            Files := BasicFileTable{variables:Memory,DosErrors,terminal,printers,Peripherals:Serial}
+        CATCH
+            Peripherals:Dispose()
+            THROW
+        END TRY
         variables:NumericContext := Numeric
     END CONSTRUCTOR
 
@@ -54,6 +59,7 @@ PUBLIC SEALED PARTIAL CLASS BasicRuntime
         Errors:Reset()
         Random:Reset()
         Terminal:Graphics:ResetDrawing()
+        Peripherals:Music:Reset()
     END METHOD
 
     INTERNAL METHOD RequireStack(additionalBytes AS INT) AS VOID

@@ -6,7 +6,7 @@ USING XsBasic.Cli
 
 FUNCTION Start(args AS STRING[]) AS INT
     TRY
-        VAR options := BasicHostOptions{args}
+        VAR options := BasicHostOptions{args,!Console.IsInputRedirected .AND. !Console.IsOutputRedirected}
         USING VAR printerStream := options:OpenPrinterStream()
         VAR printers := BasicPrinters{printerStream}
         VAR terminal := IIF(Console.IsInputRedirected,BasicTextTerminal{Console.In,Console.Out,options:VideoProfile},BasicTextTerminal{Console.In,Console.Out,BasicConsoleKeySource{},options:VideoProfile})
@@ -25,7 +25,7 @@ FUNCTION Start(args AS STRING[]) AS INT
                 Console.CancelKeyPress -= cancelHandler
             END TRY
         ENDIF
-        VAR runner := BasicInteractiveRunner{terminal,printers,options:DoubleMath,options:SessionOptions}
+        USING VAR runner := BasicInteractiveRunner{terminal,printers,options:DoubleMath,options:SessionOptions}
         LOCAL breakHandler AS ConsoleCancelEventHandler
         breakHandler := { sender, eventArgs =>
             eventArgs:Cancel := TRUE

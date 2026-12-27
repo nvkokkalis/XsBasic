@@ -201,6 +201,14 @@ PUBLIC CLASS BasicParser
             left := vars:MaterializeTemporary(BasicValue{_runtime:Peripherals:Clock:TimeText})
         ELSEIF s == "TIMER"
             left := _runtime:Peripherals:Clock:TimerValue()
+        ELSEIF s == "PLAY"
+            Require("(")
+            VAR voice := BasicArithmetic.IntegerValue(Expression(1))
+            Require(")")
+            IF voice < 0 .OR. voice > 255
+                THROW BasicRuntimeException{5}
+            ENDIF
+            left := BasicValue{_runtime:Peripherals:Sound:QueueLength(),'%'}
         ELSEIF s == "INPUT$" .OR. (s == "INPUT" .AND. Match("$"))
             left := vars:MaterializeTemporary(FixedInput())
         ELSEIF s == "SCREEN"

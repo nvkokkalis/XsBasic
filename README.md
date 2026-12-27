@@ -71,6 +71,8 @@ Both hosts accept `--com1 loopback` and `--com2 loopback` for virtual communicat
 
 Both hosts accept `--shell "$env:ComSpec"` to enable `SHELL` using the Windows command interpreter. `SHELL "command"` executes a command and returns to BASIC. `SHELL` opens an interactive subshell, and `EXIT` returns to BASIC. The child uses the session's working directory and environment and runs with the host's filesystem access. Output appears in the active terminal, and Ctrl+Break cancels the running child. With redirected BASIC input, one-shot commands preserve the BASIC input stream. Use command-level input redirection for the child, or interactive `SHELL` to supply subshell commands from the stream. The default configuration leaves `SHELL` disabled.
 
+`BEEP`, `SOUND` and `PLAY` use the modeled single-voice PC speaker and its background queue. Use `--sound auto`, `--sound on` or `--sound off` in either host. Auto enables Windows PCM playback in the desktop and an interactive CLI, with silent timing for redirected scripts. `PLAY(n)` reports background queue state independently of the audio output device.
+
 | Profile | SCREEN modes |
 |---|---|
 | `ega` (default, 64/128/256 KiB) | 0, 1, 2, 7, 8, 9 |

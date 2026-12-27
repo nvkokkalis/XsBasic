@@ -10,8 +10,9 @@ PUBLIC SEALED CLASS BasicPeripheralOptions
     PUBLIC PROPERTY CharacterDevices AS IReadOnlyDictionary<STRING,Func<IBasicCharacterDevice>> AUTO GET
     PUBLIC PROPERTY SerialBufferSize AS INT AUTO GET
     PUBLIC PROPERTY SerialEndpoints AS IReadOnlyDictionary<INT,Func<BasicSerialSettings,INT,IBasicSerialEndpoint>> AUTO GET
+    PUBLIC PROPERTY AudioFactory AS Func<IBasicAudioSink>? AUTO GET
 
-    PUBLIC CONSTRUCTOR(clockSource := NULL AS TimeProvider?, characterDevices := NULL AS IReadOnlyDictionary<STRING,Func<IBasicCharacterDevice>>?, serialBufferSize := 256 AS INT, serialEndpoints := NULL AS IReadOnlyDictionary<INT,Func<BasicSerialSettings,INT,IBasicSerialEndpoint>>?)
+    PUBLIC CONSTRUCTOR(clockSource := NULL AS TimeProvider?, characterDevices := NULL AS IReadOnlyDictionary<STRING,Func<IBasicCharacterDevice>>?, serialBufferSize := 256 AS INT, serialEndpoints := NULL AS IReadOnlyDictionary<INT,Func<BasicSerialSettings,INT,IBasicSerialEndpoint>>?, audioFactory := NULL AS Func<IBasicAudioSink>?)
         SELF:ClockSource := clockSource ?? TimeProvider.System
         VAR devices := Dictionary<STRING,Func<IBasicCharacterDevice>>{StringComparer.OrdinalIgnoreCase}
         IF characterDevices != NULL
@@ -37,15 +38,24 @@ PUBLIC SEALED CLASS BasicPeripheralOptions
             NEXT
         ENDIF
         SELF:SerialEndpoints := ReadOnlyDictionary<INT,Func<BasicSerialSettings,INT,IBasicSerialEndpoint>>{endpoints}
+        SELF:AudioFactory := audioFactory
     END CONSTRUCTOR
 END CLASS
 
-INTERNAL SEALED CLASS BasicPeripheralServices
+INTERNAL SEALED CLASS BasicPeripheralServices IMPLEMENTS IDisposable
     INTERNAL PROPERTY Clock AS BasicClock AUTO GET
     INTERNAL PROPERTY Serial AS BasicSerialPorts AUTO GET
+    INTERNAL PROPERTY Sound AS BasicSoundEngine AUTO GET
+    INTERNAL PROPERTY Music AS BasicMusicPlayer AUTO GET
 
     INTERNAL CONSTRUCTOR(options AS BasicPeripheralOptions, errors AS BasicDosErrors)
         Clock := BasicClock{options:ClockSource}
         Serial := BasicSerialPorts{options,errors}
+        Sound := BasicSoundEngine{options:ClockSource,options:AudioFactory?:Invoke()}
+        Music := BasicMusicPlayer{Sound}
     END CONSTRUCTOR
+
+    PUBLIC METHOD Dispose() AS VOID
+        Sound:Dispose()
+    END METHOD
 END CLASS

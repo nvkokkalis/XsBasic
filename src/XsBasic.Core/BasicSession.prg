@@ -23,6 +23,7 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
     PRIVATE _traceEnabled AS LOGIC
     PUBLIC PROPERTY ExitRequested AS LOGIC AUTO GET PRIVATE SET
     PRIVATE _disposed AS LOGIC
+    PRIVATE _ownsBellHandler AS LOGIC
 
     PUBLIC CONSTRUCTOR(output AS TextWriter)
         SELF(TextReader.Null,output)
@@ -33,7 +34,14 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
             RETURN
         ENDIF
         _disposed := TRUE
-        _runtime:Files:CloseAll()
+        TRY
+            _runtime:Files:CloseAll()
+        FINALLY
+            IF _ownsBellHandler
+                _terminal:BellHandler := NULL
+            ENDIF
+            _runtime:Peripherals:Dispose()
+        END TRY
     END METHOD
 
     PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter)
@@ -60,6 +68,10 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
         _runtime:Program := _program
         _runtime:Numeric:DoubleMath := doubleMath
         _terminal:AttachPrinters(printers)
+        IF _terminal:BellHandler == NULL
+            _ownsBellHandler := TRUE
+            _terminal:BellHandler := { => _runtime:Peripherals:Sound:RingBell() }
+        ENDIF
     END CONSTRUCTOR
 
     PUBLIC METHOD SubmitLine(source AS STRING, cancellation AS CancellationToken) AS LOGIC
@@ -137,6 +149,7 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
     END METHOD
 
     PRIVATE METHOD InterruptExecution() AS VOID
+        _runtime:Peripherals:Sound:Stop()
         // BIMISC ENDCON preserves the stored line and statement for CONT.
         IF _restartStatement != NULL
             RememberContinuation(_restartStatement)
@@ -343,6 +356,22 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
             CASE "LCOPY"
                 parser:Take()
                 ExecuteLcopy(parser)
+            CASE "BEEP"
+                parser:Take()
+                _runtime:Peripherals:Sound:Beep(cancellation)
+                RequireEnd(parser)
+            CASE "SOUND"
+                parser:Take()
+                VAR frequency := ReadInteger(parser)
+                parser:Require(",")
+                VAR duration := parser:Expression(1):AsMbf(24,parser:NumericContext):AsDouble()
+                RequireEnd(parser)
+                _runtime:Peripherals:Sound:Sound(frequency,duration,cancellation)
+            CASE "PLAY"
+                parser:Take()
+                VAR music := parser:Expression(1):StringValue()
+                RequireEnd(parser)
+                _runtime:Peripherals:Music:Play(music,_runtime,cancellation)
             CASE "IOCTL"
                 parser:Take()
                 VAR controlFile := _runtime:Files:GetFile(ReadFileNumber(parser))

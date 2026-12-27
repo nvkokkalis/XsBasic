@@ -2,9 +2,9 @@ USING System
 USING System.Threading
 NAMESPACE XsBasic.Core
 
-// DRAW has its own character-oriented grammar (MACLNG.ASM). Delegate BASIC
-// variable/array expressions to the ordinary interpreter parser.
-INTERNAL SEALED CLASS BasicDrawMacroReader
+// DRAW and PLAY share the character-oriented MACLNG grammar. Delegate
+// BASIC variable/array expressions to the ordinary interpreter parser.
+INTERNAL SEALED CLASS BasicMacroReader
     PRIVATE INITONLY _source AS STRING
     PRIVATE INITONLY _runtime AS BasicRuntime
     PRIVATE INITONLY _cancellation AS CancellationToken

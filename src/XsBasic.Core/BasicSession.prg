@@ -150,7 +150,7 @@ PUBLIC PARTIAL CLASS BasicSession
         IF line == NULL
             THROW BasicRuntimeException{"Undefined line number"}
         ENDIF
-        RETURN line:Tokens
+        RETURN line:ExecutionTokens
     END METHOD
 
     PRIVATE METHOD FollowingLine(number AS INT) AS BasicAddress?

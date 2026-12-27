@@ -8,7 +8,9 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 |---|---|
 | BasicLexer | Tokenize keywords, identifiers, literals, operators and comments |
 | BasicParser | Parse expressions and statement syntax using GW-BASIC precedence |
-| BasicProgram | Maintain sorted numbered lines with source and tokens |
+| BasicProgram | Maintain sorted numbered lines and last-line references |
+| BasicKeywords | Map standard reserved words and operators to byte tokens |
+| BasicProgramTokens | Encode stored lines and derive canonical source and exact-value execution tokens |
 | BasicValue | Represent integer, single, double and string values |
 | BasicVariables | Resolve names, defaults, suffixes and conversions |
 | BasicSession | Own program and execution state, accept direct commands and numbered lines |
@@ -36,7 +38,7 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 | BasicDesktopForm (Desktop) | Own the interpreter worker, input events, UI refresh timer and shutdown lifecycle |
 | BasicProgramCodec | Read and write program files |
 
-The interpreter tokenizes a line upon entry and evaluates statement syntax when reached during execution. Numbered lines are inserted, replaced or deleted in a sorted program store. Direct commands use the same execution engine. A program counter identifies the line and token position, permitting branches, nested loops and return to a statement within a line.
+The interpreter tokenizes a line upon entry and evaluates statement syntax when reached during execution. Numbered lines are inserted, replaced or deleted in a sorted program store. Stored line bodies use GW-BASIC byte tokens as their authoritative representation. BasicProgramTokens derives canonical listing text and the cached execution projection, including exact MBF values and line-reference byte offsets. Direct commands use the same parser and execution engine. A program counter identifies the line and token position, permitting branches, nested loops and return to a statement within a line.
 
 BASIC values use typed storage and centralized operations. BasicMbf now represents single and double values with exact signed mantissas and binary scales. BASIC-specific conversions and core arithmetic operate on MBF; free-format decimal output uses exact mantissas and the historical digit budget; transcendental routines and historical intermediate rounding quirks still require verification. Use invariant numeric parsing and CP437 for legacy plain-text files with DOS line endings. Extend the program codec to support tokenized and protected formats during this milestone.
 

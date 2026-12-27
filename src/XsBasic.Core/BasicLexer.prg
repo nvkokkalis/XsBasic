@@ -4,12 +4,23 @@ USING System.Text.RegularExpressions
 NAMESPACE XsBasic.Core
 
 PUBLIC STATIC CLASS BasicLexer
-    PRIVATE STATIC INITONLY Pattern := Regex{e"\\G(?:(?<space>[ \\t\\n]+)|(?<str>\"[^\"\\r\\x00\\x1a]*\"?)|(?<go>GO[ \\t\\n]+(?:TO|SUB)(?![A-Za-z0-9.]))|(?<radix>&(?:H[0-9A-F]*|O?[0-7]*))|(?<num>(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]*)(?:[ED][+-]?[0-9]+)?[!#%]?)|(?<word>[A-Z][A-Z0-9.]*[$%!#]?)|(?<rel><>|><|<=|=<|>=|=>)|(?<other>.))",RegexOptions.IgnoreCase | RegexOptions.CultureInvariant} AS Regex
+    PRIVATE STATIC INITONLY Pattern := Regex{e"\\G(?:(?<space>[ \\t\\n]+)|(?<str>\"[^\"\\r\\x00]*\"?)|(?<go>GO[ \\t\\n]+(?:TO|SUB)(?![A-Za-z0-9.]))|(?<radix>&(?:H[0-9A-F]*|O?[0-7]*))|(?<num>(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]*)(?:[ED][+-]?[0-9]+)?[!#%]?)|(?<word>[A-Z][A-Z0-9.]*[$%!#]?)|(?<rel><>|><|<=|=<|>=|=>)|(?<other>.))",RegexOptions.IgnoreCase | RegexOptions.CultureInvariant} AS Regex
 
     PUBLIC STATIC METHOD Tokenize(source AS STRING) AS List<BasicToken>
+        RETURN Tokenize(source,NULL)
+    END METHOD
+
+    // Stored numeric values must survive listing even if their printed
+    // decimal representation rounds away low MBF mantissa bits.
+    INTERNAL STATIC METHOD Tokenize(source AS STRING, literals AS IReadOnlyDictionary<INT,BasicToken>?) AS List<BasicToken>
         VAR result := List<BasicToken>{}
         LOCAL position := 0 AS INT
         DO WHILE position < source:Length
+            IF literals != NULL .AND. literals:TryGetValue(position,OUT VAR literal)
+                result:Add(literal)
+                position += literal:Length
+                LOOP
+            ENDIF
             IF source[position] == (CHAR)0 .OR. source[position] == (CHAR)26
                 EXIT
             ENDIF
@@ -73,7 +84,7 @@ PUBLIC STATIC CLASS BasicLexer
                         quoted := !quoted
                     ELSEIF ch == ':' .AND. !quoted
                         EXIT
-                    ELSEIF ch == (CHAR)0 .OR. ch == (CHAR)26
+                    ELSEIF ch == (CHAR)0 .OR. (ch == (CHAR)26 .AND. literals == NULL)
                         EXIT
                     ENDIF
                     position++

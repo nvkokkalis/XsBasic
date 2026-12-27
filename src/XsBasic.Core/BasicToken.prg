@@ -17,11 +17,20 @@ PUBLIC SEALED CLASS BasicToken
     PUBLIC PROPERTY Text AS STRING AUTO GET
     PUBLIC PROPERTY Position AS INT AUTO GET
     PUBLIC PROPERTY Length AS INT AUTO GET
+    PUBLIC PROPERTY LiteralValue AS BasicValue? AUTO GET
+    // Offset of a stored 0E line-number token, relative to its line body.
+    INTERNAL PROPERTY LineReferenceOffset AS INT AUTO GET
 
     PUBLIC CONSTRUCTOR(kind AS BasicTokenKind, text AS STRING, position AS INT, length AS INT)
+        SELF(kind,text,position,length,NULL,-1)
+    END CONSTRUCTOR
+
+    INTERNAL CONSTRUCTOR(kind AS BasicTokenKind, text AS STRING, position AS INT, length AS INT, literalValue AS BasicValue?, lineReferenceOffset AS INT)
         SELF:Kind := kind
         SELF:Text := text
         SELF:Position := position
         SELF:Length := length
+        SELF:LiteralValue := literalValue
+        SELF:LineReferenceOffset := lineReferenceOffset
     END CONSTRUCTOR
 END CLASS

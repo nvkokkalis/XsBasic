@@ -31,7 +31,7 @@ PUBLIC PARTIAL CLASS BasicSession
     PRIVATE METHOD DataItems() AS List<BasicDataItem>
         VAR items := List<BasicDataItem>{}
         FOREACH line AS BasicProgramLine IN _program:Lines
-            VAR tokens := line:Tokens
+            VAR tokens := line:ExecutionTokens
             FOR VAR index := 0 UPTO tokens:Count-1
                 IF tokens[index]:Kind == BasicTokenKind.Keyword .AND. tokens[index]:Text == "DATA" .AND. (index == 0 .OR. tokens[index-1]:Text == ":")
                     VAR raw := IIF(index+1 < tokens:Count .AND. tokens[index+1]:Kind == BasicTokenKind.DataText,tokens[index+1]:Text,"")

@@ -54,7 +54,7 @@ PUBLIC PARTIAL CLASS BasicSession
         VAR offset := 0
         IF _currentParser != NULL
             VAR position := _currentParser:Position
-            offset := IIF(position < entry:Tokens:Count,entry:Tokens[position]:Position,entry:Source:Length)
+            offset := IIF(position < entry:ExecutionTokens:Count,entry:ExecutionTokens[position]:Position,entry:Source:Length)
         ENDIF
         RequestEdit(_lineNumber,offset,TRUE)
     END METHOD

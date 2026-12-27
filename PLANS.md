@@ -16,7 +16,7 @@ Phase 0 and the Phase 1 default EGA text-terminal implementation increment passe
 
 Phase 2 is complete for the fixed adapter profiles and graphics primitives. Debug and Release build with zero warnings/errors, and all 176 tests pass (172 Core and 4 Windows presentation). Both hosts ran real ASCII graphics programs. Native window smoke tests verified the supported modes, palette recoloring and blink phases, page changes, resize, keyboard input, interruption of drawing and SYSTEM. Remaining graphics array/guest-memory behavior and exact historical differences are tracked in Phases 4 and 8.
 
-**Next action:** Begin Phase 3 with the standard GW-BASIC token catalog, binary numeric payloads and canonical tokenization/detokenization. Implement the FF tokenized and FE protected program codecs and then the LOAD/SAVE/RUN and editing forms.
+**Next action:** Implement the FF tokenized and FE protected program codecs, structural validation and protection restrictions using the verified stored-line representation.
 
 ## Implementation phases
 
@@ -52,8 +52,11 @@ Phase 2 is complete for the fixed adapter profiles and graphics primitives. Debu
 
 ### Phase 3 — Program formats and editing
 
-- [ ] Token catalog and exact numeric payloads, canonical detokenization, ASCII/FF tokenized/FE protected codecs, links and terminators, protection restrictions. Inspect IBMRES, GWLIST, DSKCOM and GIODSK PROSAV/PROLOD.
-- [ ] LOAD/RUN including ,R, SAVE default/,A/,P, MERGE, AUTO, DELETE, remaining LIST/EDIT edge behavior, RENUM line-reference rewriting, TRON/TROFF. Complete file-preservation transitions with Phase 6.
+- [x] Standard token catalog, exact numeric payloads, canonical detokenization, authoritative program-line tokens and execution projection. Inspect IBMRES, GWMAIN CRUNCH/LINRES and GWLIST BUFLIN.
+- [ ] ASCII/FF tokenized/FE protected codecs, record links and terminators, transactional validation and historical protection restrictions. Inspect DSKCOM, GIO86 and GIODSK PROSAV/PROLOD.
+- [ ] LOAD/RUN including ,R, SAVE default/,A/,P, MERGE and LIST to file. Consolidate program transitions and error mapping. Complete file-preservation integration with Phase 6.
+- [ ] AUTO, DELETE, RENUM, LIST/LLIST/EDIT edge behavior, dot references, TRON/TROFF and editor input integration.
+- [ ] Verify all formats and commands through CLI and native desktop, review structure and update compatibility evidence and the milestone baseline.
 
 ### Phase 4 — Advanced graphics and guest storage
 
@@ -101,6 +104,7 @@ Keep failing or incomplete steps open with the observed blocker and next action.
 
 ## Progress and decisions
 
+- 2026-12-27 — Stored-token increment (180 tests passed, zero Debug build warnings/errors). Inspected GWMAIN.ASM CRUNCH/LINRES/FLTGET, GWLIST.ASM BUFLIN/NUMLIN and the later token and MBF tables. The catalog maps 172 reserved words and 10 symbolic operator/apostrophe tokens. Stored program bodies preserve byte tokens, numeric payloads, line-reference offsets, whitespace and literal CP437 text, with canonical source and a cached execution projection. Regression tests cover hidden syntax tokens, literal preservation, numeric listing types, the line buffer limit and execution of MBF values whose low bits are rounded away by LIST. The FF/FE file codecs are next. Remaining lexical whitespace and malformed-literal quirks are tracked in Phase 5.
 - 2026-12-26 — Verified Core and CLI compilation with explicit MSBuild user extensions path; behavioral testing and solution/test integration remain open.
 - Milestone scope, deferred features and exit criteria are defined in GOALS.md.
 - 2026-12-26 — Completed Phase 0: solution build and xUnit smoke tests (3 passed); inspected GWMAIN.ASM LINGET, RUN, GOSUB, GOTO and LET, and the local reference definitions and operator precedence for the next implementation steps.

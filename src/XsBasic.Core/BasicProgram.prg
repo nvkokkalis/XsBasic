@@ -4,14 +4,20 @@ USING System.Text.RegularExpressions
 NAMESPACE XsBasic.Core
 
 PUBLIC SEALED CLASS BasicProgramLine
+    PRIVATE INITONLY _body AS BasicProgramTokens
     PUBLIC PROPERTY Number AS INT AUTO GET
-    PUBLIC PROPERTY Source AS STRING AUTO GET
-    PUBLIC PROPERTY Tokens AS List<BasicToken> AUTO GET
+    PUBLIC PROPERTY Source AS STRING => _body:Source
+    PUBLIC PROPERTY Tokens AS List<BasicToken> => List<BasicToken>{_body:Tokens}
+    INTERNAL PROPERTY ExecutionTokens AS List<BasicToken> => _body:Tokens
+    INTERNAL PROPERTY Encoded AS BYTE[] => _body:Bytes
 
     PUBLIC CONSTRUCTOR(number AS INT, source AS STRING)
+        SELF(number,BasicProgramTokens.FromSource(source))
+    END CONSTRUCTOR
+
+    INTERNAL CONSTRUCTOR(number AS INT, body AS BasicProgramTokens)
         SELF:Number := number
-        SELF:Source := source
-        SELF:Tokens := BasicLexer.Tokenize(source)
+        _body := body
     END CONSTRUCTOR
 END CLASS
 
@@ -50,8 +56,14 @@ PUBLIC CLASS BasicProgram
         IF !Int32.TryParse(matched:Groups[1]:Value, OUT VAR number) .OR. number > 65529
             THROW BasicRuntimeException{"Syntax error"}
         ENDIF
-        VAR body := matched:Groups[2]:Value:TrimStart()
-        IF body:Length == 0
+        IF BasicText.Encode(source):Length > 255
+            THROW BasicRuntimeException{23}
+        ENDIF
+        VAR body := matched:Groups[2]:Value
+        IF body:StartsWith(' ')
+            body := body:Substring(1)
+        ENDIF
+        IF String.IsNullOrWhiteSpace(body)
             IF !_lines:Remove(number)
                 THROW BasicRuntimeException{"Undefined line number"}
             ENDIF

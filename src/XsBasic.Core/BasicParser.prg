@@ -139,6 +139,7 @@ PUBLIC CLASS BasicParser
     PUBLIC METHOD Expression(minimum AS INT) AS BasicValue
         LOCAL left AS BasicValue
         VAR kind := PeekKind()
+        VAR literal := IIF(Position < Tokens:Count,Tokens[Position]:LiteralValue,NULL)
         VAR s := Take()
         IF s == "("
             left := Expression(1)
@@ -150,7 +151,7 @@ PUBLIC CLASS BasicParser
         ELSEIF kind == BasicTokenKind.StringLiteral
             left := BasicValue{s:Substring(1):TrimEnd('"')}
         ELSEIF kind == BasicTokenKind.NumberLiteral
-            left := BasicArithmetic.ParseLiteral(s)
+            left := literal ?? BasicArithmetic.ParseLiteral(s)
         ELSEIF kind == BasicTokenKind.Identifier
             VAR reference := ReferenceAfterName(s)
             IF _parameters != NULL .AND. reference:Indices:Length == 0 .AND. _parameters:TryGetValue(vars:Key(reference:Name),OUT VAR parameterValue)

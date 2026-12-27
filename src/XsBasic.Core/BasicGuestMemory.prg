@@ -1,3 +1,4 @@
+USING System.Threading
 NAMESPACE XsBasic.Core
 
 // The guest address space is session-owned. Segment arithmetic wraps at the
@@ -5,14 +6,16 @@ NAMESPACE XsBasic.Core
 INTERNAL SEALED CLASS BasicGuestMemory
     PRIVATE INITONLY _variables AS BasicVariables
     PRIVATE INITONLY _video AS BasicVideoState
+    PRIVATE INITONLY _ports AS BasicPortBus
     PRIVATE INITONLY _ram := BYTE[]{0xA0000} AS BYTE[]
     PUBLIC PROPERTY Segment AS INT AUTO GET SET := BasicDataSegment.DefaultSegment
     PUBLIC PROPERTY ProgramDirty AS LOGIC AUTO GET PRIVATE SET
     PRIVATE CONST DataBase := BasicDataSegment.DefaultSegment*16 AS INT
 
-    PUBLIC CONSTRUCTOR(variables AS BasicVariables, video AS BasicVideoState)
+    PUBLIC CONSTRUCTOR(variables AS BasicVariables, video AS BasicVideoState, ports AS BasicPortBus)
         _variables := variables
         _video := video
+        _ports := ports
     END CONSTRUCTOR
 
     PUBLIC METHOD AcceptProgram() AS VOID
@@ -23,19 +26,19 @@ INTERNAL SEALED CLASS BasicGuestMemory
         RETURN ((segmentValue << 4)+(offset & 65535)) & 0xFFFFF
     END METHOD
 
-    PUBLIC METHOD ReadByte(segmentValue AS INT, offset AS INT) AS BYTE
+    PUBLIC METHOD ReadByte(segmentValue AS INT, offset AS INT, cancellation AS CancellationToken) AS BYTE
         VAR address := PhysicalAddress(segmentValue,offset)
         VAR dataOffset := address-DataBase
         IF dataOffset >= 0 .AND. dataOffset < 65536
             RETURN _variables:Memory:Bytes[dataOffset]
         ENDIF
-        IF _video:TryReadGuestByte(address,OUT VAR value)
+        IF _ports:TryReadBiosByte(address,cancellation,OUT VAR value) .OR. _video:TryReadGuestByte(address,OUT value)
             RETURN value
         ENDIF
         RETURN IIF(address < _ram:Length,_ram[address],(BYTE)0)
     END METHOD
 
-    PUBLIC METHOD WriteByte(segmentValue AS INT, offset AS INT, value AS BYTE) AS VOID
+    PUBLIC METHOD WriteByte(segmentValue AS INT, offset AS INT, value AS BYTE, cancellation AS CancellationToken) AS VOID
         VAR address := PhysicalAddress(segmentValue,offset)
         VAR dataOffset := address-DataBase
         IF dataOffset >= 0 .AND. dataOffset < 65536
@@ -44,24 +47,24 @@ INTERNAL SEALED CLASS BasicGuestMemory
                 ProgramDirty := TRUE
             ENDIF
             _variables:MemoryWritten(dataOffset)
-        ELSEIF _video:TryWriteGuestByte(address,value)
+        ELSEIF _ports:TryWriteBiosByte(address,value,cancellation) .OR. _video:TryWriteGuestByte(address,value)
             RETURN
         ELSEIF address < _ram:Length
             _ram[address] := value
         ENDIF
     END METHOD
 
-    PUBLIC METHOD ReadBlock(segmentValue AS INT, offset AS INT, count AS INT) AS BYTE[]
+    PUBLIC METHOD ReadBlock(segmentValue AS INT, offset AS INT, count AS INT, cancellation AS CancellationToken) AS BYTE[]
         VAR result := BYTE[]{count}
         FOR VAR index := 0 UPTO count-1
-            result[index] := ReadByte(segmentValue,offset+index)
+            result[index] := ReadByte(segmentValue,offset+index,cancellation)
         NEXT
         RETURN result
     END METHOD
 
-    PUBLIC METHOD WriteBlock(segmentValue AS INT, offset AS INT, bytes AS BYTE[]) AS VOID
+    PUBLIC METHOD WriteBlock(segmentValue AS INT, offset AS INT, bytes AS BYTE[], cancellation AS CancellationToken) AS VOID
         FOR VAR index := 0 UPTO bytes:Length-1
-            WriteByte(segmentValue,offset+index,bytes[index])
+            WriteByte(segmentValue,offset+index,bytes[index],cancellation)
         NEXT
     END METHOD
 END CLASS

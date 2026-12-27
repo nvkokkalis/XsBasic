@@ -30,9 +30,11 @@ INTERNAL SEALED CLASS BasicSoundEngine IMPLEMENTS IDisposable
     PRIVATE INITONLY _pending := Queue<BasicSpeakerTone>{} AS Queue<BasicSpeakerTone>
     PRIVATE _active AS BasicSpeakerTone?
     PRIVATE _activeEnd AS INT64
+    PRIVATE _portTone AS LOGIC
     PRIVATE _disposed AS LOGIC
     INTERNAL PROPERTY Background AS LOGIC AUTO GET SET
     INTERNAL PROPERTY QueueDecreased AS Action<INT,INT>? AUTO GET SET
+    INTERNAL PROPERTY ToneChanged AS Action<BasicSpeakerTone?>? AUTO GET SET
 
     INTERNAL CONSTRUCTOR(source AS TimeProvider, sink AS IBasicAudioSink?)
         _source := source
@@ -47,6 +49,7 @@ INTERNAL SEALED CLASS BasicSoundEngine IMPLEMENTS IDisposable
         DO WHILE _active != NULL .AND. !_active:Indefinite .AND. now >= _activeEnd
             IF _pending:Count == 0
                 _active := NULL
+                ToneChanged?:Invoke(NULL)
                 EXIT
             ENDIF
             VAR previous := _pending:Count
@@ -60,6 +63,8 @@ INTERNAL SEALED CLASS BasicSoundEngine IMPLEMENTS IDisposable
     PRIVATE METHOD StartTone(tone AS BasicSpeakerTone, startTicks AS INT64) AS VOID
         _active := tone
         _activeEnd := IIF(tone:Indefinite,Int64.MaxValue,startTicks+tone:Duration:Ticks)
+        _portTone := FALSE
+        ToneChanged?:Invoke(tone)
     END METHOD
 
     INTERNAL METHOD QueueLength() AS INT
@@ -142,7 +147,30 @@ INTERNAL SEALED CLASS BasicSoundEngine IMPLEMENTS IDisposable
     INTERNAL METHOD Stop() AS VOID
         _pending:Clear()
         _active := NULL
+        _portTone := FALSE
         _sink?:Reset()
+        ToneChanged?:Invoke(NULL)
+    END METHOD
+
+    // The programmable timer drives the same speaker as SOUND and PLAY.
+    // Register writes replace the scheduled tones without reprogramming the
+    // caller's timer registers through the high-level tone notification.
+    INTERNAL METHOD ApplyPortTone(frequency AS INT, enabled AS LOGIC) AS VOID
+        IF enabled .AND. _portTone .AND. _active != NULL .AND. _active:Frequency == frequency
+            RETURN
+        ENDIF
+        IF !enabled .AND. _active == NULL .AND. _pending:Count == 0
+            RETURN
+        ENDIF
+        _pending:Clear()
+        _active := NULL
+        _portTone := enabled
+        _sink?:Reset()
+        IF enabled
+            _active := BasicSpeakerTone{frequency,TimeSpan.Zero,TRUE}
+            _activeEnd := Int64.MaxValue
+            _sink?:Submit(_active)
+        ENDIF
     END METHOD
 
     PUBLIC METHOD Dispose() AS VOID

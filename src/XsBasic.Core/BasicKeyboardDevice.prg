@@ -1,6 +1,5 @@
 USING System
 USING System.Collections.Generic
-USING System.Collections.Concurrent
 USING System.Threading
 NAMESPACE XsBasic.Core
 
@@ -9,13 +8,14 @@ INTERNAL SEALED CLASS BasicKeyboardDevice
     PRIVATE INITONLY _source AS IBasicKeySource
     PRIVATE INITONLY _queue AS BasicKeyboardQueue?
     PRIVATE INITONLY _expanded := Queue<BasicKeyStroke>{} AS Queue<BasicKeyStroke>
-    PRIVATE INITONLY _pending := ConcurrentQueue<BasicKeyStroke>{} AS ConcurrentQueue<BasicKeyStroke>
+    PRIVATE INITONLY _pending := BasicKeyboardBuffer{} AS BasicKeyboardBuffer
     PRIVATE INITONLY _gate := OBJECT{} AS OBJECT
+    PRIVATE _biosFlags AS BYTE
+    PRIVATE _biosSecondaryFlags AS BYTE
     PUBLIC PROPERTY FunctionKeys AS BasicFunctionKeys AUTO GET := BasicFunctionKeys{}
     PUBLIC PROPERTY ActionHandler AS Action<BasicKeyboardAction>? AUTO GET SET
     INTERNAL PROPERTY TrapKey AS Func<BasicKeyStroke,LOGIC>? AUTO GET SET
     INTERNAL PROPERTY LastScanCode AS BYTE AUTO GET PRIVATE SET
-    INTERNAL PROPERTY LastModifiers AS BYTE AUTO GET PRIVATE SET
 
     PUBLIC CONSTRUCTOR(source AS IBasicKeySource)
         _source := source
@@ -35,7 +35,7 @@ INTERNAL SEALED CLASS BasicKeyboardDevice
                 IF raw == NULL
                     RETURN NULL
                 ENDIF
-                key := Observe(raw)
+                key := TakeObserved(raw)
             ENDIF
             IF key == NULL
                 LOOP
@@ -70,7 +70,7 @@ INTERNAL SEALED CLASS BasicKeyboardDevice
             IF raw == NULL
                 RETURN ""
             ENDIF
-            key := Observe(raw)
+            key := TakeObserved(raw)
             IF key != NULL
                 EXIT
             ENDIF
@@ -139,13 +139,63 @@ INTERNAL SEALED CLASS BasicKeyboardDevice
         ENDDO
     END METHOD
 
+    PRIVATE METHOD TakeObserved(raw AS BasicKeyStroke) AS BasicKeyStroke?
+        VAR key := Observe(raw)
+        IF key == NULL .OR. _source IS BasicStreamKeySource
+            RETURN key
+        ENDIF
+        _pending:Enqueue(key)
+        _pending:TryDequeue(OUT key)
+        RETURN key
+    END METHOD
+
+    INTERNAL METHOD ReadScanCode(cancellation AS CancellationToken) AS BYTE
+        PollPhysicalKeys(cancellation)
+        RETURN LastScanCode
+    END METHOD
+
+    INTERNAL METHOD TryReadBiosByte(address AS INT, cancellation AS CancellationToken, value OUT BYTE) AS LOGIC
+        value := 0
+        IF BasicKeyboardBuffer.ContainsAddress(address)
+            PollPhysicalKeys(cancellation)
+            value := _pending:ReadBiosByte(address)
+        ELSEIF address == 0x417 .OR. address == 0x418
+            PollPhysicalKeys(cancellation)
+            value := IIF(address == 0x417,_biosFlags,_biosSecondaryFlags)
+        ELSEIF address == 0x480
+            value := 0x1E
+        ELSEIF address == 0x482
+            value := 0x3E
+        ELSEIF address != 0x481 .AND. address != 0x483
+            RETURN FALSE
+        ENDIF
+        RETURN TRUE
+    END METHOD
+
+    INTERNAL METHOD TryWriteBiosByte(address AS INT, value AS BYTE, cancellation AS CancellationToken) AS LOGIC
+        IF BasicKeyboardBuffer.ContainsAddress(address)
+            PollPhysicalKeys(cancellation)
+            _pending:WriteBiosByte(address,value)
+        ELSEIF address == 0x417 .OR. address == 0x418
+            PollPhysicalKeys(cancellation)
+            IF address == 0x417
+                _biosFlags := value
+            ELSE
+                _biosSecondaryFlags := value
+            ENDIF
+        ELSEIF address < 0x480 .OR. address > 0x483
+            RETURN FALSE
+        ENDIF
+        RETURN TRUE
+    END METHOD
+
     PRIVATE METHOD Observe(key AS BasicKeyStroke) AS BasicKeyStroke?
         IF key:IsWakeup
             RETURN NULL
         ENDIF
         IF key:ScanCode != 0
             LastScanCode := (BYTE)(key:ScanCode | IIF(key:IsRelease,128,0))
-            LastModifiers := key:TrapModifiers
+            UpdateBiosFlags(key)
         ENDIF
         IF key:IsRelease
             RETURN NULL
@@ -154,6 +204,35 @@ INTERNAL SEALED CLASS BasicKeyboardDevice
             RETURN NULL
         ENDIF
         RETURN IIF(key:IsPhysicalOnly,NULL,key)
+    END METHOD
+
+    PRIVATE METHOD UpdateBiosFlags(key AS BasicKeyStroke) AS VOID
+        // The enhanced-key bit belongs to KEY trap definitions. BIOS bit 7
+        // instead records insert mode, with depressed lock keys in byte 18h.
+        _biosFlags := (BYTE)((_biosFlags & 128) | (key:TrapModifiers & 127))
+        LOCAL mask := 0 AS INT
+        SWITCH (INT)key:ScanCode
+        CASE 0x1D
+            mask := IIF((key:TrapModifiers & 128) == 0,1,0)
+        CASE 0x38
+            mask := IIF((key:TrapModifiers & 128) == 0,2,0)
+        CASE 0x46
+            mask := 16
+        CASE 0x45
+            mask := 32
+        CASE 0x3A
+            mask := 64
+        CASE 0x52
+            mask := 128
+            IF !key:IsRelease .AND. (_biosSecondaryFlags & mask) == 0
+                _biosFlags := (BYTE)(_biosFlags ~ 128)
+            ENDIF
+        END SWITCH
+        IF key:IsRelease
+            _biosSecondaryFlags := (BYTE)(_biosSecondaryFlags & (255 ~ mask))
+        ELSE
+            _biosSecondaryFlags := (BYTE)(_biosSecondaryFlags | mask)
+        ENDIF
     END METHOD
 
     PRIVATE METHOD TakeExpanded(cancellation AS CancellationToken) AS BasicKeyStroke?

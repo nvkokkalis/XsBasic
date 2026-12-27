@@ -96,7 +96,7 @@ PAINT (320,175),2,10
 PALETTE 2,42
 ```
 
-The guest data and display memory supports `DEF SEG`, `PEEK`, `POKE`, `VARPTR`, `VARPTR$`, `FRE`, `CLEAR`, `BLOAD` and `BSAVE`. `INP`, `OUT` and `WAIT` support the modeled video ports, including EGA planes, palettes, font selection and display timing. The language core supports ordinary `MID$` assignment, `LSET` and `RSET`, `DEF FN`, `ON ERROR`, `RESUME`, `STOP` and `CONT`. Remaining device services, clocks, sound, keyboard events and authentic historical compatibility checks are tracked in the plan.
+The guest data and display memory supports `DEF SEG`, `PEEK`, `POKE`, `VARPTR`, `VARPTR$`, `FRE`, `CLEAR`, `BLOAD` and `BSAVE`. `INP`, `OUT` and `WAIT` access the modeled video ports and peripheral registers, including the keyboard at 60h, programmable counters and speaker at 40h–43h and 61h–62h, game port at 201h, COM registers and LPT data/status/control registers. BIOS keyboard, clock and installed-device fields share session state with the BASIC services. UART data accesses share an open communications file, and parallel strobe writes reach the virtual printer. The language core supports ordinary `MID$` assignment, `LSET` and `RSET`, `DEF FN`, `ON ERROR`, `RESUME`, `STOP` and `CONT`. Authentic timing and historical compatibility checks are tracked in the plan.
 
 ## Project layout
 

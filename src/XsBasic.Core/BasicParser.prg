@@ -280,12 +280,12 @@ PUBLIC CLASS BasicParser
             VAR offset := BasicArithmetic.WordValue(Expression(1))
             Require(")")
             _runtime:RequireMemoryAccess()
-            left := BasicValue{_runtime:GuestMemory:ReadByte(_runtime:GuestMemory:Segment,offset),'%'}
+            left := BasicValue{_runtime:GuestMemory:ReadByte(_runtime:GuestMemory:Segment,offset,Cancellation),'%'}
         ELSEIF s == "INP"
             Require("(")
             VAR port := BasicArithmetic.WordValue(Expression(1))
             Require(")")
-            left := BasicValue{_runtime:Terminal:Video:Ports:Read(port),'%'}
+            left := BasicValue{_runtime:Ports:Read(port,Cancellation),'%'}
         ELSEIF s == "VARPTR" .OR. s == "VARPTR$"
             VAR encoded := s == "VARPTR$" .OR. Match("$")
             Require("(")

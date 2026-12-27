@@ -16,6 +16,7 @@ PUBLIC SEALED PARTIAL CLASS BasicRuntime
     INTERNAL PROPERTY DosEnvironment AS BasicDosEnvironment AUTO GET := BasicDosEnvironment{}
     INTERNAL PROPERTY Files AS BasicFileTable AUTO GET
     INTERNAL PROPERTY Peripherals AS BasicPeripheralServices AUTO GET
+    INTERNAL PROPERTY Ports AS BasicPortBus AUTO GET
     INTERNAL PROPERTY Events AS BasicEventTable AUTO GET
     PUBLIC PROPERTY ErrorCode AS INT => Errors:Code
     PUBLIC PROPERTY ErrorLine AS INT => Errors:Line
@@ -34,19 +35,21 @@ PUBLIC SEALED PARTIAL CLASS BasicRuntime
         SELF:Variables := variables
         SELF:Terminal := terminal
         SELF:Printers := printers
-        GuestMemory := BasicGuestMemory{variables,terminal:Video}
         ExecutionStack := BasicExecutionStack{variables:Memory}
         Numeric := BasicNumericContext{terminal,Errors}
         Peripherals := BasicPeripheralServices{variables:Memory:Options:Peripherals,DosErrors}
-        Events := BasicEventTable{variables:Memory:Options:Peripherals:ClockSource}
-        ExecutionStack:EventFrameRemoved := { index => Events:ReturnFromHandler(index) }
-        terminal:Keyboard:TrapKey := { key => !DirectMode .AND. Events:HandleKey(key) }
-        Peripherals:Sound:QueueDecreased := { previous,current =>
-            IF !DirectMode
-                Events:NotifyPlay(previous,current)
-            ENDIF
-        }
         TRY
+            VAR source := variables:Memory:Options:Peripherals:ClockSource
+            Ports := BasicPortBus{terminal,Peripherals,printers,DosErrors,source}
+            GuestMemory := BasicGuestMemory{variables,terminal:Video,Ports}
+            Events := BasicEventTable{source}
+            ExecutionStack:EventFrameRemoved := { index => Events:ReturnFromHandler(index) }
+            terminal:Keyboard:TrapKey := { key => !DirectMode .AND. Events:HandleKey(key) }
+            Peripherals:Sound:QueueDecreased := { previous,current =>
+                IF !DirectMode
+                    Events:NotifyPlay(previous,current)
+                ENDIF
+            }
             Files := BasicFileTable{variables:Memory,DosErrors,terminal,printers,Peripherals:Serial}
         CATCH
             terminal:Keyboard:TrapKey := NULL

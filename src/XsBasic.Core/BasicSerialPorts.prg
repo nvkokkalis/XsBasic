@@ -41,6 +41,10 @@ INTERNAL SEALED CLASS BasicSerialPorts
         RETURN _connections[number-1]
     END METHOD
 
+    INTERNAL METHOD IsConfigured(number AS INT) AS LOGIC
+        RETURN _options:SerialBufferSize > 0 .AND. _options:SerialEndpoints:ContainsKey(number)
+    END METHOD
+
     INTERNAL METHOD Width(number AS INT) AS INT
         RETURN _widths[number-1]
     END METHOD
@@ -75,7 +79,15 @@ INTERNAL SEALED CLASS BasicSerialConnection IMPLEMENTS IBasicCharacterDevice
         END GET
     END PROPERTY
     INTERNAL PROPERTY FreeBytes AS INT => Math.Max(0,_capacity-AvailableBytes)
-    INTERNAL PROPERTY ModemStatus AS BYTE => _endpoint:ModemStatus
+    INTERNAL PROPERTY ModemStatus AS BYTE
+        GET
+            TRY
+                RETURN _endpoint:ModemStatus
+            CATCH ex AS BasicRuntimeException
+                THROW _errors:SerialFailure(Number,ex)
+            END TRY
+        END GET
+    END PROPERTY
 
     INTERNAL CONSTRUCTOR(ports AS BasicSerialPorts, number AS INT, settings AS BasicSerialSettings, endpoint AS IBasicSerialEndpoint, capacity AS INT, errors AS BasicDosErrors)
         _ports := ports

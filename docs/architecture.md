@@ -32,7 +32,11 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 | BasicSerialPorts / BasicSerialConnection / IBasicSerialEndpoint | Resolve serial settings, own the live per-port connection, share receive state with numbered communications files and expose virtual or configured Windows transport |
 | IBasicShellService / BasicWindowsShell | Run the configured command interpreter with session environment, shared terminal I/O and cancellation |
 | BasicProgramImage / BasicProgramRelocation | Share linked program records with file codecs and relocate retained execution addresses |
-| BasicGuestMemory | Route wrapping segment/offset addresses to BASIC storage, adapter memory and guest RAM |
+| BasicGuestMemory | Route wrapping segment/offset addresses to BASIC storage, adapter memory, peripheral BIOS fields and guest RAM |
+| BasicPortBus | Route guest INP/OUT/WAIT and BIOS device fields to shared session devices and video registers |
+| BasicPitChannel / BasicTimerPorts | Model counter control, latched reads, timer gates and the shared speaker |
+| BasicGamePort | Model resistive-axis pulses and live active-low joystick buttons |
+| BasicUartRegisters / BasicParallelPort | Model guest serial and parallel registers using live COM connections and printer spools |
 | BasicMemoryImage | Encode and validate FD-format BSAVE/BLOAD files |
 | BasicSession | Own program and execution state, accept direct commands and numbered lines |
 | BasicRuntime | Own session evaluation services, function invocation, random state, numeric context, error state, execution stack, file table and DOS state |
@@ -58,7 +62,7 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 | BasicFrameRenderer | Convert snapshots to native-size ARGB rasters |
 | BasicDisplayPublisher | Atomically publish immutable frames, coalescing screen mutations at 30 Hz |
 | BasicKeyboardQueue | Transfer CP437 keystrokes to the interpreter with cancellable reads |
-| BasicKeyboardDevice / IBasicKeySource | Share logical keystrokes between raw input functions and the line editor |
+| BasicKeyboardDevice / BasicKeyboardBuffer / IBasicKeySource | Share logical keystrokes, physical scan status and the BIOS ring between guest memory, raw input functions and the line editor |
 | BasicKeyMap | Translate host keys and modifiers into IBM scan codes and e-ASCII values |
 | BasicFunctionKeys | Store session-owned soft-key definitions and provide status-label and editor shortcut mappings |
 | BasicScreenEditor | Edit logical screen lines using page-owned cells, terminators and cursor positions |
@@ -102,6 +106,10 @@ BasicErrorState keeps the configured handler, numbered registers and active faul
 BasicEventTable owns the enabled, stopped, pending and handler-line state for each event slot. The interpreter polls physical keys before macro expansion, serial receive availability, pointer and trigger edges, speaker queue transitions and monotonic timer deadlines. BasicSession dispatches the highest-priority eligible trap before a stored statement, suppresses dispatch while an error handler is active and records the interrupted address in an event-tagged BasicReturnFrame. Popping that frame resumes trapping if enabled. Program relocation updates handler lines alongside ordinary control frames, and language resets clear the trap table. Ctrl+Break can match a configured physical key definition in either host through a synchronized modifier-mask snapshot. Ctrl+C remains the host cancellation command.
 
 BasicGuestMemory translates segment and offset addresses into the BASIC data segment, shared adapter storage, derived BIOS video fields, ROM glyph data or conventional guest RAM. BasicSession.Memory checks protected-program restrictions and coordinates memory commands. Program and variable-table indexes are validated after raw writes, and BasicProgramRelocation maps retained execution positions to surviving byte boundaries. BasicMemoryImage validates FD headers, payload length and terminators and uses the same atomic disk writer as the program codec. Static file descriptors, sector buffers and record buffers occupy the reserved guest data segment and are accessible through the same memory service.
+
+BasicPortBus owns the modeled peripheral register interfaces. INP, OUT and WAIT route through the bus, with the original video dispatcher handling adapter-specific addresses. BasicKeyboardBuffer preserves a 16-word BIOS ring and queued host input, retaining actual scan/character words before macro expansion. Valid guest head/tail and buffer writes operate on the same ring used by keyboard functions. BasicClock exposes BIOS time-of-day counts and midnight rollover alongside the BASIC date and time. The bus derives installed-device base addresses from configured serial units and virtual printers. LPT1 starts at 378h in the color/EGA profiles and 3BCh in the MDA profile.
+
+BasicPitChannel models counter access modes, divisor reloads, nominal countdowns and latched reads. BasicTimerPorts connects timer 2 and its gate/data-enable bits to BasicSoundEngine. High-level tone transitions set the modeled speaker registers, and raw timer programming can replace scheduled tones. BasicGamePort latches calibrated axes at OUT 201h and samples the same live buttons as STRIG. BasicUartRegisters synchronizes its initial register state from an open COM connection and shares its byte stream, while guest line-control and divisor writes update the modeled register state. BasicParallelPort delivers raw bytes to the existing printer spool on strobe assertion. UART configuration and register timing remain functional models with host transport owned by the configured endpoint.
 
 The output formatter works with an output device's column, width and text writes. Screen output uses BasicTextTerminal. Printer output uses per-session virtual LPT1–LPT3 state with a default in-memory spool and an optional caller-provided byte stream. PRINT USING scans format fields as values are evaluated and uses BasicDecimalOutput for staged MBF digit extraction in fixed and scientific formats. Printer controls are dispatched on the interpreter thread, so screen copies and echo share the same video state and printer device. The host command-line option `--printer` explicitly appends LPT1 output to a chosen CP437 spool file. Numbered data and device files use the same formatter and output contract.
 

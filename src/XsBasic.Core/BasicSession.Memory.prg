@@ -40,7 +40,7 @@ PUBLIC PARTIAL CLASS BasicSession
             THROW BasicRuntimeException{5}
         ENDIF
         RequireEnd(parser)
-        _runtime:GuestMemory:WriteByte(_runtime:GuestMemory:Segment,offset,(BYTE)value)
+        _runtime:GuestMemory:WriteByte(_runtime:GuestMemory:Segment,offset,(BYTE)value,parser:Cancellation)
     END METHOD
 
     PRIVATE STATIC METHOD ReadByteArgument(parser AS BasicParser) AS BYTE
@@ -56,7 +56,7 @@ PUBLIC PARTIAL CLASS BasicSession
         parser:Require(",")
         VAR value := ReadByteArgument(parser)
         RequireEnd(parser)
-        _terminal:Video:Ports:Write(port,value)
+        _runtime:Ports:Write(port,value,parser:Cancellation)
     END METHOD
 
     PRIVATE METHOD ExecuteWait(parser AS BasicParser, cancellation AS CancellationToken) AS VOID
@@ -68,12 +68,12 @@ PUBLIC PARTIAL CLASS BasicSession
             xorMask := ReadByteArgument(parser)
         ENDIF
         RequireEnd(parser)
-        VAR ports := _terminal:Video:Ports
+        VAR ports := _runtime:Ports
         _terminal:PublishSnapshot(TRUE)
         DO WHILE TRUE
             cancellation.ThrowIfCancellationRequested()
             _terminal:WaitUntilReady(cancellation)
-            IF ((ports:Read(port) ~ xorMask) & andMask) != 0
+            IF ((ports:Read(port,cancellation) ~ xorMask) & andMask) != 0
                 RETURN
             ENDIF
             cancellation.WaitHandle:WaitOne(1)
@@ -91,7 +91,7 @@ PUBLIC PARTIAL CLASS BasicSession
                 parser:Require(",")
                 VAR count := BasicArithmetic.WordValue(parser:Expression(1))
                 RequireEnd(parser)
-                VAR content := BasicMemoryImage.Encode(memory:Segment,offset,memory:ReadBlock(memory:Segment,offset,count))
+                VAR content := BasicMemoryImage.Encode(memory:Segment,offset,memory:ReadBlock(memory:Segment,offset,count,parser:Cancellation))
                 _runtime:Files:WriteProgram(spec,content,parser:Cancellation)
             ELSE
                 VAR offset := -1
@@ -101,7 +101,7 @@ PUBLIC PARTIAL CLASS BasicSession
                 RequireEnd(parser)
                 VAR memoryImage := BasicMemoryImage.Load(_runtime:Files:ReadProgram(spec,parser:Cancellation))
                 VAR selected := IIF(offset < 0,memoryImage:Segment,memory:Segment)
-                memory:WriteBlock(selected,IIF(offset < 0,memoryImage:Offset,offset),memoryImage:Payload)
+                memory:WriteBlock(selected,IIF(offset < 0,memoryImage:Offset,offset),memoryImage:Payload,parser:Cancellation)
             ENDIF
         CATCH ex AS UnauthorizedAccessException
             THROW FileError(ex)

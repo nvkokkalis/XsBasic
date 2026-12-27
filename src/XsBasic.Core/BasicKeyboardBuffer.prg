@@ -1,0 +1,136 @@
+USING System.Collections.Generic
+USING System.Threading
+NAMESPACE XsBasic.Core
+
+// The BIOS has sixteen two-byte entries, with one slot left empty.
+// Additional host input is retained until the visible ring has room.
+INTERNAL SEALED CLASS BasicKeyboardBuffer
+    PRIVATE CONST BufferOffset := 0x1E AS INT
+    PRIVATE CONST Capacity := 16 AS INT
+    PRIVATE INITONLY _gate := OBJECT{} AS OBJECT
+    PRIVATE INITONLY _keys := BasicKeyStroke[]{Capacity} AS BasicKeyStroke[]
+    PRIVATE INITONLY _waiting := Queue<BasicKeyStroke>{} AS Queue<BasicKeyStroke>
+    PRIVATE _head AS INT
+    PRIVATE _tail AS INT
+
+    INTERNAL PROPERTY Count AS INT
+        GET
+            Monitor.Enter(_gate)
+            TRY
+                RETURN (_tail-_head+Capacity)%Capacity+_waiting:Count
+            FINALLY
+                Monitor.Exit(_gate)
+            END TRY
+        END GET
+    END PROPERTY
+
+    PRIVATE STATIC METHOD NextSlot(index AS INT) AS INT
+        RETURN (index+1)%Capacity
+    END METHOD
+
+    PRIVATE METHOD FillRing() AS VOID
+        DO WHILE _waiting:Count > 0 .AND. NextSlot(_tail) != _head
+            _keys[_tail] := _waiting:Dequeue()
+            _tail := NextSlot(_tail)
+        ENDDO
+    END METHOD
+
+    INTERNAL METHOD Enqueue(key AS BasicKeyStroke) AS VOID
+        Monitor.Enter(_gate)
+        TRY
+            _waiting:Enqueue(key)
+            FillRing()
+        FINALLY
+            Monitor.Exit(_gate)
+        END TRY
+    END METHOD
+
+    INTERNAL METHOD TryDequeue(key OUT BasicKeyStroke?) AS LOGIC
+        Monitor.Enter(_gate)
+        TRY
+            FillRing()
+            IF _head == _tail
+                key := NULL
+                RETURN FALSE
+            ENDIF
+            key := _keys[_head] ?? BasicKeyStroke{(BYTE)0}
+            _head := NextSlot(_head)
+            FillRing()
+            RETURN TRUE
+        FINALLY
+            Monitor.Exit(_gate)
+        END TRY
+    END METHOD
+
+    INTERNAL METHOD Clear() AS VOID
+        Monitor.Enter(_gate)
+        TRY
+            _head := _tail
+            _waiting:Clear()
+        FINALLY
+            Monitor.Exit(_gate)
+        END TRY
+    END METHOD
+
+    INTERNAL STATIC METHOD ContainsAddress(address AS INT) AS LOGIC
+        RETURN address >= 0x41A .AND. address <= 0x43D
+    END METHOD
+
+    INTERNAL METHOD ReadBiosByte(address AS INT) AS BYTE
+        Monitor.Enter(_gate)
+        TRY
+            SWITCH address
+            CASE 0x41A
+                RETURN (BYTE)(BufferOffset+_head*2)
+            CASE 0x41C
+                RETURN (BYTE)(BufferOffset+_tail*2)
+            CASE 0x41B
+            CASE 0x41D
+                RETURN 0
+            END SWITCH
+            VAR index := (address-0x41E)/2
+            VAR key := _keys[index]
+            IF key == NULL
+                RETURN 0
+            ENDIF
+            RETURN IIF((address & 1) == 0,key:CharacterCode,BiosScan(key))
+        FINALLY
+            Monitor.Exit(_gate)
+        END TRY
+    END METHOD
+
+    PRIVATE STATIC METHOD BiosScan(key AS BasicKeyStroke) AS BYTE
+        RETURN IIF(key:IsExtended,key:ExtendedCode,key:ScanCode)
+    END METHOD
+
+    INTERNAL METHOD WriteBiosByte(address AS INT, value AS BYTE) AS VOID
+        Monitor.Enter(_gate)
+        TRY
+            IF address == 0x41A .OR. address == 0x41C
+                IF value < BufferOffset .OR. value >= BufferOffset+Capacity*2 .OR. (value & 1) != 0
+                    RETURN
+                ENDIF
+                VAR index := (value-BufferOffset)/2
+                IF address == 0x41A
+                    _head := index
+                ELSE
+                    _tail := index
+                ENDIF
+                IF _head == _tail
+                    _waiting:Clear()
+                ENDIF
+                RETURN
+            ENDIF
+            IF address < 0x41E
+                RETURN
+            ENDIF
+            VAR slot := (address-0x41E)/2
+            VAR key := _keys[slot] ?? BasicKeyStroke{(BYTE)0}
+            VAR character := IIF((address & 1) == 0,value,key:CharacterCode)
+            VAR scan := IIF((address & 1) != 0,value,BiosScan(key))
+            _keys[slot] := BasicKeyStroke{character,scan,0}
+        FINALLY
+            Monitor.Exit(_gate)
+        END TRY
+    END METHOD
+END CLASS

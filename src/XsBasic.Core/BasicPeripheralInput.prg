@@ -127,6 +127,25 @@ PUBLIC SEALED CLASS BasicPeripheralInput
         END TRY
     END METHOD
 
+    INTERNAL METHOD CopyAxes(destination AS INT[]) AS VOID
+        Monitor.Enter(_gate)
+        TRY
+            Array.Copy(_axes,destination,_axes:Length)
+        FINALLY
+            Monitor.Exit(_gate)
+        END TRY
+    END METHOD
+
+    INTERNAL METHOD GamePortButtons() AS INT
+        Monitor.Enter(_gate)
+        TRY
+            // IBM Game Control Adapter: A1, A2, B1, B2 on bits 4–7.
+            RETURN IIF(_buttons[0],0,16) | IIF(_buttons[2],0,32) | IIF(_buttons[1],0,64) | IIF(_buttons[3],0,128)
+        FINALLY
+            Monitor.Exit(_gate)
+        END TRY
+    END METHOD
+
     INTERNAL METHOD TakeTriggerHit(button AS INT) AS LOGIC
         Monitor.Enter(_gate)
         TRY

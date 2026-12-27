@@ -77,8 +77,6 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         SWITCH address
         CASE 0x410
             value := (BYTE)IIF(_mode:Profile:IsMonochrome,0x30,IIF(Width == 40,0x10,0x20))
-        CASE 0x411
-            value := 0
         CASE 0x449
             value := (BYTE)BiosModeNumber()
         CASE 0x44A

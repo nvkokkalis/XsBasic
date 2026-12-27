@@ -138,7 +138,7 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form
         IF (modifiers & 1) != 0 .AND. shifts == 0
             shifts := 3
         ENDIF
-        RETURN (BYTE)((modifiers & 12) | shifts | IIF((GetKeyState(0x90) & 1) != 0,32,0) | IIF((GetKeyState(0x14) & 1) != 0,64,0) | IIF(extended,128,0))
+        RETURN (BYTE)((modifiers & 12) | shifts | IIF((GetKeyState(0x91) & 1) != 0,16,0) | IIF((GetKeyState(0x90) & 1) != 0,32,0) | IIF((GetKeyState(0x14) & 1) != 0,64,0) | IIF(extended,128,0))
     END METHOD
 
     PRIVATE METHOD PostPrintScreen(keyData AS Keys) AS LOGIC

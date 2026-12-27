@@ -37,7 +37,7 @@ INTERNAL SEALED CLASS TestConsoleEdit
     END CONSTRUCTOR
 END CLASS
 
-INTERNAL SEALED CLASS TestEditableConsole IMPLEMENTS IBasicKeySource, IBasicConsoleLineSource, IBasicEditableConsoleLineSource
+INTERNAL CLASS TestEditableConsole IMPLEMENTS IBasicKeySource, IBasicConsoleLineSource, IBasicEditableConsoleLineSource
     PRIVATE INITONLY _edits AS Queue<TestConsoleEdit>
 
     INTERNAL CONSTRUCTOR(edits AS TestConsoleEdit[])
@@ -78,9 +78,37 @@ INTERNAL SEALED CLASS TestEditableConsole IMPLEMENTS IBasicKeySource, IBasicCons
     END METHOD
 END CLASS
 
+INTERNAL SEALED CLASS TestBoundedConsole INHERIT TestEditableConsole IMPLEMENTS IBasicBoundedConsoleLineSource
+    INTERNAL CONSTRUCTOR(edits AS TestConsoleEdit[])
+        SUPER(edits)
+    END CONSTRUCTOR
+
+    PUBLIC METHOD ReadBoundedBody(initialText AS STRING, cursorOffset AS INT, maximumLength AS INT, cancellation AS CancellationToken, readKey AS Func<CancellationToken,BasicKeyStroke?>, suppressEnter AS LOGIC, keepCursorOnEnter AS LOGIC, update AS Action<STRING,INT>?, fits AS Func<STRING,LOGIC>) AS STRING
+        Assert.False(fits:Invoke(String{(CHAR)10,25}))
+        Assert.True(fits:Invoke(e"AB\nCD"))
+        RETURN SUPER:ReadEditedBody(initialText,cursorOffset,maximumLength,cancellation,readKey,suppressEnter,keepCursorOnEnter,update)
+    END METHOD
+END CLASS
+
 PUBLIC CLASS ReferenceTerminalFormTests
     PRIVATE STATIC METHOD Submit(session AS BasicSession, source AS STRING) AS VOID
         Assert.True(session:SubmitLine(source,CancellationToken.None),source)
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD PhysicalEditorReflectsLogicalLfAndUsesTheBasicScreenRowBudget() AS VOID
+        VAR keyboard := TestBoundedConsole{<TestConsoleEdit>{TestConsoleEdit{e"AB\nCD","",3}}}
+        USING VAR output := StringWriter{}
+        VAR terminal := BasicTextTerminal{TextReader.Null,output,BasicVideoProfile.Ega,keyboard,FALSE,NULL,FALSE,TRUE}
+        USING VAR session := BasicSession{terminal}
+        Submit(session,e"KEY OFF:CLS:LOCATE 1,1:LINE INPUT ;\"X\";A$")
+        Submit(session,e"IF A$<>\"AB\"+CHR$(10)+\"CD\" THEN ERROR 5")
+        Assert.Equal(2,terminal:CursorRow)
+        Assert.Equal(1,terminal:CursorColumn)
+        Assert.Equal(88,terminal:ScreenValue(1,1,FALSE))
+        Assert.Equal(66,terminal:ScreenValue(1,3,FALSE))
+        Assert.Equal(67,terminal:ScreenValue(2,1,FALSE))
+        Assert.Equal("X",output:ToString())
     END METHOD
 
     [Theory];

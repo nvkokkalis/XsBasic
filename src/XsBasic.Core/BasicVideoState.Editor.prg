@@ -49,26 +49,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
     END METHOD
 
     PRIVATE METHOD Layout(logicalLine AS BasicLogicalLine) AS List<BasicLineLayoutRow>
-        VAR rows := List<BasicLineLayoutRow>{}
-        VAR offset := 0
-        DO WHILE TRUE
-            VAR first := offset
-            DO WHILE offset < logicalLine:Bytes:Count .AND. offset-first < Width .AND. logicalLine:Bytes[offset] != 10
-                offset++
-            ENDDO
-            VAR length := offset-first
-            IF offset == logicalLine:Bytes:Count
-                rows:Add(BasicLineLayoutRow{first,length,BasicLineTerminator.EndOfLine})
-                EXIT
-            ENDIF
-            IF length < Width .AND. logicalLine:Bytes[offset] == 10
-                rows:Add(BasicLineLayoutRow{first,length,BasicLineTerminator.LineFeed})
-                offset++
-            ELSE
-                rows:Add(BasicLineLayoutRow{first,length,BasicLineTerminator.Wrap})
-            ENDIF
-        ENDDO
-        RETURN rows
+        RETURN BasicEditorLineLayout.BuildRows(logicalLine:Bytes,Width,0)
     END METHOD
 
     // Reflow only the edited logical line, moving the following physical

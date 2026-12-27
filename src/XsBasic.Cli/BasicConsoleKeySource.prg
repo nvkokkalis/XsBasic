@@ -22,7 +22,7 @@ END STRUCT
 // The physical console's line editor and keyboard functions share native
 // key records, including release and modifier state. Redirected streams use
 // BasicStreamKeySource and keep their original line-reading behavior.
-INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicConsoleLineSource, IBasicEditableConsoleLineSource, IDisposable
+INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicConsoleLineSource, IBasicBoundedConsoleLineSource, IDisposable
     PRIVATE INITONLY _gate := OBJECT{} AS OBJECT
     PRIVATE _repeated AS BasicKeyStroke?
     PRIVATE _repeatCount AS INT
@@ -164,17 +164,23 @@ INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicCo
     END METHOD
 
     PUBLIC METHOD ReadEditedBody(initialText AS STRING, cursorOffset AS INT, maximumLength AS INT, cancellation AS CancellationToken, readKey AS Func<CancellationToken,BasicKeyStroke?>, suppressEnter AS LOGIC, keepCursorOnEnter AS LOGIC, update AS Action<STRING,INT>?) AS STRING
+        RETURN ReadBoundedBody(initialText,cursorOffset,maximumLength,cancellation,readKey,suppressEnter,keepCursorOnEnter,update,{ body => TRUE })
+    END METHOD
+
+    PUBLIC METHOD ReadBoundedBody(initialText AS STRING, cursorOffset AS INT, maximumLength AS INT, cancellation AS CancellationToken, readKey AS Func<CancellationToken,BasicKeyStroke?>, suppressEnter AS LOGIC, keepCursorOnEnter AS LOGIC, update AS Action<STRING,INT>?, fits AS Func<STRING,LOGIC>) AS STRING
         VAR text := StringBuilder{initialText}
         LOCAL cursor := cursorOffset AS INT
         LOCAL displayed := 0 AS INT
         LOCAL insertMode := FALSE AS LOGIC
         VAR interactiveOutput := _screen != NULL .OR. !Console.IsOutputRedirected
         VAR origin := IIF(interactiveOutput,CursorPosition(),0)
+        VAR width := BufferWidth()
+        VAR layout := BasicEditorLineLayout{initialText,width,origin%width}
         VAR previousControlMode := Console.TreatControlCAsInput
         Console.TreatControlCAsInput := TRUE
         TRY
             IF interactiveOutput
-                RedrawBody(text,cursor,REF origin,REF displayed)
+                RedrawBody(layout,cursor,REF origin,REF displayed)
             ENDIF
             update?:Invoke(text:ToString(),cursor)
             DO WHILE TRUE
@@ -182,6 +188,15 @@ INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicCo
                 cancellation.ThrowIfCancellationRequested()
                 IF key == NULL
                     RETURN text:ToString()
+                ENDIF
+                VAR previousText := text:ToString()
+                VAR previousCursor := cursor
+                VAR currentWidth := BufferWidth()
+                IF currentWidth != width
+                    width := currentWidth
+                    VAR resized := BasicEditorLineLayout{previousText,width,Math.Min(layout:FirstColumn,width-1)}
+                    origin := IIF(interactiveOutput,Math.Max(0,CursorPosition()-resized:CellOffset(cursor)),0)
+                    layout := BasicEditorLineLayout{previousText,width,origin%width}
                 ENDIF
                 VAR code := BasicKeyMap.EditorCode(key)
                 SWITCH code
@@ -193,7 +208,7 @@ INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicCo
                     ENDIF
                     update?:Invoke(text:ToString(),cursor)
                     IF interactiveOutput
-                        PositionCursor(origin+cursor)
+                        PositionBodyCursor(layout,cursor,origin)
                         IF !suppressEnter
                             WriteScreen(Environment.NewLine)
                         ENDIF
@@ -212,10 +227,10 @@ INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicCo
                     cursor := Math.Min(text:Length,cursor+1)
                     insertMode := FALSE
                 CASE 30 // Up within the console line body
-                    cursor := Math.Max(0,cursor-BufferWidth())
+                    cursor := layout:OffsetAtCell(layout:CellOffset(cursor)-width)
                     insertMode := FALSE
                 CASE 31 // Down
-                    cursor := Math.Min(text:Length,cursor+BufferWidth())
+                    cursor := layout:OffsetAtCell(layout:CellOffset(cursor)+width)
                     insertMode := FALSE
                 CASE 2 // Ctrl+Left
                     cursor := PreviousWord(text,cursor)
@@ -237,6 +252,8 @@ INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicCo
                     cursor := 0
                     insertMode := FALSE
                 CASE 5
+                    text:Length := cursor
+                    insertMode := FALSE
                 CASE 26
                     text:Length := cursor
                 CASE 127
@@ -245,17 +262,39 @@ INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicCo
                     ENDIF
                 CASE 23
                     text:Remove(cursor,NextWord(text,cursor)-cursor)
+                CASE 7
+                    // BasicTextTerminal delivers the bell to the session.
+                    insertMode := FALSE
                 CASE 9
-                    VAR column := IIF(interactiveOutput,(origin+cursor)%BufferWidth(),cursor)
-                    VAR target := Math.Min(maximumLength,cursor+8-column%8)
-                    IF target > text:Length
-                        text:Append(' ',target-text:Length)
+                    VAR spaces := 8-layout:ColumnAt(cursor)%8
+                    IF insertMode
+                        VAR count := Math.Max(0,Math.Min(spaces,maximumLength-text:Length))
+                        text:Insert(cursor,String{' ',count})
+                        cursor += count
+                    ELSE
+                        VAR target := layout:CellOffset(cursor)+spaces
+                        IF target > layout:DisplayCells:Length
+                            VAR count := Math.Max(0,Math.Min(target-layout:DisplayCells:Length,maximumLength-text:Length))
+                            text:Append(' ',count)
+                            cursor := text:Length
+                        ELSE
+                            cursor := layout:OffsetAtCell(target)
+                        ENDIF
                     ENDIF
-                    cursor := target
+                CASE 10
+                    VAR physicalEnd := layout:PhysicalEnd(cursor)
+                    VAR splitLine := insertMode .AND. cursor < physicalEnd
+                    VAR following := IIF(splitLine,cursor,physicalEnd)
+                    IF !splitLine .AND. following < text:Length .AND. text[following] == (CHAR)10
+                        cursor := following+1
+                    ELSEIF text:Length < maximumLength
+                        text:Insert(following,(CHAR)10)
+                        cursor := following+1
+                    ENDIF
                 OTHERWISE
                     IF code >= 32
                         VAR character := BasicText.Decode(<BYTE>{(BYTE)code})
-                        IF !insertMode .AND. cursor < text:Length
+                        IF !insertMode .AND. cursor < text:Length .AND. text[cursor] != (CHAR)10
                             text[cursor] := character[0]
                             cursor++
                         ELSEIF text:Length < maximumLength
@@ -264,8 +303,18 @@ INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicCo
                         ENDIF
                     ENDIF
                 END SWITCH
+                VAR candidate := text:ToString()
+                IF candidate != previousText
+                    VAR updated := BasicEditorLineLayout{candidate,width,origin%width}
+                    IF !fits:Invoke(candidate) .OR. (interactiveOutput .AND. updated:DisplayCells:Length >= BufferHeight()*width-updated:FirstColumn)
+                        text:Clear():Append(previousText)
+                        cursor := previousCursor
+                    ELSE
+                        layout := updated
+                    ENDIF
+                ENDIF
                 IF interactiveOutput
-                    RedrawBody(text,cursor,REF origin,REF displayed)
+                    RedrawBody(layout,cursor,REF origin,REF displayed)
                 ENDIF
                 update?:Invoke(text:ToString(),cursor)
             ENDDO
@@ -274,16 +323,23 @@ INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicCo
         END TRY
     END METHOD
 
-    PRIVATE METHOD RedrawBody(text AS StringBuilder, cursor AS INT, origin REF INT, displayed REF INT) AS VOID
-        VAR width := BufferWidth()
-        VAR length := Math.Max(displayed,text:Length)
+    PRIVATE METHOD RedrawBody(layout AS BasicEditorLineLayout, cursor AS INT, origin REF INT, displayed REF INT) AS VOID
+        VAR width := layout:Width
+        VAR length := Math.Max(displayed,layout:DisplayCells:Length)
         PositionCursor(origin)
-        WriteScreen(text:ToString()+String{' ',length-text:Length})
-        VAR height := IIF(_screen == NULL,Console.BufferHeight,(INT)_screen:BufferInfo():Size:Y)
-        VAR overflowRows := Math.Max(0,(origin+length)/width-height+1)
-        origin := Math.Max(0,origin-overflowRows*width)
-        PositionCursor(origin+cursor)
-        displayed := text:Length
+        WriteScreen(layout:DisplayCells+String{' ',length-layout:DisplayCells:Length})
+        VAR overflowRows := Math.Max(0,(origin+length)/width-BufferHeight()+1)
+        origin := Math.Max(layout:FirstColumn,origin-overflowRows*width)
+        PositionBodyCursor(layout,cursor,origin)
+        displayed := layout:DisplayCells:Length
+    END METHOD
+
+    PRIVATE METHOD PositionBodyCursor(layout AS BasicEditorLineLayout, cursor AS INT, origin AS INT) AS VOID
+        PositionCursor(Math.Min(origin+layout:CellOffset(cursor),BufferHeight()*layout:Width-1))
+    END METHOD
+
+    PRIVATE METHOD BufferHeight() AS INT
+        RETURN IIF(_screen == NULL,Console.BufferHeight,(INT)_screen:BufferInfo():Size:Y)
     END METHOD
 
     PRIVATE METHOD BufferWidth() AS INT

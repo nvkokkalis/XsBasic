@@ -69,6 +69,13 @@ PUBLIC INTERFACE IBasicEditableConsoleLineSource
     METHOD ReadEditedBody(initialText AS STRING, cursorOffset AS INT, maximumLength AS INT, cancellation AS CancellationToken, readKey AS Func<CancellationToken,BasicKeyStroke?>, suppressEnter AS LOGIC, keepCursorOnEnter AS LOGIC, update AS Action<STRING,INT>?) AS STRING
 END INTERFACE
 
+// A host with multiline body editing can check the BASIC screen's row
+// budget before accepting a change. Existing editable hosts retain their
+// line-source contract.
+PUBLIC INTERFACE IBasicBoundedConsoleLineSource INHERIT IBasicEditableConsoleLineSource
+    METHOD ReadBoundedBody(initialText AS STRING, cursorOffset AS INT, maximumLength AS INT, cancellation AS CancellationToken, readKey AS Func<CancellationToken,BasicKeyStroke?>, suppressEnter AS LOGIC, keepCursorOnEnter AS LOGIC, update AS Action<STRING,INT>?, fits AS Func<STRING,LOGIC>) AS STRING
+END INTERFACE
+
 // A host posts keys without waiting. The interpreter is the sole consumer.
 PUBLIC SEALED CLASS BasicKeyboardQueue IMPLEMENTS IBasicKeySource, IDisposable
     PRIVATE INITONLY _keys := BlockingCollection<BasicKeyStroke>{} AS BlockingCollection<BasicKeyStroke>

@@ -2697,12 +2697,15 @@
             "XsBasic.Tests.ScreenEditorTests.OverwriteLineFeedAppendsAtThePhysicalRowEnd",
             "XsBasic.Tests.ScreenEditorTests.InsertLineFeedSplitsTheExistingTextAndOverwriteReusesIt",
             "XsBasic.Tests.ScreenEditorTests.FullRowLineFeedKeepsItsOwnTerminatorRow",
-            "XsBasic.Tests.ScreenEditorTests.EditorBellResetsInsertMode"
+            "XsBasic.Tests.ScreenEditorTests.EditorBellResetsInsertMode",
+            "XsBasic.Tests.ScreenEditorTests.PhysicalBodyLayoutMapsSoftLineFeedsAndPromptColumns",
+            "XsBasic.Tests.ScreenEditorTests.PhysicalBodyLayoutWrapsAFullRowBeforeItsLineFeedCell"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #EDIT",
             "SCNEDT EDIT/ERREDT",
-            "SCNDRV LFEED/LFWRAP/CTLITB logical row editing"
+            "SCNDRV LFEED/LFWRAP/CTLITB logical row editing",
+            "Shared physical body layout follows SCNDRV LF terminator framing"
           ]
         },
         {
@@ -2715,12 +2718,15 @@
             "XsBasic.Tests.ScreenEditorTests.OverwriteLineFeedAppendsAtThePhysicalRowEnd",
             "XsBasic.Tests.ScreenEditorTests.InsertLineFeedSplitsTheExistingTextAndOverwriteReusesIt",
             "XsBasic.Tests.ScreenEditorTests.FullRowLineFeedKeepsItsOwnTerminatorRow",
-            "XsBasic.Tests.ScreenEditorTests.EditorBellResetsInsertMode"
+            "XsBasic.Tests.ScreenEditorTests.EditorBellResetsInsertMode",
+            "XsBasic.Tests.ScreenEditorTests.PhysicalBodyLayoutMapsSoftLineFeedsAndPromptColumns",
+            "XsBasic.Tests.ScreenEditorTests.PhysicalBodyLayoutWrapsAFullRowBeforeItsLineFeedCell"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #EDIT",
             "SCNEDT EDIT/ERREDT",
-            "SCNDRV LFEED/LFWRAP/CTLITB logical row editing"
+            "SCNDRV LFEED/LFWRAP/CTLITB logical row editing",
+            "Shared physical body layout follows SCNDRV LF terminator framing"
           ]
         }
       ]
@@ -3526,12 +3532,14 @@
             "XsBasic.Tests.InputTests.LineInputPreservesWhitespaceAndSeparators",
             "XsBasic.Tests.ReferenceTerminalFormTests.InputPromptSeparatorAndLeadingSemicolonForms",
             "XsBasic.Tests.ScreenEditorTests.InsertTabMovesFollowingTextAndPreservesTheInputPrompt",
-            "XsBasic.Tests.ScreenEditorTests.OverwriteLineFeedAppendsAtThePhysicalRowEnd"
+            "XsBasic.Tests.ScreenEditorTests.OverwriteLineFeedAppendsAtThePhysicalRowEnd",
+            "XsBasic.Tests.ReferenceTerminalFormTests.PhysicalEditorReflectsLogicalLfAndUsesTheBasicScreenRowBudget"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LINE-INPUT",
             "GWMAIN QINLIN; later reference LINE INPUT",
-            "SCNDRV LTABIL and LFED30; Microsoft screen editor guide section 4.3"
+            "SCNDRV LTABIL and LFED30; Microsoft screen editor guide section 4.3",
+            "SCNEDT INLRET and the shared logical-row budget for console editing"
           ]
         },
         {
@@ -3541,12 +3549,14 @@
             "XsBasic.Tests.InputTests.LineInputPreservesWhitespaceAndSeparators",
             "XsBasic.Tests.ReferenceTerminalFormTests.InputPromptSeparatorAndLeadingSemicolonForms",
             "XsBasic.Tests.ScreenEditorTests.InsertTabMovesFollowingTextAndPreservesTheInputPrompt",
-            "XsBasic.Tests.ScreenEditorTests.OverwriteLineFeedAppendsAtThePhysicalRowEnd"
+            "XsBasic.Tests.ScreenEditorTests.OverwriteLineFeedAppendsAtThePhysicalRowEnd",
+            "XsBasic.Tests.ReferenceTerminalFormTests.PhysicalEditorReflectsLogicalLfAndUsesTheBasicScreenRowBudget"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LINE-INPUT",
             "GWMAIN QINLIN; later reference LINE INPUT",
-            "SCNDRV LTABIL and LFED30; Microsoft screen editor guide section 4.3"
+            "SCNDRV LTABIL and LFED30; Microsoft screen editor guide section 4.3",
+            "SCNEDT INLRET and the shared logical-row budget for console editing"
           ]
         }
       ]

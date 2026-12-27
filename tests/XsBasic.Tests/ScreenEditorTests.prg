@@ -6,6 +6,32 @@ USING XsBasic.Core
 NAMESPACE XsBasic.Tests
 
 PUBLIC CLASS ScreenEditorTests
+    [Fact];
+    PUBLIC METHOD PhysicalBodyLayoutMapsSoftLineFeedsAndPromptColumns() AS VOID
+        VAR layout := BasicEditorLineLayout{e"ABC\nDE",10,2}
+        Assert.Equal("ABC     DE",layout:DisplayCells)
+        Assert.Equal(2,layout:RowCount)
+        Assert.Equal(3,layout:CellOffset(3))
+        Assert.Equal(8,layout:CellOffset(4))
+        Assert.Equal(0,layout:ColumnAt(4))
+        Assert.Equal(3,layout:PhysicalEnd(1))
+        Assert.Equal(6,layout:PhysicalEnd(4))
+        Assert.Equal(3,layout:OffsetAtCell(7))
+        Assert.Equal(4,layout:OffsetAtCell(8))
+        Assert.Equal(6,layout:OffsetAtCell(100))
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD PhysicalBodyLayoutWrapsAFullRowBeforeItsLineFeedCell() AS VOID
+        VAR layout := BasicEditorLineLayout{e"ABC\nZ",5,2}
+        Assert.Equal("ABC     Z",layout:DisplayCells)
+        Assert.Equal(3,layout:RowCount)
+        Assert.Equal(3,layout:CellOffset(3))
+        Assert.Equal(8,layout:CellOffset(4))
+        Assert.Equal(3,layout:PhysicalEnd(3))
+        Assert.Equal(3,layout:OffsetAtCell(4))
+    END METHOD
+
     [Theory];
     [InlineData(0,40)];
     [InlineData(0,80)];

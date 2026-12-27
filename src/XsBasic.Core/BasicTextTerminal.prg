@@ -220,16 +220,32 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
         cursorOffset := Math.Clamp(cursorOffset,0,initialText:Length)
         _video:SetEditorActive(TRUE)
         TRY
-            IF _editableConsoleLines != NULL
-                RETURN _editableConsoleLines:ReadEditedBody(initialText,cursorOffset,limit,cancellation,{ token => _keyboard:ReadEditorKey(token) },suppressEnter,keepCursorOnEnter,{ body, cursor => ReflectConsoleBody(line,prefixLength,body,cursor) })
+            VAR bounded := _editableConsoleLines ASTYPE IBasicBoundedConsoleLineSource
+            IF bounded != NULL
+                VAR prefix := BasicText.Decode(line:Bytes:GetRange(0,prefixLength):ToArray())
+                VAR rows := BottomRow-TopRow+1
+                RETURN bounded:ReadBoundedBody(initialText,cursorOffset,limit,cancellation,SELF:ReadPhysicalEditorKey,;
+                    suppressEnter,keepCursorOnEnter,{ body, cursor => ReflectConsoleBody(line,prefixLength,body,cursor) },;
+                    { body => BasicEditorLineLayout.BuildRows(BasicText.Encode(prefix+body),Width,0):Count <= rows })
             ENDIF
-            VAR body := _consoleLines:ReadBody(limit,cancellation,{ token => _keyboard:ReadEditorKey(token) },suppressEnter)
+            IF _editableConsoleLines != NULL
+                RETURN _editableConsoleLines:ReadEditedBody(initialText,cursorOffset,limit,cancellation,SELF:ReadPhysicalEditorKey,suppressEnter,keepCursorOnEnter,{ body, cursor => ReflectConsoleBody(line,prefixLength,body,cursor) })
+            ENDIF
+            VAR body := _consoleLines:ReadBody(limit,cancellation,SELF:ReadPhysicalEditorKey,suppressEnter)
             ReflectConsoleBody(line,prefixLength,body,body:Length)
             RETURN body
         FINALLY
             _video:SetEditorActive(FALSE)
             PublishSnapshot(TRUE)
         END TRY
+    END METHOD
+
+    PRIVATE METHOD ReadPhysicalEditorKey(cancellation AS CancellationToken) AS BasicKeyStroke?
+        VAR key := _keyboard:ReadEditorKey(cancellation)
+        IF key != NULL .AND. BasicKeyMap.EditorCode(key) == 7
+            _video:RingBell()
+        ENDIF
+        RETURN key
     END METHOD
 
     PRIVATE METHOD ReflectConsoleBody(line AS BasicLogicalLine, prefixLength AS INT, body AS STRING, cursor AS INT) AS VOID

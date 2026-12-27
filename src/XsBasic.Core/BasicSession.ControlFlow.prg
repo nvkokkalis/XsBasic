@@ -43,6 +43,7 @@ PUBLIC PARTIAL CLASS BasicSession
         UNTIL !parser:Match(",")
         IF selector >= 1 .AND. selector <= targets:Count
             IF subroutine
+                RequireStack(6)
                 _returns:Push(BasicAddress{_lineNumber,parser:Position})
             ENDIF
             JumpLine(targets[selector-1])
@@ -107,6 +108,7 @@ PUBLIC PARTIAL CLASS BasicSession
 
     PRIVATE METHOD BeginFor(parser AS BasicParser) AS VOID
         VAR name := _variables:Key(ReadVariableName(parser))
+        _variables:EnsureReference(BasicVariableReference{name,Array.Empty<INT>()})
         VAR kind := _variables:GetValue(name):Kind
         IF kind != '%' .AND. kind != '!'
             THROW BasicRuntimeException{"Type mismatch"}
@@ -134,6 +136,7 @@ PUBLIC PARTIAL CLASS BasicSession
                 EXIT
             ENDIF
         NEXT
+        RequireStack(16)
         _forLoops:Add(BasicForFrame{name,limit,increment,body})
     END METHOD
 
@@ -180,6 +183,7 @@ PUBLIC PARTIAL CLASS BasicSession
         VAR truth := parser:Expression(1):Numeric() != 0
         RequireEnd(parser)
         IF truth
+            RequireStack(8)
             _whileLoops:Add(BasicWhileFrame{BasicAddress{_lineNumber,statementStart},closing})
         ELSE
             _destination := AfterStatement(closing)

@@ -34,6 +34,7 @@ INTERNAL STATIC CLASS BasicOutputFormatter
                     device:NewLine()
                 ENDIF
                 device:WriteText(formatted)
+                parser:ReleaseTemporary(value)
                 trailing := FALSE
             ENDIF
         ENDDO
@@ -79,6 +80,7 @@ INTERNAL STATIC CLASS BasicOutputFormatter
             ELSE
                 device:WriteText(value:NumberText():TrimStart(' '))
             ENDIF
+            parser:ReleaseTemporary(value)
             first := FALSE
             IF !parser:Match(",") .AND. !parser:Match(";")
                 EXIT

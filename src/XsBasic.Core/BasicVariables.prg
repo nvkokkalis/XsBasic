@@ -3,28 +3,33 @@ USING System.Collections.Generic
 NAMESPACE XsBasic.Core
 
 PUBLIC CLASS BasicVariables
-    PRIVATE INITONLY _values := Dictionary<STRING,BasicValue>{StringComparer.OrdinalIgnoreCase} AS Dictionary<STRING,BasicValue>
-    PRIVATE INITONLY _arrays := Dictionary<STRING,BasicArrayStorage>{StringComparer.OrdinalIgnoreCase} AS Dictionary<STRING,BasicArrayStorage>
+    // Reserve ten transient descriptors in the interpreter work area.
+    PRIVATE CONST TemporaryStart := 0x0D00 AS INT
+    PRIVATE INITONLY _temporaries := BasicValue[]{10} AS BasicValue[]
+    INTERNAL PROPERTY Memory AS BasicDataSegment AUTO GET := BasicDataSegment{}
+    PRIVATE _scalars := Dictionary<STRING,INT>{StringComparer.OrdinalIgnoreCase} AS Dictionary<STRING,INT>
+    PRIVATE _arrays := Dictionary<STRING,BasicArrayStorage>{StringComparer.OrdinalIgnoreCase} AS Dictionary<STRING,BasicArrayStorage>
     PRIVATE INITONLY _defaults := <CHAR>{'!','!','!','!','!','!','!','!','!','!','!','!','!','!','!','!','!','!','!','!','!','!','!','!','!','!'} AS CHAR[]
     PRIVATE _arrayBase AS INT
     PRIVATE _baseLocked AS LOGIC
+    PRIVATE _storageDirty AS LOGIC
 
     INTERNAL METHOD Key(name AS STRING) AS STRING
         IF name:Length == 0
-            THROW BasicRuntimeException{"Syntax error"}
+            THROW BasicRuntimeException{2}
         ENDIF
         VAR first := Char.ToUpperInvariant(name[0])
         IF first < 'A' .OR. first > 'Z'
-            THROW BasicRuntimeException{"Syntax error"}
+            THROW BasicRuntimeException{2}
         ENDIF
         VAR suffix := IIF("$%!#":Contains(name[name:Length-1]),name[name:Length-1],_defaults[(INT)first-(INT)'A'])
         VAR bare := name:TrimEnd('$','%','!','#')
-        RETURN bare:Substring(0,Math.Min(40,bare:Length))+suffix:ToString()
+        RETURN bare:Substring(0,Math.Min(40,bare:Length)):ToUpperInvariant()+suffix:ToString()
     END METHOD
 
     PUBLIC METHOD DefineType(first AS CHAR, last AS CHAR, kind AS CHAR) AS VOID
         IF first < 'A' .OR. last > 'Z' .OR. first > last
-            THROW BasicRuntimeException{"Syntax error"}
+            THROW BasicRuntimeException{2}
         ENDIF
         FOR VAR index := (INT)first-(INT)'A' UPTO (INT)last-(INT)'A'
             _defaults[index] := kind
@@ -33,10 +38,10 @@ PUBLIC CLASS BasicVariables
 
     PUBLIC METHOD OptionBase(lower AS INT) AS VOID
         IF lower != 0 .AND. lower != 1
-            THROW BasicRuntimeException{"Syntax error"}
+            THROW BasicRuntimeException{2}
         ENDIF
         IF _baseLocked .AND. lower != _arrayBase
-            THROW BasicRuntimeException{"Duplicate definition"}
+            THROW BasicRuntimeException{10}
         ENDIF
         _arrayBase := lower
         _baseLocked := TRUE
@@ -47,15 +52,18 @@ PUBLIC CLASS BasicVariables
     END METHOD
 
     PUBLIC METHOD GetValue(reference AS BasicVariableReference) AS BasicValue
+        RefreshStorage()
         VAR k := Key(reference:Name)
+        VAR kind := k[k:Length-1]
         IF reference:Indices:Length > 0
             RETURN ResolveArray(k,reference:Indices:Length):GetValue(reference:Indices)
         ENDIF
-        IF !_values:TryGetValue(k,OUT VAR value)
-            value := IIF(k:EndsWith("$"),BasicValue{""},BasicValue{0,k[k:Length-1]})
-            _values[k] := value
+        IF _scalars:TryGetValue(k,OUT VAR address)
+            RETURN Memory:ReadValue(address,kind)
         ENDIF
-        RETURN value
+        // BIPTRG SMKVAR/FINZER: evaluating an undefined scalar returns zero
+        // or the empty string without creating a variable-table entry.
+        RETURN IIF(kind == '$',BasicValue{""},BasicValue{0,kind})
     END METHOD
 
     PUBLIC METHOD SetValue(name AS STRING, value AS BasicValue) AS VOID
@@ -65,20 +73,53 @@ PUBLIC CLASS BasicVariables
     PUBLIC METHOD SetValue(reference AS BasicVariableReference, value AS BasicValue) AS VOID
         VAR k := Key(reference:Name)
         VAR kind := k[k:Length-1]
-        LOCAL converted AS BasicValue
+        VAR address := AddressOf(reference,TRUE)
         IF kind == '$'
-            IF value:Kind != '$'
-                THROW BasicRuntimeException{"Type mismatch"}
+            value:StringValue()
+            VAR slot := Array.IndexOf(_temporaries,value)
+            IF slot >= 0
+                VAR descriptor := TemporaryStart+slot*3
+                // LET transfers a temporary string instead of duplicating it.
+                Array.Copy(Memory:Bytes,descriptor,Memory:Bytes,address,3)
+                _temporaries[slot] := NULL
+                Array.Clear(Memory:Bytes,descriptor,3)
+            ELSE
+                Memory:WriteValue(address,kind,value,StringDescriptors())
             ENDIF
-            converted := value
         ELSE
-            converted := BasicArithmetic.NumberValue(value,kind)
+            Memory:WriteValue(address,kind,value,NULL)
         ENDIF
+    END METHOD
+
+    INTERNAL METHOD EnsureReference(reference AS BasicVariableReference) AS VOID
+        AddressOf(reference,TRUE)
+    END METHOD
+
+    INTERNAL METHOD Pointer(reference AS BasicVariableReference) AS INT
+        RETURN AddressOf(reference,FALSE)
+    END METHOD
+
+    PRIVATE METHOD AddressOf(reference AS BasicVariableReference, allocateScalar AS LOGIC) AS INT
+        RefreshStorage()
+        VAR k := Key(reference:Name)
         IF reference:Indices:Length > 0
-            ResolveArray(k,reference:Indices:Length):SetValue(reference:Indices,converted)
-        ELSE
-            _values[k] := converted
+            VAR storage := ResolveArray(k,reference:Indices:Length)
+            RETURN storage:DataAddress+storage:Offset(reference:Indices)
         ENDIF
+        IF _scalars:TryGetValue(k,OUT VAR address)
+            RETURN address
+        ENDIF
+        IF !allocateScalar
+            THROW BasicRuntimeException{5}
+        ENDIF
+        VAR header := BasicVariableLayout.NameHeader(k)
+        VAR size := BasicValueBytes.Size(k[k:Length-1])
+        address := Memory:AllocateScalar(header,size,StringDescriptors())
+        FOREACH storage AS BasicArrayStorage IN _arrays:Values
+            storage:Relocate(header:Length+size)
+        NEXT
+        _scalars:Add(k,address)
+        RETURN address
     END METHOD
 
     PRIVATE METHOD ResolveArray(k AS STRING, rank AS INT) AS BasicArrayStorage
@@ -92,6 +133,7 @@ PUBLIC CLASS BasicVariables
     END METHOD
 
     INTERNAL METHOD ExistingArray(name AS STRING) AS BasicArrayStorage
+        RefreshStorage()
         IF !_arrays:TryGetValue(Key(name),OUT VAR storage)
             THROW BasicRuntimeException{5}
         ENDIF
@@ -99,41 +141,180 @@ PUBLIC CLASS BasicVariables
     END METHOD
 
     PUBLIC METHOD Dimension(reference AS BasicVariableReference) AS VOID
+        RefreshStorage()
         IF reference:Indices:Length == 0
+            EnsureReference(reference)
             RETURN
         ENDIF
         VAR k := Key(reference:Name)
         IF _arrays:ContainsKey(k)
-            THROW BasicRuntimeException{"Duplicate definition"}
+            THROW BasicRuntimeException{10}
         ENDIF
-        _arrays[k] := BasicArrayStorage{reference:Indices,_arrayBase,k[k:Length-1]}
+        VAR kind := k[k:Length-1]
+        VAR payloadSize := BasicArrayStorage.CalculateSize(reference:Indices,_arrayBase,kind)
+        VAR header := BasicVariableLayout.ArrayHeader(k,reference:Indices,_arrayBase,payloadSize)
+        VAR start := Memory:AllocateArray(header,payloadSize,StringDescriptors())
+        _arrays.Add(k,BasicArrayStorage{Memory,start,start+header:Length,reference:Indices,_arrayBase,kind})
         _baseLocked := TRUE
     END METHOD
 
     PUBLIC METHOD Erase(name AS STRING) AS VOID
-        IF !_arrays:Remove(Key(name))
-            THROW BasicRuntimeException{"Illegal function call"}
-        ENDIF
+        VAR storage := ExistingArray(name)
+        VAR start := storage:RecordAddress
+        VAR count := storage:RecordLength
+        Memory:EraseArray(start,count)
+        _arrays:Remove(Key(name))
+        FOREACH following AS BasicArrayStorage IN _arrays:Values
+            IF following:RecordAddress > start
+                following:Relocate(-count)
+            ENDIF
+        NEXT
     END METHOD
 
     PUBLIC METHOD Swap(left AS BasicVariableReference, right AS BasicVariableReference) AS VOID
-        VAR k := Key(right:Name)
-        VAR existed := IIF(right:Indices:Length > 0,_arrays:ContainsKey(k),_values:ContainsKey(k))
-        VAR first := GetValue(left)
-        VAR second := GetValue(right)
-        IF !existed
-            THROW BasicRuntimeException{"Illegal function call"}
+        VAR firstAddress := AddressOf(left,TRUE)
+        VAR previousScalarEnd := Memory:ScalarEnd
+        VAR secondAddress := AddressOf(right,TRUE)
+        VAR firstKey := Key(left:Name)
+        VAR secondKey := Key(right:Name)
+        VAR kind := firstKey[firstKey:Length-1]
+        IF kind != secondKey[secondKey:Length-1]
+            THROW BasicRuntimeException{13}
         ENDIF
-        IF first:Kind != second:Kind
-            THROW BasicRuntimeException{"Type mismatch"}
+        // BIMISC SWAP rejects creation of the second scalar (ARYTAB moved).
+        IF previousScalarEnd != Memory:ScalarEnd
+            THROW BasicRuntimeException{5}
         ENDIF
-        SetValue(left,second)
-        SetValue(right,first)
+        VAR size := BasicValueBytes.Size(kind)
+        VAR saved := BYTE[]{size}
+        Array.Copy(Memory:Bytes,firstAddress,saved,0,size)
+        Array.Copy(Memory:Bytes,secondAddress,Memory:Bytes,firstAddress,size)
+        Array.Copy(saved,0,Memory:Bytes,secondAddress,size)
+    END METHOD
+
+    INTERNAL METHOD FreeMemory(collect AS LOGIC) AS INT
+        IF collect
+            Memory:CollectStrings(StringDescriptors())
+        ENDIF
+        RETURN Memory:FreeBytes
+    END METHOD
+
+    INTERNAL METHOD MaterializeTemporary(value AS BasicValue) AS BasicValue
+        IF value:Kind != '$' .OR. value:ProgramStringAddress >= 0 .OR. value:Text:Length == 0 .OR. Array.IndexOf(_temporaries,value) >= 0
+            RETURN value
+        ENDIF
+        VAR slot := Array.IndexOf<BasicValue>(_temporaries,NULL)
+        IF slot < 0
+            THROW BasicRuntimeException{16}
+        ENDIF
+        Memory:WriteValue(TemporaryStart+slot*3,'$',value,StringDescriptors())
+        _temporaries[slot] := value
+        RETURN value
+    END METHOD
+
+    INTERNAL METHOD ReleaseTemporary(value AS BasicValue) AS VOID
+        VAR slot := Array.IndexOf(_temporaries,value)
+        IF slot >= 0
+            Memory:ReleaseTemporary(TemporaryStart+slot*3)
+            _temporaries[slot] := NULL
+        ENDIF
+    END METHOD
+
+    INTERNAL METHOD ReleaseTemporaries() AS VOID
+        // Release the lowest-addressed live allocation first so consecutive
+        // transient strings can all be reclaimed without garbage collection.
+        VAR slots := List<INT>{}
+        FOR VAR index := 0 UPTO _temporaries:Length-1
+            IF _temporaries[index] != NULL
+                slots:Add(index)
+            ENDIF
+        NEXT
+        slots:Sort({ left,right => BasicValueBytes.ReadWord(Memory:Bytes,TemporaryStart+left*3+1)-BasicValueBytes.ReadWord(Memory:Bytes,TemporaryStart+right*3+1) })
+        FOREACH slot AS INT IN slots
+            ReleaseTemporary(_temporaries[slot])
+        NEXT
+    END METHOD
+
+    PRIVATE METHOD StringDescriptors() AS List<INT>
+        RefreshStorage()
+        VAR descriptors := List<INT>{}
+        FOR VAR slot := 0 UPTO _temporaries:Length-1
+            IF _temporaries[slot] != NULL
+                descriptors:Add(TemporaryStart+slot*3)
+            ENDIF
+        NEXT
+        FOREACH entry AS KeyValuePair<STRING,INT> IN _scalars
+            IF entry.Key:EndsWith('$')
+                descriptors:Add(entry.Value)
+            ENDIF
+        NEXT
+        FOREACH storage AS BasicArrayStorage IN _arrays:Values
+            IF storage:Kind == '$'
+                FOR VAR offset := 0 UPTO storage:ByteLength-1 STEP 3
+                    descriptors:Add(storage:DataAddress+offset)
+                NEXT
+            ENDIF
+        NEXT
+        RETURN descriptors
+    END METHOD
+
+    // Guest writes can change the name or dimension bytes, so address lookup
+    // treats the table indexes as derived metadata. A damaged table remains
+    // inspectable and repairable through guest memory, or can be cleared.
+    INTERNAL METHOD MemoryWritten(offset AS INT) AS VOID
+        IF offset >= Memory:ProgramEnd .AND. offset < Memory:ArrayEnd
+            _storageDirty := TRUE
+        ENDIF
+    END METHOD
+
+    PRIVATE METHOD RefreshStorage() AS VOID
+        IF !_storageDirty
+            RETURN
+        ENDIF
+        VAR scalars := Dictionary<STRING,INT>{StringComparer.OrdinalIgnoreCase}
+        VAR arrays := Dictionary<STRING,BasicArrayStorage>{StringComparer.OrdinalIgnoreCase}
+        VAR bytes := Memory:Bytes
+        VAR address := Memory:ProgramEnd
+        DO WHILE address < Memory:ScalarEnd
+            VAR k := BasicVariableLayout.ReadName(bytes,address,Memory:ScalarEnd,OUT VAR valueAddress)
+            address := valueAddress+BasicValueBytes.Size(k[k:Length-1])
+            IF address > Memory:ScalarEnd .OR. !scalars:TryAdd(k,valueAddress)
+                THROW BasicRuntimeException{5}
+            ENDIF
+        ENDDO
+        DO WHILE address < Memory:ArrayEnd
+            VAR k := BasicVariableLayout.ReadName(bytes,address,Memory:ArrayEnd,OUT VAR sizeAddress)
+            IF sizeAddress > Memory:ArrayEnd-3
+                THROW BasicRuntimeException{5}
+            ENDIF
+            VAR following := sizeAddress+2+BasicValueBytes.ReadWord(bytes,sizeAddress)
+            VAR rank := (INT)bytes[sizeAddress+2]
+            VAR dataAddress := sizeAddress+3+2*rank
+            IF rank == 0 .OR. following > Memory:ArrayEnd .OR. dataAddress > following
+                THROW BasicRuntimeException{5}
+            ENDIF
+            VAR limits := INT[]{rank}
+            FOR VAR index := 0 UPTO rank-1
+                limits[rank-1-index] := BasicValueBytes.ReadWord(bytes,sizeAddress+3+2*index)+_arrayBase-1
+            NEXT
+            VAR storage := BasicArrayStorage{Memory,address,dataAddress,limits,_arrayBase,k[k:Length-1]}
+            IF dataAddress+storage:ByteLength != following .OR. !arrays:TryAdd(k,storage)
+                THROW BasicRuntimeException{5}
+            ENDIF
+            address := following
+        ENDDO
+        _scalars := scalars
+        _arrays := arrays
+        _storageDirty := FALSE
     END METHOD
 
     PUBLIC METHOD Clear() AS VOID
-        _values:Clear()
+        _scalars:Clear()
         _arrays:Clear()
+        _storageDirty := FALSE
+        Memory:ClearData()
+        Array.Clear(_temporaries)
+        Array.Clear(Memory:Bytes,TemporaryStart,_temporaries:Length*3)
         Array.Fill(_defaults,'!')
         _arrayBase := 0
         _baseLocked := FALSE

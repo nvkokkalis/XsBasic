@@ -82,6 +82,7 @@ PUBLIC PARTIAL CLASS BasicSession
     END METHOD
 
     PRIVATE METHOD ApplyProgramTransition(program AS BasicProgram, transition AS BasicProgramTransition) AS VOID
+        _variables:Memory:InstallProgram(program,FALSE)
         _program := program
         _destination := NULL
         IF transition != BasicProgramTransition.MergeProgram

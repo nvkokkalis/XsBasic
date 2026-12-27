@@ -11,6 +11,9 @@ PUBLIC SEALED CLASS BasicProgramLine
     PUBLIC PROPERTY Tokens AS List<BasicToken> => List<BasicToken>{_body:Tokens}
     INTERNAL PROPERTY ExecutionTokens AS List<BasicToken> => _body:Tokens
     INTERNAL PROPERTY Encoded AS BYTE[] => _body:Bytes
+    INTERNAL METHOD EncodedOffsetAt(sourcePosition AS INT) AS INT
+        RETURN _body:EncodedOffsetAt(sourcePosition)
+    END METHOD
     INTERNAL PROPERTY Listing AS STRING => Number:ToString(CultureInfo.InvariantCulture)+IIF(Source:StartsWith((CHAR)9),""," ")+Source
 
     PUBLIC CONSTRUCTOR(number AS INT, source AS STRING)

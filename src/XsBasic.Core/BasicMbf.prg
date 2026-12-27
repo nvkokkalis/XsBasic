@@ -167,6 +167,22 @@ PUBLIC SEALED CLASS BasicMbf
     END METHOD
 
     PUBLIC METHOD RoundInteger() AS INT
+        VAR magnitude := RoundedInteger()
+        IF magnitude < -32768 .OR. magnitude > 32767
+            THROW BasicRuntimeException{6}
+        ENDIF
+        RETURN (INT)magnitude
+    END METHOD
+
+    INTERNAL METHOD RoundWord() AS INT
+        VAR magnitude := RoundedInteger()
+        IF magnitude < -32768 .OR. magnitude > 65535
+            THROW BasicRuntimeException{6}
+        ENDIF
+        RETURN (INT)magnitude & 65535
+    END METHOD
+
+    PRIVATE METHOD RoundedInteger() AS BigInteger
         VAR magnitude := BigInteger.Abs(Mantissa)
         IF Scale >= 0
             magnitude := magnitude << Scale
@@ -177,11 +193,7 @@ PUBLIC SEALED CLASS BasicMbf
                 magnitude++
             ENDIF
         ENDIF
-        magnitude *= Mantissa.Sign
-        IF magnitude < -32768 .OR. magnitude > 32767
-            THROW BasicRuntimeException{"Overflow"}
-        ENDIF
-        RETURN (INT)magnitude
+        RETURN magnitude*Mantissa.Sign
     END METHOD
 
     PUBLIC METHOD Integral(floorValue AS LOGIC) AS BasicMbf

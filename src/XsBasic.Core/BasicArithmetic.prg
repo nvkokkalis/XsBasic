@@ -19,6 +19,17 @@ PUBLIC STATIC CLASS BasicArithmetic
         RETURN IntegerValue(value:Numeric())
     END METHOD
 
+    INTERNAL STATIC METHOD WordValue(value AS BasicValue) AS INT
+        IF value:Floating != NULL
+            RETURN value:Floating:RoundWord()
+        ENDIF
+        VAR rounded := Math.Round(value:Numeric(),MidpointRounding.AwayFromZero)
+        IF !Double.IsFinite(rounded) .OR. rounded < -32768 .OR. rounded > 65535
+            THROW BasicRuntimeException{6}
+        ENDIF
+        RETURN (INT)rounded & 65535
+    END METHOD
+
     PUBLIC STATIC METHOD NumberValue(n AS REAL8, kind AS CHAR) AS BasicValue
         IF kind == '%'
             RETURN BasicValue{IntegerValue(n),kind}

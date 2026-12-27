@@ -1,5 +1,4 @@
 USING System
-USING System.Collections.Generic
 NAMESPACE XsBasic.Core
 
 // BIPTRG NOTFDD/GETDEF store evenly sized elements consecutively, with
@@ -9,19 +8,28 @@ INTERNAL SEALED CLASS BasicArrayStorage
     PUBLIC PROPERTY Kind AS CHAR AUTO GET
     PUBLIC PROPERTY Limits AS INT[] AUTO GET
     PUBLIC PROPERTY LowerBound AS INT AUTO GET
-    PUBLIC PROPERTY ByteLength AS INT => _bytes:Length
+    PUBLIC PROPERTY ByteLength AS INT AUTO GET
     PUBLIC PROPERTY ElementSize AS INT => BasicValueBytes.Size(Kind)
-    PRIVATE INITONLY _bytes AS BYTE[]
-    PRIVATE INITONLY _strings := Dictionary<INT,BasicValue>{} AS Dictionary<INT,BasicValue>
+    PUBLIC PROPERTY RecordAddress AS INT AUTO GET PRIVATE SET
+    PUBLIC PROPERTY DataAddress AS INT AUTO GET PRIVATE SET
+    PUBLIC PROPERTY RecordLength AS INT => DataAddress+ByteLength-RecordAddress
+    PRIVATE INITONLY _memory AS BasicDataSegment
 
-    PUBLIC CONSTRUCTOR(limits AS INT[], lower AS INT, kind AS CHAR)
+    PUBLIC CONSTRUCTOR(memory AS BasicDataSegment, recordAddress AS INT, dataAddress AS INT, limits AS INT[], lower AS INT, kind AS CHAR)
+        _memory := memory
+        SELF:RecordAddress := recordAddress
+        SELF:DataAddress := dataAddress
         SELF:Limits := (INT[])limits:Clone()
         SELF:LowerBound := lower
         SELF:Kind := kind
+        ByteLength := CalculateSize(limits,lower,kind)
+    END CONSTRUCTOR
+
+    PUBLIC STATIC METHOD CalculateSize(limits AS INT[], lower AS INT, kind AS CHAR) AS INT
         IF limits:Length > 255
             THROW BasicRuntimeException{7}
         ENDIF
-        LOCAL size := (INT64)ElementSize AS INT64
+        LOCAL size := (INT64)BasicValueBytes.Size(kind) AS INT64
         FOREACH limit AS INT IN limits
             IF limit < 0
                 THROW BasicRuntimeException{5}
@@ -34,8 +42,13 @@ INTERNAL SEALED CLASS BasicArrayStorage
                 THROW BasicRuntimeException{7}
             ENDIF
         NEXT
-        _bytes := BYTE[]{(INT)size}
-    END CONSTRUCTOR
+        RETURN (INT)size
+    END METHOD
+
+    PUBLIC METHOD Relocate(delta AS INT) AS VOID
+        RecordAddress += delta
+        DataAddress += delta
+    END METHOD
 
     PUBLIC METHOD Offset(indices AS INT[]) AS INT
         IF indices:Length != Limits:Length
@@ -55,32 +68,19 @@ INTERNAL SEALED CLASS BasicArrayStorage
     END METHOD
 
     PUBLIC METHOD GetValue(indices AS INT[]) AS BasicValue
-        VAR offset := Offset(indices)
-        IF Kind == '$'
-            RETURN IIF(_strings:TryGetValue(offset,OUT VAR value),value,BasicValue{""})
-        ENDIF
-        RETURN BasicValueBytes.ReadNumeric(_bytes,offset,Kind)
-    END METHOD
-
-    PUBLIC METHOD SetValue(indices AS INT[], value AS BasicValue) AS VOID
-        VAR offset := Offset(indices)
-        IF Kind == '$'
-            _strings[offset] := value
-        ELSE
-            BasicValueBytes.WriteNumeric(_bytes,offset,Kind,value)
-        ENDIF
+        RETURN _memory:ReadValue(DataAddress+Offset(indices),Kind)
     END METHOD
 
     PUBLIC METHOD ReadBytes(offset AS INT, count AS INT) AS BYTE[]
         RequireNumericRange(offset,count)
         VAR result := BYTE[]{count}
-        Array.Copy(_bytes,offset,result,0,count)
+        Array.Copy(_memory:Bytes,DataAddress+offset,result,0,count)
         RETURN result
     END METHOD
 
     PUBLIC METHOD WriteBytes(offset AS INT, bytes AS BYTE[]) AS VOID
         RequireNumericRange(offset,bytes:Length)
-        Array.Copy(bytes,0,_bytes,offset,bytes:Length)
+        Array.Copy(bytes,0,_memory:Bytes,DataAddress+offset,bytes:Length)
     END METHOD
 
     PRIVATE METHOD RequireNumericRange(offset AS INT, count AS INT) AS VOID

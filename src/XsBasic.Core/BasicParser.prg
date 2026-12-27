@@ -12,6 +12,7 @@ PUBLIC CLASS BasicParser
     PRIVATE INITONLY _runtime AS BasicRuntime
     PRIVATE INITONLY _parameters AS IReadOnlyDictionary<STRING,BasicValue>?
     PRIVATE INITONLY _cancellation AS CancellationToken
+    INTERNAL PROPERTY ProgramBodyAddress AS INT AUTO GET SET := -1
     PUBLIC CONSTRUCTOR(tokens AS List<BasicToken>, vars AS BasicVariables, position AS INT)
         SELF(tokens,BasicRuntime{vars},position)
     END CONSTRUCTOR
@@ -99,7 +100,21 @@ PUBLIC CLASS BasicParser
             UNTIL !Match(",")
             Require(")")
         ENDIF
-        RETURN _runtime:InvokeFunction(name,arguments,_cancellation)
+        RETURN FinishFunction(arguments,_runtime:InvokeFunction(name,arguments,_cancellation))
+    END METHOD
+
+    INTERNAL METHOD FinishFunction(arguments AS List<BasicValue>, result AS BasicValue) AS BasicValue
+        vars:MaterializeTemporary(result)
+        FOREACH argument AS BasicValue IN arguments
+            IF !Object.ReferenceEquals(argument,result)
+                vars:ReleaseTemporary(argument)
+            ENDIF
+        NEXT
+        RETURN result
+    END METHOD
+
+    INTERNAL METHOD ReleaseTemporary(value AS BasicValue) AS VOID
+        vars:ReleaseTemporary(value)
     END METHOD
     PRIVATE STATIC METHOD Precedence(op AS STRING) AS INT
         SWITCH op
@@ -139,9 +154,20 @@ PUBLIC CLASS BasicParser
         RETURN 0
     END METHOD
     PUBLIC METHOD Expression(minimum AS INT) AS BasicValue
+        // GWEVAL LPOPER checks stack space during recursive evaluation.
+        _runtime:EnterStack(10)
+        TRY
+            RETURN EvaluateExpression(minimum)
+        FINALLY
+            _runtime:LeaveStack(10)
+        END TRY
+    END METHOD
+
+    PRIVATE METHOD EvaluateExpression(minimum AS INT) AS BasicValue
         LOCAL left AS BasicValue
         VAR kind := PeekKind()
         VAR literal := IIF(Position < Tokens:Count,Tokens[Position]:LiteralValue,NULL)
+        VAR encodedOffset := IIF(Position < Tokens:Count,Tokens[Position]:EncodedOffset,-1)
         VAR s := Take()
         IF s == "("
             left := Expression(1)
@@ -151,7 +177,8 @@ PUBLIC CLASS BasicParser
         ELSEIF s == "NOT"
             left := BasicArithmetic.Unary(s,Expression(6))
         ELSEIF kind == BasicTokenKind.StringLiteral
-            left := BasicValue{s:Substring(1):TrimEnd('"')}
+            VAR address := IIF(ProgramBodyAddress >= 0 .AND. encodedOffset >= 0,ProgramBodyAddress+encodedOffset+1,-1)
+            left := BasicValue{s:Substring(1):TrimEnd('"'),address}
         ELSEIF kind == BasicTokenKind.NumberLiteral
             left := literal ?? BasicArithmetic.ParseLiteral(s)
         ELSEIF kind == BasicTokenKind.Identifier
@@ -174,9 +201,9 @@ PUBLIC CLASS BasicParser
             Require(")")
             left := BasicValue{_runtime:Printers:GetPort(printerNumber):Position,'!'}
         ELSEIF s == "INKEY$"
-            left := BasicValue{_runtime:Terminal:Inkey(_cancellation)}
+            left := vars:MaterializeTemporary(BasicValue{_runtime:Terminal:Inkey(_cancellation)})
         ELSEIF s == "INPUT$" .OR. (s == "INPUT" .AND. Match("$"))
-            left := FixedInput()
+            left := vars:MaterializeTemporary(FixedInput())
         ELSEIF s == "SCREEN"
             left := ScreenQuery()
         ELSEIF s == "POINT"
@@ -204,6 +231,32 @@ PUBLIC CLASS BasicParser
                 Require(")")
             ENDIF
             left := _runtime:Random:NextValue(argument)
+        ELSEIF s == "FRE"
+            Require("(")
+            VAR argument := Expression(1)
+            Require(")")
+            vars:ReleaseTemporary(argument)
+            left := BasicValue{vars:FreeMemory(argument:Kind == '$'),'!'}
+        ELSEIF s == "VARPTR" .OR. s == "VARPTR$"
+            VAR encoded := s == "VARPTR$" .OR. Match("$")
+            Require("(")
+            IF !encoded .AND. Match("#")
+                BasicArithmetic.IntegerValue(Expression(1))
+                Require(")")
+                THROW BasicRuntimeException{52}
+            ENDIF
+            VAR reference := ReadReference()
+            Require(")")
+            VAR pointer := vars:Pointer(reference)
+            IF encoded
+                VAR key := vars:Key(reference:Name)
+                VAR bytes := BYTE[]{3}
+                bytes[0] := (BYTE)BasicValueBytes.Size(key[key:Length-1])
+                BasicValueBytes.WriteWord(bytes,1,pointer)
+                left := vars:MaterializeTemporary(BasicValue{BasicText.Decode(bytes)})
+            ELSE
+                left := BasicValue{BasicValueBytes.SignedWord(pointer),'%'}
+            ENDIF
         ELSEIF s == "FN"
             left := UserFunction()
         ELSEIF s == "ERR"
@@ -218,7 +271,10 @@ PUBLIC CLASS BasicParser
         DO WHILE Precedence(Peek()) >= minimum
             VAR op := Take():ToUpperInvariant()
             VAR right := Expression(Precedence(op)+1)
-            left := BasicArithmetic.Binary(left,op,right)
+            VAR result := vars:MaterializeTemporary(BasicArithmetic.Binary(left,op,right))
+            vars:ReleaseTemporary(right)
+            vars:ReleaseTemporary(left)
+            left := result
         ENDDO
         RETURN left
     END METHOD

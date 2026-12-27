@@ -1,0 +1,202 @@
+USING System
+USING System.Collections.Generic
+NAMESPACE XsBasic.Core
+
+// BASIC's program, scalar table, array table and descending string heap
+// share one 16-bit data segment. CLEAR bounds allocation, while the actual
+// segment includes the bytes reserved beyond BASIC's memory limit.
+INTERNAL SEALED CLASS BasicDataSegment
+    PUBLIC CONST DefaultSegment := 0x13AD AS INT
+    PUBLIC CONST MaximumMemory := 65534 AS INT
+    PUBLIC CONST ReservedStack := 220 AS INT // OEM.H NUMLEV = 110 words.
+    PUBLIC PROPERTY Bytes AS BYTE[] AUTO GET := BYTE[]{65536}
+    PUBLIC PROPERTY TopMemory AS INT AUTO GET PRIVATE SET := MaximumMemory
+    PUBLIC PROPERTY StackSize AS INT AUTO GET PRIVATE SET := 512
+    PUBLIC PROPERTY StringCeiling AS INT => TopMemory-StackSize-2
+    PUBLIC PROPERTY ProgramEnd AS INT AUTO GET PRIVATE SET := BasicProgramImage.Origin+3
+    PUBLIC PROPERTY ScalarEnd AS INT AUTO GET PRIVATE SET := BasicProgramImage.Origin+3
+    PUBLIC PROPERTY ArrayEnd AS INT AUTO GET PRIVATE SET := BasicProgramImage.Origin+3
+    PUBLIC PROPERTY StringBottom AS INT AUTO GET PRIVATE SET := MaximumMemory-512-2
+    PUBLIC PROPERTY FreeBytes AS INT => StringBottom-ArrayEnd
+    PRIVATE _bodyAddresses := Dictionary<INT,INT>{} AS Dictionary<INT,INT>
+
+    PUBLIC METHOD BodyAddress(lineNumber AS INT) AS INT
+        RETURN IIF(_bodyAddresses:TryGetValue(lineNumber,OUT VAR address),address,-1)
+    END METHOD
+
+    PUBLIC METHOD InstallProgram(program AS BasicProgram, keepVariables AS LOGIC) AS VOID
+        VAR programImage := BasicProgramImage{program}
+        VAR following := BasicProgramImage.Origin+programImage:Bytes:Length
+        IF following > StringCeiling .OR. (keepVariables .AND. following != ProgramEnd)
+            THROW BasicRuntimeException{7}
+        ENDIF
+        Array.Copy(programImage:Bytes,0,Bytes,BasicProgramImage.Origin,programImage:Bytes:Length)
+        ProgramEnd := following
+        _bodyAddresses := programImage:BodyAddresses
+        IF !keepVariables
+            ClearData()
+        ENDIF
+    END METHOD
+
+    PUBLIC METHOD Configure(memoryLimit AS INT, stackBytes AS INT) AS VOID
+        // BIMISC CLEAR validates both limits before resetting variables.
+        IF memoryLimit <= 0 .OR. memoryLimit > MaximumMemory .OR. stackBytes <= 0
+            THROW BasicRuntimeException{5}
+        ENDIF
+        IF stackBytes <= ReservedStack+20 .OR. memoryLimit-stackBytes <= ProgramEnd+20
+            THROW BasicRuntimeException{7}
+        ENDIF
+        TopMemory := memoryLimit
+        StackSize := stackBytes
+    END METHOD
+
+    PUBLIC METHOD ClearData() AS VOID
+        ScalarEnd := ProgramEnd
+        ArrayEnd := ProgramEnd
+        StringBottom := StringCeiling
+    END METHOD
+
+    PUBLIC METHOD RequireStack(usedBytes AS INT) AS VOID
+        IF usedBytes > StackSize-ReservedStack
+            THROW BasicRuntimeException{7}
+        ENDIF
+    END METHOD
+
+    PUBLIC METHOD AllocateScalar(header AS BYTE[], valueSize AS INT, stringDescriptors AS List<INT>) AS INT
+        VAR count := header:Length+valueSize
+        RequireRoom(count,stringDescriptors,7)
+        VAR start := ScalarEnd
+        // BIPTRG SMKVAR moves the entire array table up for a new scalar.
+        Array.Copy(Bytes,start,Bytes,start+count,ArrayEnd-start)
+        Array.Copy(header,0,Bytes,start,header:Length)
+        Array.Clear(Bytes,start+header:Length,valueSize)
+        ScalarEnd += count
+        ArrayEnd += count
+        RETURN start+header:Length
+    END METHOD
+
+    PUBLIC METHOD AllocateArray(header AS BYTE[], payloadSize AS INT, stringDescriptors AS List<INT>) AS INT
+        VAR count := header:Length+payloadSize
+        RequireRoom(count,stringDescriptors,7)
+        VAR start := ArrayEnd
+        Array.Copy(header,0,Bytes,start,header:Length)
+        Array.Clear(Bytes,start+header:Length,payloadSize)
+        ArrayEnd += count
+        RETURN start
+    END METHOD
+
+    PUBLIC METHOD EraseArray(start AS INT, count AS INT) AS VOID
+        Array.Copy(Bytes,start+count,Bytes,start,ArrayEnd-start-count)
+        ArrayEnd -= count
+    END METHOD
+
+    PUBLIC METHOD ReadValue(address AS INT, kind AS CHAR) AS BasicValue
+        IF address < 0 .OR. address > Bytes:Length-BasicValueBytes.Size(kind)
+            THROW BasicRuntimeException{5}
+        ENDIF
+        IF kind != '$'
+            RETURN BasicValueBytes.ReadNumeric(Bytes,address,kind)
+        ENDIF
+        VAR length := (INT)Bytes[address]
+        VAR pointer := BasicValueBytes.ReadWord(Bytes,address+1)
+        IF pointer+length > Bytes:Length
+            THROW BasicRuntimeException{5}
+        ENDIF
+        VAR contents := BYTE[]{length}
+        Array.Copy(Bytes,pointer,contents,0,length)
+        VAR programAddress := IIF(pointer > BasicProgramImage.Origin .AND. pointer+length <= ProgramEnd,pointer,-1)
+        RETURN BasicValue{BasicText.Decode(contents),programAddress}
+    END METHOD
+
+    PUBLIC METHOD WriteValue(address AS INT, kind AS CHAR, value AS BasicValue, stringDescriptors AS List<INT>) AS VOID
+        IF kind != '$'
+            BasicValueBytes.WriteNumeric(Bytes,address,kind,value)
+            RETURN
+        ENDIF
+        VAR contents := BasicText.Encode(value:StringValue())
+        VAR pointer := value:ProgramStringAddress
+        IF pointer <= BasicProgramImage.Origin .OR. pointer+contents:Length > ProgramEnd
+            pointer := 0
+            IF contents:Length > 0
+                RequireRoom(contents:Length,stringDescriptors,14)
+                StringBottom -= contents:Length
+                pointer := StringBottom+1
+                Array.Copy(contents,0,Bytes,pointer,contents:Length)
+            ENDIF
+        ENDIF
+        Bytes[address] := (BYTE)contents:Length
+        BasicValueBytes.WriteWord(Bytes,address+1,pointer)
+    END METHOD
+
+    PUBLIC METHOD ReleaseTemporary(descriptor AS INT) AS VOID
+        VAR pointer := BasicValueBytes.ReadWord(Bytes,descriptor+1)
+        VAR length := (INT)Bytes[descriptor]
+        // BISTRS FRETMS reclaims the most recent allocation immediately.
+        IF length > 0 .AND. pointer == StringBottom+1 .AND. pointer+length <= StringCeiling+1
+            StringBottom += length
+        ENDIF
+        Array.Clear(Bytes,descriptor,3)
+    END METHOD
+
+    PUBLIC METHOD CollectStrings(descriptors AS List<INT>) AS VOID
+        // BISTRS GARBA2 moves live strings from the highest address down,
+        // rewriting descriptors. Program literals never occupy heap space.
+        VAR live := List<INT>{}
+        FOREACH descriptor AS INT IN descriptors
+            VAR pointer := BasicValueBytes.ReadWord(Bytes,descriptor+1)
+            VAR length := (INT)Bytes[descriptor]
+            IF pointer+length > Bytes:Length
+                THROW BasicRuntimeException{5}
+            ENDIF
+            IF length > 0 .AND. pointer > StringBottom .AND. pointer+length <= StringCeiling+1
+                live:Add(descriptor)
+            ENDIF
+        NEXT
+        live:Sort({ left,right => CompareStringDescriptors(left,right) })
+        // Validate the complete collection before changing any descriptors.
+        // The source snapshot also makes overlapping guest-edited descriptors
+        // independent of the order in which the destinations are written.
+        VAR used := 0
+        VAR previousPointer := -1
+        FOREACH descriptor AS INT IN live
+            VAR pointer := BasicValueBytes.ReadWord(Bytes,descriptor+1)
+            IF pointer != previousPointer
+                used += Bytes[descriptor]
+                previousPointer := pointer
+            ENDIF
+        NEXT
+        IF used > StringCeiling-ArrayEnd
+            THROW BasicRuntimeException{14}
+        ENDIF
+        VAR original := (BYTE[])Bytes:Clone()
+        VAR nextBottom := StringCeiling
+        VAR originalPointer := -1
+        VAR replacementPointer := 0
+        FOREACH descriptor AS INT IN live
+            VAR pointer := BasicValueBytes.ReadWord(Bytes,descriptor+1)
+            VAR length := (INT)Bytes[descriptor]
+            IF pointer != originalPointer
+                nextBottom -= length
+                replacementPointer := nextBottom+1
+                Array.Copy(original,pointer,Bytes,replacementPointer,length)
+                originalPointer := pointer
+            ENDIF
+            BasicValueBytes.WriteWord(Bytes,descriptor+1,replacementPointer)
+        NEXT
+        StringBottom := nextBottom
+    END METHOD
+
+    PRIVATE METHOD CompareStringDescriptors(left AS INT, right AS INT) AS INT
+        VAR comparison := BasicValueBytes.ReadWord(Bytes,right+1)-BasicValueBytes.ReadWord(Bytes,left+1)
+        RETURN IIF(comparison == 0,(INT)Bytes[right]-(INT)Bytes[left],comparison)
+    END METHOD
+
+    PRIVATE METHOD RequireRoom(count AS INT, descriptors AS List<INT>, errorCode AS INT) AS VOID
+        IF count > FreeBytes
+            CollectStrings(descriptors)
+            IF count > FreeBytes
+                THROW BasicRuntimeException{errorCode}
+            ENDIF
+        ENDIF
+    END METHOD
+END CLASS

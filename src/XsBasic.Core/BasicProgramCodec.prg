@@ -13,10 +13,6 @@ PUBLIC ENUM BasicProgramFormat
 END ENUM
 
 PUBLIC STATIC CLASS BasicProgramCodec
-    // Default BASIC program storage begins with a zero byte at 126D. The
-    // first link is at 126E. Loading reconstructs links regardless of origin.
-    PRIVATE CONST ProgramOrigin := 0x126E AS INT
-
     PUBLIC STATIC METHOD Load(path AS STRING) AS BasicProgram
         VAR bytes := File.ReadAllBytes(path)
         IF bytes:Length > 0
@@ -170,19 +166,9 @@ PUBLIC STATIC CLASS BasicProgramCodec
     END METHOD
 
     PRIVATE STATIC METHOD BuildBinary(program AS BasicProgram) AS BYTE[]
-        VAR bytes := List<BYTE>{}
-        bytes:Add(0xFF)
-        FOREACH entry AS BasicProgramLine IN program:ExecutionLines
-            VAR nextAddress := ProgramOrigin+bytes:Count-1+4+entry:Encoded:Length+1
-            IF nextAddress > 65534
-                THROW BasicRuntimeException{7}
-            ENDIF
-            BasicProgramTokens.WriteWord(bytes,nextAddress)
-            BasicProgramTokens.WriteWord(bytes,entry:Number)
-            bytes:AddRange(entry:Encoded)
-            bytes:Add(0)
-        NEXT
-        BasicProgramTokens.WriteWord(bytes,0)
+        VAR imageBytes := BasicProgramImage{program}:Bytes
+        VAR bytes := List<BYTE>{imageBytes}
+        bytes[0] := 0xFF
         bytes:Add(0x1A)
         RETURN bytes:ToArray()
     END METHOD

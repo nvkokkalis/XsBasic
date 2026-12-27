@@ -10,12 +10,23 @@ INTERNAL SEALED CLASS BasicProgramTokens
     INTERNAL PROPERTY Bytes AS BYTE[] AUTO GET
     INTERNAL PROPERTY Source AS STRING AUTO GET
     INTERNAL PROPERTY Tokens AS List<BasicToken> AUTO GET
+    PRIVATE INITONLY _encodedOffsets AS Dictionary<INT,INT>
 
-    PRIVATE CONSTRUCTOR(bytes AS BYTE[], source AS STRING, literals AS Dictionary<INT,BasicToken>)
+    PRIVATE CONSTRUCTOR(bytes AS BYTE[], source AS STRING, literals AS Dictionary<INT,BasicToken>, offsets AS Dictionary<INT,INT>)
         SELF:Bytes := bytes
         SELF:Source := source
         SELF:Tokens := BasicLexer.Tokenize(source,literals)
+        _encodedOffsets := offsets
+        FOREACH token AS BasicToken IN Tokens
+            IF offsets:TryGetValue(token:Position,OUT VAR offset)
+                token:EncodedOffset := offset
+            ENDIF
+        NEXT
     END CONSTRUCTOR
+
+    INTERNAL METHOD EncodedOffsetAt(sourcePosition AS INT) AS INT
+        RETURN IIF(_encodedOffsets:TryGetValue(sourcePosition,OUT VAR offset),offset,-1)
+    END METHOD
 
     INTERNAL METHOD RenumberReferences(oldNumber AS INT, numbers AS IReadOnlyDictionary<INT,INT>, diagnostics AS List<STRING>) AS BasicProgramTokens
         VAR changed := BYTE[]{Bytes:Length+1}
@@ -191,6 +202,7 @@ INTERNAL SEALED CLASS BasicProgramTokens
     INTERNAL STATIC METHOD Read(bytes AS BYTE[], start AS INT, following OUT INT) AS BasicProgramTokens
         VAR listing := StringBuilder{}
         VAR literals := Dictionary<INT,BasicToken>{}
+        VAR offsets := Dictionary<INT,INT>{}
         LOCAL position := start AS INT
         LOCAL quoted := FALSE AS LOGIC
         LOCAL dataText := FALSE AS LOGIC
@@ -203,7 +215,7 @@ INTERNAL SEALED CLASS BasicProgramTokens
                 VAR body := BYTE[]{position-start}
                 Array.Copy(bytes,start,body,0,body:Length)
                 following := position+1
-                RETURN BasicProgramTokens{body,listing:ToString(),literals}
+                RETURN BasicProgramTokens{body,listing:ToString(),literals,offsets}
             ENDIF
             IF !quoted .AND. !comment .AND. code == 0x3A
                 dataText := FALSE
@@ -220,6 +232,7 @@ INTERNAL SEALED CLASS BasicProgramTokens
             ENDIF
             IF quoted .OR. comment .OR. dataText
                 AppendRaw(listing,(BYTE)code,REF previous)
+                offsets[listing:Length-1] := position-start
                 IF code == 0x22 .AND. !comment
                     quoted := !quoted
                 ENDIF
@@ -232,10 +245,12 @@ INTERNAL SEALED CLASS BasicProgramTokens
                 IF previous == -1
                     listing:Append(' ')
                 ENDIF
+                offsets[listing:Length] := offset
                 literals:Add(listing:Length,BasicToken{BasicTokenKind.NumberLiteral,spelling,listing:Length,spelling:Length,value,IIF(code == 0x0E,offset,-1)})
                 listing:Append(spelling)
                 previous := 1
             ELSEIF code >= 0x80
+                VAR offset := position-start
                 position++
                 IF code >= 0xFD
                     IF position >= bytes:Length
@@ -255,6 +270,7 @@ INTERNAL SEALED CLASS BasicProgramTokens
                 ELSE
                     previous := 0
                 ENDIF
+                offsets[listing:Length] := offset
                 listing:Append(keywordText)
                 IF keywordText == "WHILE" .AND. HasByte(bytes,position,0xE9)
                     position++
@@ -263,6 +279,7 @@ INTERNAL SEALED CLASS BasicProgramTokens
                 comment := keywordText == "REM" .OR. keywordText == "'"
             ELSE
                 AppendRaw(listing,(BYTE)code,REF previous)
+                offsets[listing:Length-1] := position-start
                 quoted := code == 0x22
                 position++
             ENDIF

@@ -26,8 +26,9 @@ PUBLIC PARTIAL CLASS BasicSession
         CASE "DELETE"
             ReadProgramRange(parser,OUT VAR low,OUT VAR high)
             RequireEnd(parser)
-            _program:DeleteRange(low,high)
-            ClearExecution()
+            VAR replacement := _program:CopyProgram()
+            replacement:DeleteRange(low,high)
+            ReplaceEditedProgram(replacement)
         CASE "RENUM"
             RenumberProgram(parser)
         CASE "EDIT"
@@ -87,7 +88,7 @@ PUBLIC PARTIAL CLASS BasicSession
                 THROW BasicRuntimeException{8}
             ENDIF
         ELSE
-            _program:TryEdit(number:ToString(CultureInfo.InvariantCulture)+body)
+            TryEditProgram(number:ToString(CultureInfo.InvariantCulture)+body)
         ENDIF
         ClearExecution()
         _autoLine := IIF(following > 65529,-1,following)
@@ -188,7 +189,10 @@ PUBLIC PARTIAL CLASS BasicSession
         ENDIF
         RequireEnd(parser)
         VAR diagnostics := List<STRING>{}
-        VAR numbers := _program:Renumber(first,old,increment,diagnostics)
+        VAR replacement := _program:CopyProgram()
+        VAR numbers := replacement:Renumber(first,old,increment,diagnostics)
+        _variables:Memory:InstallProgram(replacement,TRUE)
+        _program := replacement
         RemapProgramAddresses(numbers)
         FOREACH diagnostic AS STRING IN diagnostics
             IF _terminal:Column != 0

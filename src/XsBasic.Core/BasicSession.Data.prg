@@ -6,9 +6,11 @@ NAMESPACE XsBasic.Core
 INTERNAL SEALED CLASS BasicDataItem
     PUBLIC PROPERTY LineNumber AS INT AUTO GET
     PUBLIC PROPERTY Text AS STRING AUTO GET
-    PUBLIC CONSTRUCTOR(lineNumber AS INT, text AS STRING)
+    PUBLIC PROPERTY StringAddress AS INT AUTO GET
+    PUBLIC CONSTRUCTOR(lineNumber AS INT, text AS STRING, stringAddress AS INT)
         SELF:LineNumber := lineNumber
         SELF:Text := text
+        SELF:StringAddress := stringAddress
     END CONSTRUCTOR
 END CLASS
 
@@ -34,32 +36,45 @@ PUBLIC PARTIAL CLASS BasicSession
             VAR tokens := line:ExecutionTokens
             FOR VAR index := 0 UPTO tokens:Count-1
                 IF tokens[index]:Kind == BasicTokenKind.Keyword .AND. tokens[index]:Text == "DATA" .AND. (index == 0 .OR. tokens[index-1]:Text == ":")
-                    VAR raw := IIF(index+1 < tokens:Count .AND. tokens[index+1]:Kind == BasicTokenKind.DataText,tokens[index+1]:Text,"")
-                    AppendData(items,line:Number,raw)
+                    IF index+1 < tokens:Count .AND. tokens[index+1]:Kind == BasicTokenKind.DataText
+                        VAR token := tokens[index+1]
+                        AppendData(items,line,token:Text,token:Position)
+                    ELSE
+                        items:Add(BasicDataItem{line:Number,"",-1})
+                    ENDIF
                 ENDIF
             NEXT
         NEXT
         RETURN items
     END METHOD
 
-    PRIVATE STATIC METHOD AppendData(items AS List<BasicDataItem>, lineNumber AS INT, raw AS STRING) AS VOID
+    PRIVATE METHOD AppendData(items AS List<BasicDataItem>, entry AS BasicProgramLine, raw AS STRING, sourcePosition AS INT) AS VOID
         LOCAL quoted := FALSE AS LOGIC
         LOCAL start := 0 AS INT
         FOR VAR index := 0 UPTO raw:Length-1
             IF raw[index] == '"'
                 quoted := !quoted
             ELSEIF raw[index] == ',' .AND. !quoted
-                items:Add(BasicDataItem{lineNumber,raw:Substring(start,index-start)})
+                items:Add(DataItem(entry,raw:Substring(start,index-start),sourcePosition+start))
                 start := index+1
             ENDIF
         NEXT
-        items:Add(BasicDataItem{lineNumber,raw:Substring(start)})
+        items:Add(DataItem(entry,raw:Substring(start),sourcePosition+start))
+    END METHOD
+
+    PRIVATE METHOD DataItem(entry AS BasicProgramLine, raw AS STRING, sourcePosition AS INT) AS BasicDataItem
+        VAR trimmed := raw:TrimStart()
+        VAR contentPosition := sourcePosition+raw:Length-trimmed:Length+IIF(trimmed:StartsWith('"'),1,0)
+        VAR offset := entry:EncodedOffsetAt(contentPosition)
+        VAR address := IIF(offset >= 0,_variables:Memory:BodyAddress(entry:Number)+offset,-1)
+        RETURN BasicDataItem{entry:Number,raw,address}
     END METHOD
 
     PRIVATE METHOD ReadData(parser AS BasicParser) AS VOID
         VAR items := DataItems()
         REPEAT
             VAR reference := parser:ReadReference()
+            _variables:EnsureReference(reference)
             IF _dataIndex >= items:Count
                 THROW BasicRuntimeException{"Out of DATA"}
             ENDIF
@@ -68,7 +83,7 @@ PUBLIC PARTIAL CLASS BasicSession
             VAR savedLine := _lineNumber
             LOCAL value AS BasicValue
             TRY
-                value := ParseData(item:Text,kind)
+                value := ParseData(item:Text,kind,item:StringAddress)
             CATCH AS InvalidOperationException
                 _lineNumber := item:LineNumber
                 THROW BasicRuntimeException{"Syntax error"}
@@ -79,20 +94,20 @@ PUBLIC PARTIAL CLASS BasicSession
         UNTIL !parser:Match(",")
     END METHOD
 
-    PRIVATE STATIC METHOD ParseData(raw AS STRING, kind AS CHAR) AS BasicValue
+    PRIVATE STATIC METHOD ParseData(raw AS STRING, kind AS CHAR, stringAddress := -1 AS INT) AS BasicValue
         VAR text := raw:Trim()
         IF kind == '$'
             IF text:StartsWith(e"\"")
                 VAR closing := text:IndexOf('"',1)
                 IF closing < 0
-                    RETURN BasicValue{text:Substring(1)}
+                    RETURN BasicValue{text:Substring(1),stringAddress}
                 ENDIF
                 IF text:Substring(closing+1):Trim():Length != 0
                     THROW BasicRuntimeException{"Syntax error"}
                 ENDIF
-                RETURN BasicValue{text:Substring(1,closing-1)}
+                RETURN BasicValue{text:Substring(1,closing-1),stringAddress}
             ENDIF
-            RETURN BasicValue{text}
+            RETURN BasicValue{text,stringAddress}
         ENDIF
         IF text == ""
             RETURN BasicValue{0,'%'}

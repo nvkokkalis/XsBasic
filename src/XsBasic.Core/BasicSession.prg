@@ -56,8 +56,7 @@ PUBLIC PARTIAL CLASS BasicSession
                 AcceptAutoLine(source)
                 RETURN TRUE
             ENDIF
-            IF _program:TryEdit(source)
-                ClearExecution()
+            IF TryEditProgram(source)
                 RETURN TRUE
             ENDIF
             _direct := BasicLexer.Tokenize(source)
@@ -126,6 +125,35 @@ PUBLIC PARTIAL CLASS BasicSession
         _whileLoops:Clear()
         _continuation := NULL
         ResetErrors()
+    END METHOD
+
+    PRIVATE METHOD TryEditProgram(source AS STRING) AS LOGIC
+        IF !BasicProgram.IsNumberedLine(source)
+            RETURN FALSE
+        ENDIF
+        VAR replacement := _program:CopyProgram()
+        TRY
+            replacement:TryEdit(source)
+        CATCH AS BasicRuntimeException
+            _program:LastLineNumber := replacement:LastLineNumber
+            THROW
+        END TRY
+        ReplaceEditedProgram(replacement)
+        RETURN TRUE
+    END METHOD
+
+    PRIVATE METHOD ReplaceEditedProgram(replacement AS BasicProgram) AS VOID
+        _variables:Memory:InstallProgram(replacement,FALSE)
+        _program := replacement
+        ClearExecution()
+    END METHOD
+
+    PRIVATE METHOD PersistentStackBytes() AS INT
+        RETURN _returns:Count*6+_forLoops:Count*16+_whileLoops:Count*8
+    END METHOD
+
+    PRIVATE METHOD RequireStack(additionalBytes AS INT) AS VOID
+        _variables:Memory:RequireStack(PersistentStackBytes()+additionalBytes)
     END METHOD
 
     PRIVATE METHOD ReportError(message AS STRING) AS VOID
@@ -199,6 +227,8 @@ PUBLIC PARTIAL CLASS BasicSession
                 IF !TrapError(basicError)
                     THROW basicError
                 ENDIF
+            FINALLY
+                _variables:ReleaseTemporaries()
             END TRY
             address := _destination ?? FollowingLine(address:LineNumber)
         ENDDO
@@ -209,6 +239,7 @@ PUBLIC PARTIAL CLASS BasicSession
 
     PRIVATE METHOD Execute(tokens AS List<BasicToken>, start AS INT, nextItemsToSkip AS INT, cancellation AS CancellationToken) AS VOID
         VAR parser := BasicParser{tokens,_runtime,start,cancellation}
+        parser:ProgramBodyAddress := _variables:Memory:BodyAddress(_lineNumber)
         _currentParser := parser
         DO WHILE parser:Position < tokens:Count .AND. !_stopped .AND. _destination == NULL .AND. !ExitRequested
             IF parser:Match(":")
@@ -216,6 +247,7 @@ PUBLIC PARTIAL CLASS BasicSession
             ENDIF
             VAR statementStart := parser:Position
             _currentStatement := BasicAddress{_lineNumber,statementStart,nextItemsToSkip}
+            _runtime:PersistentStackBytes := PersistentStackBytes()
             _terminal:PublishSnapshot(FALSE)
             _terminal:WaitUntilReady(cancellation)
             VAR keyword := parser:Peek()
@@ -356,6 +388,7 @@ PUBLIC PARTIAL CLASS BasicSession
             CASE "GOSUB"
                 parser:Take()
                 VAR target := ReadLineNumber(parser)
+                RequireStack(6)
                 _returns:Push(BasicAddress{_lineNumber,parser:Position})
                 JumpLine(target)
                 RETURN
@@ -409,8 +442,7 @@ PUBLIC PARTIAL CLASS BasicSession
                 _traceEnabled := keyword == "TRON"
             CASE "CLEAR"
                 parser:Take()
-                RequireEnd(parser)
-                ClearExecution()
+                ExecuteClear(parser)
             CASE "END"
             CASE "STOP"
                 parser:Take()
@@ -439,6 +471,7 @@ PUBLIC PARTIAL CLASS BasicSession
             OTHERWISE
                 AssignValue(parser)
             END SWITCH
+            _variables:ReleaseTemporaries()
             IF _destination == NULL .AND. !AtEnd(parser)
                 THROW BasicRuntimeException{"Syntax error"}
             ENDIF
@@ -454,6 +487,7 @@ PUBLIC PARTIAL CLASS BasicSession
 
     PRIVATE METHOD AssignValue(parser AS BasicParser) AS VOID
         VAR reference := parser:ReadReference()
+        _variables:EnsureReference(reference)
         parser:Require("=")
         VAR result := parser:Expression(1)
         RequireEnd(parser)

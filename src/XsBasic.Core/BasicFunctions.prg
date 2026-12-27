@@ -18,19 +18,21 @@ PUBLIC STATIC CLASS BasicFunctions
             args:Add(parser:Expression(1))
         UNTIL !parser:Match(",")
         parser:Require(")")
+        LOCAL result AS BasicValue
         SWITCH name
         CASE "LEFT$"
         CASE "RIGHT$"
         CASE "MID$"
         CASE "INSTR"
         CASE "STRING$"
-            RETURN StringFunction(name,args)
+            result := StringFunction(name,args)
         OTHERWISE
             IF args:Count != 1
                 THROW BasicRuntimeException{"Syntax error"}
             ENDIF
-            RETURN SingleArgument(name,args[0])
+            result := SingleArgument(name,args[0])
         END SWITCH
+        RETURN parser.FinishFunction(args,result)
     END METHOD
 
     PRIVATE STATIC METHOD ByteArgument(value AS BasicValue, minimum AS INT) AS INT

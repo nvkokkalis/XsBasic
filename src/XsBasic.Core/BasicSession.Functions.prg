@@ -22,7 +22,7 @@ PUBLIC PARTIAL CLASS BasicSession
         DO WHILE !AtEnd(parser)
             parser:Take()
         ENDDO
-        _runtime:DefineFunction(name,parameters:ToArray(),parser:Tokens:GetRange(start,parser:Position-start))
+        _runtime:DefineFunction(name,parameters:ToArray(),parser:Tokens:GetRange(start,parser:Position-start),parser:ProgramBodyAddress)
     END METHOD
 
     PRIVATE METHOD Randomize(parser AS BasicParser, cancellation AS CancellationToken) AS VOID

@@ -6,7 +6,7 @@
 |---|---|---|
 | Lexing | Keywords, identifiers, literals, comments, DATA, colon boundaries, line numbers and limits | Standard byte-token catalog, canonical stored-line listing, exact MBF payloads, line-reference metadata and logical-line limits tested. Remaining lexical edge cases are in Phase 5. |
 | Expressions | Precedence, types, comparisons, logical operations, MBF, exact formatting | MBF storage/core operations, precedence and initial free formatting tested; edge rounding pending |
-| Variables | LET, DEFINT/DEFSNG/DEFDBL/DEFSTR, DIM, OPTION BASE, ERASE, SWAP, COMMON | Contiguous numeric arrays, first-subscript-fastest ordering, typed values and raw MBF copies tested. Guest descriptors, aggregate allocation and COMMON pending. |
+| Variables | LET, DEFINT/DEFSNG/DEFDBL/DEFSTR, DIM, OPTION BASE, ERASE, SWAP, COMMON | Contiguous guest scalar/array descriptors and payloads, first-subscript-fastest ordering, relocation, raw MBF copies, string descriptors and garbage collection tested. COMMON and exact function/stack workspace details pending. |
 | String functions | ASC, CHR$, LEN, LEFT$, RIGHT$, MID$, INSTR, SPACE$, STRING$, STR$, VAL | Initial implementation and tests |
 | Numeric functions | ABS, ATN, CDBL, CINT, COS, CSNG, EXP, FIX, HEX$, INT, LOG, OCT$, SGN, SIN, SQR, TAN, RND, RANDOMIZE | Core functions and RND sequence tested; RANDOMIZE edge cases and exact math algorithms pending |
 | Numeric data | CVI, CVS, CVD, MKI$, MKS$, MKD$ | Shared byte codec tested with signed integer, MBF precision and noncanonical zero payload fixtures. |
@@ -22,7 +22,7 @@
 | Clock and events | DATE$, TIME$, TIMER, ON TIMER, ON KEY, ON COM, ON PLAY, ON PEN, ON STRIG, event switches | Planned |
 | Devices | LPRINT, LLIST, LPOS, LCOPY, COM, PEN, STICK, STRIG, MOTOR, IOCTL, IOCTL$, device-specific WIDTH/GET/PUT | Virtual printer LPRINT/LLIST/LPOS, LCOPY no-op and printer WIDTH tested with CP437 spool bytes. Other devices and data-file access pending. |
 | Sound | BEEP, SOUND, PLAY, PLAY function and events | Planned |
-| Memory | FRE, DEF SEG, VARPTR, VARPTR$, PEEK, POKE, BLOAD, BSAVE, INP, OUT, WAIT | Planned |
+| Memory | FRE, DEF SEG, VARPTR, VARPTR$, PEEK, POKE, BLOAD, BSAVE, INP, OUT, WAIT | BASIC guest data segment, CLEAR limits, FRE and variable VARPTR/VARPTR$ implemented with layout and allocation fixtures. Guest-bus commands and video ports are next. |
 | Machine code | CALL, CALLS, DEF USR, USR | Deferred per GOALS.md |
 | Graphics | Graphical SCREEN/COLOR, CIRCLE, DRAW, LINE, PAINT, PALETTE, POINT, PMAP, PSET/PRESET, graphical GET/PUT, VIEW, WINDOW | All standard graphics modes have indexed page state, graphical text, palette changes, cursor snapshots, scrolling, WIDTH, CLS, PCOPY and SCREEN queries. PSET/PRESET/POINT, LINE, VIEW/WINDOW/PMAP, CIRCLE, PAINT and DRAW have reference-based pixel and macro fixtures. GET/PUT byte packing, raster operations and PALETTE USING are tested. Guest pointer substitutions and physical display-memory behavior remain pending. |
 | Binary program files | Tokenized and protected LOAD/SAVE variants | FF/FE codecs, host file execution, all LOAD/RUN/SAVE variants and protection restrictions tested with independent byte fixtures. Exact numeric payloads, link reconstruction and malformed-file validation tested. |
@@ -39,7 +39,7 @@ Compared the PC-BASIC reference's 124 statement and 67 function headings with IB
 | Data files | OPEN, CLOSE, RESET, FIELD, LSET, RSET, MID$ statement, file GET/PUT, INPUT#, LINE INPUT#, LOCK, UNLOCK | EOF, LOC, LOF |
 | DOS | FILES, CHDIR, MKDIR, RMDIR, NAME, KILL, ENVIRON, SHELL | ENVIRON$, ERDEV, ERDEV$, EXTERR |
 | Devices/events | BEEP, SOUND, PLAY statement/event switch, COM, IOCTL, MOTOR, PEN, STRIG switches, DATE$, TIME$, TIMER, ON event, communications GET/PUT | DATE$, TIME$, TIMER, PLAY, PEN, STICK, STRIG, IOCTL$ |
-| Memory | DEF SEG, POKE, BLOAD, BSAVE, OUT, WAIT | FRE, PEEK, INP, VARPTR, VARPTR$ |
+| Memory | DEF SEG, POKE, BLOAD, BSAVE, OUT, WAIT | PEEK, INP |
 
 Protected and tokenized forms of LOAD/SAVE/RUN are implemented. CALL/CALLS, DEF USR and USR machine execution remain deferred. NOISE, TERM, BEEP ON/OFF and SOUND ON/OFF are OEM-specific. Track each form with reference and test evidence as it is implemented.
 
@@ -62,7 +62,7 @@ The standard token catalog, canonical listing, binary integer and MBF payloads, 
 
 Remaining work and compatibility decisions:
 
-- Phase 4 will replace the default serialized link origin with the modeled guest program-memory layout and enforce guest memory limits. Apply protected-program restrictions to the applicable guest-memory and machine-code forms as those interfaces are implemented.
+- The modeled default guest layout now shares linked program records with the binary codec and enforces BASIC memory limits. Apply protected-program restrictions to the applicable guest-memory and machine-code forms as those interfaces are implemented.
 - Phase 5 retains lexical and numeric edge cases, including whitespace within numeric literals and line numbers, reserved-word boundary quirks, exact historical line-buffer boundaries and MBF rounding/formatting. Binary saves retain their exact numeric payloads even when canonical ASCII listings round them.
 - Phase 6 will connect the LOAD/RUN `,R` transition to actual open data-file preservation, implement CHAIN/COMMON and complete DOS path, drive and device behavior. The current program-file commands operate on host paths and the modeled screen/printer destinations.
 - Imports validate the complete program before replacing or merging it. This deliberately preserves the current program across a malformed import, including when historical ASCII LOAD/MERGE would have applied some lines before reporting an error. Saves serialize fully before replacing the destination.

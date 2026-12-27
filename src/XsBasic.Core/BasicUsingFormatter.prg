@@ -27,6 +27,7 @@ INTERNAL STATIC CLASS BasicUsingFormatter
             ENDIF
             VAR value := parser:Expression(1)
             device:WriteText(field:Render(value))
+            parser:ReleaseTemporary(value)
             usedField := TRUE
             VAR separated := parser:Match(";") .OR. parser:Match(",")
             IF parser:AtStatementEnd()

@@ -62,12 +62,9 @@ INTERNAL SEALED PARTIAL CLASS BasicGraphicsState
                 PaintSolid(_current,fillColor,border,cancellation)
             CASE 'X'
                 VAR nested := macro:ReadVariable():StringValue()
-                IF frames:Count >= 128
-                    // MACLNG checks the finite BASIC stack before pushing a
-                    // two-word continuation. CLEAR stack limits join Phase 4.
-                    THROW BasicRuntimeException{7}
-                ENDIF
                 IF nested:Length > 0
+                    // MACLNG checks for a two-word continuation on the stack.
+                    runtime:RequireStack(frames:Count*4)
                     frames:Push(BasicDrawMacroReader{nested,runtime,cancellation})
                 ENDIF
             CASE 'M'

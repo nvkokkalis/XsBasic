@@ -16,8 +16,12 @@ PUBLIC SEALED CLASS BasicInteractiveRunner
     END CONSTRUCTOR
 
     PUBLIC CONSTRUCTOR(terminal AS BasicTextTerminal, printers AS BasicPrinters)
+        SELF(terminal,printers,FALSE)
+    END CONSTRUCTOR
+
+    PUBLIC CONSTRUCTOR(terminal AS BasicTextTerminal, printers AS BasicPrinters, doubleMath AS LOGIC)
         _terminal := terminal
-        _session := BasicSession{terminal,printers}
+        _session := BasicSession{terminal,printers,doubleMath}
     END CONSTRUCTOR
 
     PUBLIC METHOD RequestBreak() AS VOID

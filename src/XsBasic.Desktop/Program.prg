@@ -12,7 +12,7 @@ FUNCTION Start(args AS STRING[]) AS INT
     TRY
         VAR options := BasicHostOptions{args}
         USING VAR printerStream := options:OpenPrinterStream()
-        VAR window := BasicDesktopForm{options:ProgramPath,BasicPrinters{printerStream},options:VideoProfile}
+        VAR window := BasicDesktopForm{options:ProgramPath,BasicPrinters{printerStream},options:VideoProfile,options:DoubleMath}
         TRY
             Application.Run(window)
         FINALLY

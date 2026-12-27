@@ -122,17 +122,7 @@ PUBLIC STATIC CLASS BasicArithmetic
             // MATH1 IDIV promotes -32768 divided by -1 to single.
             RETURN NumberValue(quotient,IIF(quotient == 32768,'!','%'))
         CASE "^"
-            IF x == 0 .AND. y < 0
-                RETURN BasicValue{BasicMbf.Fault(11,1,24,context)}
-            ENDIF
-            IF x < 0 .AND. y != Math.Truncate(y)
-                THROW BasicRuntimeException{"Illegal function call"}
-            ENDIF
-            VAR powered := Math.Pow(x,y)
-            IF !Double.IsFinite(powered) .OR. Math.Abs(powered) > BasicMbf.Maximum(1,24):AsDouble()
-                RETURN BasicValue{BasicMbf.Fault(6,Math.Sign(powered),24,context)}
-            ENDIF
-            RETURN NumberValue(powered,'!')
+            RETURN BasicMath.Power(a,b,context)
         CASE "AND"
             RETURN BasicValue{IntegerValue(a) & IntegerValue(b),'%'}
         CASE "OR"

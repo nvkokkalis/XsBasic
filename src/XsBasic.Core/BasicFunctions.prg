@@ -115,11 +115,7 @@ PUBLIC STATIC CLASS BasicFunctions
             RETURN BasicValueBytes.ReadNumeric(bytes,0,kind)
         CASE "HEX$"
         CASE "OCT$"
-            VAR n := Math.Round(value:Numeric(),MidpointRounding.AwayFromZero)
-            IF n < -32768 .OR. n > 65535
-                THROW BasicRuntimeException{"Overflow"}
-            ENDIF
-            VAR unsignedValue := IIF(n < 0,(INT)n+65536,(INT)n)
+            VAR unsignedValue := BasicArithmetic.WordValue(value)
             RETURN BasicValue{Convert.ToString(unsignedValue,IIF(name == "HEX$",16,8)):ToUpperInvariant()}
         OTHERWISE
             RETURN NumericFunction(name,value,context)
@@ -164,25 +160,13 @@ PUBLIC STATIC CLASS BasicFunctions
             ENDIF
             RETURN BasicValue{value:Floating:Integral(name == "INT")}
         CASE "SQR"
-            IF n < 0
-                THROW BasicRuntimeException{"Illegal function call"}
-            ENDIF
-            RETURN BasicArithmetic.NumberValue(Math.Sqrt(n),'!')
         CASE "LOG"
-            IF n <= 0
-                THROW BasicRuntimeException{"Illegal function call"}
-            ENDIF
-            RETURN BasicArithmetic.NumberValue(Math.Log(n),'!')
         CASE "EXP"
-            RETURN BasicArithmetic.NumberValue(Math.Exp(n),'!')
         CASE "SIN"
-            RETURN BasicArithmetic.NumberValue(Math.Sin(n),'!')
         CASE "COS"
-            RETURN BasicArithmetic.NumberValue(Math.Cos(n),'!')
         CASE "TAN"
-            RETURN BasicArithmetic.NumberValue(Math.Tan(n),'!')
         CASE "ATN"
-            RETURN BasicArithmetic.NumberValue(Math.Atan(n),'!')
+            RETURN BasicMath.Evaluate(name,value,context)
         END SWITCH
         THROW BasicRuntimeException{"Syntax error"}
     END METHOD

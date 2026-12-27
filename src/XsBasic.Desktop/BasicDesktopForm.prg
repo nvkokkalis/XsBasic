@@ -34,11 +34,15 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form
     END CONSTRUCTOR
 
     PUBLIC CONSTRUCTOR(filename AS STRING?, printers AS BasicPrinters, profile AS BasicVideoProfile)
+        SELF(filename,printers,profile,FALSE)
+    END CONSTRUCTOR
+
+    PUBLIC CONSTRUCTOR(filename AS STRING?, printers AS BasicPrinters, profile AS BasicVideoProfile, doubleMath AS LOGIC)
         SUPER()
         _filename := filename
         VAR terminal := BasicTextTerminal{_keyboard,TextWriter.Null,_publisher,profile}
         terminal:BellHandler := { => System.Media.SystemSounds.Beep.Play() }
-        _runner := BasicInteractiveRunner{terminal,printers}
+        _runner := BasicInteractiveRunner{terminal,printers,doubleMath}
         SELF:Text := "XsBasic"
         SELF:BackColor := Color.Black
         SELF:ClientSize := Size{800,600}

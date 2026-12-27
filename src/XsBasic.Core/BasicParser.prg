@@ -231,7 +231,7 @@ PUBLIC CLASS BasicParser
                 argument := Expression(1)
                 Require(")")
             ENDIF
-            left := _runtime:Random:NextValue(argument)
+            left := _runtime:Random:NextValue(argument,_runtime:Numeric)
         ELSEIF s == "FRE"
             Require("(")
             VAR argument := Expression(1)

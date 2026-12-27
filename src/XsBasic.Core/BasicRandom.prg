@@ -16,9 +16,14 @@ PUBLIC SEALED CLASS BasicRandom
     END METHOD
 
     PUBLIC METHOD NextValue(argument AS BasicValue) AS BasicValue
-        VAR n := argument:Numeric()
+        RETURN NextValue(argument,NULL)
+    END METHOD
+
+    INTERNAL METHOD NextValue(argument AS BasicValue, context AS BasicNumericContext?) AS BasicValue
+        VAR value := argument:AsMbf(24,context)
+        VAR n := value:Mantissa.Sign
         IF n < 0
-            VAR bytes := argument:AsMbf(24):ToBytes()
+            VAR bytes := value:ToBytes()
             _seed := (INT)bytes[0] | ((INT)bytes[1] << 8) | ((INT)bytes[2] << 16)
         ENDIF
         IF n != 0

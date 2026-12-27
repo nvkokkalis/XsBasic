@@ -8,6 +8,7 @@ PUBLIC SEALED CLASS BasicHostOptions
     PUBLIC PROPERTY ProgramPath AS STRING? AUTO GET PRIVATE SET
     PUBLIC PROPERTY PrinterPath AS STRING? AUTO GET PRIVATE SET
     PUBLIC PROPERTY VideoProfile AS BasicVideoProfile AUTO GET PRIVATE SET := BasicVideoProfile.Ega
+    PUBLIC PROPERTY DoubleMath AS LOGIC AUTO GET PRIVATE SET
 
     PUBLIC CONSTRUCTOR(args AS STRING[])
         VAR index := 0
@@ -15,7 +16,12 @@ PUBLIC SEALED CLASS BasicHostOptions
         VAR videoMemoryKiB := 0
         DO WHILE index < args:Length
             VAR argument := args[index]
-            IF argument == "--printer"
+            IF argument == "--double" .OR. String.Equals(argument,"/D",StringComparison.OrdinalIgnoreCase)
+                IF DoubleMath
+                    THROW ArgumentException{"Use --double or /D once."}
+                ENDIF
+                DoubleMath := TRUE
+            ELSEIF argument == "--printer"
                 index++
                 IF index == args:Length .OR. PrinterPath != NULL .OR. String.IsNullOrWhiteSpace(args[index])
                     THROW ArgumentException{"Use --printer followed by a spool file path."}
@@ -36,7 +42,7 @@ PUBLIC SEALED CLASS BasicHostOptions
             ELSEIF ProgramPath == NULL .AND. !argument:StartsWith("--",StringComparison.Ordinal)
                 ProgramPath := argument
             ELSE
-                THROW ArgumentException{"Usage: XsBasic [program.bas] [--video ega|ega-mono|cga|mda] [--video-memory 64|128|256] [--printer spool.prn]"}
+                THROW ArgumentException{"Usage: XsBasic [program.bas] [--double] [--video ega|ega-mono|cga|mda] [--video-memory 64|128|256] [--printer spool.prn]"}
             ENDIF
             index++
         ENDDO

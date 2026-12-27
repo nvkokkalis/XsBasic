@@ -43,8 +43,13 @@ PUBLIC PARTIAL CLASS BasicSession
     END CONSTRUCTOR
 
     PUBLIC CONSTRUCTOR(terminal AS BasicTextTerminal, printers AS BasicPrinters)
+        SELF(terminal,printers,FALSE)
+    END CONSTRUCTOR
+
+    PUBLIC CONSTRUCTOR(terminal AS BasicTextTerminal, printers AS BasicPrinters, doubleMath AS LOGIC)
         _terminal := terminal
         _runtime := BasicRuntime{_variables,terminal,printers}
+        _runtime:Numeric:DoubleMath := doubleMath
         _terminal:AttachPrinters(printers)
     END CONSTRUCTOR
 

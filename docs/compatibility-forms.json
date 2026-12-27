@@ -1099,33 +1099,78 @@
       "forms": [
         {
           "syntax": "AUTO",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.AutoEditorTests.AutoWithoutArgumentsAndExplicitStartUseDefaultIncrement",
+            "XsBasic.Tests.AutoEditorTests.StreamAutoPreservesExistingLinesAndRemembersIncrement",
+            "XsBasic.Tests.AutoEditorTests.AutoDefaultsAndLineNumberLimits",
+            "XsBasic.Tests.AutoEditorTests.NativeAutoAllowsEditingTheGeneratedNumber",
+            "XsBasic.Tests.AutoEditorTests.NativeBreakDiscardsTheUnsubmittedAutoEntry"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #AUTO",
+            "GWMAIN AUTO/MAIN and SCNEDT EDTBRK"
+          ]
         },
         {
           "syntax": "AUTO start",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.AutoEditorTests.AutoWithoutArgumentsAndExplicitStartUseDefaultIncrement",
+            "XsBasic.Tests.AutoEditorTests.StreamAutoPreservesExistingLinesAndRemembersIncrement",
+            "XsBasic.Tests.AutoEditorTests.AutoDefaultsAndLineNumberLimits",
+            "XsBasic.Tests.AutoEditorTests.NativeAutoAllowsEditingTheGeneratedNumber",
+            "XsBasic.Tests.AutoEditorTests.NativeBreakDiscardsTheUnsubmittedAutoEntry"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #AUTO",
+            "GWMAIN AUTO/MAIN and SCNEDT EDTBRK"
+          ]
         },
         {
           "syntax": "AUTO .",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.AutoEditorTests.AutoWithoutArgumentsAndExplicitStartUseDefaultIncrement",
+            "XsBasic.Tests.AutoEditorTests.StreamAutoPreservesExistingLinesAndRemembersIncrement",
+            "XsBasic.Tests.AutoEditorTests.AutoDefaultsAndLineNumberLimits",
+            "XsBasic.Tests.AutoEditorTests.NativeAutoAllowsEditingTheGeneratedNumber",
+            "XsBasic.Tests.AutoEditorTests.NativeBreakDiscardsTheUnsubmittedAutoEntry"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #AUTO",
+            "GWMAIN AUTO/MAIN and SCNEDT EDTBRK"
+          ]
         },
         {
           "syntax": "AUTO [start],increment",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.AutoEditorTests.AutoWithoutArgumentsAndExplicitStartUseDefaultIncrement",
+            "XsBasic.Tests.AutoEditorTests.StreamAutoPreservesExistingLinesAndRemembersIncrement",
+            "XsBasic.Tests.AutoEditorTests.AutoDefaultsAndLineNumberLimits",
+            "XsBasic.Tests.AutoEditorTests.NativeAutoAllowsEditingTheGeneratedNumber",
+            "XsBasic.Tests.AutoEditorTests.NativeBreakDiscardsTheUnsubmittedAutoEntry"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #AUTO",
+            "GWMAIN AUTO/MAIN and SCNEDT EDTBRK"
+          ]
         },
         {
           "syntax": "AUTO start,",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.AutoEditorTests.AutoWithoutArgumentsAndExplicitStartUseDefaultIncrement",
+            "XsBasic.Tests.AutoEditorTests.StreamAutoPreservesExistingLinesAndRemembersIncrement",
+            "XsBasic.Tests.AutoEditorTests.AutoDefaultsAndLineNumberLimits",
+            "XsBasic.Tests.AutoEditorTests.NativeAutoAllowsEditingTheGeneratedNumber",
+            "XsBasic.Tests.AutoEditorTests.NativeBreakDiscardsTheUnsubmittedAutoEntry"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #AUTO",
+            "GWMAIN AUTO/MAIN and SCNEDT EDTBRK"
+          ]
         }
       ]
     },
@@ -1589,21 +1634,55 @@
       "forms": [
         {
           "syntax": "DELETE line",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ProgramEditingTests.DeleteSupportsRangesDotAndEmptyRangeErrors",
+            "XsBasic.Tests.ProgramEditingTests.ListingAndRenumberingUseBothDotBoundsAndRetainEventTargets",
+            "XsBasic.Tests.ProgramEditingTests.RenumAndDeleteRetainHistoricalProtectedState"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #DELETE",
+            "GWLIST DELETE/DEL"
+          ]
         },
         {
           "syntax": "DELETE [low]-[high]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ProgramEditingTests.DeleteSupportsRangesDotAndEmptyRangeErrors",
+            "XsBasic.Tests.ProgramEditingTests.ListingAndRenumberingUseBothDotBoundsAndRetainEventTargets",
+            "XsBasic.Tests.ProgramEditingTests.RenumAndDeleteRetainHistoricalProtectedState"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #DELETE",
+            "GWLIST DELETE/DEL"
+          ]
         },
         {
           "syntax": "DELETE .",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ProgramEditingTests.DeleteSupportsRangesDotAndEmptyRangeErrors",
+            "XsBasic.Tests.ProgramEditingTests.ListingAndRenumberingUseBothDotBoundsAndRetainEventTargets",
+            "XsBasic.Tests.ProgramEditingTests.RenumAndDeleteRetainHistoricalProtectedState"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #DELETE",
+            "GWLIST DELETE/DEL"
+          ]
+        },
+        {
+          "syntax": "DELETE",
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ProgramEditingTests.DeleteSupportsRangesDotAndEmptyRangeErrors",
+            "XsBasic.Tests.ProgramEditingTests.ListingAndRenumberingUseBothDotBoundsAndRetainEventTargets",
+            "XsBasic.Tests.ProgramEditingTests.RenumAndDeleteRetainHistoricalProtectedState"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #DELETE",
+            "GWLIST DELETE/DEL"
+          ]
         }
       ]
     },
@@ -1676,15 +1755,29 @@
       "forms": [
         {
           "syntax": "EDIT line",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ScreenEditorTests.EditDotDisplaysStoredLineAndAcceptsReplacementFromScreen",
+            "XsBasic.Tests.ProgramEditingTests.EditReportsTheHistoricalArgumentErrors",
+            "XsBasic.Tests.ScreenEditorTests.SyntaxErrorReturnsToOffendingStoredLine"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #EDIT",
+            "SCNEDT EDIT/ERREDT"
+          ]
         },
         {
           "syntax": "EDIT .",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ScreenEditorTests.EditDotDisplaysStoredLineAndAcceptsReplacementFromScreen",
+            "XsBasic.Tests.ProgramEditingTests.EditReportsTheHistoricalArgumentErrors",
+            "XsBasic.Tests.ScreenEditorTests.SyntaxErrorReturnsToOffendingStoredLine"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #EDIT",
+            "SCNEDT EDIT/ERREDT"
+          ]
         }
       ]
     },
@@ -2222,29 +2315,58 @@
       "forms": [
         {
           "syntax": "LIST",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ProgramCommandTests.ListingRangesUseFileAndPrinterDestinationsAndUpdateDot",
+            "XsBasic.Tests.ProgramEditingTests.DeleteSupportsRangesDotAndEmptyRangeErrors",
+            "XsBasic.Tests.ProgramTokenTests.ListingExpandsTokensAndPreservesLiteralText"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #LIST",
+            "GWLIST LIST/BUFLIN"
+          ]
         },
         {
           "syntax": "LIST line or .",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ProgramCommandTests.ListingRangesUseFileAndPrinterDestinationsAndUpdateDot",
+            "XsBasic.Tests.ProgramEditingTests.DeleteSupportsRangesDotAndEmptyRangeErrors",
+            "XsBasic.Tests.ProgramTokenTests.ListingExpandsTokensAndPreservesLiteralText"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #LIST",
+            "GWLIST LIST/BUFLIN"
+          ]
         },
         {
           "syntax": "LIST [low]-[high]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ProgramCommandTests.ListingRangesUseFileAndPrinterDestinationsAndUpdateDot",
+            "XsBasic.Tests.ProgramEditingTests.DeleteSupportsRangesDotAndEmptyRangeErrors",
+            "XsBasic.Tests.ProgramTokenTests.ListingExpandsTokensAndPreservesLiteralText"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #LIST",
+            "GWLIST LIST/BUFLIN"
+          ]
         },
         {
           "syntax": "LIST [range],file",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ProgramCommandTests.ListingRangesUseFileAndPrinterDestinationsAndUpdateDot",
+            "XsBasic.Tests.ProgramEditingTests.DeleteSupportsRangesDotAndEmptyRangeErrors",
+            "XsBasic.Tests.ProgramTokenTests.ListingExpandsTokensAndPreservesLiteralText"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #LIST",
+            "GWLIST LIST/BUFLIN"
+          ]
         }
-      ]
+      ],
+      "note": "Hidden high-numbered binary records remain outside the validated import layout; compare against an original binary when available."
     },
     {
       "kind": "statement",
@@ -2255,21 +2377,39 @@
       "forms": [
         {
           "syntax": "LLIST",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ProgramEditingTests.ListingAndRenumberingUseBothDotBoundsAndRetainEventTargets",
+            "XsBasic.Tests.ProgramCommandTests.ListingRangesUseFileAndPrinterDestinationsAndUpdateDot"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #LLIST",
+            "GWLIST LIST and GIOLPT LPTSOT"
+          ]
         },
         {
           "syntax": "LLIST line or .",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ProgramEditingTests.ListingAndRenumberingUseBothDotBoundsAndRetainEventTargets",
+            "XsBasic.Tests.ProgramCommandTests.ListingRangesUseFileAndPrinterDestinationsAndUpdateDot"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #LLIST",
+            "GWLIST LIST and GIOLPT LPTSOT"
+          ]
         },
         {
           "syntax": "LLIST [low]-[high]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ProgramEditingTests.ListingAndRenumberingUseBothDotBoundsAndRetainEventTargets",
+            "XsBasic.Tests.ProgramCommandTests.ListingRangesUseFileAndPrinterDestinationsAndUpdateDot"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #LLIST",
+            "GWLIST LIST and GIOLPT LPTSOT"
+          ]
         }
       ]
     },
@@ -2282,17 +2422,34 @@
       "forms": [
         {
           "syntax": "LOAD file",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ProgramCommandTests.SaveLoadAndRunFormsUseAllProgramFormats",
+            "XsBasic.Tests.ProgramCommandTests.FileCommandErrorsUseBasicNumbersAndValidateOptionsFirst",
+            "XsBasic.Tests.ProgramCodecTests.MixedModernLineEndingsRetainNumberedDeletesAndColonStatements",
+            "XsBasic.Tests.ProgramCommandTests.MergeReplaysEditsAndFailedImportsPreserveTheProgram"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #LOAD",
+            "DSKCOM LOAD/MERGE and GIO86 PRGFIL"
+          ]
         },
         {
           "syntax": "LOAD file,R",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ProgramCommandTests.SaveLoadAndRunFormsUseAllProgramFormats",
+            "XsBasic.Tests.ProgramCommandTests.FileCommandErrorsUseBasicNumbersAndValidateOptionsFirst",
+            "XsBasic.Tests.ProgramCodecTests.MixedModernLineEndingsRetainNumberedDeletesAndColonStatements",
+            "XsBasic.Tests.ProgramCommandTests.MergeReplaysEditsAndFailedImportsPreserveTheProgram"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #LOAD",
+            "DSKCOM LOAD/MERGE and GIO86 PRGFIL"
+          ]
         }
-      ]
+      ],
+      "note": "Modern LF and independently numbered mixed-ending ASCII accepted. Malformed imports preserve the current program through transactional validation."
     },
     {
       "kind": "statement",
@@ -2387,11 +2544,18 @@
       "forms": [
         {
           "syntax": "MERGE file_spec",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ProgramCommandTests.MergeReplaysEditsAndFailedImportsPreserveTheProgram",
+            "XsBasic.Tests.ProgramCommandTests.ProtectedCommandSavesPreserveBothProtectionAndDestination"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #MERGE",
+            "DSKCOM MERGE and GWMAIN MAIN"
+          ]
         }
-      ]
+      ],
+      "note": "Malformed import is atomic in the managed program model."
     },
     {
       "kind": "statement",
@@ -2474,9 +2638,16 @@
       "forms": [
         {
           "syntax": "NEW",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ProgramCodecTests.ProtectedProgramRunsDataAndBranchesWithoutExposingSource",
+            "XsBasic.Tests.ProgramEditingTests.TraceReportsLineEntriesAndNotInLineReturnsOrLoopChecks",
+            "XsBasic.Tests.ProgramCommandTests.SaveLoadAndRunFormsUseAllProgramFormats"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #NEW",
+            "GWMAIN NEW and BIMISC CLEARC"
+          ]
         }
       ]
     },
@@ -2986,15 +3157,27 @@
       "forms": [
         {
           "syntax": "REM text",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ProgramTokenTests.ApostropheRemarksTerminateStatementsInDirectAndStoredModes",
+            "XsBasic.Tests.ProgramTokenTests.ListingExpandsTokensAndPreservesLiteralText"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #REM",
+            "GWMAIN CRUNCH and GWLIST BUFLIN"
+          ]
         },
         {
           "syntax": "' text",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ProgramTokenTests.ApostropheRemarksTerminateStatementsInDirectAndStoredModes",
+            "XsBasic.Tests.ProgramTokenTests.ListingExpandsTokensAndPreservesLiteralText"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #REM",
+            "GWMAIN CRUNCH and GWLIST BUFLIN"
+          ]
         }
       ]
     },
@@ -3007,35 +3190,81 @@
       "forms": [
         {
           "syntax": "RENUM",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ProgramEditingTests.RenumRewritesOnlyStoredLineReferences",
+            "XsBasic.Tests.ProgramEditingTests.PartialRenumRejectsCollisionOverflowAndInvalidIncrementAtomically",
+            "XsBasic.Tests.ProgramEditingTests.RenumRelocatesSuspendedSubroutineWithoutClearingVariables",
+            "XsBasic.Tests.ProgramEditingTests.ListingAndRenumberingUseBothDotBoundsAndRetainEventTargets",
+            "XsBasic.Tests.ProgramEditingTests.RenumAndDeleteRetainHistoricalProtectedState"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #RENUM",
+            "GWMAIN RESEQ/SCCLIN/SCCPTR"
+          ]
         },
         {
           "syntax": "RENUM new",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ProgramEditingTests.RenumRewritesOnlyStoredLineReferences",
+            "XsBasic.Tests.ProgramEditingTests.PartialRenumRejectsCollisionOverflowAndInvalidIncrementAtomically",
+            "XsBasic.Tests.ProgramEditingTests.RenumRelocatesSuspendedSubroutineWithoutClearingVariables",
+            "XsBasic.Tests.ProgramEditingTests.ListingAndRenumberingUseBothDotBoundsAndRetainEventTargets",
+            "XsBasic.Tests.ProgramEditingTests.RenumAndDeleteRetainHistoricalProtectedState"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #RENUM",
+            "GWMAIN RESEQ/SCCLIN/SCCPTR"
+          ]
         },
         {
           "syntax": "RENUM [new],old",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ProgramEditingTests.RenumRewritesOnlyStoredLineReferences",
+            "XsBasic.Tests.ProgramEditingTests.PartialRenumRejectsCollisionOverflowAndInvalidIncrementAtomically",
+            "XsBasic.Tests.ProgramEditingTests.RenumRelocatesSuspendedSubroutineWithoutClearingVariables",
+            "XsBasic.Tests.ProgramEditingTests.ListingAndRenumberingUseBothDotBoundsAndRetainEventTargets",
+            "XsBasic.Tests.ProgramEditingTests.RenumAndDeleteRetainHistoricalProtectedState"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #RENUM",
+            "GWMAIN RESEQ/SCCLIN/SCCPTR"
+          ]
         },
         {
           "syntax": "RENUM [new],[old],increment",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ProgramEditingTests.RenumRewritesOnlyStoredLineReferences",
+            "XsBasic.Tests.ProgramEditingTests.PartialRenumRejectsCollisionOverflowAndInvalidIncrementAtomically",
+            "XsBasic.Tests.ProgramEditingTests.RenumRelocatesSuspendedSubroutineWithoutClearingVariables",
+            "XsBasic.Tests.ProgramEditingTests.ListingAndRenumberingUseBothDotBoundsAndRetainEventTargets",
+            "XsBasic.Tests.ProgramEditingTests.RenumAndDeleteRetainHistoricalProtectedState"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #RENUM",
+            "GWMAIN RESEQ/SCCLIN/SCCPTR"
+          ]
         },
         {
           "syntax": "RENUM using dot",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ProgramEditingTests.RenumRewritesOnlyStoredLineReferences",
+            "XsBasic.Tests.ProgramEditingTests.PartialRenumRejectsCollisionOverflowAndInvalidIncrementAtomically",
+            "XsBasic.Tests.ProgramEditingTests.RenumRelocatesSuspendedSubroutineWithoutClearingVariables",
+            "XsBasic.Tests.ProgramEditingTests.ListingAndRenumberingUseBothDotBoundsAndRetainEventTargets",
+            "XsBasic.Tests.ProgramEditingTests.RenumAndDeleteRetainHistoricalProtectedState"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #RENUM",
+            "GWMAIN RESEQ/SCCLIN/SCCPTR"
+          ]
         }
-      ]
+      ],
+      "note": "The source specifies only ERROR GOTO 0 as a zero-token exception. Later event-zero and unusual suspended-state cases remain historical probes."
     },
     {
       "kind": "statement",
@@ -3166,27 +3395,55 @@
       "forms": [
         {
           "syntax": "RUN",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ProgramCommandTests.SaveLoadAndRunFormsUseAllProgramFormats",
+            "XsBasic.Tests.ProgramTokenTests.OversizedLineReferencesAreSyntaxErrors",
+            "XsBasic.Tests.ProgramCodecTests.ProtectedProgramRunsDataAndBranchesWithoutExposingSource"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #RUN",
+            "GWMAIN RUN and DSKCOM LOAD"
+          ]
         },
         {
           "syntax": "RUN line [anything]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ProgramCommandTests.SaveLoadAndRunFormsUseAllProgramFormats",
+            "XsBasic.Tests.ProgramTokenTests.OversizedLineReferencesAreSyntaxErrors",
+            "XsBasic.Tests.ProgramCodecTests.ProtectedProgramRunsDataAndBranchesWithoutExposingSource"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #RUN",
+            "GWMAIN RUN and DSKCOM LOAD"
+          ]
         },
         {
           "syntax": "RUN file",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ProgramCommandTests.SaveLoadAndRunFormsUseAllProgramFormats",
+            "XsBasic.Tests.ProgramTokenTests.OversizedLineReferencesAreSyntaxErrors",
+            "XsBasic.Tests.ProgramCodecTests.ProtectedProgramRunsDataAndBranchesWithoutExposingSource"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #RUN",
+            "GWMAIN RUN and DSKCOM LOAD"
+          ]
         },
         {
           "syntax": "RUN file,R",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ProgramCommandTests.SaveLoadAndRunFormsUseAllProgramFormats",
+            "XsBasic.Tests.ProgramTokenTests.OversizedLineReferencesAreSyntaxErrors",
+            "XsBasic.Tests.ProgramCodecTests.ProtectedProgramRunsDataAndBranchesWithoutExposingSource"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #RUN",
+            "GWMAIN RUN and DSKCOM LOAD"
+          ]
         }
       ]
     },
@@ -3199,21 +3456,48 @@
       "forms": [
         {
           "syntax": "SAVE file",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ProgramCommandTests.SaveLoadAndRunFormsUseAllProgramFormats",
+            "XsBasic.Tests.ProgramCommandTests.ProtectedCommandSavesPreserveBothProtectionAndDestination",
+            "XsBasic.Tests.ProgramCodecTests.TokenizedFileMatchesReferenceBytes",
+            "XsBasic.Tests.ProgramCodecTests.ProtectedFixtureAndHistoricalEofVariants",
+            "XsBasic.Tests.ProgramCodecTests.ProtectedLongRecordMatchesTheReferenceCounterCycles"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #SAVE",
+            "DSKCOM SAVE and GIODSK PENCOD/PROSAV"
+          ]
         },
         {
           "syntax": "SAVE file,A",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ProgramCommandTests.SaveLoadAndRunFormsUseAllProgramFormats",
+            "XsBasic.Tests.ProgramCommandTests.ProtectedCommandSavesPreserveBothProtectionAndDestination",
+            "XsBasic.Tests.ProgramCodecTests.TokenizedFileMatchesReferenceBytes",
+            "XsBasic.Tests.ProgramCodecTests.ProtectedFixtureAndHistoricalEofVariants",
+            "XsBasic.Tests.ProgramCodecTests.ProtectedLongRecordMatchesTheReferenceCounterCycles"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #SAVE",
+            "DSKCOM SAVE and GIODSK PENCOD/PROSAV"
+          ]
         },
         {
           "syntax": "SAVE file,P",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ProgramCommandTests.SaveLoadAndRunFormsUseAllProgramFormats",
+            "XsBasic.Tests.ProgramCommandTests.ProtectedCommandSavesPreserveBothProtectionAndDestination",
+            "XsBasic.Tests.ProgramCodecTests.TokenizedFileMatchesReferenceBytes",
+            "XsBasic.Tests.ProgramCodecTests.ProtectedFixtureAndHistoricalEofVariants",
+            "XsBasic.Tests.ProgramCodecTests.ProtectedLongRecordMatchesTheReferenceCounterCycles"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #SAVE",
+            "DSKCOM SAVE and GIODSK PENCOD/PROSAV"
+          ]
         }
       ]
     },
@@ -3420,15 +3704,25 @@
       "forms": [
         {
           "syntax": "TRON",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ProgramEditingTests.TraceReportsLineEntriesAndNotInLineReturnsOrLoopChecks"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #TRON",
+            "GWMAIN NEWSTT/GONZER and later TRON reference"
+          ]
         },
         {
           "syntax": "TROFF",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ProgramEditingTests.TraceReportsLineEntriesAndNotInLineReturnsOrLoopChecks"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #TRON",
+            "GWMAIN NEWSTT/GONZER and later TRON reference"
+          ]
         }
       ]
     },
@@ -3912,23 +4206,252 @@
       "forms": [
         {
           "syntax": "one-byte reserved words and symbols",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.CompatibilityInventoryTests.EveryStandardKeywordTokenMatchesTheReferenceFileBytes",
+            "XsBasic.Tests.ProgramCodecTests.TokenizedFileMatchesReferenceBytes",
+            "XsBasic.Tests.ProgramCodecTests.BinaryImportIgnoresOldLinksAndRetainsMbfPayloads",
+            "XsBasic.Tests.ProgramTokenTests.StoredNumbersListTheirBasicTypesAndRadices",
+            "XsBasic.Tests.ProgramTokenTests.TokenBufferAllowsExpansionBeyondTheSourceLimit",
+            "XsBasic.Tests.ProgramTokenTests.SpacedGoFormsAcceptAdjacentLineNumbers",
+            "XsBasic.Tests.ProgramTokenTests.ExecutionRetainsEncodedTokenBoundariesEvenWhenListingJoinsThem",
+            "XsBasic.Tests.ProgramCodecTests.MalformedBinaryFilesRaiseBadFileMode"
+          ],
+          "evidence": [
+            "IBMRES.ASM and PC-BASIC technical reference token table",
+            "IBMRES reserved-word lists",
+            "GWMAIN CRUNCH/LINRES/CHKRES",
+            "GWLIST BUFLIN/NUMLIN",
+            "PC-BASIC #reserved-words"
+          ]
         },
         {
           "syntax": "FD, FE and FF prefixed tokens",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.CompatibilityInventoryTests.EveryStandardKeywordTokenMatchesTheReferenceFileBytes",
+            "XsBasic.Tests.ProgramCodecTests.TokenizedFileMatchesReferenceBytes",
+            "XsBasic.Tests.ProgramCodecTests.BinaryImportIgnoresOldLinksAndRetainsMbfPayloads",
+            "XsBasic.Tests.ProgramTokenTests.StoredNumbersListTheirBasicTypesAndRadices",
+            "XsBasic.Tests.ProgramTokenTests.TokenBufferAllowsExpansionBeyondTheSourceLimit",
+            "XsBasic.Tests.ProgramTokenTests.SpacedGoFormsAcceptAdjacentLineNumbers",
+            "XsBasic.Tests.ProgramTokenTests.ExecutionRetainsEncodedTokenBoundariesEvenWhenListingJoinsThem",
+            "XsBasic.Tests.ProgramCodecTests.MalformedBinaryFilesRaiseBadFileMode"
+          ],
+          "evidence": [
+            "IBMRES.ASM and PC-BASIC technical reference token table",
+            "IBMRES reserved-word lists",
+            "GWMAIN CRUNCH/LINRES/CHKRES",
+            "GWLIST BUFLIN/NUMLIN",
+            "PC-BASIC #reserved-words"
+          ]
         },
         {
           "syntax": "constant and line-reference encodings",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.CompatibilityInventoryTests.EveryStandardKeywordTokenMatchesTheReferenceFileBytes",
+            "XsBasic.Tests.ProgramCodecTests.TokenizedFileMatchesReferenceBytes",
+            "XsBasic.Tests.ProgramCodecTests.BinaryImportIgnoresOldLinksAndRetainsMbfPayloads",
+            "XsBasic.Tests.ProgramTokenTests.StoredNumbersListTheirBasicTypesAndRadices",
+            "XsBasic.Tests.ProgramTokenTests.TokenBufferAllowsExpansionBeyondTheSourceLimit",
+            "XsBasic.Tests.ProgramTokenTests.SpacedGoFormsAcceptAdjacentLineNumbers",
+            "XsBasic.Tests.ProgramTokenTests.ExecutionRetainsEncodedTokenBoundariesEvenWhenListingJoinsThem",
+            "XsBasic.Tests.ProgramCodecTests.MalformedBinaryFilesRaiseBadFileMode"
+          ],
+          "evidence": [
+            "IBMRES.ASM and PC-BASIC technical reference token table",
+            "IBMRES reserved-word lists",
+            "GWMAIN CRUNCH/LINRES/CHKRES",
+            "GWLIST BUFLIN/NUMLIN",
+            "PC-BASIC #reserved-words"
+          ]
         }
       ]
     }
+  ],
+  "tokens": [
+    "81 END",
+    "82 FOR",
+    "83 NEXT",
+    "84 DATA",
+    "85 INPUT",
+    "86 DIM",
+    "87 READ",
+    "88 LET",
+    "89 GOTO",
+    "8A RUN",
+    "8B IF",
+    "8C RESTORE",
+    "8D GOSUB",
+    "8E RETURN",
+    "8F REM",
+    "90 STOP",
+    "91 PRINT",
+    "92 CLEAR",
+    "93 LIST",
+    "94 NEW",
+    "95 ON",
+    "96 WAIT",
+    "97 DEF",
+    "98 POKE",
+    "99 CONT",
+    "9C OUT",
+    "9D LPRINT",
+    "9E LLIST",
+    "A0 WIDTH",
+    "A1 ELSE",
+    "A2 TRON",
+    "A3 TROFF",
+    "A4 SWAP",
+    "A5 ERASE",
+    "A6 EDIT",
+    "A7 ERROR",
+    "A8 RESUME",
+    "A9 DELETE",
+    "AA AUTO",
+    "AB RENUM",
+    "AC DEFSTR",
+    "AD DEFINT",
+    "AE DEFSNG",
+    "AF DEFDBL",
+    "B0 LINE",
+    "B1 WHILE",
+    "B2 WEND",
+    "B3 CALL",
+    "B7 WRITE",
+    "B8 OPTION",
+    "B9 RANDOMIZE",
+    "BA OPEN",
+    "BB CLOSE",
+    "BC LOAD",
+    "BD MERGE",
+    "BE SAVE",
+    "BF COLOR",
+    "C0 CLS",
+    "C1 MOTOR",
+    "C2 BSAVE",
+    "C3 BLOAD",
+    "C4 SOUND",
+    "C5 BEEP",
+    "C6 PSET",
+    "C7 PRESET",
+    "C8 SCREEN",
+    "C9 KEY",
+    "CA LOCATE",
+    "CC TO",
+    "CD THEN",
+    "CE TAB(",
+    "CF STEP",
+    "D0 USR",
+    "D1 FN",
+    "D2 SPC(",
+    "D3 NOT",
+    "D4 ERL",
+    "D5 ERR",
+    "D6 STRING$",
+    "D7 USING",
+    "D8 INSTR",
+    "D9 '",
+    "DA VARPTR",
+    "DB CSRLIN",
+    "DC POINT",
+    "DD OFF",
+    "DE INKEY$",
+    "E6 >",
+    "E7 =",
+    "E8 <",
+    "E9 +",
+    "EA -",
+    "EB *",
+    "EC /",
+    "ED ^",
+    "EE AND",
+    "EF OR",
+    "F0 XOR",
+    "F1 EQV",
+    "F2 IMP",
+    "F3 MOD",
+    "F4 \\",
+    "FD81 CVI",
+    "FD82 CVS",
+    "FD83 CVD",
+    "FD84 MKI$",
+    "FD85 MKS$",
+    "FD86 MKD$",
+    "FD8B EXTERR",
+    "FE81 FILES",
+    "FE82 FIELD",
+    "FE83 SYSTEM",
+    "FE84 NAME",
+    "FE85 LSET",
+    "FE86 RSET",
+    "FE87 KILL",
+    "FE88 PUT",
+    "FE89 GET",
+    "FE8A RESET",
+    "FE8B COMMON",
+    "FE8C CHAIN",
+    "FE8D DATE$",
+    "FE8E TIME$",
+    "FE8F PAINT",
+    "FE90 COM",
+    "FE91 CIRCLE",
+    "FE92 DRAW",
+    "FE93 PLAY",
+    "FE94 TIMER",
+    "FE95 ERDEV",
+    "FE96 IOCTL",
+    "FE97 CHDIR",
+    "FE98 MKDIR",
+    "FE99 RMDIR",
+    "FE9A SHELL",
+    "FE9B ENVIRON",
+    "FE9C VIEW",
+    "FE9D WINDOW",
+    "FE9E PMAP",
+    "FE9F PALETTE",
+    "FEA0 LCOPY",
+    "FEA1 CALLS",
+    "FEA5 PCOPY",
+    "FEA7 LOCK",
+    "FEA8 UNLOCK",
+    "FF81 LEFT$",
+    "FF82 RIGHT$",
+    "FF83 MID$",
+    "FF84 SGN",
+    "FF85 INT",
+    "FF86 ABS",
+    "FF87 SQR",
+    "FF88 RND",
+    "FF89 SIN",
+    "FF8A LOG",
+    "FF8B EXP",
+    "FF8C COS",
+    "FF8D TAN",
+    "FF8E ATN",
+    "FF8F FRE",
+    "FF90 INP",
+    "FF91 POS",
+    "FF92 LEN",
+    "FF93 STR$",
+    "FF94 VAL",
+    "FF95 ASC",
+    "FF96 CHR$",
+    "FF97 PEEK",
+    "FF98 SPACE$",
+    "FF99 OCT$",
+    "FF9B LPOS",
+    "FF9A HEX$",
+    "FF9C CINT",
+    "FF9D CSNG",
+    "FF9E CDBL",
+    "FF9F FIX",
+    "FFA0 PEN",
+    "FFA1 STICK",
+    "FFA2 STRIG",
+    "FFA3 EOF",
+    "FFA4 LOC",
+    "FFA5 LOF"
   ]
 }

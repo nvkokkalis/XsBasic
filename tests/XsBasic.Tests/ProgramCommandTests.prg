@@ -32,9 +32,10 @@ PUBLIC CLASS ProgramCommandTests
             Submit(session,"RUN 20 EXTRA TEXT")
             Submit(session,"F$="+Quoted(basename))
             Submit(session,e"RUN F$+\".PRG\",R:PRINT \"SKIPPED\"")
+            Submit(session,"RUN "+Quoted(ascii))
             Submit(session,"LOAD "+Quoted(ascii)+e",R:PRINT \"SKIPPED\"")
             VAR nl := Environment.NewLine
-            Assert.Equal(" 0 "+nl+"SECOND"+nl+"FIRST"+nl+"SECOND"+nl+"FIRST"+nl+"SECOND"+nl,output:ToString())
+            Assert.Equal(" 0 "+nl+"SECOND"+nl+"FIRST"+nl+"SECOND"+nl+"FIRST"+nl+"SECOND"+nl+"FIRST"+nl+"SECOND"+nl,output:ToString())
         FINALLY
             File.Delete(binary)
             File.Delete(ascii)
@@ -119,6 +120,8 @@ PUBLIC CLASS ProgramCommandTests
             Assert.Equal(e"30 PRINT \"THREE\"\r\n",BasicText.Decode(printers:GetPort(2):GetBytes()))
             Submit(session,"LLIST .")
             Assert.Equal(e"30 PRINT \"THREE\"\r\n",BasicText.Decode(printers:GetPort(1):GetBytes()))
+            Submit(session,"LIST ,"+Quoted(filename+"."))
+            Assert.Equal(BasicText.Encode(e"10 PRINT \"ONE\"\r\n20\tPRINT \"é\"\r\n30 PRINT \"THREE\"\r\n"+((CHAR)26):ToString()),File.ReadAllBytes(filename))
             output:GetStringBuilder():Clear()
             Submit(session,"LIST 30-10")
             Assert.Equal("",output:ToString())

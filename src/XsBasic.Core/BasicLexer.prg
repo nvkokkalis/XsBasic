@@ -133,11 +133,13 @@ PUBLIC STATIC CLASS BasicLexer
             VAR bare := Slice(bytes,start,position):ToUpperInvariant()
             IF sourceMode .AND. bare == "GO" .AND. IsSpace(At(bytes,position))
                 VAR following := SkipSpace(bytes,position)
-                IF Matches(bytes,following,"TO") .AND. !NameCharacter(At(bytes,following+2))
+                // GWMAIN CHKRES recognizes the partial GO TO/GO SUB
+                // spellings before the ordinary reserved-word boundary test.
+                IF Matches(bytes,following,"TO")
                     position := following+2
                     RETURN BasicToken{BasicTokenKind.Keyword,"GOTO",start,position-start}
                 ENDIF
-                IF Matches(bytes,following,"SUB") .AND. !NameCharacter(At(bytes,following+3))
+                IF Matches(bytes,following,"SUB")
                     position := following+3
                     RETURN BasicToken{BasicTokenKind.Keyword,"GOSUB",start,position-start}
                 ENDIF

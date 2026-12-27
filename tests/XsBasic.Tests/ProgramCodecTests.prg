@@ -7,6 +7,23 @@ NAMESPACE XsBasic.Tests
 
 PUBLIC CLASS ProgramCodecTests
     [Fact];
+    PUBLIC METHOD MixedModernLineEndingsRetainNumberedDeletesAndColonStatements() AS VOID
+        VAR filename := TemporaryPath()
+        TRY
+            File.WriteAllBytes(filename,BasicText.Encode(e"10 PRINT \"A\"\r\n20 PRINT \"DELETE\"\n20\r\n30 :PRINT \"B\"\n40 END\r\n"))
+            VAR program := BasicProgramCodec.Load(filename)
+            Assert.Null(program:GetLine(20))
+            Assert.Equal(e":PRINT \"B\"",program:GetLine(30):Source)
+            USING VAR output := StringWriter{}
+            USING VAR session := BasicSession{output}
+            Assert.True(session:RunFile(filename,CancellationToken.None))
+            Assert.Equal("A"+Environment.NewLine+"B"+Environment.NewLine,output:ToString())
+        FINALLY
+            File.Delete(filename)
+        END TRY
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD TokenizedFileMatchesReferenceBytes() AS VOID
         // Independent record fixture using the later technical reference's
         // token table, GWMAIN LINRES and the default 126E first link address.

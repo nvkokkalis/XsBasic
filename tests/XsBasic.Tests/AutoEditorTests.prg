@@ -8,6 +8,19 @@ NAMESPACE XsBasic.Tests
 
 PUBLIC CLASS AutoEditorTests
     [Fact];
+    PUBLIC METHOD AutoWithoutArgumentsAndExplicitStartUseDefaultIncrement() AS VOID
+        VAR script := e"AUTO\nPRINT \"A\"\n"+((CHAR)3):ToString()+e"\nAUTO 30\nPRINT \"B\"\n"+((CHAR)3):ToString()+e"\nLIST\nSYSTEM\n"
+        USING VAR input := StringReader{script}
+        USING VAR output := StringWriter{}
+        USING VAR runner := BasicInteractiveRunner{BasicTextTerminal{input,output}}
+        runner:Run(NULL,CancellationToken.None)
+        Assert.Contains("20 "+Environment.NewLine,output:ToString())
+        Assert.Contains("40 "+Environment.NewLine,output:ToString())
+        Assert.Contains(e"10 PRINT \"A\"",output:ToString())
+        Assert.Contains(e"30 PRINT \"B\"",output:ToString())
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD StreamAutoPreservesExistingLinesAndRemembersIncrement() AS VOID
         // GWMAIN AUTO/MAIN: blank automatic input preserves a stored
         // line and a trailing comma reuses the previous increment.

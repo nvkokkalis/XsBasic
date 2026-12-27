@@ -130,11 +130,9 @@ PUBLIC STATIC CLASS BasicProgramCodec
                 IF !BasicProgram.IsNumberedLine(line)
                     RETURN FALSE
                 ENDIF
-                BasicProgram.TryReadNumberedLine(line,OUT NULL,OUT VAR body)
-                body := body:TrimStart(' ',(CHAR)9)
-                IF body:Length == 0 .OR. !(Char.IsAsciiLetter(body[0]) .OR. body[0] == '?' .OR. body[0] == (CHAR)39)
-                    RETURN FALSE
-                ENDIF
+                // Numbered deletion lines and lines beginning with a colon
+                // are also valid physical entries. Syntax is checked when
+                // the stored line is executed, not while choosing endings.
             ENDIF
         ENDDO
     END METHOD

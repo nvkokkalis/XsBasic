@@ -7,6 +7,22 @@ NAMESPACE XsBasic.Tests
 
 PUBLIC CLASS ProgramTokenTests
     [Fact];
+    PUBLIC METHOD SpacedGoFormsAcceptAdjacentLineNumbers() AS VOID
+        // GWMAIN CHKRES treats GO TO and GO SUB as partial spellings.
+        VAR entry := BasicProgramLine{10,"GO   SUB30:GO TO40"}
+        Assert.Equal("GOSUB 30:GOTO 40",entry:Source)
+        USING VAR output := StringWriter{}
+        USING VAR session := BasicSession{output}
+        Assert.True(session:SubmitLine("10 GO   SUB30:GO TO40",CancellationToken.None))
+        Assert.True(session:SubmitLine(e"30 PRINT \"S\";:RETURN",CancellationToken.None))
+        Assert.True(session:SubmitLine(e"40 PRINT \"T\":END",CancellationToken.None))
+        Assert.True(session:SubmitLine("RUN",CancellationToken.None))
+        Assert.Equal("ST"+Environment.NewLine,output:ToString())
+        // The unspaced name follows the ordinary identifier boundary rule.
+        Assert.Equal(BasicTokenKind.Identifier,BasicLexer.Tokenize("GOTO40=1")[0]:Kind)
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD ListingExpandsTokensAndPreservesLiteralText() AS VOID
         // GWMAIN CRUNCH and GWLIST BUFLIN: hidden ELSE/REM/WHILE
         // tokens disappear from LIST, while DATA and remarks retain case.

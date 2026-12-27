@@ -7,6 +7,30 @@ NAMESPACE XsBasic.Tests
 
 PUBLIC CLASS ProgramEditingTests
     [Fact];
+    PUBLIC METHOD ListingAndRenumberingUseBothDotBoundsAndRetainEventTargets() AS VOID
+        USING VAR output := StringWriter{}
+        VAR printers := BasicPrinters{}
+        USING VAR session := BasicSession{BasicTextTerminal{TextReader.Null,output},printers}
+        Submit(session,"10 ON KEY(1) GOSUB 40:ON TIMER(1) GOSUB 40")
+        Submit(session,"20 END")
+        Submit(session,"30 REM DELETE ME")
+        Submit(session,"40 RETURN")
+        Submit(session,"DELETE 30")
+        Submit(session,"LIST 20")
+        Submit(session,"LIST .-40")
+        Submit(session,"LIST 10-.")
+        Submit(session,"LIST 20")
+        Submit(session,"RENUM 100,.")
+        output:GetStringBuilder():Clear()
+        Submit(session,"LIST")
+        VAR expected := "10 ON KEY(1) GOSUB 110:ON TIMER(1) GOSUB 110"+Environment.NewLine+"100 END"+Environment.NewLine+"110 RETURN"+Environment.NewLine
+        Assert.Equal(expected,output:ToString())
+        Submit(session,"LLIST")
+        Submit(session,"LLIST 100-110")
+        Assert.Equal(BasicText.Encode(expected:Replace(Environment.NewLine,e"\r\n")+e"100 END\r\n110 RETURN\r\n"),printers:GetPort(1):GetBytes())
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD RenumRewritesOnlyStoredLineReferences() AS VOID
         // GWMAIN LINRES and SCCLIN: reference tokens are distinct from
         // ordinary numeric literals, including the unusual AUTO/RENUM args.

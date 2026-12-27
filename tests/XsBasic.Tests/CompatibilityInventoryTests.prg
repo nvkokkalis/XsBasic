@@ -4,6 +4,7 @@ USING System.IO
 USING System.Reflection
 USING System.Text.Json
 USING Xunit
+USING XsBasic.Core
 NAMESPACE XsBasic.Tests
 
 PUBLIC CLASS CompatibilityInventoryTests
@@ -65,5 +66,57 @@ PUBLIC CLASS CompatibilityInventoryTests
         Assert.Equal(67,functions)
         Assert.Equal(118,standardStatements)
         Assert.Equal(66,standardFunctions)
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD EveryStandardKeywordTokenMatchesTheReferenceFileBytes() AS VOID
+        USING VAR inventory := JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"CompatibilityForms.json")))
+        VAR program := BasicProgram{}
+        VAR expected := List<BYTE>{}
+        expected:Add(0xFF)
+        LOCAL address := 0x126E AS INT
+        LOCAL number := 0 AS INT
+        VAR codes := HashSet<STRING>{StringComparer.Ordinal}
+        VAR names := HashSet<STRING>{StringComparer.Ordinal}
+        FOREACH token AS JsonElement IN inventory:RootElement:GetProperty("tokens"):EnumerateArray()
+            VAR entry := token:GetString()
+            VAR separator := entry:IndexOf(' ')
+            VAR hexCode := entry:Substring(0,separator)
+            VAR spelling := entry:Substring(separator+1)
+            Assert.True(codes:Add(hexCode),entry)
+            Assert.True(names:Add(spelling),entry)
+            VAR body := List<BYTE>{}
+            // GWMAIN CRUNCH inserts the hidden ELSE, REM and WHILE bytes.
+            IF spelling == "ELSE"
+                body:Add(0x3A)
+            ELSEIF spelling == "'"
+                body:AddRange(<BYTE>{0x3A,0x8F})
+            ENDIF
+            body:AddRange(Convert.FromHexString(hexCode))
+            IF spelling == "WHILE"
+                body:Add(0xE9)
+            ENDIF
+            number++
+            Assert.True(program:TryEdit(number:ToString(System.Globalization.CultureInfo.InvariantCulture)+" "+spelling))
+            address += 5+body:Count
+            expected:Add((BYTE)(address & 255))
+            expected:Add((BYTE)(address >> 8))
+            expected:Add((BYTE)(number & 255))
+            expected:Add((BYTE)(number >> 8))
+            expected:AddRange(body)
+            expected:Add(0)
+        NEXT
+        Assert.Equal(182,number)
+        expected:AddRange(<BYTE>{0,0,0x1A})
+        VAR filename := Path.Combine(Path.GetTempPath(),Guid.NewGuid():ToString("N")+".bas")
+        TRY
+            BasicProgramCodec.Save(program,filename,BasicProgramFormat.Tokenized)
+            Assert.Equal(expected:ToArray(),File.ReadAllBytes(filename))
+            VAR loaded := BasicProgramCodec.Load(filename)
+            BasicProgramCodec.Save(loaded,filename,BasicProgramFormat.Tokenized)
+            Assert.Equal(expected:ToArray(),File.ReadAllBytes(filename))
+        FINALLY
+            File.Delete(filename)
+        END TRY
     END METHOD
 END CLASS

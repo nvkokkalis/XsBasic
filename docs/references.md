@@ -59,4 +59,6 @@ For advanced graphics, inspect ADVGRP GPUTG/GTARRY, GENGRP SCANN/XDELT/YDELT, BI
 
 The [compatibility forms inventory](compatibility-forms.json) records the source evidence, tested behavior and disposition for each syntax form. The [authentic comparison backlog](authentic-comparison.md) gives reproducible probes for historical behavior that requires a running 3.23 executable or original device.
 
+For continued program lines and screen editing, inspect SCNEDT DSKCHI/OUTCH2, GWLIST LISPRT and SCNDRV LTABIL/LFEED/LFWRAP/CTLITB. Chapter 4 of the local Microsoft guide describes Insert+Tab and Ctrl+Enter. Its communications appendix describes full-queue errors and input retry. Searchable copies are available under the [screen editor chapter](https://gw-basic.netlify.app/files/tuts/gw-man/chapter%204) and [communications appendix](https://gw-basic.netlify.app/files/tuts/gw-man/appendix%20f).
+
 The acceptance runner compares the exact statement and function heading identifiers in the local PC-BASIC HTML against the inventory when the reference is available. The committed inventory and linked tests also support verification on a checkout without the ignored downloads.

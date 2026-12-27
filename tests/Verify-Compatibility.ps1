@@ -10,6 +10,12 @@ $repoRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $fixtureRoot = Join-Path $PSScriptRoot 'Fixtures'
 $xsImports = Join-Path $env:USERPROFILE 'AppData\Local\Microsoft\MSBuild'
 $configurations = if ($Configuration -eq 'Both') { @('Debug', 'Release') } else { @($Configuration) }
+# Keep the historical LF-CR-LF, CP437 edit and DOS EOF bytes independent
+# of the interpreter's own ASCII serializer and Git text conversion.
+$continuationHex = (Get-Content -LiteralPath (Join-Path $fixtureRoot 'Phase11Continuation.hex') -Raw) -replace '\s', ''
+$continuationBytes = [byte[]]$(for ($index = 0; $index -lt $continuationHex.Length; $index += 2) {
+    [Convert]::ToByte($continuationHex.Substring($index, 2), 16)
+})
 
 function Invoke-DotnetChecked {
     param([string[]]$Arguments)
@@ -204,7 +210,7 @@ try {
         $cli = Join-Path $repoRoot "src\XsBasic.Cli\bin\$config\net10.0\XsBasic.Cli.exe"
         $desktop = Join-Path $repoRoot "src\XsBasic.Desktop\bin\$config\net10.0-windows\XsBasic.Desktop.exe"
         $encodings = @{}
-        foreach ($fixture in @('Phase5Language', 'Phase6Files', 'Phase6Next', 'Phase7Devices', 'Phase8Profiles', 'Phase9Corrections', 'Phase10Corrections')) {
+        foreach ($fixture in @('Phase5Language', 'Phase6Files', 'Phase6Next', 'Phase7Devices', 'Phase8Profiles', 'Phase9Corrections', 'Phase10Corrections', 'Phase11Corrections')) {
             $encodings[$fixture] = Convert-FixtureFormats $cli (Join-Path $fixtureRoot "$fixture.bas") (Join-Path $configRoot $fixture)
         }
 
@@ -252,6 +258,13 @@ try {
                     Invoke-Fixture $executable $encodings.Phase10Corrections[$format] $transferCase @('--mount', "A=$transferCase", '--drive', 'A', '--video', $profileName) '' -ExpectedSpoolBytes $expectedBinarySpool
                     Assert-FileBytes (Join-Path $transferCase 'COPY10.BAS') ([byte[]]($memoryImage + @(26)))
                     $processRuns++
+
+                    $editorCase = Join-Path $configRoot "$casePrefix-phase11-$profileName"
+                    [IO.Directory]::CreateDirectory($editorCase) | Out-Null
+                    [IO.File]::WriteAllBytes((Join-Path $editorCase 'NEXT11.BAS'), $continuationBytes)
+                    Invoke-Fixture $executable $encodings.Phase11Corrections[$format] $editorCase @('--mount', "A=$editorCase", '--drive', 'A', '--video', $profileName, '--com1', 'loopback', '/C:4') "PHASE11 OK`r`n"
+                    Assert-FileBytes (Join-Path $editorCase 'NEXT11.BAS') $continuationBytes
+                    $processRuns++
                 }
 
                 foreach ($profileName in @('mda', 'cga', 'ega', 'ega-mono')) {
@@ -266,7 +279,7 @@ try {
                         $processRuns++
                     }
                 }
-                Write-Host "$config $hostName $format passed language, file, device, Phase 10 and eight profile runs."
+                Write-Host "$config $hostName $format passed language, file, device, Phase 10/11 and eight profile runs."
             }
         }
 

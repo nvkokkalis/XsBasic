@@ -36,6 +36,53 @@ END CLASS
 
 PUBLIC CLASS PresentationTests
     [Fact];
+    PUBLIC METHOD ContinuedProgramsAndSerialRecoveryRenderInEveryFormat() AS VOID
+        RunOnSta({ =>
+            VAR fixtureFolder := Path.Combine(AppContext.BaseDirectory,"Fixtures")
+            VAR program := BasicProgramCodec.Load(Path.Combine(fixtureFolder,"Phase11Corrections.bas"))
+            VAR continuation := Convert.FromHexString(String.Concat(File.ReadAllLines(Path.Combine(fixtureFolder,"Phase11Continuation.hex"))))
+            USING VAR display := BasicDisplayControl{}
+            FOREACH profile AS BasicVideoProfile IN <BasicVideoProfile>{BasicVideoProfile.Ega,BasicVideoProfile.Cga}
+                FOREACH format AS BasicProgramFormat IN <BasicProgramFormat>{BasicProgramFormat.Ascii,BasicProgramFormat.Tokenized,BasicProgramFormat.@@Protected}
+                    VAR folder := Directory.CreateTempSubdirectory("xsbasic-phase11-"):FullName
+                    VAR filename := Path.Combine(folder,"MAIN.BAS")
+                    VAR following := Path.Combine(folder,"NEXT11.BAS")
+                    TRY
+                        BasicProgramCodec.Save(program,filename,format)
+                        File.WriteAllBytes(following,continuation)
+                        USING VAR spool := MemoryStream{}
+                        VAR publisher := BasicDisplayPublisher{}
+                        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null,publisher,profile}
+                        VAR options := BasicHostOptions{<STRING>{"--mount","A="+folder,"--drive","A","--com1","loopback","/C:4","--sound","off"}}:SessionOptions
+                        USING VAR session := BasicSession{terminal,BasicPrinters{spool},FALSE,options}
+                        USING VAR cancellation := CancellationTokenSource{TimeSpan.FromSeconds(5)}
+                        Assert.True(session:RunFile(filename,cancellation:Token),BasicText.Decode(spool:ToArray()))
+                        Assert.True(session:ExitRequested)
+                        Assert.Equal(BasicText.Encode(e"PHASE11 OK\r\n"),spool:ToArray())
+                        Assert.Equal(continuation,File.ReadAllBytes(following))
+                        VAR frame := Assert.IsType<BasicIndexedSnapshot>(publisher:Latest)
+                        Assert.Equal(1,frame:Mode:ScreenMode)
+                        Assert.Equal(320,frame:Mode:PixelWidth)
+                        Assert.Equal(200,frame:Mode:PixelHeight)
+                        Assert.Equal((BYTE)3,frame:Pixels[80*320+80])
+                        display:Size := Size{660,500}
+                        display:PresentFrame(frame,TRUE,FALSE)
+                        USING VAR raster := DrawDisplay(display)
+                        Assert.Equal(frame:Palette[3],raster:GetPixel(180,220):ToArgb())
+                        display:Size := Size{400,240}
+                        USING VAR resizedRaster := DrawDisplay(display)
+                        Assert.Equal(frame:Palette[3],resizedRaster:GetPixel(130,100):ToArgb())
+                    FINALLY
+                        File.Delete(filename)
+                        File.Delete(following)
+                        Directory.Delete(folder)
+                    END TRY
+                NEXT
+            NEXT
+        })
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD PreservedPhysicalPagesReachTheNativeRendererInEveryFormat() AS VOID
         RunOnSta({ =>
             VAR program := BasicProgramCodec.Load(Path.Combine(AppContext.BaseDirectory,"Fixtures","Phase9Corrections.bas"))

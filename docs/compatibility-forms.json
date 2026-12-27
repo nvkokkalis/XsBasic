@@ -689,12 +689,14 @@
             "XsBasic.Tests.SequentialFileTests.FileWidthNumericPrefixesAndNestedFixedInput",
             "XsBasic.Tests.ReferenceTerminalFormTests.ExplicitKeyboardAndScreenRemainSeparateFromRedirectedStreams",
             "XsBasic.Tests.SerialTests.FillingTheReceiveQueueReportsOneInputErrorAndKeepsTheBytes",
-            "XsBasic.Tests.SerialTests.ReceiveFaultPrecedesConsumptionOfAnAsciiBackedUpByte"
+            "XsBasic.Tests.SerialTests.ReceiveFaultPrecedesConsumptionOfAnAsciiBackedUpByte",
+            "XsBasic.Desktop.Tests.PresentationTests.ContinuedProgramsAndSerialRecoveryRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #INPUT$",
             "GIOKYB INFMAP; GIO86 file reads",
-            "GIOCOM COMSIN/COMRND; Microsoft communications guide F.4 and PC-BASIC read-time overflow rules"
+            "GIOCOM COMSIN/COMRND; Microsoft communications guide F.4 and PC-BASIC read-time overflow rules",
+            "Phase11Corrections.bas and independently encoded Phase11Continuation.hex exercise receive retry, CHAIN and CGA/EGA output"
           ]
         },
         {
@@ -1921,11 +1923,13 @@
             "XsBasic.Tests.ChainAndFileLifecycleTests.CommonTransfersTypedValuesArraysAndFieldAliasesInAllFormats",
             "XsBasic.Tests.ChainAndFileLifecycleTests.ChainMergeAllRelocatesFunctionsAndRenumbersLocalDeleteRanges",
             "XsBasic.Tests.ChainAndFileLifecycleTests.InvalidMergeKeepsStateAndMissingChainStartInstallsTheProgram",
-            "XsBasic.Tests.ReferenceFileFormTests.ChainStartMergeDeleteAndEmptyCommonForms"
+            "XsBasic.Tests.ReferenceFileFormTests.ChainStartMergeDeleteAndEmptyCommonForms",
+            "XsBasic.Desktop.Tests.PresentationTests.ContinuedProgramsAndSerialRecoveryRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #CHAIN",
-            "FIVEO CHAIN/DOCOMM/CLPFIN; later MERGE/ALL/DELETE semantics"
+            "FIVEO CHAIN/DOCOMM/CLPFIN; later MERGE/ALL/DELETE semantics",
+            "Phase11Corrections.bas and independently encoded Phase11Continuation.hex exercise receive retry, CHAIN and CGA/EGA output"
           ]
         },
         {
@@ -2988,12 +2992,14 @@
             "XsBasic.Tests.ReferenceDeviceFormTests.SerialGetPutDefaultToTheFieldRecordLength",
             "XsBasic.Tests.ReferenceDeviceFormTests.AsciiSerialEofWaitsForInputAndKeepsTheBackedUpByte",
             "XsBasic.Tests.SerialTests.FillingTheReceiveQueueReportsOneInputErrorAndKeepsTheBytes",
-            "XsBasic.Tests.SerialTests.ReceiveFaultPrecedesConsumptionOfAnAsciiBackedUpByte"
+            "XsBasic.Tests.SerialTests.ReceiveFaultPrecedesConsumptionOfAnAsciiBackedUpByte",
+            "XsBasic.Desktop.Tests.PresentationTests.ContinuedProgramsAndSerialRecoveryRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #GET-serial",
             "GIOCOM COMRND/COMSIN/COMEOF",
-            "GIOCOM COMSIN/COMRND; Microsoft communications guide F.4 and PC-BASIC read-time overflow rules"
+            "GIOCOM COMSIN/COMRND; Microsoft communications guide F.4 and PC-BASIC read-time overflow rules",
+            "Phase11Corrections.bas and independently encoded Phase11Continuation.hex exercise receive retry, CHAIN and CGA/EGA output"
           ]
         }
       ],
@@ -5451,11 +5457,13 @@
             "XsBasic.Tests.GraphicsScreenTests.ScreenSelectsRealIndexedPagesAndGraphicsText",
             "XsBasic.Desktop.Tests.PresentationTests.ReferenceModeMatrixRendersActualFrames",
             "XsBasic.Tests.VideoMemoryTests.BiosVideoShadowRefreshesTheFieldsUsedByBasicOperations",
-            "XsBasic.Tests.VideoPortTests.CgaModeDefaultsAndRawPortWritesHaveIndependentBiosRegisters"
+            "XsBasic.Tests.VideoPortTests.CgaModeDefaultsAndRawPortWritesHaveIndependentBiosRegisters",
+            "XsBasic.Desktop.Tests.PresentationTests.ContinuedProgramsAndSerialRecoveryRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #SCREEN-statement",
-            "GWSTS SCREEN/GTPRMS; 1989 SCREEN adapter table; IBM PC/XT BIOS M7 mode-set table"
+            "GWSTS SCREEN/GTPRMS; 1989 SCREEN adapter table; IBM PC/XT BIOS M7 mode-set table",
+            "Phase11Corrections.bas and independently encoded Phase11Continuation.hex exercise receive retry, CHAIN and CGA/EGA output"
           ]
         },
         {
@@ -5473,11 +5481,13 @@
             "XsBasic.Desktop.Tests.PresentationTests.ReferenceModeMatrixRendersActualFrames",
             "XsBasic.Tests.VideoMemoryTests.BiosVideoShadowRefreshesTheFieldsUsedByBasicOperations",
             "XsBasic.Tests.VideoPortTests.CgaModeDefaultsAndRawPortWritesHaveIndependentBiosRegisters",
-            "XsBasic.Desktop.Tests.PresentationTests.DeviceTransferAndBiosShadowFixtureRendersInEveryFormat"
+            "XsBasic.Desktop.Tests.PresentationTests.DeviceTransferAndBiosShadowFixtureRendersInEveryFormat",
+            "XsBasic.Desktop.Tests.PresentationTests.ContinuedProgramsAndSerialRecoveryRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #SCREEN-statement",
-            "GWSTS SCREEN/GTPRMS; 1989 SCREEN adapter table; IBM PC/XT BIOS M7 mode-set table"
+            "GWSTS SCREEN/GTPRMS; 1989 SCREEN adapter table; IBM PC/XT BIOS M7 mode-set table",
+            "Phase11Corrections.bas and independently encoded Phase11Continuation.hex exercise receive retry, CHAIN and CGA/EGA output"
           ]
         }
       ],

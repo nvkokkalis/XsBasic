@@ -46,6 +46,7 @@ PUBLIC PARTIAL CLASS BasicSession
     PUBLIC CONSTRUCTOR(terminal AS BasicTextTerminal, printers AS BasicPrinters, doubleMath AS LOGIC)
         _terminal := terminal
         _runtime := BasicRuntime{_variables,terminal,printers}
+        _runtime:Program := _program
         _runtime:Numeric:DoubleMath := doubleMath
         _terminal:AttachPrinters(printers)
     END CONSTRUCTOR
@@ -147,10 +148,15 @@ PUBLIC PARTIAL CLASS BasicSession
 
     PRIVATE METHOD ReplaceEditedProgram(replacement AS BasicProgram) AS VOID
         _variables:Memory:InstallProgram(replacement,FALSE)
+        AcceptProgram(replacement)
+        ClearExecution()
+    END METHOD
+
+    PRIVATE METHOD AcceptProgram(replacement AS BasicProgram) AS VOID
         _program := replacement
+        _runtime:Program := replacement
         _runtime:GuestMemory:AcceptProgram()
         _runtime:ProgramProtected := replacement:IsProtected
-        ClearExecution()
     END METHOD
 
     PRIVATE METHOD ReportError(message AS STRING, reportedLine := -2 AS INT) AS VOID

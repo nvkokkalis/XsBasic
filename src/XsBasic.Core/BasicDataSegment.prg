@@ -151,7 +151,7 @@ INTERNAL SEALED CLASS BasicDataSegment
         VAR contents := BYTE[]{length}
         Array.Copy(Bytes,pointer,contents,0,length)
         VAR programAddress := IIF(pointer > BasicProgramImage.Origin .AND. pointer+length <= ProgramEnd,pointer,-1)
-        RETURN BasicValue{BasicText.Decode(contents),programAddress}
+        RETURN BasicValue{BasicText.Decode(contents),programAddress,address}
     END METHOD
 
     PUBLIC METHOD WriteValue(address AS INT, kind AS CHAR, value AS BasicValue, stringDescriptors AS List<INT>, context := NULL AS BasicNumericContext?) AS VOID

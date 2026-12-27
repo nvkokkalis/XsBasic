@@ -1,4 +1,5 @@
 USING System
+USING System.Collections.Generic
 USING System.IO
 USING System.Threading
 USING Xunit
@@ -47,6 +48,103 @@ PUBLIC CLASS UserFunctionAndRandomTests
         session:SubmitLine("10 DEF FNA(X)=FNA(X):PRINT FNA(1)",CancellationToken.None)
         Assert.False(session:SubmitLine("RUN",CancellationToken.None))
         Assert.Equal("Undefined user function"+Environment.NewLine+"Illegal direct"+Environment.NewLine+"Out of memory in 10"+Environment.NewLine,output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD FunctionEntriesAndDummyVariablesUseTheGuestScalarTable() AS VOID
+        // GWEVAL GETFNM/DEFNC3 mark the first name byte, store a two-byte
+        // formal-list pointer and allocate each dummy variable through PTRGET.
+        USING VAR output := StringWriter{}
+        VAR session := BasicSession{output}
+        VAR cancellation := CancellationToken.None
+        Assert.True(session:SubmitLine("10 DEF FNQ%(N%)=N%+1:END",cancellation))
+        Assert.True(session:SubmitLine("RUN",cancellation))
+        Assert.True(session:SubmitLine("P%=VARPTR(N%)-6:T%=PEEK(P%)+256*PEEK(P%+1)",cancellation))
+        Assert.True(session:SubmitLine("PRINT PEEK(P%-4);PEEK(P%-3);PEEK(T%);N%;FNQ%(1)",cancellation))
+        Assert.True(session:SubmitLine("RENUM 100",cancellation))
+        Assert.True(session:SubmitLine("PRINT FNQ%(1)",cancellation))
+        Assert.True(session:SubmitLine("POKE P%,0:POKE P%+1,0",cancellation))
+        Assert.False(session:SubmitLine("PRINT FNQ%(1)",cancellation))
+        Assert.True(session:SubmitLine("POKE P%,T% MOD 256:POKE P%+1,T%\256:POKE T%+8,&H13",cancellation))
+        Assert.True(session:SubmitLine("PRINT FNQ%(1)",cancellation))
+        VAR nl := Environment.NewLine
+        Assert.Equal(" 2  209  40  0  2 "+nl+" 2 "+nl+"Undefined user function"+nl+" 3 "+nl,output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD FunctionDefinitionDefersBodySyntaxAndReturnTypeChecking() AS VOID
+        USING VAR output := StringWriter{}
+        VAR session := BasicSession{output}
+        VAR cancellation := CancellationToken.None
+        Assert.True(session:SubmitLine(e"10 DEF FNQ%(N%) N%:DEF FNS%= \"TEXT\":PRINT \"defined\":END",cancellation))
+        Assert.True(session:SubmitLine("RUN",cancellation))
+        Assert.False(session:SubmitLine("PRINT FNQ%(1)",cancellation))
+        Assert.False(session:SubmitLine("PRINT FNS%",cancellation))
+        VAR nl := Environment.NewLine
+        Assert.Equal("defined"+nl+"Syntax error"+nl+"Type mismatch"+nl,output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD NestedParameterScopesAreByteBackedAndUseCallerArguments() AS VOID
+        USING VAR output := StringWriter{}
+        VAR session := BasicSession{output}
+        VAR cancellation := CancellationToken.None
+        Assert.True(session:SubmitLine("10 A%=9:DEF FNP%(A%)=VARPTR(A%):DEF FNG%(A%)=PEEK(VARPTR(A%))+256*PEEK(VARPTR(A%)+1)",cancellation))
+        Assert.True(session:SubmitLine("20 DEF FNF%(A%,B%)=FNG%(A%)+A%+B%:DEF FND%(A%,A%)=A%:END",cancellation))
+        Assert.True(session:SubmitLine("RUN",cancellation))
+        Assert.True(session:SubmitLine("PRINT FNP%(1)<>VARPTR(A%);FNF%(123,A%);FND%(1,2);A%",cancellation))
+        Assert.Equal("-1  255  2  9 "+Environment.NewLine,output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD GarbageCollectionPreservesSavedAndActiveStringParameters() AS VOID
+        // BISTRS GARBA2 traverses active/building parameter tables and the
+        // PRMSTK chain. A projection result must outlive its parameter scope.
+        USING VAR output := StringWriter{}
+        VAR session := BasicSession{output}
+        VAR cancellation := CancellationToken.None
+        Assert.True(session:SubmitLine(e"10 DEF FNG$(S$)=LEFT$(S$,LEN(S$)+(FRE(\"\")=0))",cancellation))
+        Assert.True(session:SubmitLine("20 DEF FNF$(T$,U$)=FNG$(T$)+U$+T$:DEF FNP$(V$)=V$:END",cancellation))
+        Assert.True(session:SubmitLine("RUN",cancellation))
+        Assert.True(session:SubmitLine(e"T$=\"global\":A$=FNF$(STRING$(3,65),FNP$(STRING$(2,66))):PRINT A$;T$",cancellation))
+        Assert.True(session:SubmitLine(e"PRINT FRE(\"\")>0;A$",cancellation))
+        VAR nl := Environment.NewLine
+        Assert.Equal("AAABBAAAglobal"+nl+"-1 AAABBAAA"+nl,output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD FormalTypesAreResolvedAtInvocationAndBlockCapacityIsEnforced() AS VOID
+        USING VAR output := StringWriter{}
+        VAR session := BasicSession{output}
+        VAR cancellation := CancellationToken.None
+        Assert.True(session:SubmitLine("10 DEF FNF%(X)=X:DEF FNL(A#,B#,C#,D#,E#,F#,G#,H#)=H#",cancellation))
+        Assert.True(session:SubmitLine("20 DEF FNM(A#,B#,C#,D#,E#,F#,G#,H#,I#)=I#:END",cancellation))
+        Assert.True(session:SubmitLine("RUN",cancellation))
+        Assert.True(session:SubmitLine("DEFINT X:X=7:PRINT FNF%(2.5);X;X!;FNL(1,2,3,4,5,6,7,8)",cancellation))
+        Assert.False(session:SubmitLine("PRINT FNM(1,2,3,4,5,6,7,8,9)",cancellation))
+        Assert.True(session:SubmitLine("PRINT FNF%(1)",cancellation))
+        VAR nl := Environment.NewLine
+        Assert.Equal(" 3  7  0  8 "+nl+"Illegal function call"+nl+" 1 "+nl,output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD UndefinedFunctionDoesNotEvaluateArguments() AS VOID
+        USING VAR output := StringWriter{}
+        VAR session := BasicSession{output}
+        VAR cancellation := CancellationToken.None
+        Assert.False(session:SubmitLine("PRINT FNU(RND)",cancellation))
+        Assert.True(session:SubmitLine("PRINT RND",cancellation))
+        VAR nl := Environment.NewLine
+        Assert.Equal("Undefined user function"+nl+" .1213501 "+nl,output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD ExplicitRuntimeFunctionDefinitionsRemainCallable() AS VOID
+        VAR runtime := BasicRuntime{BasicVariables{}}
+        runtime:DefineFunction("Q%",<STRING>{"N%"},BasicLexer.Tokenize("N%+1"))
+        VAR arguments := List<BasicValue>{}
+        arguments:Add(BasicValue{8,'%'})
+        Assert.Equal(9.0,runtime:InvokeFunction("Q%",arguments):Numeric())
     END METHOD
 
     [Fact];

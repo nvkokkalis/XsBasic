@@ -23,10 +23,8 @@ PUBLIC PARTIAL CLASS BasicSession
             _runtime:Numeric:Trapping := _errorHandlerLine != 0
         ENDIF
         _runtime:ExecutionStack:Relocate({ address => relocation:Map(address) })
-        _runtime:RefreshProgramFunctions(relocation)
-        _program := projected
         _variables:Memory:AcceptProjection(projected)
-        _runtime:GuestMemory:AcceptProgram()
+        AcceptProgram(projected)
         IF current != NULL .AND. mapped == NULL
             THROW BasicRuntimeException{17}
         ENDIF

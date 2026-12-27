@@ -193,8 +193,7 @@ PUBLIC PARTIAL CLASS BasicSession
         VAR replacement := _program:CopyProgram()
         VAR numbers := replacement:Renumber(first,old,increment,diagnostics)
         _variables:Memory:InstallProgram(replacement,TRUE)
-        _program := replacement
-        _runtime:GuestMemory:AcceptProgram()
+        AcceptProgram(replacement)
         RemapProgramAddresses(numbers)
         FOREACH diagnostic AS STRING IN diagnostics
             IF _terminal:Column != 0

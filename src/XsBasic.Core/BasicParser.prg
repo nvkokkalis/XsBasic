@@ -98,14 +98,7 @@ PUBLIC CLASS BasicParser
             THROW BasicRuntimeException{2}
         ENDIF
         VAR name := Take()
-        VAR arguments := List<BasicValue>{}
-        IF Match("(")
-            REPEAT
-                arguments:Add(Expression(1))
-            UNTIL !Match(",")
-            Require(")")
-        ENDIF
-        RETURN FinishFunction(arguments,_runtime:InvokeFunction(name,arguments,_cancellation))
+        RETURN _runtime:InvokeFunction(name,SELF,_cancellation)
     END METHOD
 
     INTERNAL METHOD FinishFunction(arguments AS List<BasicValue>, result AS BasicValue) AS BasicValue

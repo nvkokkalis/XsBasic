@@ -5,12 +5,12 @@ NAMESPACE XsBasic.Core
 // BIPTRG NPUTSB stores the type size, two name characters, a count of the
 // remaining characters and the remaining characters with their high bit set.
 INTERNAL STATIC CLASS BasicVariableLayout
-    PUBLIC STATIC METHOD NameHeader(key AS STRING) AS BYTE[]
+    PUBLIC STATIC METHOD NameHeader(key AS STRING, functionName := FALSE AS LOGIC) AS BYTE[]
         VAR name := key:Substring(0,key:Length-1):ToUpperInvariant()
         VAR extra := Math.Max(0,name:Length-2)
         VAR header := BYTE[]{4+extra}
         header[0] := (BYTE)BasicValueBytes.Size(key[key:Length-1])
-        header[1] := (BYTE)name[0]
+        header[1] := (BYTE)((INT)name[0] | IIF(functionName,128,0))
         IF name:Length > 1
             header[2] := (BYTE)name[1]
         ENDIF
@@ -50,6 +50,14 @@ INTERNAL STATIC CLASS BasicVariableLayout
     END METHOD
 
     PUBLIC STATIC METHOD ReadName(bytes AS BYTE[], start AS INT, boundary AS INT, following OUT INT) AS STRING
+        VAR result := ReadName(bytes,start,boundary,OUT following,OUT VAR functionName)
+        IF functionName
+            THROW BasicRuntimeException{5}
+        ENDIF
+        RETURN result
+    END METHOD
+
+    PUBLIC STATIC METHOD ReadName(bytes AS BYTE[], start AS INT, boundary AS INT, following OUT INT, functionName OUT LOGIC) AS STRING
         IF start > boundary-4
             THROW BasicRuntimeException{5}
         ENDIF
@@ -60,7 +68,8 @@ INTERNAL STATIC CLASS BasicVariableLayout
             THROW BasicRuntimeException{5}
         ENDIF
         VAR characters := List<BYTE>{}
-        VAR first := bytes[start+1]
+        functionName := (bytes[start+1] & 128) != 0
+        VAR first := (BYTE)(bytes[start+1] & 127)
         IF first < 65 .OR. first > 90
             THROW BasicRuntimeException{5}
         ENDIF

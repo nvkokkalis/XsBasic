@@ -1,4 +1,3 @@
-USING System.Linq
 NAMESPACE XsBasic.Core
 
 // Raw edits can change token counts or line numbers. Retained interpreter
@@ -46,17 +45,4 @@ INTERNAL SEALED CLASS BasicProgramRelocation
         RETURN NULL
     END METHOD
 
-    PUBLIC METHOD PreservesBody(bodyAddress AS INT) AS LOGIC
-        FOREACH entry AS BasicProgramLine IN _before:ExecutionLines
-            IF _oldImage:BodyAddresses[entry:Number] == bodyAddress
-                FOREACH candidate AS BasicProgramLine IN _after:ExecutionLines
-                    IF _newImage:BodyAddresses[candidate:Number] == bodyAddress
-                        RETURN entry:Encoded:SequenceEqual(candidate:Encoded)
-                    ENDIF
-                NEXT
-                RETURN FALSE
-            ENDIF
-        NEXT
-        RETURN FALSE
-    END METHOD
 END CLASS

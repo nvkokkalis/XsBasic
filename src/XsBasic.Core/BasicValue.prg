@@ -8,6 +8,7 @@ PUBLIC CLASS BasicValue
     PUBLIC PROPERTY Text AS STRING AUTO GET
     PUBLIC PROPERTY Floating AS BasicMbf? AUTO GET
     INTERNAL PROPERTY ProgramStringAddress AS INT AUTO GET := -1
+    INTERNAL PROPERTY StringDescriptorAddress AS INT AUTO GET := -1
 
     PUBLIC CONSTRUCTOR(n AS REAL8, kind AS CHAR)
         SELF:Kind := kind
@@ -32,13 +33,14 @@ PUBLIC CLASS BasicValue
         SELF(s,-1)
     END CONSTRUCTOR
 
-    INTERNAL CONSTRUCTOR(s AS STRING, programAddress AS INT)
+    INTERNAL CONSTRUCTOR(s AS STRING, programAddress AS INT, descriptorAddress := -1 AS INT)
         IF s:Length > 255
             THROW BasicRuntimeException{"String too long"}
         ENDIF
         SELF:Kind := '$'
         SELF:Text := s
         SELF:ProgramStringAddress := programAddress
+        SELF:StringDescriptorAddress := descriptorAddress
     END CONSTRUCTOR
 
     PUBLIC METHOD Numeric() AS REAL8

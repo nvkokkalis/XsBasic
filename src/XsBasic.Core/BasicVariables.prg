@@ -10,13 +10,19 @@ PUBLIC CLASS BasicVariables
     PRIVATE _temporaryCount AS INT
     PRIVATE _scratchActive AS LOGIC
     INTERNAL PROPERTY Memory AS BasicDataSegment AUTO GET := BasicDataSegment{}
+    INTERNAL PROPERTY Parameters AS BasicParameterStorage AUTO GET
     INTERNAL PROPERTY NumericContext AS BasicNumericContext? AUTO GET SET
     PRIVATE _scalars := Dictionary<STRING,INT>{StringComparer.OrdinalIgnoreCase} AS Dictionary<STRING,INT>
+    PRIVATE _functionSlots := Dictionary<STRING,INT>{StringComparer.OrdinalIgnoreCase} AS Dictionary<STRING,INT>
     PRIVATE _arrays := Dictionary<STRING,BasicArrayStorage>{StringComparer.OrdinalIgnoreCase} AS Dictionary<STRING,BasicArrayStorage>
     PRIVATE INITONLY _defaults := <CHAR>{'!','!','!','!','!','!','!','!','!','!','!','!','!','!','!','!','!','!','!','!','!','!','!','!','!','!'} AS CHAR[]
     PRIVATE _arrayBase AS INT
     PRIVATE _baseLocked AS LOGIC
     PRIVATE _storageDirty AS LOGIC
+
+    PUBLIC CONSTRUCTOR()
+        Parameters := BasicParameterStorage{Memory}
+    END CONSTRUCTOR
 
     INTERNAL METHOD Key(name AS STRING) AS STRING
         IF name:Length == 0
@@ -67,7 +73,7 @@ PUBLIC CLASS BasicVariables
         IF reference:Indices:Length > 0
             RETURN ResolveArray(k,reference:Indices:Length):GetValue(reference:Indices)
         ENDIF
-        IF _scalars:TryGetValue(k,OUT VAR address)
+        IF Parameters:TryGet(k,OUT VAR address) .OR. _scalars:TryGetValue(k,OUT address)
             RETURN Memory:ReadValue(address,kind)
         ENDIF
         // BIPTRG SMKVAR/FINZER: evaluating an undefined scalar returns zero
@@ -83,6 +89,10 @@ PUBLIC CLASS BasicVariables
         VAR k := Key(reference:Name)
         VAR kind := k[k:Length-1]
         VAR address := AddressOf(reference,TRUE)
+        StoreValue(address,kind,value)
+    END METHOD
+
+    INTERNAL METHOD StoreValue(address AS INT, kind AS CHAR, value AS BasicValue) AS VOID
         IF kind == '$'
             value:StringValue()
             VAR slot := Array.IndexOf(_temporaries,value)
@@ -136,19 +146,34 @@ PUBLIC CLASS BasicVariables
             VAR storage := ResolveArray(k,reference:Indices:Length)
             RETURN storage:DataAddress+storage:Offset(reference:Indices)
         ENDIF
-        IF _scalars:TryGetValue(k,OUT VAR address)
+        IF Parameters:TryGet(k,OUT VAR address) .OR. _scalars:TryGetValue(k,OUT address)
             RETURN address
         ENDIF
         IF !allocateScalar
             THROW BasicRuntimeException{5}
         ENDIF
-        VAR header := BasicVariableLayout.NameHeader(k)
+        address := AllocateScalarSlot(k,FALSE)
+        _scalars:Add(k,address)
+        RETURN address
+    END METHOD
+
+    INTERNAL METHOD FunctionSlot(name AS STRING) AS INT
+        RefreshStorage()
+        VAR k := Key(name)
+        IF !_functionSlots:TryGetValue(k,OUT VAR address)
+            address := AllocateScalarSlot(k,TRUE)
+            _functionSlots:Add(k,address)
+        ENDIF
+        RETURN address
+    END METHOD
+
+    PRIVATE METHOD AllocateScalarSlot(k AS STRING, functionName AS LOGIC) AS INT
+        VAR header := BasicVariableLayout.NameHeader(k,functionName)
         VAR size := BasicValueBytes.Size(k[k:Length-1])
-        address := Memory:AllocateScalar(header,size,StringDescriptors())
+        VAR address := Memory:AllocateScalar(header,size,StringDescriptors())
         FOREACH storage AS BasicArrayStorage IN _arrays:Values
             storage:Relocate(header:Length+size)
         NEXT
-        _scalars:Add(k,address)
         RETURN address
     END METHOD
 
@@ -314,6 +339,7 @@ PUBLIC CLASS BasicVariables
                 descriptors:Add(entry.Value)
             ENDIF
         NEXT
+        Parameters:AddStringDescriptors(descriptors)
         FOREACH storage AS BasicArrayStorage IN _arrays:Values
             IF storage:Kind == '$'
                 FOR VAR offset := 0 UPTO storage:ByteLength-1 STEP 3
@@ -338,13 +364,15 @@ PUBLIC CLASS BasicVariables
             RETURN
         ENDIF
         VAR scalars := Dictionary<STRING,INT>{StringComparer.OrdinalIgnoreCase}
+        VAR functions := Dictionary<STRING,INT>{StringComparer.OrdinalIgnoreCase}
         VAR arrays := Dictionary<STRING,BasicArrayStorage>{StringComparer.OrdinalIgnoreCase}
         VAR bytes := Memory:Bytes
         VAR address := Memory:ProgramEnd
         DO WHILE address < Memory:ScalarEnd
-            VAR k := BasicVariableLayout.ReadName(bytes,address,Memory:ScalarEnd,OUT VAR valueAddress)
+            VAR k := BasicVariableLayout.ReadName(bytes,address,Memory:ScalarEnd,OUT VAR valueAddress,OUT VAR functionName)
             address := valueAddress+BasicValueBytes.Size(k[k:Length-1])
-            IF address > Memory:ScalarEnd .OR. !scalars:TryAdd(k,valueAddress)
+            VAR table := IIF(functionName,functions,scalars)
+            IF address > Memory:ScalarEnd .OR. !table:TryAdd(k,valueAddress)
                 THROW BasicRuntimeException{5}
             ENDIF
         ENDDO
@@ -370,15 +398,18 @@ PUBLIC CLASS BasicVariables
             address := following
         ENDDO
         _scalars := scalars
+        _functionSlots := functions
         _arrays := arrays
         _storageDirty := FALSE
     END METHOD
 
     PUBLIC METHOD Clear() AS VOID
         _scalars:Clear()
+        _functionSlots:Clear()
         _arrays:Clear()
         _storageDirty := FALSE
         Memory:ClearData()
+        Parameters:Clear()
         Array.Clear(_temporaries)
         _temporaryCount := 0
         _scratchActive := FALSE

@@ -20,7 +20,7 @@ Phase 3 is complete for the planned program formats and editing implementation. 
 
 Phase 4 is complete for the planned advanced graphics and guest-storage implementation. Debug and Release build with zero warnings/errors, and all 255 tests pass (249 Core and 6 Windows presentation). Both Release executables passed nine EGA color runs apiece, covering ASCII/FF/FE programs at 64/128/256 KiB, and five additional profile runs apiece, covering EGA monochrome at each capacity, CGA and MDA. The programs verified sprite and raw-memory graphics, binary memory images, retrace waits, printer markers and SYSTEM. The native presentation tests also verify that actual sprite, plane and palette changes reach the rendered bitmap in every BAS format. Remaining authentic hardware, workspace and language semantics are tracked in the later phases.
 
-**Next action:** Implement DEF FN pointers in the guest scalar table and typed parameter blocks using the shared execution stack and string collector.
+**Next action:** Complete error trapping, ERR/ERL, RESUME and the CLEAR, STOP, END, CONT and interruption lifecycle, using the ordered execution stack.
 
 ## Implementation phases
 
@@ -81,7 +81,7 @@ Phase 4 is complete for the planned advanced graphics and guest-storage implemen
 - [x] Shared numeric text formatting, including historical intermediate rounding in PRINT USING, STR$, WRITE and listing.
 - [x] Variables, arrays, CP437 string operations, ordinary MID$ assignment and LSET/RSET, DATA cursor, READ and console INPUT.
 - [x] Shared ordered execution stack, loop matching and all ordinary control-flow forms, including relocatable return and loop addresses.
-- [ ] Byte-backed DEF FN definitions, parameter blocks, nested invocation and garbage collection.
+- [x] Byte-backed DEF FN definitions, parameter blocks, nested invocation and garbage collection.
 - [ ] Error and execution lifecycle, ERR/ERL, ON ERROR, RESUME, CLEAR, STOP/END/CONT and interruption.
 - [ ] Integrated Debug/Release, CLI and native desktop verification in ASCII/FF/FE formats, compatibility review and milestone documentation.
 
@@ -118,6 +118,8 @@ For each independently testable implementation step:
 Keep failing or incomplete steps open with the observed blocker and next action. Record completed work and verification commands below.
 
 ## Progress and decisions
+
+- 2026-12-27 — DEF FN guest-storage increment (299 tests passed, zero Debug build warnings/errors). Reviewed GWEVAL DEFNC3/GETFNM/FNDOER/ASGMOR/POPASG/FINVLS, BIPTRG parameter lookup, GWDATA PRMSIZ and BISTRS GARBA2. The function name occupies a typed scalar record with its high-bit name flag and a two-byte pointer into the stored definition. DEF allocates dummy variables and defers formula syntax and result conversion to invocation. FN resolves the guest definition before evaluating arguments, coerces each argument in caller scope and builds the 100-byte parameter table in reverse order. BasicParameterStorage keeps active and building tables in the modeled guest work area, links saved outer blocks through the shared stack and roots their string descriptors during collection. Returning a variable string produces a surviving temporary. Recursion accounts for the shared guest stack and safely converts host stack exhaustion to BASIC error 7. Tests cover guest header/pointer bytes, RENUM, POKE-modified definitions, deferred errors, VARPTR, nested scopes and garbage collection, duplicate/formal default types, block capacity and undefined-call evaluation order. The public token-list runtime definition API is retained. Exact physical workspace offsets and pending-argument stack layout remain authentic differential checks. Error and lifecycle handling are next.
 
 - 2026-12-27 — Ordered execution stack increment (292 tests passed, zero Debug build warnings/errors). Reviewed GWMAIN FNDFOR/FOR/NXTSCN/IFS/LOOPON/GOSUB/RETURN, NEXT86 NEXTS/NXTTXT and FIVEO WHILE/WEND/FNDWND. BasicExecutionStack owns ordered FOR, WHILE and return frames with aligned 20, 8 and 8 byte accounting and shared transient expression reservations. Loop searches stop at a subroutine frame, returning discards the newer mixed loop frames, and NEXT matches the saved statement and combined-list item. FOR validates the closing NEXT before assigning its initial value, zero steps retain the original infinite-loop behavior, and WEND reevaluates its saved condition. The stack relocates all retained addresses together after RENUM or a validated guest program edit. Calculated jumps scan unselected entries, GOSUB returns at its statement boundary and false IF branches match keyword tokens. Tests cover barriers, mixed truncation, initial-value timing, closing mismatches, overflow, direct calculated calls and suspended renumbering. Authentic direct-command buffer reuse and exact stack workspace bytes remain differential work. Guest-backed DEF FN is next.
 

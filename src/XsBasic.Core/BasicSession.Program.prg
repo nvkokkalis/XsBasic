@@ -86,9 +86,7 @@ PUBLIC PARTIAL CLASS BasicSession
 
     PRIVATE METHOD ApplyProgramTransition(program AS BasicProgram, transition AS BasicProgramTransition) AS VOID
         _variables:Memory:InstallProgram(program,FALSE)
-        _program := program
-        _runtime:GuestMemory:AcceptProgram()
-        _runtime:ProgramProtected := program:IsProtected
+        AcceptProgram(program)
         _destination := NULL
         IF transition != BasicProgramTransition.MergeProgram
             _traceEnabled := FALSE

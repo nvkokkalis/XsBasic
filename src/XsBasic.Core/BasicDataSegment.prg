@@ -7,23 +7,23 @@ NAMESPACE XsBasic.Core
 // segment includes the bytes reserved beyond BASIC's memory limit.
 INTERNAL SEALED CLASS BasicDataSegment
     PUBLIC CONST DefaultSegment := 0x13AD AS INT
-    PUBLIC CONST MaximumMemory := 65534 AS INT
     PUBLIC CONST ReservedStack := 220 AS INT // OEM.H NUMLEV = 110 words.
     INTERNAL PROPERTY Options AS BasicSessionOptions AUTO GET
     PUBLIC PROPERTY ProgramOrigin AS INT => Options:ProgramOrigin
     PUBLIC PROPERTY Bytes AS BYTE[] AUTO GET := BYTE[]{65536}
-    PUBLIC PROPERTY TopMemory AS INT AUTO GET PRIVATE SET := MaximumMemory
+    PUBLIC PROPERTY TopMemory AS INT AUTO GET PRIVATE SET
     PUBLIC PROPERTY StackSize AS INT AUTO GET PRIVATE SET := 512
     PUBLIC PROPERTY StringCeiling AS INT => TopMemory-StackSize-2
     PUBLIC PROPERTY ProgramEnd AS INT AUTO GET PRIVATE SET
     PUBLIC PROPERTY ScalarEnd AS INT AUTO GET PRIVATE SET
     PUBLIC PROPERTY ArrayEnd AS INT AUTO GET PRIVATE SET
-    PUBLIC PROPERTY StringBottom AS INT AUTO GET PRIVATE SET := MaximumMemory-512-2
+    PUBLIC PROPERTY StringBottom AS INT AUTO GET PRIVATE SET
     PUBLIC PROPERTY FreeBytes AS INT => StringBottom-ArrayEnd
     PRIVATE _bodyAddresses := Dictionary<INT,INT>{} AS Dictionary<INT,INT>
 
     PUBLIC CONSTRUCTOR(options AS BasicSessionOptions)
         SELF:Options := options
+        TopMemory := options:MaximumMemory
         ProgramEnd := ProgramOrigin+3
         ClearData()
         FOR VAR number := 0 UPTO options:MaxFiles
@@ -122,7 +122,7 @@ INTERNAL SEALED CLASS BasicDataSegment
         IF memoryLimit == 65535
             THROW BasicRuntimeException{7}
         ENDIF
-        IF memoryLimit <= 0 .OR. memoryLimit > MaximumMemory .OR. stackBytes <= 0
+        IF memoryLimit <= 0 .OR. memoryLimit > Options:MaximumMemory .OR. stackBytes <= 0
             THROW BasicRuntimeException{5}
         ENDIF
         IF stackBytes <= ReservedStack+20 .OR. memoryLimit-stackBytes <= ProgramEnd+20

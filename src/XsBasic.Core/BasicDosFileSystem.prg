@@ -182,6 +182,16 @@ INTERNAL SEALED PARTIAL CLASS BasicDosFileSystem
         RETURN BasicFileDevice.Disk
     END METHOD
 
+    INTERNAL METHOD ResolveStartupProgram(filename AS STRING) AS BasicFileSpec
+        // Existing native paths remain available to both executable hosts.
+        // Otherwise use the same DOS drive and default-extension resolution
+        // as LOAD/RUN inside the interpreter.
+        IF File.Exists(filename)
+            RETURN BasicFileSpec{BasicFileDevice.Disk,Path.GetFullPath(filename)}
+        ENDIF
+        RETURN ResolvePath(filename,TRUE,FALSE)
+    END METHOD
+
     INTERNAL METHOD ResolvePath(text AS STRING, programExtension AS LOGIC, isDirectory AS LOGIC) AS BasicFileSpec
         text := text:Trim()
         IF String.IsNullOrEmpty(text)

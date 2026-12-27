@@ -102,6 +102,15 @@ PUBLIC CLASS BasicParser
         RETURN _runtime:InvokeFunction(name,SELF,_cancellation)
     END METHOD
 
+    INTERNAL METHOD ReadUsrIndex() AS VOID
+        IF PeekKind() == BasicTokenKind.NumberLiteral
+            VAR spelling := Take()
+            IF !Int32.TryParse(spelling,NumberStyles.None,CultureInfo.InvariantCulture,OUT VAR index) .OR. index > 9
+                THROW BasicRuntimeException{2}
+            ENDIF
+        ENDIF
+    END METHOD
+
     INTERNAL METHOD FinishFunction(arguments AS List<BasicValue>, result AS BasicValue) AS BasicValue
         RETURN vars:FinishResult(result,arguments)
     END METHOD
@@ -315,6 +324,13 @@ PUBLIC CLASS BasicParser
             ENDIF
         ELSEIF s == "FN"
             left := UserFunction()
+        ELSEIF s == "USR"
+            _runtime:RequireMemoryAccess()
+            ReadUsrIndex()
+            Require("(")
+            Expression(1)
+            Require(")")
+            THROW BasicRuntimeException{73}
         ELSEIF s == "ERR"
             left := BasicValue{_runtime:ErrorCode,'%'}
         ELSEIF s == "ERL"

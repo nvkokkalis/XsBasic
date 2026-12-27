@@ -19,8 +19,10 @@ PUBLIC SEALED CLASS BasicHostOptions
         VAR videoMemoryKiB := 0
         VAR fileCount := BasicSessionOptions.DefaultFileCount
         VAR recordLength := BasicSessionOptions.DefaultRecordLength
+        VAR maximumMemory := BasicSessionOptions.DefaultMemoryLimit
         VAR filesSpecified := FALSE
         VAR lengthSpecified := FALSE
+        VAR memorySpecified := FALSE
         VAR staticSpecified := FALSE
         VAR mounts := Dictionary<CHAR,STRING>{}
         VAR defaultDrive := ' '
@@ -68,6 +70,21 @@ PUBLIC SEALED CLASS BasicHostOptions
                 ENDIF
                 recordLength := ParseLimit(argument)
                 lengthSpecified := TRUE
+            ELSEIF argument == "--max-memory" .OR. argument:StartsWith("/M:",StringComparison.OrdinalIgnoreCase)
+                IF memorySpecified
+                    THROW ArgumentException{"Use --max-memory or /M once."}
+                ENDIF
+                IF argument == "--max-memory"
+                    index++
+                    IF index == args:Length
+                        THROW ArgumentException{"Missing BASIC memory limit."}
+                    ENDIF
+                    argument := args[index]
+                ELSE
+                    argument := argument:Substring(3)
+                ENDIF
+                maximumMemory := ParseMemoryLimit(argument)
+                memorySpecified := TRUE
             ELSEIF String.Equals(argument,"/I",StringComparison.OrdinalIgnoreCase)
                 IF staticSpecified
                     THROW ArgumentException{"Use /I once."}
@@ -145,7 +162,7 @@ PUBLIC SEALED CLASS BasicHostOptions
             ELSEIF ProgramPath == NULL .AND. !argument:StartsWith("--",StringComparison.Ordinal)
                 ProgramPath := argument
             ELSE
-                THROW ArgumentException{"Usage: XsBasic [program.bas] [--double] [--video ega|ega-mono|cga|mda] [--video-memory 64|128|256] [--printer spool.prn] [--max-files n] [--max-reclen n] [--mount A=directory] [--drive A] [--shell cmd.exe] [--serial-buffer-size n] [--com1 loopback|port:COMn] [--com2 loopback|port:COMn] [--sound auto|on|off] [--joysticks]"}
+                THROW ArgumentException{"Usage: XsBasic [program.bas] [--double] [--video ega|ega-mono|cga|mda] [--video-memory 64|128|256] [--printer spool.prn] [--max-files n] [--max-reclen n] [--max-memory n[,m]] [--mount A=directory] [--drive A] [--shell cmd.exe] [--serial-buffer-size n] [--com1 loopback|port:COMn] [--com2 loopback|port:COMn] [--sound auto|on|off] [--joysticks]"}
             ENDIF
             index++
         ENDDO
@@ -161,11 +178,44 @@ PUBLIC SEALED CLASS BasicHostOptions
         IF joysticks
             joystickFactory := { => BasicWindowsJoystickSource{} }
         ENDIF
-        SessionOptions := BasicSessionOptions{fileCount,recordLength,mounts,defaultDrive,shellService,BasicPeripheralOptions{NULL,NULL,serialBufferSize,serialEndpoints,audioFactory,NULL,joystickFactory}}
-        IF ProgramPath != NULL .AND. PrinterPath != NULL .AND. String.Equals(Path.GetFullPath(ProgramPath),Path.GetFullPath(PrinterPath),StringComparison.OrdinalIgnoreCase)
-            THROW ArgumentException{"The printer spool must be a different file from the BASIC program."}
+        SessionOptions := BasicSessionOptions{fileCount,recordLength,mounts,defaultDrive,shellService,BasicPeripheralOptions{NULL,NULL,serialBufferSize,serialEndpoints,audioFactory,NULL,joystickFactory},maximumMemory}
+        IF ProgramPath != NULL .AND. PrinterPath != NULL
+            VAR programFile := ProgramPath
+            TRY
+                programFile := BasicDosFileSystem{SessionOptions,BasicDosErrors{}}:ResolveStartupProgram(ProgramPath):HostPath
+            CATCH AS BasicRuntimeException
+                // RunFile reports invalid/missing BASIC paths as BASIC errors.
+                // Still reject an identical explicitly supplied spool path.
+                NOP
+            END TRY
+            IF String.Equals(Path.GetFullPath(programFile),Path.GetFullPath(PrinterPath),StringComparison.OrdinalIgnoreCase)
+                THROW ArgumentException{"The printer spool must be a different file from the BASIC program."}
+            ENDIF
         ENDIF
     END CONSTRUCTOR
+
+    PRIVATE STATIC METHOD ParseMemoryLimit(spelling AS STRING) AS INT
+        VAR limits := spelling:Split(',')
+        IF limits:Length > 2 .OR. (limits[0]:Length == 0 .AND. (limits:Length != 2 .OR. limits[1]:Length == 0))
+            THROW ArgumentException{"Use /M:n[,m] with at least one memory limit."}
+        ENDIF
+        VAR ceiling := BasicSessionOptions.DefaultMemoryLimit
+        IF limits[0]:Length != 0
+            VAR address := ParseLimit(limits[0])
+            IF address <= 0 .OR. address > 65535
+                THROW ArgumentException{"The /M address must be between 1 and 65535."}
+            ENDIF
+            ceiling := Math.Min(ceiling,address)
+        ENDIF
+        IF limits:Length == 2 .AND. limits[1]:Length != 0
+            VAR paragraphs := ParseLimit(limits[1])
+            IF paragraphs <= 0 .OR. paragraphs > 65535
+                THROW ArgumentException{"The /M paragraph count must be between 1 and 65535."}
+            ENDIF
+            ceiling := Math.Min(ceiling,paragraphs*16)
+        ENDIF
+        RETURN ceiling
+    END METHOD
 
     PRIVATE STATIC METHOD ParseSerialEndpoint(text AS STRING) AS Func<BasicSerialSettings,INT,IBasicSerialEndpoint>
         IF String.Equals(text,"loopback",StringComparison.OrdinalIgnoreCase)
@@ -187,7 +237,7 @@ PUBLIC SEALED CLASS BasicHostOptions
             ENDIF
             RETURN Int32.Parse(text,NumberStyles.Integer,CultureInfo.InvariantCulture)
         CATCH ex AS Exception WHEN ex IS FormatException .OR. ex IS OverflowException .OR. ex IS ArgumentException
-            THROW ArgumentException{"Invalid numeric file configuration."}
+            THROW ArgumentException{"Invalid numeric startup configuration."}
         END TRY
     END METHOD
 

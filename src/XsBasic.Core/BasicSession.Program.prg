@@ -75,7 +75,7 @@ PUBLIC PARTIAL CLASS BasicSession
     END METHOD
 
     PRIVATE METHOD LoadProgramFile(filename AS STRING, cancellation AS CancellationToken) AS BasicProgram
-        RETURN LoadProgramFile(BasicFileSpec{BasicFileDevice.Disk,filename},cancellation)
+        RETURN LoadProgramFile(_runtime:Files:FileSystem:ResolveStartupProgram(filename),cancellation)
     END METHOD
 
     PRIVATE METHOD LoadProgramFile(spec AS BasicFileSpec, cancellation AS CancellationToken) AS BasicProgram

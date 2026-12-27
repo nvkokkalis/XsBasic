@@ -487,9 +487,15 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
                 parser:Take()
                 IF parser:Match("SEG")
                     ExecuteDefSegment(parser)
+                ELSEIF parser:Match("USR")
+                    DefineMachineFunction(parser)
                 ELSE
                     DefineFunction(parser)
                 ENDIF
+            CASE "CALL"
+            CASE "CALLS"
+                parser:Take()
+                ExecuteMachineCall(parser)
             CASE "POKE"
                 parser:Take()
                 ExecutePoke(parser)

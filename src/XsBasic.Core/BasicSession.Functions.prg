@@ -3,6 +3,30 @@ USING System.Threading
 NAMESPACE XsBasic.Core
 
 PUBLIC PARTIAL CLASS BasicSession
+    PRIVATE METHOD DefineMachineFunction(parser AS BasicParser) AS VOID
+        parser:ReadUsrIndex()
+        parser:Require("=")
+        BasicArithmetic.WordValue(parser:Expression(1))
+        RequireEnd(parser)
+        // The declaration is syntactically valid. Native machine-code
+        // execution is outside the interpreter's modeled instruction set.
+    END METHOD
+
+    PRIVATE METHOD ExecuteMachineCall(parser AS BasicParser) AS VOID
+        _runtime:RequireMemoryAccess()
+        VAR location := BasicVariableReference{ReadVariableName(parser),Array.Empty<INT>()}
+        _variables:EnsureReference(location)
+        BasicArithmetic.IntegerValue(_variables:GetValue(location))
+        IF parser:Match("(")
+            REPEAT
+                _variables:EnsureReference(parser:ReadReference())
+            UNTIL !parser:Match(",")
+            parser:Require(")")
+        ENDIF
+        RequireEnd(parser)
+        THROW BasicRuntimeException{73}
+    END METHOD
+
     PRIVATE METHOD DefineFunction(parser AS BasicParser) AS VOID
         parser:Require("FN")
         VAR name := ReadVariableName(parser)

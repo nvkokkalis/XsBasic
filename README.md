@@ -59,7 +59,9 @@ Use `AUTO 10,10` to enter consecutive numbered lines. An asterisk marks an exist
 
 Both hosts accept `--video` to select the adapter profile. The desktop displays the resulting raster and the CLI executes the same graphics commands headlessly with text output.
 
-Use `--max-files 3` or `/F:3` to configure the number of BASIC file slots and `--max-reclen 128` or `/S:128` to configure the maximum record length. Both hosts reserve the static file workspace at startup, and `/I` is accepted for compatibility. The configured workspace determines the program origin, available memory and file-number `VARPTR` addresses.
+Use `--max-files 3` or `/F:3` to configure the number of BASIC file slots and `--max-reclen 128` or `/S:128` to configure the maximum record length. Both hosts reserve the static file workspace at startup, and `/I` is accepted for compatibility. The configured workspace determines the program origin, available memory and file-number `VARPTR` addresses. `/M:32768` or `--max-memory 32768` limits the guest data segment. The optional paragraph limit in `/M:32768,4096` or `/M:,2048` also bounds available BASIC memory. CLEAR can change its memory and stack sizes within the startup ceiling.
+
+Startup accepts existing native program paths and resolves DOS paths using the configured drive mounts. The `.BAS` extension is optional. DEF USR declarations are validated, and CALL, CALLS and USR report Advanced Feature (error 73) for valid invocation syntax.
 
 Both hosts accept `--mount A=C:\data` (repeat for additional drives) and `--drive A` to select the initial DOS drive. Native Windows drives are available by default. BASIC paths use the session's drive mapping and DOS filename lookup. `OPEN`, `CLOSE` and `RESET` manage numbered files with historical access and sharing modes. Sequential and append files support `PRINT#`, `WRITE#`, `INPUT#`, `LINE INPUT#`, `INPUT$`, `WIDTH #`, `EOF`, `LOC` and `LOF`, including CP437 bytes and DOS end markers. Screen, keyboard, printer, raw console and null devices are available as numbered files.
 

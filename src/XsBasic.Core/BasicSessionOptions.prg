@@ -9,6 +9,7 @@ NAMESPACE XsBasic.Core
 PUBLIC SEALED CLASS BasicSessionOptions
     PUBLIC CONST DefaultFileCount := 3 AS INT
     PUBLIC CONST DefaultRecordLength := 128 AS INT
+    PUBLIC CONST DefaultMemoryLimit := 65534 AS INT
     INTERNAL CONST WorkspaceSize := 0x0D65 AS INT
     INTERNAL CONST FileHeaderSize := 194 AS INT
     INTERNAL CONST ModeOffset := 6 AS INT
@@ -20,12 +21,13 @@ PUBLIC SEALED CLASS BasicSessionOptions
     PUBLIC PROPERTY MaxFiles AS INT AUTO GET
     PUBLIC PROPERTY MaxRecordLength AS INT AUTO GET
     PUBLIC PROPERTY ProgramOrigin AS INT AUTO GET
+    PUBLIC PROPERTY MaximumMemory AS INT AUTO GET
     PUBLIC PROPERTY Mounts AS IReadOnlyDictionary<CHAR,STRING> AUTO GET
     PUBLIC PROPERTY DefaultDrive AS CHAR AUTO GET
     PUBLIC PROPERTY ShellService AS IBasicShellService? AUTO GET
     PUBLIC PROPERTY Peripherals AS BasicPeripheralOptions AUTO GET
 
-    PUBLIC CONSTRUCTOR(maxFiles := DefaultFileCount AS INT, maxRecordLength := DefaultRecordLength AS INT, mounts := NULL AS IReadOnlyDictionary<CHAR,STRING>?, defaultDrive := ' ' AS CHAR, shellService := NULL AS IBasicShellService?, peripherals := NULL AS BasicPeripheralOptions?)
+    PUBLIC CONSTRUCTOR(maxFiles := DefaultFileCount AS INT, maxRecordLength := DefaultRecordLength AS INT, mounts := NULL AS IReadOnlyDictionary<CHAR,STRING>?, defaultDrive := ' ' AS CHAR, shellService := NULL AS IBasicShellService?, peripherals := NULL AS BasicPeripheralOptions?, maximumMemory := DefaultMemoryLimit AS INT)
         IF maxFiles < 0 .OR. maxFiles > 255
             THROW ArgumentException{"Maximum file number must be between 0 and 255."}
         ENDIF
@@ -34,8 +36,12 @@ PUBLIC SEALED CLASS BasicSessionOptions
         ENDIF
         SELF:MaxFiles := maxFiles
         SELF:MaxRecordLength := maxRecordLength
+        IF maximumMemory <= 0 .OR. maximumMemory > DefaultMemoryLimit
+            THROW ArgumentException{"Maximum BASIC memory must be between 1 and 65534 bytes."}
+        ENDIF
+        SELF:MaximumMemory := maximumMemory
         ProgramOrigin := WorkspaceSize+(maxFiles+1)*(FileHeaderSize+maxRecordLength)
-        IF ProgramOrigin+3+512+20 >= BasicDataSegment.MaximumMemory
+        IF ProgramOrigin+3+512+20 >= maximumMemory
             THROW ArgumentException{"File buffers leave insufficient BASIC memory."}
         ENDIF
         VAR mapped := Dictionary<CHAR,STRING>{}

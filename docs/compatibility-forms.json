@@ -357,9 +357,15 @@
       "forms": [
         {
           "syntax": "error_line = ERL",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ErrorHandlingTests.DirectErrorTrappingAndResumeRetainReportedLine",
+            "XsBasic.Tests.ReferenceStateFormTests.ConditionalJumpReturnAndResumeAlternatives"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #ERL",
+            "GWMAIN ERROR/ERRLIN, GWEVAL NTERC"
+          ]
         }
       ]
     },
@@ -372,9 +378,15 @@
       "forms": [
         {
           "syntax": "error_code = ERR",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ErrorHandlingTests.DirectErrorRegistersAndRunReset",
+            "XsBasic.Tests.ReferenceStateFormTests.ConditionalJumpReturnAndResumeAlternatives"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #ERR",
+            "GWMAIN ERROR/ERRFLG; GWEVAL NTERC"
+          ]
         }
       ]
     },
@@ -448,21 +460,45 @@
       "forms": [
         {
           "syntax": "FNname",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DataEmptyFieldsRestoreAndParameterlessFunctions",
+            "XsBasic.Tests.UserFunctionAndRandomTests.UserFunctionsHaveIsolatedParametersAndGlobalAccess",
+            "XsBasic.Tests.UserFunctionAndRandomTests.FormalTypesAreResolvedAtInvocationAndBlockCapacityIsEnforced",
+            "XsBasic.Tests.UserFunctionAndRandomTests.UndefinedFunctionDoesNotEvaluateArguments"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #FN",
+            "GWEVAL DEFNC3/FNDOER/ASGMOR/POPASG"
+          ]
         },
         {
-          "syntax": "FNname()",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "syntax": "FNname() (rejected)",
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DataEmptyFieldsRestoreAndParameterlessFunctions",
+            "XsBasic.Tests.UserFunctionAndRandomTests.UserFunctionsHaveIsolatedParametersAndGlobalAccess",
+            "XsBasic.Tests.UserFunctionAndRandomTests.FormalTypesAreResolvedAtInvocationAndBlockCapacityIsEnforced",
+            "XsBasic.Tests.UserFunctionAndRandomTests.UndefinedFunctionDoesNotEvaluateArguments"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #FN",
+            "GWEVAL DEFNC3/FNDOER/ASGMOR/POPASG"
+          ]
         },
         {
           "syntax": "FNname(arg,...)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DataEmptyFieldsRestoreAndParameterlessFunctions",
+            "XsBasic.Tests.UserFunctionAndRandomTests.UserFunctionsHaveIsolatedParametersAndGlobalAccess",
+            "XsBasic.Tests.UserFunctionAndRandomTests.FormalTypesAreResolvedAtInvocationAndBlockCapacityIsEnforced",
+            "XsBasic.Tests.UserFunctionAndRandomTests.UndefinedFunctionDoesNotEvaluateArguments"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #FN",
+            "GWEVAL DEFNC3/FNDOER/ASGMOR/POPASG"
+          ]
         }
       ]
     },
@@ -475,9 +511,16 @@
       "forms": [
         {
           "syntax": "free_mem = FRE(x)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.GuestStorageTests.StringDescriptorsAndCollectionAccountForLiveBytes",
+            "XsBasic.Tests.GuestStorageTests.ScalarsAndArraysUseHistoricalOffsetsAndRelocation",
+            "XsBasic.Tests.ReferenceStateFormTests.StartupMemoryCeilingAppliesToClearAndAllocation"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #FRE",
+            "BISTRS FRE/GARBA2"
+          ]
         }
       ]
     },
@@ -872,9 +915,15 @@
       "forms": [
         {
           "syntax": "value = PEEK(address)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.GuestMemoryTests.PokeSharesScalarArrayAndStringPayloadBytes",
+            "XsBasic.Tests.GuestMemoryTests.ProtectedDirectModeCannotAccessGuestBytes"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #PEEK",
+            "GWEVAL PEEK; GIODSK PRODIR"
+          ]
         }
       ]
     },
@@ -1289,11 +1338,16 @@
         {
           "syntax": "value = USR[n](expr)",
           "status": "deferred",
-          "tests": [],
-          "evidence": []
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DeferredMachineCodeDeclarationsAndCallsAreRecognized"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #USR",
+            "GWEVAL USRFN/SCNUSR; PC-BASIC machine execution boundary"
+          ]
         }
       ],
-      "note": "Recognize valid syntax and report the deferred execution boundary."
+      "note": "Declarations are validated without invoking guest instructions. Valid CALL/CALLS and USR invocations return error 73, with normal syntax and address validation."
     },
     {
       "kind": "function",
@@ -1326,21 +1380,39 @@
       "forms": [
         {
           "syntax": "VARPTR(variable)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.GuestStorageTests.ScalarsAndArraysUseHistoricalOffsetsAndRelocation",
+            "XsBasic.Tests.FileWorkspaceTests.HistoricalFileConfigurationAndPointers"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #VARPTR",
+            "GWEVAL VARPT2; BIPTRG PTRGET; MSDOSU FDB layouts"
+          ]
         },
         {
           "syntax": "VARPTR(array element)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.GuestStorageTests.ScalarsAndArraysUseHistoricalOffsetsAndRelocation",
+            "XsBasic.Tests.FileWorkspaceTests.HistoricalFileConfigurationAndPointers"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #VARPTR",
+            "GWEVAL VARPT2; BIPTRG PTRGET; MSDOSU FDB layouts"
+          ]
         },
         {
           "syntax": "VARPTR(#file)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.GuestStorageTests.ScalarsAndArraysUseHistoricalOffsetsAndRelocation",
+            "XsBasic.Tests.FileWorkspaceTests.HistoricalFileConfigurationAndPointers"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #VARPTR",
+            "GWEVAL VARPT2; BIPTRG PTRGET; MSDOSU FDB layouts"
+          ]
         }
       ]
     },
@@ -1353,15 +1425,27 @@
       "forms": [
         {
           "syntax": "VARPTR$(variable)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DefaultTypesDimensionsAndStringAssignmentAlternatives",
+            "XsBasic.Tests.GuestMemoryTests.MacroPointersConsumeBinaryBytesWithoutCaseConversion"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #VARPTR$",
+            "GWEVAL VARPT2; MACLNG variable substitutions"
+          ]
         },
         {
           "syntax": "VARPTR$(array element)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DefaultTypesDimensionsAndStringAssignmentAlternatives",
+            "XsBasic.Tests.GuestMemoryTests.MacroPointersConsumeBinaryBytesWithoutCaseConversion"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #VARPTR$",
+            "GWEVAL VARPT2; MACLNG variable substitutions"
+          ]
         }
       ]
     },
@@ -1488,9 +1572,15 @@
       "forms": [
         {
           "syntax": "BLOAD file_spec [, offset]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.GuestMemoryTests.MemoryImagesHaveExactHeaderAndUseSegmentOverrideRules",
+            "XsBasic.Tests.GuestMemoryTests.SpriteDiskImageCanBeRestoredIntoAnotherNumericArrayType"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #BLOAD",
+            "GIODSK binary memory images"
+          ]
         }
       ]
     },
@@ -1503,9 +1593,14 @@
       "forms": [
         {
           "syntax": "BSAVE file_spec, offset, length",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.GuestMemoryTests.MemoryImagesHaveExactHeaderAndUseSegmentOverrideRules"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #BSAVE",
+            "GIODSK binary memory images"
+          ]
         }
       ]
     },
@@ -1519,17 +1614,27 @@
         {
           "syntax": "CALL variable[(variables)]",
           "status": "deferred",
-          "tests": [],
-          "evidence": []
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DeferredMachineCodeDeclarationsAndCallsAreRecognized"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #CALL",
+            "CALL86.ASM CALLS/CALLSL/GETPAR; machine execution boundary"
+          ]
         },
         {
           "syntax": "CALLS variable[(variables)]",
           "status": "deferred",
-          "tests": [],
-          "evidence": []
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DeferredMachineCodeDeclarationsAndCallsAreRecognized"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #CALL",
+            "CALL86.ASM CALLS/CALLSL/GETPAR; machine execution boundary"
+          ]
         }
       ],
-      "note": "Recognize valid syntax. Machine execution remains deferred."
+      "note": "Declarations are validated without invoking guest instructions. Valid CALL/CALLS and USR invocations return error 73, with normal syntax and address validation."
     },
     {
       "kind": "statement",
@@ -1603,27 +1708,55 @@
       "forms": [
         {
           "syntax": "CLEAR",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.StartupMemoryCeilingAppliesToClearAndAllocation",
+            "XsBasic.Tests.GuestStorageTests.ClearLimitedMemoryAndStackAndPreservesConfiguration",
+            "XsBasic.Tests.ErrorHandlingTests.ClearResetsTrapRegistersAndContinuation"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #CLEAR",
+            "BIMISC CLEAR/CLEARC/MAXMEM"
+          ]
         },
         {
           "syntax": "CLEAR expr",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.StartupMemoryCeilingAppliesToClearAndAllocation",
+            "XsBasic.Tests.GuestStorageTests.ClearLimitedMemoryAndStackAndPreservesConfiguration",
+            "XsBasic.Tests.ErrorHandlingTests.ClearResetsTrapRegistersAndContinuation"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #CLEAR",
+            "BIMISC CLEAR/CLEARC/MAXMEM"
+          ]
         },
         {
           "syntax": "CLEAR [expr],mem_limit",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.StartupMemoryCeilingAppliesToClearAndAllocation",
+            "XsBasic.Tests.GuestStorageTests.ClearLimitedMemoryAndStackAndPreservesConfiguration",
+            "XsBasic.Tests.ErrorHandlingTests.ClearResetsTrapRegistersAndContinuation"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #CLEAR",
+            "BIMISC CLEAR/CLEARC/MAXMEM"
+          ]
         },
         {
           "syntax": "CLEAR [expr],[mem_limit],stack_size",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.StartupMemoryCeilingAppliesToClearAndAllocation",
+            "XsBasic.Tests.GuestStorageTests.ClearLimitedMemoryAndStackAndPreservesConfiguration",
+            "XsBasic.Tests.ErrorHandlingTests.ClearResetsTrapRegistersAndContinuation"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #CLEAR",
+            "BIMISC CLEAR/CLEARC/MAXMEM"
+          ]
         }
       ],
       "note": "Fourth video-memory argument is OEM-only."
@@ -1767,9 +1900,16 @@
       "forms": [
         {
           "syntax": "CONT [anything]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.ConditionalJumpReturnAndResumeAlternatives",
+            "XsBasic.Tests.ControlFlowTests.StopAndContinueWithinProgramLine",
+            "XsBasic.Tests.ErrorHandlingTests.ContinueAfterImplicitEndAndRejectContinueInProgram"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #CONT",
+            "GWMAIN CONT/NEWSTT; saved execution pointer"
+          ]
         }
       ]
     },
@@ -1782,9 +1922,16 @@
       "forms": [
         {
           "syntax": "DATA [const_0] [, [const_1]] ...",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DataEmptyFieldsRestoreAndParameterlessFunctions",
+            "XsBasic.Tests.VariableAndDataTests.DataUsesDestinationPrecisionAndPhysicalCursorSurvivesRenumber",
+            "XsBasic.Tests.VariableAndDataTests.BadDataReportsDataLine"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #DATA",
+            "GWMAIN DATSNE/SCNVAL/RESFIN"
+          ]
         }
       ]
     },
@@ -1812,21 +1959,42 @@
       "forms": [
         {
           "syntax": "DEF FNname = expression",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DataEmptyFieldsRestoreAndParameterlessFunctions",
+            "XsBasic.Tests.UserFunctionAndRandomTests.FunctionDefinitionDefersBodySyntaxAndReturnTypeChecking",
+            "XsBasic.Tests.UserFunctionAndRandomTests.FunctionEntriesAndDummyVariablesUseTheGuestScalarTable"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #DEF-FN",
+            "GWEVAL DEFNC3/FNDOER"
+          ]
         },
         {
-          "syntax": "DEF FNname() = expression",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "syntax": "DEF FNname() = expression (rejected)",
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DataEmptyFieldsRestoreAndParameterlessFunctions",
+            "XsBasic.Tests.UserFunctionAndRandomTests.FunctionDefinitionDefersBodySyntaxAndReturnTypeChecking",
+            "XsBasic.Tests.UserFunctionAndRandomTests.FunctionEntriesAndDummyVariablesUseTheGuestScalarTable"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #DEF-FN",
+            "GWEVAL DEFNC3/FNDOER"
+          ]
         },
         {
           "syntax": "DEF FNname(parameters) = expression",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DataEmptyFieldsRestoreAndParameterlessFunctions",
+            "XsBasic.Tests.UserFunctionAndRandomTests.FunctionDefinitionDefersBodySyntaxAndReturnTypeChecking",
+            "XsBasic.Tests.UserFunctionAndRandomTests.FunctionEntriesAndDummyVariablesUseTheGuestScalarTable"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #DEF-FN",
+            "GWEVAL DEFNC3/FNDOER"
+          ]
         }
       ]
     },
@@ -1839,27 +2007,51 @@
       "forms": [
         {
           "syntax": "DEFINT letter[-letter][,...]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DefaultTypesDimensionsAndStringAssignmentAlternatives",
+            "XsBasic.Tests.VariableAndDataTests.DefaultTypesAndExplicitSuffixes"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #DEFINT",
+            "BIPTRG default type table; GWMAIN type definition dispatch"
+          ]
         },
         {
           "syntax": "DEFSTR letter[-letter][,...]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DefaultTypesDimensionsAndStringAssignmentAlternatives",
+            "XsBasic.Tests.VariableAndDataTests.DefaultTypesAndExplicitSuffixes"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #DEFINT",
+            "BIPTRG default type table; GWMAIN type definition dispatch"
+          ]
         },
         {
           "syntax": "DEFSNG letter[-letter][,...]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DefaultTypesDimensionsAndStringAssignmentAlternatives",
+            "XsBasic.Tests.VariableAndDataTests.DefaultTypesAndExplicitSuffixes"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #DEFINT",
+            "BIPTRG default type table; GWMAIN type definition dispatch"
+          ]
         },
         {
           "syntax": "DEFDBL letter[-letter][,...]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DefaultTypesDimensionsAndStringAssignmentAlternatives",
+            "XsBasic.Tests.VariableAndDataTests.DefaultTypesAndExplicitSuffixes"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #DEFINT",
+            "BIPTRG default type table; GWMAIN type definition dispatch"
+          ]
         }
       ]
     },
@@ -1872,15 +2064,27 @@
       "forms": [
         {
           "syntax": "DEF SEG",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DeferredMachineCodeDeclarationsAndCallsAreRecognized",
+            "XsBasic.Tests.GuestMemoryTests.MemoryImagesHaveExactHeaderAndUseSegmentOverrideRules"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #DEF-SEG",
+            "GWEVAL DEF/DEFNC2"
+          ]
         },
         {
           "syntax": "DEF SEG=address",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DeferredMachineCodeDeclarationsAndCallsAreRecognized",
+            "XsBasic.Tests.GuestMemoryTests.MemoryImagesHaveExactHeaderAndUseSegmentOverrideRules"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #DEF-SEG",
+            "GWEVAL DEF/DEFNC2"
+          ]
         }
       ]
     },
@@ -1894,11 +2098,16 @@
         {
           "syntax": "DEF USR[n] = address",
           "status": "deferred",
-          "tests": [],
-          "evidence": []
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DeferredMachineCodeDeclarationsAndCallsAreRecognized"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #DEF-USR",
+            "GWEVAL DEFUSR/SCNUSR; PC-BASIC no-op declaration"
+          ]
         }
       ],
-      "note": "Recognize valid definitions. Machine execution remains deferred."
+      "note": "Declarations are validated without invoking guest instructions. Valid CALL/CALLS and USR invocations return error 73, with normal syntax and address validation."
     },
     {
       "kind": "statement",
@@ -1970,27 +2179,55 @@
       "forms": [
         {
           "syntax": "DIM scalar",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DefaultTypesDimensionsAndStringAssignmentAlternatives",
+            "XsBasic.Tests.VariableAndDataTests.DimWithoutSubscriptsDoesNotAllocateScalar",
+            "XsBasic.Tests.VariableAndDataTests.ArraysHaveSeparateScalarStorageAndImplicitDimensions"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #DIM",
+            "BIPTRG PTRGET/SMKVAR; array dimensions"
+          ]
         },
         {
           "syntax": "DIM array(bounds)",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DefaultTypesDimensionsAndStringAssignmentAlternatives",
+            "XsBasic.Tests.VariableAndDataTests.DimWithoutSubscriptsDoesNotAllocateScalar",
+            "XsBasic.Tests.VariableAndDataTests.ArraysHaveSeparateScalarStorageAndImplicitDimensions"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #DIM",
+            "BIPTRG PTRGET/SMKVAR; array dimensions"
+          ]
         },
         {
           "syntax": "DIM array[bounds]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DefaultTypesDimensionsAndStringAssignmentAlternatives",
+            "XsBasic.Tests.VariableAndDataTests.DimWithoutSubscriptsDoesNotAllocateScalar",
+            "XsBasic.Tests.VariableAndDataTests.ArraysHaveSeparateScalarStorageAndImplicitDimensions"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #DIM",
+            "BIPTRG PTRGET/SMKVAR; array dimensions"
+          ]
         },
         {
           "syntax": "DIM name[,name ...]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DefaultTypesDimensionsAndStringAssignmentAlternatives",
+            "XsBasic.Tests.VariableAndDataTests.DimWithoutSubscriptsDoesNotAllocateScalar",
+            "XsBasic.Tests.VariableAndDataTests.ArraysHaveSeparateScalarStorageAndImplicitDimensions"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #DIM",
+            "BIPTRG PTRGET/SMKVAR; array dimensions"
+          ]
         }
       ]
     },
@@ -2065,9 +2302,15 @@
       "forms": [
         {
           "syntax": "ELSE [anything]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.ConditionalJumpReturnAndResumeAlternatives",
+            "XsBasic.Tests.ControlFlowTests.NestedIfElseAndCalculatedGosub"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #ELSE",
+            "GWMAIN IFS/REM"
+          ]
         }
       ]
     },
@@ -2080,9 +2323,15 @@
       "forms": [
         {
           "syntax": "END",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.ConditionalJumpReturnAndResumeAlternatives",
+            "XsBasic.Tests.ErrorHandlingTests.EndLeavesHandlerAndRetainsContinuation"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #END",
+            "GWMAIN STPEND; BIMISC end/reset"
+          ]
         }
       ]
     },
@@ -2116,9 +2365,15 @@
       "forms": [
         {
           "syntax": "ERASE array_0 [, array_1] ...",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DefaultTypesDimensionsAndStringAssignmentAlternatives",
+            "XsBasic.Tests.VariableAndDataTests.OptionBaseEraseAndSwap"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #ERASE",
+            "BIPTRG array table relocation; IBMRES ERASE dispatch"
+          ]
         }
       ]
     },
@@ -2131,9 +2386,16 @@
       "forms": [
         {
           "syntax": "ERROR error_number",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.ConditionalJumpReturnAndResumeAlternatives",
+            "XsBasic.Tests.ErrorHandlingTests.DirectErrorRegistersAndRunReset",
+            "XsBasic.Tests.ErrorHandlingTests.RealOutOfMemoryClearsControlFramesButErrorStatementDoesNot"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #ERROR",
+            "GWMAIN ERROR/ERRFLG"
+          ]
         }
       ]
     },
@@ -2182,9 +2444,16 @@
       "forms": [
         {
           "syntax": "FOR loop_var = start TO stop [STEP step]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ControlFlowTests.DirectForNegativeStepAndSkippedLoop",
+            "XsBasic.Tests.ControlFlowTests.NestedForAndWhileLoops",
+            "XsBasic.Tests.ControlFlowTests.ForValidatesItsMatchingNextBeforeEnteringBody"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #FOR",
+            "GWMAIN FOR/NXTSCN"
+          ]
         }
       ]
     },
@@ -2242,15 +2511,27 @@
       "forms": [
         {
           "syntax": "GOSUB line [anything]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.ConditionalJumpReturnAndResumeAlternatives",
+            "XsBasic.Tests.ControlFlowTests.CalculatedJumpsSkipTargetsAndReturnAtStatementBoundary"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #GOSUB",
+            "GWMAIN GOSUB/RETURN; GWLIST TSTANM"
+          ]
         },
         {
           "syntax": "GO SUB line [anything]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.ConditionalJumpReturnAndResumeAlternatives",
+            "XsBasic.Tests.ControlFlowTests.CalculatedJumpsSkipTargetsAndReturnAtStatementBoundary"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #GOSUB",
+            "GWMAIN GOSUB/RETURN; GWLIST TSTANM"
+          ]
         }
       ]
     },
@@ -2263,15 +2544,27 @@
       "forms": [
         {
           "syntax": "GOTO line [anything]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.ConditionalJumpReturnAndResumeAlternatives",
+            "XsBasic.Tests.ControlFlowTests.CalculatedJumpsSkipTargetsAndReturnAtStatementBoundary"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #GOTO",
+            "GWMAIN GOTO/LINGET; GWLIST TSTANM"
+          ]
         },
         {
           "syntax": "GO TO line [anything]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.ConditionalJumpReturnAndResumeAlternatives",
+            "XsBasic.Tests.ControlFlowTests.CalculatedJumpsSkipTargetsAndReturnAtStatementBoundary"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #GOTO",
+            "GWMAIN GOTO/LINGET; GWLIST TSTANM"
+          ]
         }
       ]
     },
@@ -2284,27 +2577,51 @@
       "forms": [
         {
           "syntax": "IF expression THEN line",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.ConditionalJumpReturnAndResumeAlternatives",
+            "XsBasic.Tests.ControlFlowTests.NestedIfElseAndCalculatedGosub"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #IF",
+            "GWMAIN IFS/GONE2"
+          ]
         },
         {
           "syntax": "IF expression GOTO line",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.ConditionalJumpReturnAndResumeAlternatives",
+            "XsBasic.Tests.ControlFlowTests.NestedIfElseAndCalculatedGosub"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #IF",
+            "GWMAIN IFS/GONE2"
+          ]
         },
         {
           "syntax": "IF expression [,] THEN statements [ELSE statements]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.ConditionalJumpReturnAndResumeAlternatives",
+            "XsBasic.Tests.ControlFlowTests.NestedIfElseAndCalculatedGosub"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #IF",
+            "GWMAIN IFS/GONE2"
+          ]
         },
         {
           "syntax": "IF expression THEN [line or statements] ELSE [line or statements]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.ConditionalJumpReturnAndResumeAlternatives",
+            "XsBasic.Tests.ControlFlowTests.NestedIfElseAndCalculatedGosub"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #IF",
+            "GWMAIN IFS/GONE2"
+          ]
         }
       ]
     },
@@ -2500,15 +2817,27 @@
       "forms": [
         {
           "syntax": "LET name=expression",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DefaultTypesDimensionsAndStringAssignmentAlternatives",
+            "XsBasic.Tests.VariableAndDataTests.ArrayCopiesPreserveRawIntegerAndMbfBytes"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #LET",
+            "GWMAIN LET; BIPTRG PTRGET"
+          ]
         },
         {
           "syntax": "name=expression",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DefaultTypesDimensionsAndStringAssignmentAlternatives",
+            "XsBasic.Tests.VariableAndDataTests.ArrayCopiesPreserveRawIntegerAndMbfBytes"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #LET",
+            "GWMAIN LET; BIPTRG PTRGET"
+          ]
         }
       ]
     },
@@ -2804,9 +3133,15 @@
       "forms": [
         {
           "syntax": "LSET string_name = expression",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DefaultTypesDimensionsAndStringAssignmentAlternatives",
+            "XsBasic.Tests.VariableAndDataTests.StringAssignmentsCopyLiteralsAndPreserveHeapDescriptors"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #LSET",
+            "DSKCOM LSET/RSET"
+          ]
         }
       ]
     },
@@ -2841,15 +3176,27 @@
       "forms": [
         {
           "syntax": "MID$(name,start)=string",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DefaultTypesDimensionsAndStringAssignmentAlternatives",
+            "XsBasic.Tests.VariableAndDataTests.StringAssignmentsCopyLiteralsAndPreserveHeapDescriptors"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #MID$-statement",
+            "BISTRS LHSMID"
+          ]
         },
         {
           "syntax": "MID$(name,start,length)=string",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DefaultTypesDimensionsAndStringAssignmentAlternatives",
+            "XsBasic.Tests.VariableAndDataTests.StringAssignmentsCopyLiteralsAndPreserveHeapDescriptors"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #MID$-statement",
+            "BISTRS LHSMID"
+          ]
         }
       ]
     },
@@ -2935,21 +3282,45 @@
       "forms": [
         {
           "syntax": "NEXT",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ControlFlowTests.DirectForNegativeStepAndSkippedLoop",
+            "XsBasic.Tests.ControlFlowTests.NestedForAndWhileLoops",
+            "XsBasic.Tests.ControlFlowTests.CombinedNextAndSkippedInnerLoop",
+            "XsBasic.Tests.ControlFlowTests.IntegerNextOverflowRetainsPreviousLoopValue"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #NEXT",
+            "GWMAIN NEXT/NXTSCN"
+          ]
         },
         {
           "syntax": "NEXT variable",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ControlFlowTests.DirectForNegativeStepAndSkippedLoop",
+            "XsBasic.Tests.ControlFlowTests.NestedForAndWhileLoops",
+            "XsBasic.Tests.ControlFlowTests.CombinedNextAndSkippedInnerLoop",
+            "XsBasic.Tests.ControlFlowTests.IntegerNextOverflowRetainsPreviousLoopValue"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #NEXT",
+            "GWMAIN NEXT/NXTSCN"
+          ]
         },
         {
           "syntax": "NEXT variable[,variable ...]",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ControlFlowTests.DirectForNegativeStepAndSkippedLoop",
+            "XsBasic.Tests.ControlFlowTests.NestedForAndWhileLoops",
+            "XsBasic.Tests.ControlFlowTests.CombinedNextAndSkippedInnerLoop",
+            "XsBasic.Tests.ControlFlowTests.IntegerNextOverflowRetainsPreviousLoopValue"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #NEXT",
+            "GWMAIN NEXT/NXTSCN"
+          ]
         }
       ]
     },
@@ -2977,15 +3348,27 @@
       "forms": [
         {
           "syntax": "ON selector GOTO targets",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ControlFlowTests.CalculatedJumpsSkipTargetsAndReturnAtStatementBoundary",
+            "XsBasic.Tests.ControlFlowTests.NestedIfElseAndCalculatedGosub"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #ON-jump",
+            "GWMAIN LOOPON/ON"
+          ]
         },
         {
           "syntax": "ON selector GOSUB targets",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ControlFlowTests.CalculatedJumpsSkipTargetsAndReturnAtStatementBoundary",
+            "XsBasic.Tests.ControlFlowTests.NestedIfElseAndCalculatedGosub"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #ON-jump",
+            "GWMAIN LOOPON/ON"
+          ]
         }
       ]
     },
@@ -3043,15 +3426,27 @@
       "forms": [
         {
           "syntax": "ON ERROR GOTO line",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ErrorHandlingTests.TrapErrorAndResumeNextStatement",
+            "XsBasic.Tests.ErrorHandlingTests.HandlerCanDisableTrapAndReRaise"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #ON-ERROR",
+            "GWMAIN ERROR/ONERR"
+          ]
         },
         {
           "syntax": "ON ERROR GOTO 0",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ErrorHandlingTests.TrapErrorAndResumeNextStatement",
+            "XsBasic.Tests.ErrorHandlingTests.HandlerCanDisableTrapAndReRaise"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #ON-ERROR",
+            "GWMAIN ERROR/ONERR"
+          ]
         }
       ]
     },
@@ -3092,9 +3487,15 @@
       "forms": [
         {
           "syntax": "OPTION BASE n",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DefaultTypesDimensionsAndStringAssignmentAlternatives",
+            "XsBasic.Tests.VariableAndDataTests.OptionBaseEraseAndSwap"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #OPTION-BASE",
+            "BIPTRG array base"
+          ]
         }
       ]
     },
@@ -3252,9 +3653,16 @@
       "forms": [
         {
           "syntax": "POKE address, value",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.GuestMemoryTests.PokeSharesScalarArrayAndStringPayloadBytes",
+            "XsBasic.Tests.GuestMemoryTests.StoredPokeRefreshesTheFollowingStatementOnTheSameLine",
+            "XsBasic.Tests.GuestMemoryTests.ProtectedDirectModeCannotAccessGuestBytes"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #POKE",
+            "GWMAIN POKE; GIODSK PRODIR"
+          ]
         }
       ]
     },
@@ -3439,9 +3847,16 @@
       "forms": [
         {
           "syntax": "READ var_0 [, var_1] ...",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DataEmptyFieldsRestoreAndParameterlessFunctions",
+            "XsBasic.Tests.VariableAndDataTests.ReadCommitsDataCursorOnlyAfterEntireStatement",
+            "XsBasic.Tests.VariableAndDataTests.BadDataReportsDataLine"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #READ",
+            "GWMAIN SCNVAL/RESFIN"
+          ]
         }
       ]
     },
@@ -3587,15 +4002,27 @@
       "forms": [
         {
           "syntax": "RESTORE",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DataEmptyFieldsRestoreAndParameterlessFunctions",
+            "XsBasic.Tests.VariableAndDataTests.ReadsUnreachableDataAndRestoresByLine"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #RESTORE",
+            "GWMAIN RESTORE/DATPTR"
+          ]
         },
         {
           "syntax": "RESTORE line",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DataEmptyFieldsRestoreAndParameterlessFunctions",
+            "XsBasic.Tests.VariableAndDataTests.ReadsUnreachableDataAndRestoresByLine"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #RESTORE",
+            "GWMAIN RESTORE/DATPTR"
+          ]
         }
       ]
     },
@@ -3608,27 +4035,59 @@
       "forms": [
         {
           "syntax": "RESUME",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.ConditionalJumpReturnAndResumeAlternatives",
+            "XsBasic.Tests.ErrorHandlingTests.TrapErrorAndResumeNextStatement",
+            "XsBasic.Tests.ErrorHandlingTests.ResumeRetriesFailedStatement",
+            "XsBasic.Tests.ErrorHandlingTests.StoppedHandlerAllowsDirectInspectionAndRelocatedResume"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #RESUME",
+            "GWMAIN RESUME/ERRLIN/SAVTXT"
+          ]
         },
         {
           "syntax": "RESUME 0",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.ConditionalJumpReturnAndResumeAlternatives",
+            "XsBasic.Tests.ErrorHandlingTests.TrapErrorAndResumeNextStatement",
+            "XsBasic.Tests.ErrorHandlingTests.ResumeRetriesFailedStatement",
+            "XsBasic.Tests.ErrorHandlingTests.StoppedHandlerAllowsDirectInspectionAndRelocatedResume"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #RESUME",
+            "GWMAIN RESUME/ERRLIN/SAVTXT"
+          ]
         },
         {
           "syntax": "RESUME NEXT",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.ConditionalJumpReturnAndResumeAlternatives",
+            "XsBasic.Tests.ErrorHandlingTests.TrapErrorAndResumeNextStatement",
+            "XsBasic.Tests.ErrorHandlingTests.ResumeRetriesFailedStatement",
+            "XsBasic.Tests.ErrorHandlingTests.StoppedHandlerAllowsDirectInspectionAndRelocatedResume"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #RESUME",
+            "GWMAIN RESUME/ERRLIN/SAVTXT"
+          ]
         },
         {
           "syntax": "RESUME line",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.ConditionalJumpReturnAndResumeAlternatives",
+            "XsBasic.Tests.ErrorHandlingTests.TrapErrorAndResumeNextStatement",
+            "XsBasic.Tests.ErrorHandlingTests.ResumeRetriesFailedStatement",
+            "XsBasic.Tests.ErrorHandlingTests.StoppedHandlerAllowsDirectInspectionAndRelocatedResume"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #RESUME",
+            "GWMAIN RESUME/ERRLIN/SAVTXT"
+          ]
         }
       ]
     },
@@ -3641,15 +4100,27 @@
       "forms": [
         {
           "syntax": "RETURN",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.ConditionalJumpReturnAndResumeAlternatives",
+            "XsBasic.Tests.ControlFlowTests.ReturnDiscardsBothLoopKindsAboveItsOwnGosub"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #RETURN",
+            "GWMAIN RETURN; original ordered frames"
+          ]
         },
         {
           "syntax": "RETURN line",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.ConditionalJumpReturnAndResumeAlternatives",
+            "XsBasic.Tests.ControlFlowTests.ReturnDiscardsBothLoopKindsAboveItsOwnGosub"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #RETURN",
+            "GWMAIN RETURN; original ordered frames"
+          ]
         }
       ]
     },
@@ -3677,9 +4148,15 @@
       "forms": [
         {
           "syntax": "RSET string_name = expression",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DefaultTypesDimensionsAndStringAssignmentAlternatives",
+            "XsBasic.Tests.VariableAndDataTests.StringAssignmentsCopyLiteralsAndPreserveHeapDescriptors"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #RSET",
+            "DSKCOM LSET/RSET"
+          ]
         }
       ]
     },
@@ -3881,9 +4358,15 @@
       "forms": [
         {
           "syntax": "STOP",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.ConditionalJumpReturnAndResumeAlternatives",
+            "XsBasic.Tests.ControlFlowTests.StopAndContinueWithinProgramLine"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #STOP",
+            "GWMAIN STPEND"
+          ]
         }
       ]
     },
@@ -3926,9 +4409,15 @@
       "forms": [
         {
           "syntax": "SWAP var_0, var_1",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.DefaultTypesDimensionsAndStringAssignmentAlternatives",
+            "XsBasic.Tests.VariableAndDataTests.ArrayCopiesPreserveRawIntegerAndMbfBytes"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #SWAP",
+            "BIPTRG PTRGET; raw same-type transfer"
+          ]
         }
       ]
     },
@@ -3941,9 +4430,14 @@
       "forms": [
         {
           "syntax": "SYSTEM",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ChainAndFileLifecycleTests.LoadKeepingFilesAndImplicitEndRetainTheFileUntilOrdinaryRun"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #SYSTEM",
+            "GWMAIN system exit; hosted file cleanup"
+          ]
         }
       ]
     },
@@ -4122,9 +4616,15 @@
       "forms": [
         {
           "syntax": "WEND",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ControlFlowTests.NestedForAndWhileLoops",
+            "XsBasic.Tests.ControlFlowTests.WendDiscardsNewerForFrames"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #WEND",
+            "GWMAIN WNDSCN/WEND"
+          ]
         }
       ]
     },
@@ -4137,9 +4637,15 @@
       "forms": [
         {
           "syntax": "WHILE expr",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.ControlFlowTests.NestedForAndWhileLoops",
+            "XsBasic.Tests.ControlFlowTests.NextAndWendCannotCrossASubroutineFrame"
+          ],
+          "evidence": [
+            "PC-BASIC 2.0.7 #WHILE",
+            "GWMAIN WNDSCN/WHILE"
+          ]
         }
       ]
     },
@@ -4399,17 +4905,28 @@
       "forms": [
         {
           "syntax": "startup filename",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.StartupResolvesBasExtensionAndMountedDrive"
+          ],
+          "evidence": [
+            "Microsoft GW-BASIC User's Guide, chapter 2.3",
+            "GWINIT command tail; later reference startup filename/.BAS"
+          ]
         },
         {
           "syntax": "omitted .BAS extension",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.StartupResolvesBasExtensionAndMountedDrive"
+          ],
+          "evidence": [
+            "Microsoft GW-BASIC User's Guide, chapter 2.3",
+            "GWINIT command tail; later reference startup filename/.BAS"
+          ]
         }
-      ]
+      ],
+      "note": "Prefer an existing native path; otherwise use DOS drive resolution and the default BAS extension. The printer spool must resolve to a different file."
     },
     {
       "kind": "startup",
@@ -4420,9 +4937,15 @@
       "forms": [
         {
           "syntax": "/F:n",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.FileWorkspaceTests.HistoricalFileConfigurationAndPointers",
+            "XsBasic.Tests.ReferenceStateFormTests.StartupMemoryOptionsValidateCombinedWorkspace"
+          ],
+          "evidence": [
+            "Microsoft GW-BASIC User's Guide, chapter 2.3",
+            "GWINIT SCANSW; later 3.23 static file workspace"
+          ]
         }
       ]
     },
@@ -4435,9 +4958,15 @@
       "forms": [
         {
           "syntax": "/S:n",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.FileWorkspaceTests.HistoricalFileConfigurationAndPointers",
+            "XsBasic.Tests.ReferenceStateFormTests.StartupMemoryOptionsValidateCombinedWorkspace"
+          ],
+          "evidence": [
+            "Microsoft GW-BASIC User's Guide, chapter 2.3",
+            "GWINIT SCANSW; later 3.23 static file workspace"
+          ]
         }
       ]
     },
@@ -4450,9 +4979,14 @@
       "forms": [
         {
           "syntax": "/C:n",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.SerialTests.SerialParametersAndBufferOptionsFollowTheReferenceDefaults"
+          ],
+          "evidence": [
+            "Microsoft GW-BASIC User's Guide, chapter 2.3",
+            "GWINIT WASC/GETVAL; ITSA86 MAPCLC/SETCBF"
+          ]
         }
       ]
     },
@@ -4465,9 +4999,14 @@
       "forms": [
         {
           "syntax": "/I",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "verified",
+          "tests": [
+            "XsBasic.Tests.FileWorkspaceTests.HistoricalFileConfigurationAndPointers"
+          ],
+          "evidence": [
+            "Microsoft GW-BASIC User's Guide, chapter 2.3",
+            "Later 3.23 static allocation; /I is accepted"
+          ]
         }
       ]
     },
@@ -4480,11 +5019,18 @@
       "forms": [
         {
           "syntax": "/D",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "awaiting-reference",
+          "tests": [
+            "XsBasic.Tests.MathCompatibilityTests.BothStartupSpellingsSelectDoubleMath",
+            "XsBasic.Tests.MathCompatibilityTests.OptionalDoubleMathPreservesMathematicalPrecision"
+          ],
+          "evidence": [
+            "Microsoft GW-BASIC User's Guide, chapter 2.3",
+            "DBLTRN absent from 1983 source; later /D reference"
+          ]
         }
-      ]
+      ],
+      "note": "Switch parsing and mathematical 56-bit results are tested. Last-bit compatibility requires a runnable 3.23 /D."
     },
     {
       "kind": "startup",
@@ -4495,23 +5041,42 @@
       "forms": [
         {
           "syntax": "/M:n",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.StartupMemoryCeilingAppliesToClearAndAllocation",
+            "XsBasic.Tests.ReferenceStateFormTests.StartupMemoryOptionsValidateCombinedWorkspace"
+          ],
+          "evidence": [
+            "Microsoft GW-BASIC User's Guide, chapter 2.3",
+            "GWINIT SCANSW; ITSA86 MAPCLC; BIMISC CLEAR/MAXMEM; later /M n,m description"
+          ]
         },
         {
           "syntax": "/M:n,m",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.StartupMemoryCeilingAppliesToClearAndAllocation",
+            "XsBasic.Tests.ReferenceStateFormTests.StartupMemoryOptionsValidateCombinedWorkspace"
+          ],
+          "evidence": [
+            "Microsoft GW-BASIC User's Guide, chapter 2.3",
+            "GWINIT SCANSW; ITSA86 MAPCLC; BIMISC CLEAR/MAXMEM; later /M n,m description"
+          ]
         },
         {
           "syntax": "/M:,m",
-          "status": "pending",
-          "tests": [],
-          "evidence": []
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ReferenceStateFormTests.StartupMemoryCeilingAppliesToClearAndAllocation",
+            "XsBasic.Tests.ReferenceStateFormTests.StartupMemoryOptionsValidateCombinedWorkspace"
+          ],
+          "evidence": [
+            "Microsoft GW-BASIC User's Guide, chapter 2.3",
+            "GWINIT SCANSW; ITSA86 MAPCLC; BIMISC CLEAR/MAXMEM; later /M n,m description"
+          ]
         }
-      ]
+      ],
+      "note": "The guest data-segment ceiling is the smaller configured address or paragraph limit, capped at 65534. Exact DOS process allocation/resident-size effects are outside the modeled host."
     },
     {
       "kind": "startup",

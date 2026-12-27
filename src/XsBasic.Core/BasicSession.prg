@@ -63,6 +63,7 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
     END CONSTRUCTOR
 
     PUBLIC METHOD SubmitLine(source AS STRING, cancellation AS CancellationToken) AS LOGIC
+        ObjectDisposedException.ThrowIf(_disposed,SELF)
         TRY
             _pendingEdit := NULL
             cancellation.ThrowIfCancellationRequested()
@@ -105,6 +106,7 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
     END METHOD
 
     PUBLIC METHOD RunFile(filename AS STRING, cancellation AS CancellationToken) AS LOGIC
+        ObjectDisposedException.ThrowIf(_disposed,SELF)
         TRY
             _pendingEdit := NULL
             cancellation.ThrowIfCancellationRequested()

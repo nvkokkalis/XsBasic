@@ -22,9 +22,9 @@ Phase 4 is complete for the planned advanced graphics and guest-storage implemen
 
 Phase 5 is complete for the planned language-semantics implementation. Debug and Release build with zero warnings/errors and all 310 tests pass (303 Core and 7 Windows presentation). The shared Phase5Language.bas fixture exercises byte-backed functions, strings, DATA and MBF values, nested control frames, error traps and resume, formatting, random values and language-controlled graphics. The native presentation test checks exact printer bytes and actual bitmap colors for every BAS format and math mode. Both Release executables passed six program runs apiece, covering ASCII/FF/FE and the default and /D modes. Interactive CLI and native desktop runs verified rejected and corrected INPUT fields, a stopped error handler, direct ERR/ERL inspection and CONT. Remaining file/device integration and authentic 3.23 differential work are tracked in Phases 6–8.
 
-Phase 6 has verified file I/O, program-transition retention, CHAIN/COMMON, DOS directory commands, ENVIRON, device/extended errors and configurable SHELL. Debug builds with zero warnings/errors and all 339 tests pass (332 Core and 7 desktop presentation).
+Phase 6 is complete for the planned files and DOS implementation. Debug and Release build with zero warnings/errors and all 341 tests pass (333 Core and 8 desktop presentation). The shared Phase6Files.bas and Phase6Next.bas fixtures verify mounted drives, sequential and random records, sharing and lock commands, FIELD alias retention through CHAIN, directory operations, ENVIRON, trapped DOS errors and SHELL-driven graphics. Both Release executables passed all three BAS formats with /F:4 and /S:256, exact data and printer bytes and SYSTEM exit. The native presentation test verifies the actual raster. Interactive CLI and native window runs verified command input and EXIT, and the native window run interrupted SHELL with Ctrl+Break before executing another BASIC command. Authentic DOS edge conditions remain Phase 8 work.
 
-**Next action:** Integrated Phase 6 acceptance across both hosts and all three BAS formats.
+**Next action:** Refine Phase 7 into independently testable device and event increments. Start with the local clock, printer and device references, then implement the shared device services before event dispatch.
 
 ## Implementation phases
 
@@ -45,7 +45,7 @@ Phase 6 has verified file I/O, program-transition retention, CHAIN/COMMON, DOS d
 - [x] Add logical-line terminators and reflow, full-screen command editing, prompt-bounded program input, `EDIT line`/`EDIT .`, syntax-error editing, and LF preservation in DOS ASCII files.
 - [x] Add F1–F10 macros, `KEY ON/OFF/LIST`, macro definitions, Alt editor shortcuts and the mode-dependent function-key label row. Event definitions and dispatch remain in Phase 7.
 - [x] Complete the default EGA SCREEN 0 terminal increment, including page/colorburst transitions, cursor and reserved-row behavior, width, VIEW PRINT, COLOR/CLS, query validation and control characters. Adapter profiles and hardware-dependent timing remain in Phase 2.
-- [x] Shared output-device and formatter implementation for PRINT, PRINT USING, WRITE, LPRINT, LLIST, LPOS, LCOPY, printer/device WIDTH and virtual LPT1 spool. File-based output will use this interface in Phase 6.
+- [x] Shared output-device and formatter implementation for PRINT, PRINT USING, WRITE, LPRINT, LLIST, LPOS, LCOPY, printer/device WIDTH and virtual LPT1 spool. File-based output uses this interface in Phase 6.
 - [x] Verify the integrated default EGA desktop and CLI text-terminal increment, including INPUT/LINE INPUT, raw and extended keys, KEY macros, logical line editing, prompts, break and CONT. Further device/event forms and hardware timing are tracked in the appropriate later phases.
 
 ### Phase 2 — Graphics
@@ -62,7 +62,7 @@ Phase 6 has verified file I/O, program-transition retention, CHAIN/COMMON, DOS d
 
 - [x] Standard token catalog, exact numeric payloads, canonical detokenization, authoritative program-line tokens and execution projection. Inspect IBMRES, GWMAIN CRUNCH/LINRES and GWLIST BUFLIN.
 - [x] ASCII/FF tokenized/FE protected codecs, record links and terminators, transactional validation and historical protection restrictions. Inspect DSKCOM, GIO86 and GIODSK PROSAV/PROLOD.
-- [x] LOAD/RUN including ,R, SAVE default/,A/,P, MERGE and LIST to file. Consolidate program transitions and error mapping. Complete file-preservation integration with Phase 6.
+- [x] LOAD/RUN including ,R, SAVE default/,A/,P, MERGE and LIST to file. Consolidate program transitions and error mapping. File-preservation integration completed in Phase 6.
 - [x] DELETE, RENUM, LIST/LLIST/EDIT edge behavior, dot references and TRON/TROFF. Relocate retained execution addresses when renumbering.
 - [x] AUTO automatic numbering, remembered increments, existing-line prompts and cancellable native/stream input.
 - [x] Verify all formats and commands through CLI and native desktop, review structure and update compatibility evidence and the milestone baseline.
@@ -98,7 +98,7 @@ Phase 6 has verified file I/O, program-transition retention, CHAIN/COMMON, DOS d
 - [x] Program transition and file-retention policies, CHAIN/COMMON variable transfer, MERGE/DELETE and RENUM integration, host cleanup.
 - [x] FILES/NAME/KILL/CHDIR/MKDIR/RMDIR, ENVIRON/ENVIRON$, ERDEV/ERDEV$/EXTERR.
 - [x] Configurable SHELL service, shared terminal input/output, child process cancellation and both host integrations.
-- [ ] Integrated Debug/Release, CLI and native desktop verification with ASCII/FF/FE programs, exact data bytes, compatibility evidence and architecture review.
+- [x] Integrated Debug/Release, CLI and native desktop verification with ASCII/FF/FE programs, exact data bytes, compatibility evidence and architecture review.
 
 ### Phase 7 — Devices and events
 
@@ -128,6 +128,7 @@ Keep failing or incomplete steps open with the observed blocker and next action.
 
 ## Progress and decisions
 
+- 2026-12-27 — Integrated Phase 6 verification (341 tests passed in Debug and Release, zero build warnings/errors). Added the shared Phase6Files.bas/Phase6Next.bas fixtures and the native presentation test. The programs use /F:4 and /S:256, mounted DOS directories, WRITE#/PRINT USING, INPUT#/LINE INPUT#, rename, GET/PUT, FIELD, lock/unlock, KILL, FILES, ENVIRON, CHAIN/COMMON, ERR/EXTERR recovery and SHELL. Both Release executables passed ASCII, FF and FE runs with exact 19-byte sequential data, 16-byte random data, an 11-byte printer marker and SYSTEM exit. The presentation test checks shell text via SCREEN, indexed pixels and rendered bitmap colors. Actual native window messages verified interactive SHELL entry, EXIT, Ctrl+Break and BASIC recovery; the CLI executed both shell forms. The architecture review tightened session disposal and CP437 conversion of host directory listing text. A regression test verifies that disposal flushes and releases files and rejects later execution, and an actual CLI run listed files from a native directory containing a non-CP437 character. Updated the milestone baseline and coverage inventory. Authentic DOS/workspace/file edge conditions remain in Phase 8. Phase 7 devices and events are next.
 - 2026-12-27 — Configurable SHELL increment (339 tests passed, zero Debug build warnings/errors). Reviewed the GWSTS SHELL/ENVIRON dispatch stubs and the later SHELL reference. Added an injectable shell service and the shared `--shell` host option. The Windows command interpreter inherits the session's environment and working directory. Bounded output pumps deliver stdout and stderr through the interpreter thread, with keyboard entry and cancellation of the owned child process. One-shot commands preserve redirected BASIC input, and interactive SHELL reads through EXIT or EOF. Tests verify disabled and injected services, argument quotes, environment and file retention, a missing command, interactive input, cancellation and keyboard reuse. The actual CLI executed one-shot and interactive commands and then resumed BASIC. Exact DOS process behavior and localized host diagnostics remain compatibility checks. Integrated Phase 6 acceptance is next.
 - 2026-12-27 — DOS directory, environment and error increment (335 tests passed, zero Debug build warnings/errors). Reviewed GIODSK FILES/KILL/NAME, GWSTS later DOS-service dispatch stubs, the Microsoft 1986 interpreter reference and DOS INT 21h/59h error categories. Added per-drive directory operations, 8.3-component wildcard matching, native Windows long/short alias resolution, FILES listing and available-space reporting, rename/delete restrictions and session-owned case-sensitive ordered environment entries. ERDEV/ERDEV$ model critical device code and attributes, and EXTERR captures mapped DOS extended results independently of ERR/ERL. Tests verify mounted directory changes, cross-drive renames, existing/missing paths, wildcard restrictions, open-file deletion, environment isolation and entry order, ordinary versus DOS errors and injected printer-out-of-paper error information. Mounted CLI smoke verified FILES, NAME/KILL, directory cleanup, ENVIRON and EXTERR. Actual DOS wildcard padding, directory ordering, free-space limits and exact extended-error classifications require authentic differential checks. SHELL is next.
 

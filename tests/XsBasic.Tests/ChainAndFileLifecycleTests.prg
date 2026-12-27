@@ -61,6 +61,26 @@ PUBLIC CLASS ChainAndFileLifecycleTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD DisposedSessionFlushesAndReleasesFilesAndCannotReopenThem() AS VOID
+        VAR folder := Directory.CreateTempSubdirectory("xsbasic-close-"):FullName
+        VAR dataPath := Path.Combine(folder,"DATA.DAT")
+        TRY
+            USING VAR session := SessionIn(folder,TextWriter.Null)
+            Submit(session,e"OPEN \"DATA.DAT\" FOR OUTPUT AS 1:PRINT #1,\"DONE\";")
+            session:Dispose()
+            Assert.Equal(<BYTE>{68,79,78,69,26},File.ReadAllBytes(dataPath))
+            Assert.Throws<ObjectDisposedException>({ => session:SubmitLine(e"OPEN \"DATA.DAT\" FOR OUTPUT AS 1",CancellationToken.None) })
+            Assert.Throws<ObjectDisposedException>({ => session:RunFile("MISSING.BAS",CancellationToken.None) })
+            USING VAR another := SessionIn(folder,TextWriter.Null)
+            Submit(another,e"OPEN \"DATA.DAT\" FOR INPUT AS 1:IF INPUT$(4,1)<>\"DONE\" THEN ERROR 5")
+            Submit(another,"CLOSE")
+        FINALLY
+            File.Delete(dataPath)
+            Directory.Delete(folder)
+        END TRY
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD CommonTransfersTypedValuesArraysAndFieldAliasesInAllFormats() AS VOID
         VAR folder := Directory.CreateTempSubdirectory("xsbasic-common-"):FullName
         VAR targetPath := Path.Combine(folder,"NEXT.BAS")

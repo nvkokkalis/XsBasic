@@ -228,6 +228,62 @@ PUBLIC CLASS PresentationTests
         })
     END METHOD
 
+    [Fact];
+    PUBLIC METHOD FileServicesReachNativePixelsAndDataFilesInEveryProgramFormat() AS VOID
+        RunOnSta({ =>
+            VAR fixturePath := Path.Combine(AppContext.BaseDirectory,"Fixtures")
+            VAR program := BasicProgramCodec.Load(Path.Combine(fixturePath,"Phase6Files.bas"))
+            VAR nextProgram := BasicProgramCodec.Load(Path.Combine(fixturePath,"Phase6Next.bas"))
+            USING VAR display := BasicDisplayControl{}
+            display:Size := Size{660,500}
+            FOREACH format AS BasicProgramFormat IN <BasicProgramFormat>{BasicProgramFormat.Ascii,BasicProgramFormat.Tokenized,BasicProgramFormat.@@Protected}
+                VAR folder := Directory.CreateTempSubdirectory("xsbasic-phase6-"):FullName
+                VAR filename := Path.Combine(folder,"MAIN.BAS")
+                VAR nextFilename := Path.Combine(folder,"NEXT.BAS")
+                VAR workFolder := Path.Combine(folder,"WORK")
+                TRY
+                    BasicProgramCodec.Save(program,filename,format)
+                    BasicProgramCodec.Save(nextProgram,nextFilename,format)
+                    USING VAR spool := MemoryStream{}
+                    VAR publisher := BasicDisplayPublisher{}
+                    VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null,publisher}
+                    VAR executable := Environment.GetEnvironmentVariable("ComSpec") ?? "cmd.exe"
+                    VAR options := BasicHostOptions{<STRING>{"--mount","A="+folder,"--drive","A","--shell",executable,"/F:4","/S:256"}}:SessionOptions
+                    USING VAR session := BasicSession{terminal,BasicPrinters{spool},FALSE,options}
+                    Assert.True(session:RunFile(filename,CancellationToken.None))
+                    Assert.True(session:ExitRequested)
+                    Assert.Equal(BasicText.Encode(e"PHASE6 OK\r\n"),spool:ToArray())
+                    Assert.Equal(BasicText.Encode(e"\"A,B\",123\r\n 1.25\r\n"+((CHAR)26):ToString()),File.ReadAllBytes(Path.Combine(workFolder,"TEXT.DAT")))
+                    Assert.Equal(<BYTE>{0,0,0,0,0,0,0,0,65,88,32,32,32,32,32,90},File.ReadAllBytes(Path.Combine(workFolder,"REC.DAT")))
+                    Assert.False(File.Exists(Path.Combine(workFolder,"SEQ.DAT")))
+                    Assert.False(File.Exists(Path.Combine(workFolder,"TEMP")))
+                    Assert.False(Directory.Exists(Path.Combine(workFolder,"EMPTY")))
+                    VAR frame := Assert.IsType<BasicIndexedSnapshot>(publisher:Latest)
+                    Assert.Equal((BYTE)4,frame:Pixels[100*320+80])
+                    Assert.Equal((BYTE)2,frame:Pixels[100*320+240])
+                    display:PresentFrame(frame,TRUE,FALSE)
+                    USING VAR raster := DrawDisplay(display)
+                    Assert.Equal(BasicVideoPalette.Ega[4],raster:GetPixel(100,150):ToArgb())
+                    Assert.Equal(BasicVideoPalette.Ega[2],raster:GetPixel(500,150):ToArgb())
+                FINALLY
+                    IF Directory.Exists(workFolder)
+                        FOREACH dataPath AS STRING IN Directory.EnumerateFiles(workFolder)
+                            File.Delete(dataPath)
+                        NEXT
+                        VAR emptyFolder := Path.Combine(workFolder,"EMPTY")
+                        IF Directory.Exists(emptyFolder)
+                            Directory.Delete(emptyFolder)
+                        ENDIF
+                        Directory.Delete(workFolder)
+                    ENDIF
+                    File.Delete(filename)
+                    File.Delete(nextFilename)
+                    Directory.Delete(folder)
+                END TRY
+            NEXT
+        })
+    END METHOD
+
     PRIVATE STATIC METHOD DrawDisplay(display AS BasicDisplayControl) AS Bitmap
         VAR canvas := Bitmap{display:Width,display:Height}
         display:DrawToBitmap(canvas,Rectangle{Point.Empty,display:Size})

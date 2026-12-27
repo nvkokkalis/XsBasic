@@ -71,7 +71,7 @@ PUBLIC PARTIAL CLASS BasicSession
         IF _terminal:Column != 0
             NewLine()
         ENDIF
-        WriteText(listing:DirectoryName)
+        WriteText(BasicText.Decode(BasicText.EncodeHostText(listing:DirectoryName)))
         NewLine()
         FOREACH entry AS BasicDosEntry IN listing:Entries
             cancellation.ThrowIfCancellationRequested()
@@ -87,7 +87,7 @@ PUBLIC PARTIAL CLASS BasicSession
             IF _terminal:Column > 0 .AND. _terminal:Column+formatted:Length >= _terminal:Width
                 NewLine()
             ENDIF
-            WriteText(formatted+" ")
+            WriteText(BasicText.Decode(BasicText.EncodeHostText(formatted))+" ")
             IF _terminal:Column+14 >= _terminal:Width
                 NewLine()
             ENDIF

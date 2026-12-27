@@ -95,6 +95,16 @@ INTERNAL SEALED CLASS BasicDrawMacroReader
     END METHOD
 
     PUBLIC METHOD ReadVariable() AS BasicValue
+        // MACLNG SCNVAR recognizes the three raw VARPTR$ bytes before
+        // fetching, skipping spaces or uppercasing textual variable names.
+        IF _position+3 <= _source:Length
+            VAR pointerBytes := BasicText.Encode(_source:Substring(_position,3))
+            IF pointerBytes[0] < 9
+                _position += 3
+                VAR kind := BasicVariableLayout.Kind(pointerBytes[0])
+                RETURN _runtime:Variables:Memory:ReadValue(BasicValueBytes.ReadWord(pointerBytes,1),kind)
+            ENDIF
+        ENDIF
         SkipSpaces()
         VAR start := _position
         VAR finish := _source:IndexOf(';',start)

@@ -22,7 +22,7 @@
 | Clock and events | DATE$, TIME$, TIMER, ON TIMER, ON KEY, ON COM, ON PLAY, ON PEN, ON STRIG, event switches | Planned |
 | Devices | LPRINT, LLIST, LPOS, LCOPY, COM, PEN, STICK, STRIG, MOTOR, IOCTL, IOCTL$, device-specific WIDTH/GET/PUT | Virtual printer LPRINT/LLIST/LPOS, LCOPY no-op and printer WIDTH tested with CP437 spool bytes. Other devices and data-file access pending. |
 | Sound | BEEP, SOUND, PLAY, PLAY function and events | Planned |
-| Memory | FRE, DEF SEG, VARPTR, VARPTR$, PEEK, POKE, BLOAD, BSAVE, INP, OUT, WAIT | BASIC guest data segment, CLEAR limits, FRE and variable VARPTR/VARPTR$ implemented with layout and allocation fixtures. Guest-bus commands and video ports are next. |
+| Memory | FRE, DEF SEG, VARPTR, VARPTR$, PEEK, POKE, BLOAD, BSAVE, INP, OUT, WAIT | BASIC guest data segment, CLEAR limits, FRE, VARPTR/VARPTR$, DEF SEG, PEEK/POKE and FD memory-image files implemented with byte fixtures, including program self-edits and protected direct-mode guards. Video memory and ports are next. |
 | Machine code | CALL, CALLS, DEF USR, USR | Deferred per GOALS.md |
 | Graphics | Graphical SCREEN/COLOR, CIRCLE, DRAW, LINE, PAINT, PALETTE, POINT, PMAP, PSET/PRESET, graphical GET/PUT, VIEW, WINDOW | All standard graphics modes have indexed page state, graphical text, palette changes, cursor snapshots, scrolling, WIDTH, CLS, PCOPY and SCREEN queries. PSET/PRESET/POINT, LINE, VIEW/WINDOW/PMAP, CIRCLE, PAINT and DRAW have reference-based pixel and macro fixtures. GET/PUT byte packing, raster operations and PALETTE USING are tested. Guest pointer substitutions and physical display-memory behavior remain pending. |
 | Binary program files | Tokenized and protected LOAD/SAVE variants | FF/FE codecs, host file execution, all LOAD/RUN/SAVE variants and protection restrictions tested with independent byte fixtures. Exact numeric payloads, link reconstruction and malformed-file validation tested. |
@@ -39,7 +39,7 @@ Compared the PC-BASIC reference's 124 statement and 67 function headings with IB
 | Data files | OPEN, CLOSE, RESET, FIELD, LSET, RSET, MID$ statement, file GET/PUT, INPUT#, LINE INPUT#, LOCK, UNLOCK | EOF, LOC, LOF |
 | DOS | FILES, CHDIR, MKDIR, RMDIR, NAME, KILL, ENVIRON, SHELL | ENVIRON$, ERDEV, ERDEV$, EXTERR |
 | Devices/events | BEEP, SOUND, PLAY statement/event switch, COM, IOCTL, MOTOR, PEN, STRIG switches, DATE$, TIME$, TIMER, ON event, communications GET/PUT | DATE$, TIME$, TIMER, PLAY, PEN, STICK, STRIG, IOCTL$ |
-| Memory | DEF SEG, POKE, BLOAD, BSAVE, OUT, WAIT | PEEK, INP |
+| Memory | OUT, WAIT | INP |
 
 Protected and tokenized forms of LOAD/SAVE/RUN are implemented. CALL/CALLS, DEF USR and USR machine execution remain deferred. NOISE, TERM, BEEP ON/OFF and SOUND ON/OFF are OEM-specific. Track each form with reference and test evidence as it is implemented.
 
@@ -49,7 +49,7 @@ All six standard graphics modes have actual indexed page state. The tests exerci
 
 The following details require further authentic GW-BASIC 3.23 differential evidence during advanced graphics and compatibility closure:
 
-- EGA memory-size variants, physical video-memory aliasing across modes and pages, video ports and `VARPTR$` macro substitutions build on Phase 4 guest storage. Graphics GET/PUT and PALETTE USING are implemented and tested with byte-aligned CGA/EGA sprite fixtures, all five raster operations, consecutive palette elements and active/visible pages. The later PC-BASIC prose describes word alignment, while ADVGRP's CGA size calculation and Microsoft's GET size formula establish byte alignment. Authentic EGA odd-width sprite fixtures remain a differential check.
+- EGA memory-size variants, physical video-memory aliasing across modes and pages and video ports build on Phase 4 guest storage. Graphics GET/PUT, PALETTE USING and binary `VARPTR$` DRAW substitutions are implemented and tested with byte-aligned CGA/EGA sprite fixtures, all five raster operations, consecutive palette elements and active/visible pages. The later PC-BASIC prose describes word alignment, while ADVGRP's CGA size calculation and Microsoft's GET size formula establish byte alignment. Authentic EGA odd-width sprite fixtures remain a differential check.
 - Adapter palette defaults and colorburst transitions, monochrome attribute details and actual CRTC blink cadence. The current profiles use modeled refresh-based timing and licensed CP437 glyph masks.
 - Exact WINDOW intermediate MBF arithmetic, extreme coordinate arithmetic, style phase and clipping at historical boundaries, and PMAP/POINT state across screen changes. The implementation uses the source LINLP3 tie rule and the later behavioral reference for byte-valued pixel attributes and filled-box style masks where older manual wording differs.
 - Exact historical BIOS graphics-character recognition for ambiguous glyphs, CIRCLE extreme-radius and angle rounding, unusual preexisting PAINT tile boundaries and DOS paint-queue exhaustion, plus DRAW TA rounding and guest macro-stack limits.
@@ -62,7 +62,7 @@ The standard token catalog, canonical listing, binary integer and MBF payloads, 
 
 Remaining work and compatibility decisions:
 
-- The modeled default guest layout now shares linked program records with the binary codec and enforces BASIC memory limits. Apply protected-program restrictions to the applicable guest-memory and machine-code forms as those interfaces are implemented.
+- The modeled default guest layout shares linked program records with the binary codec and enforces BASIC memory limits. PEEK/POKE and BLOAD/BSAVE follow PRODIR. Guest program edits must retain a valid linked image within its allocated extent, with execution addresses relocated to surviving token boundaries. Malformed structures remain available for repair and fail on program use. Changed cached DEF FN definitions are invalidated. Exact interpreter work-area offsets, further execution-stack semantics and unusual raw self-modification require authentic differential checks.
 - Phase 5 retains lexical and numeric edge cases, including whitespace within numeric literals and line numbers, reserved-word boundary quirks, exact historical line-buffer boundaries and MBF rounding/formatting. Binary saves retain their exact numeric payloads even when canonical ASCII listings round them.
 - Phase 6 will connect the LOAD/RUN `,R` transition to actual open data-file preservation, implement CHAIN/COMMON and complete DOS path, drive and device behavior. The current program-file commands operate on host paths and the modeled screen/printer destinations.
 - Imports validate the complete program before replacing or merging it. This deliberately preserves the current program across a malformed import, including when historical ASCII LOAD/MERGE would have applied some lines before reporting an error. Saves serialize fully before replacing the destination.

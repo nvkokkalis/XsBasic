@@ -24,6 +24,7 @@ PUBLIC PARTIAL CLASS BasicSession
             CASE "SAVE"
                 SaveProgram(parser,cancellation)
             CASE "MERGE"
+                RefreshProgram(NULL)
                 VAR filename := FilePath(parser:Expression(1):StringValue())
                 RequireEnd(parser)
                 ApplyProgramTransition(BasicProgramCodec.Merge(_program,filename),BasicProgramTransition.MergeProgram)
@@ -46,10 +47,12 @@ PUBLIC PARTIAL CLASS BasicSession
 
     PRIVATE METHOD RunProgram(parser AS BasicParser) AS VOID
         IF AtEnd(parser)
+            RefreshProgram(NULL)
             ClearExecution()
             StartProgram(-1)
         ELSEIF parser:PeekKind() == BasicTokenKind.NumberLiteral .AND. parser:Peek():All({ character => character >= '0' .AND. character <= '9' })
             VAR first := ReadLineNumber(parser)
+            RefreshProgram(NULL)
             // RUN line_number ignores the remainder of the statement.
             ClearExecution()
             StartProgram(first)
@@ -84,6 +87,8 @@ PUBLIC PARTIAL CLASS BasicSession
     PRIVATE METHOD ApplyProgramTransition(program AS BasicProgram, transition AS BasicProgramTransition) AS VOID
         _variables:Memory:InstallProgram(program,FALSE)
         _program := program
+        _runtime:GuestMemory:AcceptProgram()
+        _runtime:ProgramProtected := program:IsProtected
         _destination := NULL
         IF transition != BasicProgramTransition.MergeProgram
             _traceEnabled := FALSE
@@ -112,6 +117,7 @@ PUBLIC PARTIAL CLASS BasicSession
     END METHOD
 
     PRIVATE METHOD SaveProgram(parser AS BasicParser, cancellation AS CancellationToken) AS VOID
+        RefreshProgram(NULL)
         VAR filename := parser:Expression(1):StringValue()
         VAR format := BasicProgramFormat.Tokenized
         IF parser:Match(",")

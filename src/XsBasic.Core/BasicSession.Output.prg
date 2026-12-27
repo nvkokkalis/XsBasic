@@ -4,6 +4,7 @@ NAMESPACE XsBasic.Core
 
 PUBLIC PARTIAL CLASS BasicSession
     PRIVATE METHOD ListProgram(parser AS BasicParser, printer AS LOGIC, cancellation AS CancellationToken) AS VOID
+        RefreshProgram(NULL)
         ReadProgramRange(parser,OUT VAR low,OUT VAR high)
         IF !printer .AND. parser:Match(",")
             ListToDestination(parser:Expression(1):StringValue(),low,high,cancellation)

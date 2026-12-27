@@ -20,6 +20,9 @@ PUBLIC SEALED CLASS BasicRuntime
     PUBLIC PROPERTY Variables AS BasicVariables AUTO GET
     PUBLIC PROPERTY Terminal AS BasicTextTerminal AUTO GET
     PUBLIC PROPERTY Printers AS BasicPrinters AUTO GET
+    INTERNAL PROPERTY GuestMemory AS BasicGuestMemory AUTO GET
+    INTERNAL PROPERTY ProgramProtected AS LOGIC AUTO GET SET
+    INTERNAL PROPERTY DirectMode AS LOGIC AUTO GET SET := TRUE
     PUBLIC PROPERTY ErrorCode AS INT AUTO GET INTERNAL SET
     PUBLIC PROPERTY ErrorLine AS INT AUTO GET INTERNAL SET
     PUBLIC PROPERTY Random AS BasicRandom AUTO GET := BasicRandom{}
@@ -40,7 +43,15 @@ PUBLIC SEALED CLASS BasicRuntime
         SELF:Variables := variables
         SELF:Terminal := terminal
         SELF:Printers := printers
+        GuestMemory := BasicGuestMemory{variables}
     END CONSTRUCTOR
+
+    INTERNAL METHOD RequireMemoryAccess() AS VOID
+        // GIODSK PRODIR disallows these commands in protected direct mode.
+        IF ProgramProtected .AND. DirectMode
+            THROW BasicRuntimeException{5}
+        ENDIF
+    END METHOD
 
     PUBLIC METHOD ClearLanguageState() AS VOID
         _functions:Clear()
@@ -57,6 +68,18 @@ PUBLIC SEALED CLASS BasicRuntime
 
     INTERNAL METHOD DefineFunction(name AS STRING, parameters AS STRING[], body AS List<BasicToken>, bodyAddress AS INT) AS VOID
         _functions[Variables:Key(name)] := BasicUserFunction{parameters,body,bodyAddress}
+    END METHOD
+
+    INTERNAL METHOD RefreshProgramFunctions(relocation AS BasicProgramRelocation) AS VOID
+        VAR changed := List<STRING>{}
+        FOREACH entry AS KeyValuePair<STRING,BasicUserFunction> IN _functions
+            IF entry.Value:BodyAddress >= 0 .AND. !relocation:PreservesBody(entry.Value:BodyAddress)
+                changed:Add(entry.Key)
+            ENDIF
+        NEXT
+        FOREACH functionName AS STRING IN changed
+            _functions:Remove(functionName)
+        NEXT
     END METHOD
 
     INTERNAL METHOD RequireStack(additionalBytes AS INT) AS VOID

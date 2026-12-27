@@ -38,6 +38,52 @@ INTERNAL SEALED CLASS BasicDataSegment
         ENDIF
     END METHOD
 
+    PUBLIC METHOD ProjectProgram(previous AS BasicProgram) AS BasicProgram
+        // POKE/BLOAD can alter the stored records. Check the actual links
+        // against token boundaries and the allocated program extent before
+        // accepting a new execution projection.
+        VAR projected := BasicProgram{}
+        projected:IsProtected := previous:IsProtected
+        projected:LastLineNumber := previous:LastLineNumber
+        VAR address := BasicProgramImage.Origin+1
+        VAR previousNumber := -1
+        IF Bytes[BasicProgramImage.Origin] != 0
+            THROW BasicRuntimeException{2}
+        ENDIF
+        TRY
+            DO WHILE address <= ProgramEnd-2
+                VAR following := BasicValueBytes.ReadWord(Bytes,address)
+                IF following == 0
+                    IF address+2 != ProgramEnd
+                        THROW BasicRuntimeException{2}
+                    ENDIF
+                    RETURN projected
+                ENDIF
+                IF following <= address+4 .OR. following > ProgramEnd-2
+                    THROW BasicRuntimeException{2}
+                ENDIF
+                VAR number := BasicValueBytes.ReadWord(Bytes,address+2)
+                IF number <= previousNumber .OR. number > 65529
+                    THROW BasicRuntimeException{2}
+                ENDIF
+                VAR body := BasicProgramTokens.Read(Bytes,address+4,OUT VAR nextRecord)
+                IF nextRecord != following
+                    THROW BasicRuntimeException{2}
+                ENDIF
+                projected:StoreLine(BasicProgramLine{number,body})
+                previousNumber := number
+                address := following
+            ENDDO
+        CATCH AS BasicRuntimeException
+            THROW BasicRuntimeException{2}
+        END TRY
+        THROW BasicRuntimeException{2}
+    END METHOD
+
+    PUBLIC METHOD AcceptProjection(projected AS BasicProgram) AS VOID
+        _bodyAddresses := BasicProgramImage{projected}:BodyAddresses
+    END METHOD
+
     PUBLIC METHOD Configure(memoryLimit AS INT, stackBytes AS INT) AS VOID
         // BIMISC CLEAR validates both limits before resetting variables.
         IF memoryLimit <= 0 .OR. memoryLimit > MaximumMemory .OR. stackBytes <= 0

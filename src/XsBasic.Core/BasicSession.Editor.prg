@@ -20,6 +20,7 @@ PUBLIC PARTIAL CLASS BasicSession
     PRIVATE _autoIncrement := 10 AS INT
 
     PRIVATE METHOD ExecuteEditorCommand(keyword AS STRING, parser AS BasicParser) AS VOID
+        RefreshProgram(NULL)
         SWITCH keyword
         CASE "AUTO"
             BeginAuto(parser)
@@ -193,6 +194,7 @@ PUBLIC PARTIAL CLASS BasicSession
         VAR numbers := replacement:Renumber(first,old,increment,diagnostics)
         _variables:Memory:InstallProgram(replacement,TRUE)
         _program := replacement
+        _runtime:GuestMemory:AcceptProgram()
         RemapProgramAddresses(numbers)
         FOREACH diagnostic AS STRING IN diagnostics
             IF _terminal:Column != 0

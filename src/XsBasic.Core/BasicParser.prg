@@ -237,6 +237,12 @@ PUBLIC CLASS BasicParser
             Require(")")
             vars:ReleaseTemporary(argument)
             left := BasicValue{vars:FreeMemory(argument:Kind == '$'),'!'}
+        ELSEIF s == "PEEK"
+            Require("(")
+            VAR offset := BasicArithmetic.WordValue(Expression(1))
+            Require(")")
+            _runtime:RequireMemoryAccess()
+            left := BasicValue{_runtime:GuestMemory:ReadByte(_runtime:GuestMemory:Segment,offset),'%'}
         ELSEIF s == "VARPTR" .OR. s == "VARPTR$"
             VAR encoded := s == "VARPTR$" .OR. Match("$")
             Require("(")

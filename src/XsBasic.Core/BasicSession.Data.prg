@@ -31,6 +31,7 @@ PUBLIC PARTIAL CLASS BasicSession
     END METHOD
 
     PRIVATE METHOD DataItems() AS List<BasicDataItem>
+        RefreshProgram(NULL)
         VAR items := List<BasicDataItem>{}
         FOREACH line AS BasicProgramLine IN _program:ExecutionLines
             VAR tokens := line:ExecutionTokens
@@ -129,6 +130,7 @@ PUBLIC PARTIAL CLASS BasicSession
     END METHOD
 
     PRIVATE METHOD RestoreData(parser AS BasicParser) AS VOID
+        RefreshProgram(NULL)
         LOCAL target := -1 AS INT
         IF !AtEnd(parser)
             target := ReadLineNumber(parser)

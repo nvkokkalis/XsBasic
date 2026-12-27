@@ -131,6 +131,7 @@ PUBLIC PARTIAL CLASS BasicSession
         IF !BasicProgram.IsNumberedLine(source)
             RETURN FALSE
         ENDIF
+        RefreshProgram(NULL)
         VAR replacement := _program:CopyProgram()
         TRY
             replacement:TryEdit(source)
@@ -145,6 +146,8 @@ PUBLIC PARTIAL CLASS BasicSession
     PRIVATE METHOD ReplaceEditedProgram(replacement AS BasicProgram) AS VOID
         _variables:Memory:InstallProgram(replacement,FALSE)
         _program := replacement
+        _runtime:GuestMemory:AcceptProgram()
+        _runtime:ProgramProtected := replacement:IsProtected
         ClearExecution()
     END METHOD
 
@@ -198,6 +201,7 @@ PUBLIC PARTIAL CLASS BasicSession
     END METHOD
 
     PRIVATE METHOD JumpLine(number AS INT) AS VOID
+        RefreshProgram(NULL)
         IF _program:FindLine(number) == NULL
             THROW BasicRuntimeException{"Undefined line number"}
         ENDIF
@@ -210,6 +214,7 @@ PUBLIC PARTIAL CLASS BasicSession
         _stopped := FALSE
         DO WHILE address != NULL .AND. !_stopped .AND. !ExitRequested
             _lineNumber := address:LineNumber
+            _runtime:DirectMode := _lineNumber < 0
             _destination := NULL
             _currentStatement := address
             _terminal:WaitUntilReady(cancellation)
@@ -316,7 +321,18 @@ PUBLIC PARTIAL CLASS BasicSession
                 AssignValue(parser)
             CASE "DEF"
                 parser:Take()
-                DefineFunction(parser)
+                IF parser:Match("SEG")
+                    ExecuteDefSegment(parser)
+                ELSE
+                    DefineFunction(parser)
+                ENDIF
+            CASE "POKE"
+                parser:Take()
+                ExecutePoke(parser)
+            CASE "BLOAD"
+            CASE "BSAVE"
+                parser:Take()
+                ExecuteMemoryImage(parser,keyword == "BSAVE")
             CASE "RANDOMIZE"
                 parser:Take()
                 Randomize(parser,cancellation)
@@ -457,6 +473,7 @@ PUBLIC PARTIAL CLASS BasicSession
                 RETURN
             CASE "CONT"
                 parser:Take()
+                RefreshProgram(NULL)
                 IF _continuation == NULL
                     THROW BasicRuntimeException{"Can't continue"}
                 ENDIF
@@ -474,6 +491,12 @@ PUBLIC PARTIAL CLASS BasicSession
             _variables:ReleaseTemporaries()
             IF _destination == NULL .AND. !AtEnd(parser)
                 THROW BasicRuntimeException{"Syntax error"}
+            ENDIF
+            IF _lineNumber >= 0 .AND. _runtime:GuestMemory:ProgramDirty
+                // A stored POKE may edit the next statement on this line.
+                // Resume through its new token projection at the same byte.
+                _destination := RefreshProgram(BasicAddress{_lineNumber,parser:Position})
+                RETURN
             ENDIF
         ENDDO
     END METHOD

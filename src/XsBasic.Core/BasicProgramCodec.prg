@@ -141,9 +141,9 @@ PUBLIC STATIC CLASS BasicProgramCodec
         CASE BasicProgramFormat.Ascii
             SaveListing(program,path,0,65529,CancellationToken.None)
         CASE BasicProgramFormat.Tokenized
-            WriteFile(path,BuildBinary(program))
+            BasicDiskFile.WriteBytes(path,BuildBinary(program))
         CASE BasicProgramFormat.@@Protected
-            WriteFile(path,BasicProtectedProgram.Encode(BuildBinary(program)))
+            BasicDiskFile.WriteBytes(path,BasicProtectedProgram.Encode(BuildBinary(program)))
         OTHERWISE
             THROW ArgumentOutOfRangeException{"format"}
         END SWITCH
@@ -161,7 +161,7 @@ PUBLIC STATIC CLASS BasicProgramCodec
             ENDIF
         NEXT
         contents:Append((CHAR)26)
-        WriteFile(path,BasicText.Encode(contents:ToString()))
+        BasicDiskFile.WriteBytes(path,BasicText.Encode(contents:ToString()))
         program:LastLineNumber := last
     END METHOD
 
@@ -173,18 +173,4 @@ PUBLIC STATIC CLASS BasicProgramCodec
         RETURN bytes:ToArray()
     END METHOD
 
-    PRIVATE STATIC METHOD WriteFile(filename AS STRING, bytes AS BYTE[]) AS VOID
-        // Construct and validate the complete representation before writing.
-        // Replace the target only after a successful write in its directory.
-        VAR destination := Path.GetFullPath(filename)
-        VAR temporary := Path.Combine(Path.GetDirectoryName(destination) ?? "",".xsbasic-"+Guid.NewGuid():ToString("N")+".tmp")
-        TRY
-            File.WriteAllBytes(temporary,bytes)
-            File.Move(temporary,destination,TRUE)
-        FINALLY
-            IF File.Exists(temporary)
-                File.Delete(temporary)
-            ENDIF
-        END TRY
-    END METHOD
 END CLASS

@@ -28,7 +28,7 @@ PUBLIC PARTIAL CLASS BasicSession
         _resumeNext := NULL
         _trappedError := NULL
         ReportError(ex:Message)
-        IF ex:Code == 2 .AND. _lineNumber > 0 .AND. !_program:IsProtected
+        IF ex:Code == 2 .AND. _lineNumber > 0 .AND. !_program:IsProtected .AND. !_runtime:GuestMemory:ProgramDirty
             RequestErrorEdit()
         ENDIF
     END METHOD
@@ -56,7 +56,7 @@ PUBLIC PARTIAL CLASS BasicSession
 
     PRIVATE METHOD TrapError(ex AS BasicRuntimeException) AS LOGIC
         RecordError(ex)
-        IF ex:Code == 0 .OR. _errorHandlerLine == 0 .OR. _handlingError .OR. _currentStatement == NULL
+        IF ex:Code == 0 .OR. _errorHandlerLine == 0 .OR. _handlingError .OR. _currentStatement == NULL .OR. _runtime:GuestMemory:ProgramDirty
             RETURN FALSE
         ENDIF
         IF _program:FindLine(_errorHandlerLine) == NULL
@@ -71,6 +71,7 @@ PUBLIC PARTIAL CLASS BasicSession
     END METHOD
 
     PRIVATE METHOD OnError(parser AS BasicParser) AS VOID
+        RefreshProgram(NULL)
         parser:Require("GOTO")
         VAR target := ReadLineNumber(parser)
         RequireEnd(parser)

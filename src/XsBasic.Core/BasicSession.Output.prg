@@ -3,25 +3,53 @@ USING System.Threading
 NAMESPACE XsBasic.Core
 
 PUBLIC PARTIAL CLASS BasicSession
-    PRIVATE METHOD ListProgram(parser AS BasicParser, device AS IBasicOutputDevice, cancellation AS CancellationToken) AS VOID
-        LOCAL low := 0 AS INT
-        LOCAL high := 65529 AS INT
-        IF !AtEnd(parser)
+    PRIVATE METHOD ReadProgramRange(parser AS BasicParser, low OUT INT, high OUT INT) AS VOID
+        low := 0
+        high := 65529
+        IF !AtEnd(parser) .AND. parser:Peek() != ","
             IF !parser:Match("-")
                 low := ReadListingLineNumber(parser)
                 IF !parser:Match("-")
                     high := low
-                ELSEIF !AtEnd(parser)
+                ELSEIF !AtEnd(parser) .AND. parser:Peek() != ","
                     high := ReadListingLineNumber(parser)
                 ENDIF
-            ELSEIF !AtEnd(parser)
+            ELSEIF !AtEnd(parser) .AND. parser:Peek() != ","
                 high := ReadListingLineNumber(parser)
             ENDIF
         ENDIF
-        RequireEnd(parser)
+    END METHOD
+
+    PRIVATE METHOD ListProgram(parser AS BasicParser, printer AS LOGIC, cancellation AS CancellationToken) AS VOID
+        ReadProgramRange(parser,OUT VAR low,OUT VAR high)
+        IF !printer .AND. parser:Match(",")
+            ListToDestination(parser:Expression(1):StringValue(),low,high,cancellation)
+        ELSE
+            RequireEnd(parser)
+            VAR device := IIF(printer,(IBasicOutputDevice)_runtime:Printers:GetPort(1),(IBasicOutputDevice)_terminal)
+            WriteListing(device,low,high,cancellation)
+        ENDIF
+    END METHOD
+
+    PRIVATE METHOD ListToDestination(filename AS STRING, low AS INT, high AS INT, cancellation AS CancellationToken) AS VOID
+        VAR deviceName := filename:Trim():ToUpperInvariant()
+        SWITCH deviceName
+        CASE "SCRN:"
+            WriteListing(_terminal,low,high,cancellation)
+        CASE "LPT1:"
+        CASE "LPT2:"
+        CASE "LPT3:"
+            WriteListing(_runtime:Printers:GetPort(deviceName[3]-'0'),low,high,cancellation)
+        OTHERWISE
+            BasicProgramCodec.SaveListing(_program,FilePath(filename),low,high,cancellation)
+        END SWITCH
+    END METHOD
+
+    PRIVATE METHOD WriteListing(device AS IBasicOutputDevice, low AS INT, high AS INT, cancellation AS CancellationToken) AS VOID
         FOREACH entry AS BasicProgramLine IN _program:Lines
             cancellation.ThrowIfCancellationRequested()
             IF entry:Number >= low .AND. entry:Number <= high
+                _program:LastLineNumber := entry:Number
                 device:WriteText(ListedLine(entry))
                 device:NewLine()
             ENDIF

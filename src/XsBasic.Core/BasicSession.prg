@@ -52,7 +52,7 @@ PUBLIC PARTIAL CLASS BasicSession
             _pendingEdit := NULL
             cancellation.ThrowIfCancellationRequested()
             IF _program:TryEdit(source)
-                _continuation := NULL
+                ClearExecution()
                 RETURN TRUE
             ENDIF
             _direct := BasicLexer.Tokenize(source)
@@ -79,12 +79,9 @@ PUBLIC PARTIAL CLASS BasicSession
         TRY
             _pendingEdit := NULL
             cancellation.ThrowIfCancellationRequested()
-            _program := BasicProgramCodec.Load(filename)
-            ClearExecution()
-            _terminal:Graphics:ResetMode()
-            VAR first := _program:NextLine(-1)
-            IF first != NULL
-                ExecuteFrom(BasicAddress{first:Number,0},cancellation)
+            ApplyProgramTransition(LoadProgramFile(filename),BasicProgramTransition.RunProgram)
+            IF _destination != NULL
+                ExecuteFrom(_destination,cancellation)
             ENDIF
             _runtime:Printers:FinishReady()
             RETURN TRUE
@@ -315,27 +312,17 @@ PUBLIC PARTIAL CLASS BasicSession
                 Conditional(parser)
                 LOOP
             CASE "RUN"
+            CASE "LOAD"
+            CASE "SAVE"
+            CASE "MERGE"
+            CASE "NEW"
+            CASE "LIST"
+            CASE "LLIST"
                 parser:Take()
-                LOCAL first := -1 AS INT
-                IF !AtEnd(parser)
-                    IF parser:PeekKind() == BasicTokenKind.StringLiteral
-                        _program := BasicProgramCodec.Load(FilePath(parser:Expression(1):Text))
-                    ELSE
-                        first := ReadLineNumber(parser)
-                    ENDIF
+                ExecuteProgramCommand(keyword,parser,cancellation)
+                IF _stopped .OR. _destination != NULL
+                    RETURN
                 ENDIF
-                ClearExecution()
-                _terminal:Graphics:ResetMode()
-                IF first < 0
-                    VAR line := _program:NextLine(-1)
-                    IF line == NULL
-                        _stopped := TRUE
-                        RETURN
-                    ENDIF
-                    first := line:Number
-                ENDIF
-                JumpLine(first)
-                RETURN
             CASE "GOTO"
                 parser:Take()
                 JumpLine(ReadLineNumber(parser))
@@ -389,14 +376,6 @@ PUBLIC PARTIAL CLASS BasicSession
             CASE "WEND"
                 parser:Take()
                 EndWhile(parser,statementStart)
-            CASE "LIST"
-            CASE "LLIST"
-                parser:Take()
-                LOCAL device AS IBasicOutputDevice
-                device := IIF(keyword == "LLIST",(IBasicOutputDevice)_runtime:Printers:GetPort(1),(IBasicOutputDevice)_terminal)
-                ListProgram(parser,device,cancellation)
-                _stopped := TRUE
-                RETURN
             CASE "EDIT"
                 parser:Take()
                 VAR target := ReadListingLineNumber(parser)
@@ -404,31 +383,10 @@ PUBLIC PARTIAL CLASS BasicSession
                 RequestEdit(target,0,FALSE)
                 _stopped := TRUE
                 RETURN
-            CASE "NEW"
-                parser:Take()
-                RequireEnd(parser)
-                _program:Clear()
-                ClearExecution()
-                _stopped := TRUE
-                RETURN
             CASE "CLEAR"
                 parser:Take()
                 RequireEnd(parser)
                 ClearExecution()
-            CASE "LOAD"
-                parser:Take()
-                _program := BasicProgramCodec.Load(FilePath(parser:Expression(1):Text))
-                ClearExecution()
-                _stopped := TRUE
-                RETURN
-            CASE "SAVE"
-                parser:Take()
-                VAR filename := FilePath(parser:Expression(1):Text)
-                IF !parser:Match(",") .OR. !parser:Match("A")
-                    THROW BasicRuntimeException{"Unsupported program file format"}
-                ENDIF
-                RequireEnd(parser)
-                BasicProgramCodec.SaveAscii(_program,filename)
             CASE "END"
             CASE "STOP"
                 parser:Take()
@@ -495,10 +453,4 @@ PUBLIC PARTIAL CLASS BasicSession
         ENDIF
     END METHOD
 
-    PRIVATE STATIC METHOD FilePath(filename AS STRING) AS STRING
-        IF String.IsNullOrEmpty(filename)
-            THROW BasicRuntimeException{"Bad file name"}
-        ENDIF
-        RETURN IIF(Path.HasExtension(filename),filename,filename+".BAS")
-    END METHOD
 END CLASS

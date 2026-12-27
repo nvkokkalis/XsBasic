@@ -14,6 +14,7 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 | BasicValue | Represent integer, single, double and string values |
 | BasicVariables | Resolve names, defaults, suffixes and conversions |
 | BasicSession | Own program and execution state, accept direct commands and numbered lines |
+| BasicSession.Program | Parse program-file commands, apply replacement/merge/run transitions and coordinate listing destinations |
 | BasicTextTerminal | Provide stream I/O and terminal operations through the video state |
 | BasicVideoProfile | Select the standard adapter's supported screen modes, memory and display geometry |
 | BasicVideoState | Own page selection, screen geometry, cursor, colors and mutation revisions |

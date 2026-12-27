@@ -20,28 +20,8 @@ PUBLIC SEALED CLASS BasicAddress
         SELF:NextItemsToSkip := nextItemsToSkip
         SELF:EntersLine := entersLine
     END CONSTRUCTOR
-END CLASS
 
-INTERNAL SEALED CLASS BasicForFrame
-    PUBLIC PROPERTY VariableName AS STRING AUTO GET
-    PUBLIC PROPERTY Limit AS BasicValue AUTO GET
-    PUBLIC PROPERTY Increment AS BasicValue AUTO GET
-    PUBLIC PROPERTY Body AS BasicAddress AUTO GET
-
-    PUBLIC CONSTRUCTOR(variableName AS STRING, limit AS BasicValue, increment AS BasicValue, body AS BasicAddress)
-        SELF:VariableName := variableName
-        SELF:Limit := limit
-        SELF:Increment := increment
-        SELF:Body := body
-    END CONSTRUCTOR
-END CLASS
-
-INTERNAL SEALED CLASS BasicWhileFrame
-    PUBLIC PROPERTY Condition AS BasicAddress AUTO GET
-    PUBLIC PROPERTY Closing AS BasicAddress AUTO GET
-
-    PUBLIC CONSTRUCTOR(condition AS BasicAddress, closing AS BasicAddress)
-        SELF:Condition := condition
-        SELF:Closing := closing
-    END CONSTRUCTOR
+    INTERNAL METHOD SamePosition(other AS BasicAddress) AS LOGIC
+        RETURN LineNumber == other:LineNumber .AND. TokenIndex == other:TokenIndex .AND. NextItemsToSkip == other:NextItemsToSkip
+    END METHOD
 END CLASS

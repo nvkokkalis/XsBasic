@@ -20,7 +20,7 @@ Phase 3 is complete for the planned program formats and editing implementation. 
 
 Phase 4 is complete for the planned advanced graphics and guest-storage implementation. Debug and Release build with zero warnings/errors, and all 255 tests pass (249 Core and 6 Windows presentation). Both Release executables passed nine EGA color runs apiece, covering ASCII/FF/FE programs at 64/128/256 KiB, and five additional profile runs apiece, covering EGA monochrome at each capacity, CGA and MDA. The programs verified sprite and raw-memory graphics, binary memory images, retrace waits, printer markers and SYSTEM. The native presentation tests also verify that actual sprite, plane and palette changes reach the rendered bitmap in every BAS format. Remaining authentic hardware, workspace and language semantics are tracked in the later phases.
 
-**Next action:** Consolidate FOR, WHILE and GOSUB into a shared ordered execution stack, complete loop matching and refine conditional and calculated jumps.
+**Next action:** Implement DEF FN pointers in the guest scalar table and typed parameter blocks using the shared execution stack and string collector.
 
 ## Implementation phases
 
@@ -80,7 +80,7 @@ Phase 4 is complete for the planned advanced graphics and guest-storage implemen
 - [x] Original single-precision transcendental routines, optional /D double-precision mode, RND and RANDOMIZE.
 - [x] Shared numeric text formatting, including historical intermediate rounding in PRINT USING, STR$, WRITE and listing.
 - [x] Variables, arrays, CP437 string operations, ordinary MID$ assignment and LSET/RSET, DATA cursor, READ and console INPUT.
-- [ ] Shared ordered execution stack, loop matching and all ordinary control-flow forms, including relocatable return and loop addresses.
+- [x] Shared ordered execution stack, loop matching and all ordinary control-flow forms, including relocatable return and loop addresses.
 - [ ] Byte-backed DEF FN definitions, parameter blocks, nested invocation and garbage collection.
 - [ ] Error and execution lifecycle, ERR/ERL, ON ERROR, RESUME, CLEAR, STOP/END/CONT and interruption.
 - [ ] Integrated Debug/Release, CLI and native desktop verification in ASCII/FF/FE formats, compatibility review and milestone documentation.
@@ -118,6 +118,8 @@ For each independently testable implementation step:
 Keep failing or incomplete steps open with the observed blocker and next action. Record completed work and verification commands below.
 
 ## Progress and decisions
+
+- 2026-12-27 — Ordered execution stack increment (292 tests passed, zero Debug build warnings/errors). Reviewed GWMAIN FNDFOR/FOR/NXTSCN/IFS/LOOPON/GOSUB/RETURN, NEXT86 NEXTS/NXTTXT and FIVEO WHILE/WEND/FNDWND. BasicExecutionStack owns ordered FOR, WHILE and return frames with aligned 20, 8 and 8 byte accounting and shared transient expression reservations. Loop searches stop at a subroutine frame, returning discards the newer mixed loop frames, and NEXT matches the saved statement and combined-list item. FOR validates the closing NEXT before assigning its initial value, zero steps retain the original infinite-loop behavior, and WEND reevaluates its saved condition. The stack relocates all retained addresses together after RENUM or a validated guest program edit. Calculated jumps scan unselected entries, GOSUB returns at its statement boundary and false IF branches match keyword tokens. Tests cover barriers, mixed truncation, initial-value timing, closing mismatches, overflow, direct calculated calls and suspended renumbering. Authentic direct-command buffer reuse and exact stack workspace bytes remain differential work. Guest-backed DEF FN is next.
 
 - 2026-12-27 — Variables, strings and data increment (285 tests passed, zero Debug build warnings/errors). Reviewed BIPTRG DIM/PTRGET, BISTRS CAT/FRETMP/FRETMS/LHSMID/STRLT2, DSKCOM LSET/RSET and GWMAIN DATLOP/SCNVAL/RESFIN/DATSNE. Scalar DIM leaves the scalar table unchanged. Ordinary MID$, LSET and RSET preserve the destination descriptor length, detach program literals before mutation and update heap storage in place. String expressions stage results in a tracked scratch descriptor and release temporary descriptors in stack order. BasicDataCursor retains the physical program byte position and commits it after a complete READ, preserving earlier assignments and attributing malformed data to the DATA line. BasicFieldReader shares CP437 field scanning and destination-precision numeric input with console INPUT, READ and RANDOMIZE, and the numeric prefix rules with VAL. Tests verify literal isolation, descriptor addresses, renumbering, READ retry, double precision and quoted input. FIELD buffer aliases remain Phase 6 work. The ordered execution stack is next.
 

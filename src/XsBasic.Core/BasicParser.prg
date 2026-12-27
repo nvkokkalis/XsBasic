@@ -45,10 +45,14 @@ PUBLIC CLASS BasicParser
         RETURN IIF(Position < Tokens:Count,Tokens[Position]:Kind,BasicTokenKind.Unknown)
     END METHOD
     PUBLIC METHOD AtStatementEnd() AS LOGIC
-        VAR token := Peek()
         // CRUNCH inserts a hidden colon before an apostrophe remark. The
         // canonical execution projection recognizes the same boundary.
-        RETURN token == "" .OR. token == ":" .OR. token == "ELSE" .OR. token == "'"
+        RETURN Position >= Tokens:Count .OR. IsStatementBoundary(Tokens[Position])
+    END METHOD
+
+    INTERNAL STATIC METHOD IsStatementBoundary(token AS BasicToken) AS LOGIC
+        RETURN (token:Kind == BasicTokenKind.Separator .AND. token:Text == ":") .OR.;
+            (token:Kind == BasicTokenKind.Keyword .AND. (token:Text == "ELSE" .OR. token:Text == "'"))
     END METHOD
     PUBLIC METHOD Take() AS STRING
         IF Position >= Tokens:Count

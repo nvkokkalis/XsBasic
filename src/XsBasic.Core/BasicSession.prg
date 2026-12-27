@@ -25,9 +25,6 @@ PUBLIC PARTIAL CLASS BasicSession
     PRIVATE _destination AS BasicAddress?
     PRIVATE _continuation AS BasicAddress?
     PRIVATE _traceEnabled AS LOGIC
-    PRIVATE INITONLY _returns := Stack<BasicAddress>{} AS Stack<BasicAddress>
-    PRIVATE INITONLY _forLoops := List<BasicForFrame>{} AS List<BasicForFrame>
-    PRIVATE INITONLY _whileLoops := List<BasicWhileFrame>{} AS List<BasicWhileFrame>
     PUBLIC PROPERTY ExitRequested AS LOGIC AUTO GET PRIVATE SET
 
     PUBLIC CONSTRUCTOR(output AS TextWriter)
@@ -128,9 +125,6 @@ PUBLIC PARTIAL CLASS BasicSession
         _variables:Clear()
         _runtime:ClearLanguageState()
         _dataCursor:Reset()
-        _returns:Clear()
-        _forLoops:Clear()
-        _whileLoops:Clear()
         _continuation := NULL
         ResetErrors()
     END METHOD
@@ -157,14 +151,6 @@ PUBLIC PARTIAL CLASS BasicSession
         _runtime:GuestMemory:AcceptProgram()
         _runtime:ProgramProtected := replacement:IsProtected
         ClearExecution()
-    END METHOD
-
-    PRIVATE METHOD PersistentStackBytes() AS INT
-        RETURN _returns:Count*6+_forLoops:Count*16+_whileLoops:Count*8
-    END METHOD
-
-    PRIVATE METHOD RequireStack(additionalBytes AS INT) AS VOID
-        _variables:Memory:RequireStack(PersistentStackBytes()+additionalBytes)
     END METHOD
 
     PRIVATE METHOD ReportError(message AS STRING, reportedLine := -2 AS INT) AS VOID
@@ -261,7 +247,6 @@ PUBLIC PARTIAL CLASS BasicSession
             ENDIF
             VAR statementStart := parser:Position
             _currentStatement := BasicAddress{_lineNumber,statementStart,nextItemsToSkip}
-            _runtime:PersistentStackBytes := PersistentStackBytes()
             _terminal:PublishSnapshot(FALSE)
             _terminal:WaitUntilReady(cancellation)
             VAR keyword := IIF(parser:PeekKind() == BasicTokenKind.Identifier,"",parser:Peek())
@@ -421,23 +406,17 @@ PUBLIC PARTIAL CLASS BasicSession
                 RETURN
             CASE "GOTO"
                 parser:Take()
-                JumpLine(ReadLineNumber(parser))
+                JumpLine(ReadJumpTarget(parser))
                 RETURN
             CASE "GOSUB"
                 parser:Take()
-                VAR target := ReadLineNumber(parser)
-                RequireStack(6)
-                _returns:Push(BasicAddress{_lineNumber,parser:Position})
-                JumpLine(target)
+                Gosub(parser)
                 RETURN
             CASE "RETURN"
                 parser:Take()
-                IF _returns:Count == 0
-                    THROW BasicRuntimeException{"RETURN without GOSUB"}
-                ENDIF
-                VAR address := _returns:Pop()
+                VAR address := _runtime:ExecutionStack:PopReturn()
                 IF !AtEnd(parser)
-                    JumpLine(ReadLineNumber(parser))
+                    JumpLine(ReadJumpTarget(parser))
                 ELSE
                     _destination := address
                 ENDIF
@@ -462,17 +441,17 @@ PUBLIC PARTIAL CLASS BasicSession
                 ResumeError(parser)
             CASE "FOR"
                 parser:Take()
-                BeginFor(parser)
+                BeginFor(parser,cancellation)
             CASE "NEXT"
                 parser:Take()
                 NextFor(parser,nextItemsToSkip)
                 nextItemsToSkip := 0
             CASE "WHILE"
                 parser:Take()
-                BeginWhile(parser,statementStart)
+                BeginWhile(parser,statementStart,cancellation)
             CASE "WEND"
                 parser:Take()
-                EndWhile(parser,statementStart)
+                EndWhile(parser,statementStart,cancellation)
             CASE "TRON"
             CASE "TROFF"
                 parser:Take()

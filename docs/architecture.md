@@ -17,6 +17,7 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 | BasicDecimalOutput | Share historical decimal bracketing and digit extraction across free and USING formats |
 | BasicVariables | Resolve names, defaults, suffixes, descriptor allocation and temporary-string lifetimes |
 | BasicDataCursor / BasicFieldReader | Scan DATA at physical program positions and share CP437 field and numeric-prefix parsing |
+| BasicExecutionStack | Order FOR, WHILE and subroutine frames, account for persistent and transient guest stack space and relocate retained addresses |
 | BasicArrayStorage / BasicValueBytes | View contiguous array payloads and encode BASIC numeric values |
 | BasicDataSegment | Own the linked program, variable and array tables, string heap and allocation limits |
 | BasicProgramImage / BasicProgramRelocation | Share linked program records with file codecs and relocate retained execution addresses |

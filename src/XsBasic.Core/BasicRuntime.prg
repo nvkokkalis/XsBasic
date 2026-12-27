@@ -27,8 +27,7 @@ PUBLIC SEALED CLASS BasicRuntime
     PUBLIC PROPERTY ErrorCode AS INT AUTO GET INTERNAL SET
     PUBLIC PROPERTY ErrorLine AS INT AUTO GET INTERNAL SET
     PUBLIC PROPERTY Random AS BasicRandom AUTO GET := BasicRandom{}
-    INTERNAL PROPERTY PersistentStackBytes AS INT AUTO GET SET
-    PRIVATE _transientStackBytes AS INT
+    INTERNAL PROPERTY ExecutionStack AS BasicExecutionStack AUTO GET
     PRIVATE INITONLY _functions := Dictionary<STRING,BasicUserFunction>{StringComparer.OrdinalIgnoreCase} AS Dictionary<STRING,BasicUserFunction>
     PRIVATE INITONLY _active := HashSet<STRING>{StringComparer.OrdinalIgnoreCase} AS HashSet<STRING>
 
@@ -45,6 +44,7 @@ PUBLIC SEALED CLASS BasicRuntime
         SELF:Terminal := terminal
         SELF:Printers := printers
         GuestMemory := BasicGuestMemory{variables,terminal:Video}
+        ExecutionStack := BasicExecutionStack{variables:Memory}
         Numeric := BasicNumericContext{terminal}
         variables:NumericContext := Numeric
     END CONSTRUCTOR
@@ -59,8 +59,7 @@ PUBLIC SEALED CLASS BasicRuntime
     PUBLIC METHOD ClearLanguageState() AS VOID
         _functions:Clear()
         _active:Clear()
-        PersistentStackBytes := 0
-        _transientStackBytes := 0
+        ExecutionStack:Clear()
         Random:Reset()
         Terminal:Graphics:ResetDrawing()
     END METHOD
@@ -86,16 +85,15 @@ PUBLIC SEALED CLASS BasicRuntime
     END METHOD
 
     INTERNAL METHOD RequireStack(additionalBytes AS INT) AS VOID
-        Variables:Memory:RequireStack(PersistentStackBytes+_transientStackBytes+additionalBytes)
+        ExecutionStack:Require(additionalBytes)
     END METHOD
 
     INTERNAL METHOD EnterStack(count AS INT) AS VOID
-        RequireStack(count)
-        _transientStackBytes += count
+        ExecutionStack:EnterTransient(count)
     END METHOD
 
     INTERNAL METHOD LeaveStack(count AS INT) AS VOID
-        _transientStackBytes -= count
+        ExecutionStack:LeaveTransient(count)
     END METHOD
 
     PUBLIC METHOD InvokeFunction(name AS STRING, arguments AS List<BasicValue>) AS BasicValue

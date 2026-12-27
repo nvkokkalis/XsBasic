@@ -224,19 +224,7 @@ PUBLIC PARTIAL CLASS BasicSession
         IF _errorHandlerLine != 0 .AND. numbers:TryGetValue(_errorHandlerLine,OUT VAR handlerLine)
             _errorHandlerLine := handlerLine
         ENDIF
-        VAR returns := _returns:ToArray()
-        _returns:Clear()
-        FOR VAR index := returns:Length-1 DOWNTO 0
-            _returns:Push(RemapAddress(returns[index],numbers))
-        NEXT
-        FOR VAR index := 0 UPTO _forLoops:Count-1
-            VAR frame := _forLoops[index]
-            _forLoops[index] := BasicForFrame{frame:VariableName,frame:Limit,frame:Increment,RemapAddress(frame:Body,numbers)}
-        NEXT
-        FOR VAR index := 0 UPTO _whileLoops:Count-1
-            VAR frame := _whileLoops[index]
-            _whileLoops[index] := BasicWhileFrame{RemapAddress(frame:Condition,numbers),RemapAddress(frame:Closing,numbers)}
-        NEXT
+        _runtime:ExecutionStack:Relocate({ address => RemapAddress(address,numbers) })
     END METHOD
 
     PRIVATE STATIC METHOD RemapAddress(address AS BasicAddress, numbers AS IReadOnlyDictionary<INT,INT>) AS BasicAddress

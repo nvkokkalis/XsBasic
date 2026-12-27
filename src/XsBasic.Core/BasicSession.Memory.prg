@@ -22,35 +22,7 @@ PUBLIC PARTIAL CLASS BasicSession
             _errorHandlerLine := IIF(handler == NULL,0,handler:LineNumber)
             _runtime:Numeric:Trapping := _errorHandlerLine != 0
         ENDIF
-        VAR returns := _returns:ToArray()
-        _returns:Clear()
-        FOR VAR index := returns:Length-1 DOWNTO 0
-            VAR address := relocation:Map(returns[index])
-            IF address == NULL
-                _returns:Clear()
-                EXIT
-            ENDIF
-            _returns:Push(address)
-        NEXT
-        FOR VAR index := 0 UPTO _forLoops:Count-1
-            VAR frame := _forLoops[index]
-            VAR body := relocation:Map(frame:Body)
-            IF body == NULL
-                _forLoops:Clear()
-                EXIT
-            ENDIF
-            _forLoops[index] := BasicForFrame{frame:VariableName,frame:Limit,frame:Increment,body}
-        NEXT
-        FOR VAR index := 0 UPTO _whileLoops:Count-1
-            VAR frame := _whileLoops[index]
-            VAR condition := relocation:Map(frame:Condition)
-            VAR closing := relocation:Map(frame:Closing)
-            IF condition == NULL .OR. closing == NULL
-                _whileLoops:Clear()
-                EXIT
-            ENDIF
-            _whileLoops[index] := BasicWhileFrame{condition,closing}
-        NEXT
+        _runtime:ExecutionStack:Relocate({ address => relocation:Map(address) })
         _runtime:RefreshProgramFunctions(relocation)
         _program := projected
         _variables:Memory:AcceptProjection(projected)

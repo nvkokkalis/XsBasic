@@ -66,4 +66,103 @@ PUBLIC CLASS ControlFlowTests
         Assert.True(session:SubmitLine(e"FOR I%=1 TO 2:FOR J%=2 TO 1:PRINT \"bad\":NEXT J%,I%:PRINT \"done\"",CancellationToken.None))
         Assert.Equal(" 1  1 "+Environment.NewLine+" 1  2 "+Environment.NewLine+" 2  1 "+Environment.NewLine+" 2  2 "+Environment.NewLine+"done"+Environment.NewLine,output:ToString())
     END METHOD
+
+    [Fact];
+    PUBLIC METHOD ReturnDiscardsBothLoopKindsAboveItsOwnGosub() AS VOID
+        // GWMAIN RETURN and FNDFOR skip FOR and WHILE frames together.
+        USING VAR output := StringWriter{}
+        VAR session := BasicSession{output}
+        VAR cancellation := CancellationToken.None
+        Assert.True(session:SubmitLine("10 FOR I%=1 TO 2:GOSUB 100:NEXT:PRINT I%:END",cancellation))
+        Assert.True(session:SubmitLine("100 WHILE 1:FOR J%=1 TO 2:RETURN:NEXT J%:WEND",cancellation))
+        Assert.True(session:SubmitLine("RUN",cancellation))
+        Assert.Equal(" 3 "+Environment.NewLine,output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD NextAndWendCannotCrossASubroutineFrame() AS VOID
+        USING VAR output := StringWriter{}
+        VAR session := BasicSession{output}
+        VAR cancellation := CancellationToken.None
+        Assert.True(session:SubmitLine("10 FOR I%=1 TO 2:GOSUB 100:NEXT:END",cancellation))
+        Assert.True(session:SubmitLine("100 NEXT I%:RETURN",cancellation))
+        Assert.False(session:SubmitLine("RUN",cancellation))
+        Assert.Equal("NEXT without FOR in 100"+Environment.NewLine,output:ToString())
+        output:GetStringBuilder():Clear()
+        Assert.True(session:SubmitLine("10 WHILE 1:GOSUB 100:WEND:END",cancellation))
+        Assert.True(session:SubmitLine("100 WEND:RETURN",cancellation))
+        Assert.False(session:SubmitLine("RUN",cancellation))
+        Assert.Equal("WEND without WHILE in 100"+Environment.NewLine,output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD ForValidatesItsMatchingNextBeforeEnteringBody() AS VOID
+        // NEXT86 NXTTXT comparison and NEXTS deferred initial assignment.
+        USING VAR output := StringWriter{}
+        VAR session := BasicSession{output}
+        VAR cancellation := CancellationToken.None
+        Assert.True(session:SubmitLine(e"10 I%=9:FOR I%=1 TO 2:PRINT \"bad\"",cancellation))
+        Assert.True(session:SubmitLine("20 NEXT J%",cancellation))
+        Assert.False(session:SubmitLine("RUN",cancellation))
+        Assert.True(session:SubmitLine("PRINT I%",cancellation))
+        VAR nl := Environment.NewLine
+        Assert.Equal("NEXT without FOR in 20"+nl+" 9 "+nl,output:ToString())
+        output:GetStringBuilder():Clear()
+        Assert.True(session:SubmitLine("10 FOR I%=1 TO 2:GOTO 30",cancellation))
+        Assert.True(session:SubmitLine("20 NEXT I%",cancellation))
+        Assert.True(session:SubmitLine("30 NEXT I%",cancellation))
+        Assert.False(session:SubmitLine("RUN",cancellation))
+        Assert.Equal("NEXT without FOR in 30"+nl,output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD WendDiscardsNewerForFrames() AS VOID
+        USING VAR output := StringWriter{}
+        VAR session := BasicSession{output}
+        VAR cancellation := CancellationToken.None
+        FOREACH line AS STRING IN <STRING>{"10 I%=0:WHILE I%<1","20 FOR J%=1 TO 2:I%=I%+1:GOTO 40","30 NEXT J%","40 WEND","50 NEXT J%"}
+            Assert.True(session:SubmitLine(line,cancellation))
+        NEXT
+        Assert.False(session:SubmitLine("RUN",cancellation))
+        Assert.Equal("NEXT without FOR in 50"+Environment.NewLine,output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD CalculatedJumpsSkipTargetsAndReturnAtStatementBoundary() AS VOID
+        USING VAR output := StringWriter{}
+        VAR session := BasicSession{output}
+        VAR cancellation := CancellationToken.None
+        Assert.True(session:SubmitLine(e"100 PRINT \"sub\":RETURN",cancellation))
+        Assert.True(session:SubmitLine(e"ON 2 GOSUB ,100,NONEXISTENT:PRINT \"after\"",cancellation))
+        Assert.True(session:SubmitLine(e"ON 0 GOTO 999,,888:PRINT \"zero\"",cancellation))
+        Assert.True(session:SubmitLine(e"GOSUB 100 EXTRA:PRINT \"direct\"",cancellation))
+        VAR nl := Environment.NewLine
+        Assert.Equal("sub"+nl+"after"+nl+"zero"+nl+"sub"+nl+"direct"+nl,output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD RenumberRelocatesMixedSuspendedFramesAndNextItems() AS VOID
+        USING VAR output := StringWriter{}
+        VAR session := BasicSession{output}
+        VAR cancellation := CancellationToken.None
+        Assert.True(session:SubmitLine("10 FOR I%=1 TO 2:GOSUB 100:NEXT:PRINT I%:END",cancellation))
+        Assert.True(session:SubmitLine("100 WHILE 1:STOP:RETURN:WEND",cancellation))
+        Assert.True(session:SubmitLine("RUN",cancellation))
+        Assert.True(session:SubmitLine("RENUM 1000,0,10",cancellation))
+        Assert.True(session:SubmitLine("CONT",cancellation))
+        Assert.True(session:SubmitLine("CONT",cancellation))
+        VAR nl := Environment.NewLine
+        Assert.Equal("Break in 100"+nl+"Break in 1010"+nl+" 3 "+nl,output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD IntegerNextOverflowRetainsPreviousLoopValue() AS VOID
+        USING VAR output := StringWriter{}
+        VAR session := BasicSession{output}
+        VAR cancellation := CancellationToken.None
+        Assert.False(session:SubmitLine("FOR I%=32767 TO 32767:NEXT",cancellation))
+        Assert.True(session:SubmitLine("PRINT I%",cancellation))
+        VAR nl := Environment.NewLine
+        Assert.Equal("Overflow"+nl+" 32767 "+nl,output:ToString())
+    END METHOD
 END CLASS

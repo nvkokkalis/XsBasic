@@ -1,5 +1,6 @@
 USING System
 USING System.Collections.Generic
+USING System.Globalization
 USING System.Text.RegularExpressions
 NAMESPACE XsBasic.Core
 
@@ -10,6 +11,7 @@ PUBLIC SEALED CLASS BasicProgramLine
     PUBLIC PROPERTY Tokens AS List<BasicToken> => List<BasicToken>{_body:Tokens}
     INTERNAL PROPERTY ExecutionTokens AS List<BasicToken> => _body:Tokens
     INTERNAL PROPERTY Encoded AS BYTE[] => _body:Bytes
+    INTERNAL PROPERTY Listing AS STRING => Number:ToString(CultureInfo.InvariantCulture)+IIF(Source:StartsWith((CHAR)9),""," ")+Source
 
     PUBLIC CONSTRUCTOR(number AS INT, source AS STRING)
         SELF(number,BasicProgramTokens.FromSource(source))
@@ -25,14 +27,22 @@ PUBLIC CLASS BasicProgram
     PRIVATE CONST NumberedLinePattern := "^\s*([0-9]+)(.*)$" AS STRING
     PRIVATE INITONLY _lines := SortedDictionary<INT,BasicProgramLine>{} AS SortedDictionary<INT,BasicProgramLine>
     PUBLIC PROPERTY LastLineNumber AS INT AUTO GET INTERNAL SET
+    PUBLIC PROPERTY IsProtected AS LOGIC AUTO GET INTERNAL SET
 
     PUBLIC PROPERTY Lines AS IEnumerable<BasicProgramLine>
         GET
-            RETURN _lines:Values
+            RequireReadable()
+            RETURN ExecutionLines
         END GET
     END PROPERTY
+    INTERNAL PROPERTY ExecutionLines AS IEnumerable<BasicProgramLine> => _lines:Values
 
     PUBLIC METHOD GetLine(number AS INT) AS BasicProgramLine?
+        RequireReadable()
+        RETURN FindLine(number)
+    END METHOD
+
+    INTERNAL METHOD FindLine(number AS INT) AS BasicProgramLine?
         IF _lines:TryGetValue(number,OUT VAR line)
             RETURN line
         ENDIF
@@ -40,6 +50,11 @@ PUBLIC CLASS BasicProgram
     END METHOD
 
     PUBLIC METHOD Following(number AS INT) AS BasicProgramLine?
+        RequireReadable()
+        RETURN NextLine(number)
+    END METHOD
+
+    INTERNAL METHOD NextLine(number AS INT) AS BasicProgramLine?
         FOREACH line AS BasicProgramLine IN _lines:Values
             IF line:Number > number
                 RETURN line
@@ -53,6 +68,7 @@ PUBLIC CLASS BasicProgram
         IF !matched:Success
             RETURN FALSE
         ENDIF
+        RequireReadable()
         IF !Int32.TryParse(matched:Groups[1]:Value, OUT VAR number) .OR. number > 65529
             THROW BasicRuntimeException{"Syntax error"}
         ENDIF
@@ -74,6 +90,26 @@ PUBLIC CLASS BasicProgram
         RETURN TRUE
     END METHOD
 
+    INTERNAL METHOD RequireReadable() AS VOID
+        IF IsProtected
+            THROW BasicRuntimeException{5}
+        ENDIF
+    END METHOD
+
+    INTERNAL METHOD StoreLine(entry AS BasicProgramLine) AS VOID
+        _lines[entry:Number] := entry
+    END METHOD
+
+    INTERNAL METHOD CopyProgram() AS BasicProgram
+        VAR result := BasicProgram{}
+        FOREACH entry AS BasicProgramLine IN ExecutionLines
+            result:StoreLine(entry)
+        NEXT
+        result:LastLineNumber := LastLineNumber
+        result:IsProtected := IsProtected
+        RETURN result
+    END METHOD
+
     INTERNAL STATIC METHOD IsNumberedLine(source AS STRING) AS LOGIC
         RETURN Regex.IsMatch(source,NumberedLinePattern,RegexOptions.Singleline)
     END METHOD
@@ -81,5 +117,6 @@ PUBLIC CLASS BasicProgram
     PUBLIC METHOD Clear() AS VOID
         _lines:Clear()
         LastLineNumber := 0
+        IsProtected := FALSE
     END METHOD
 END CLASS

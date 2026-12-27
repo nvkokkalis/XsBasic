@@ -25,7 +25,7 @@
 | Memory | FRE, DEF SEG, VARPTR, VARPTR$, PEEK, POKE, BLOAD, BSAVE, INP, OUT, WAIT | Planned |
 | Machine code | CALL, CALLS, DEF USR, USR | Deferred per GOALS.md |
 | Graphics | Graphical SCREEN/COLOR, CIRCLE, DRAW, LINE, PAINT, PALETTE, POINT, PMAP, PSET/PRESET, graphical GET/PUT, VIEW, WINDOW | All standard graphics modes have indexed page state, graphical text, palette changes, cursor snapshots, scrolling, WIDTH, CLS, PCOPY and SCREEN queries. PSET/PRESET/POINT, LINE, VIEW/WINDOW/PMAP and viewport clearing have reference-based pixel tests. CIRCLE has exact integer-octant, aspect and wrapped/radial arc fixtures. PAINT has solid, packed CGA and planar EGA tile, clipping and background-pattern fixtures. DRAW movement, prefixes, scale, rotation, paint and variable/nested-string macros tested. Guest pointer substitutions and sprite transfers pending. |
-| Binary program files | Tokenized and protected LOAD/SAVE variants | In scope, missing |
+| Binary program files | Tokenized and protected LOAD/SAVE variants | FF/FE codecs and host file execution tested with independent byte fixtures. Protected source restrictions, exact numeric payloads, link reconstruction and malformed-file validation tested. Remaining BASIC command forms are in Phase 3. |
 
 Inventory each statement/function form against the [reference index](references.md) during the relevant phase, including errors, configuration differences, original syntax and dialect-specific variants. Add test references and observed behavior as individual cases are verified. The table is a group-level starting inventory; verify completeness before milestone closure.
 ## 2026-12-26 detailed audit

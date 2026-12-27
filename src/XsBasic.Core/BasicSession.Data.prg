@@ -30,7 +30,7 @@ PUBLIC PARTIAL CLASS BasicSession
 
     PRIVATE METHOD DataItems() AS List<BasicDataItem>
         VAR items := List<BasicDataItem>{}
-        FOREACH line AS BasicProgramLine IN _program:Lines
+        FOREACH line AS BasicProgramLine IN _program:ExecutionLines
             VAR tokens := line:ExecutionTokens
             FOR VAR index := 0 UPTO tokens:Count-1
                 IF tokens[index]:Kind == BasicTokenKind.Keyword .AND. tokens[index]:Text == "DATA" .AND. (index == 0 .OR. tokens[index-1]:Text == ":")
@@ -117,7 +117,7 @@ PUBLIC PARTIAL CLASS BasicSession
         LOCAL target := -1 AS INT
         IF !AtEnd(parser)
             target := ReadLineNumber(parser)
-            IF _program:GetLine(target) == NULL
+            IF _program:FindLine(target) == NULL
                 THROW BasicRuntimeException{"Undefined line number"}
             ENDIF
         ENDIF

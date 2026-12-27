@@ -82,7 +82,7 @@ PUBLIC PARTIAL CLASS BasicSession
             _program := BasicProgramCodec.Load(filename)
             ClearExecution()
             _terminal:Graphics:ResetMode()
-            VAR first := _program:Following(-1)
+            VAR first := _program:NextLine(-1)
             IF first != NULL
                 ExecuteFrom(BasicAddress{first:Number,0},cancellation)
             ENDIF
@@ -146,7 +146,7 @@ PUBLIC PARTIAL CLASS BasicSession
         IF address:LineNumber < 0
             RETURN _direct
         ENDIF
-        VAR line := _program:GetLine(address:LineNumber)
+        VAR line := _program:FindLine(address:LineNumber)
         IF line == NULL
             THROW BasicRuntimeException{"Undefined line number"}
         ENDIF
@@ -157,7 +157,7 @@ PUBLIC PARTIAL CLASS BasicSession
         IF number < 0
             RETURN NULL
         ENDIF
-        VAR following := _program:Following(number)
+        VAR following := _program:NextLine(number)
         IF following == NULL
             RETURN NULL
         ENDIF
@@ -165,7 +165,7 @@ PUBLIC PARTIAL CLASS BasicSession
     END METHOD
 
     PRIVATE METHOD JumpLine(number AS INT) AS VOID
-        IF _program:GetLine(number) == NULL
+        IF _program:FindLine(number) == NULL
             THROW BasicRuntimeException{"Undefined line number"}
         ENDIF
         _destination := BasicAddress{number,0}
@@ -327,7 +327,7 @@ PUBLIC PARTIAL CLASS BasicSession
                 ClearExecution()
                 _terminal:Graphics:ResetMode()
                 IF first < 0
-                    VAR line := _program:Following(-1)
+                    VAR line := _program:NextLine(-1)
                     IF line == NULL
                         _stopped := TRUE
                         RETURN

@@ -32,7 +32,7 @@ PUBLIC PARTIAL CLASS BasicSession
     END METHOD
 
     PRIVATE STATIC METHOD ListedLine(entry AS BasicProgramLine) AS STRING
-        RETURN entry:Number:ToString(CultureInfo.InvariantCulture)+" "+entry:Source
+        RETURN entry:Listing
     END METHOD
 
     PRIVATE METHOD RequestEdit(number AS INT, sourceOffset AS INT, afterError AS LOGIC) AS VOID

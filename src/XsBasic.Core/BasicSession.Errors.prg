@@ -28,7 +28,7 @@ PUBLIC PARTIAL CLASS BasicSession
         _resumeNext := NULL
         _trappedError := NULL
         ReportError(ex:Message)
-        IF ex:Code == 2 .AND. _lineNumber >= 0
+        IF ex:Code == 2 .AND. _lineNumber >= 0 .AND. !_program:IsProtected
             RequestErrorEdit()
         ENDIF
     END METHOD
@@ -47,7 +47,7 @@ PUBLIC PARTIAL CLASS BasicSession
         IF ex:Code == 0 .OR. _errorHandlerLine == 0 .OR. _handlingError .OR. _currentStatement == NULL
             RETURN FALSE
         ENDIF
-        IF _program:GetLine(_errorHandlerLine) == NULL
+        IF _program:FindLine(_errorHandlerLine) == NULL
             RETURN FALSE
         ENDIF
         _resumeAddress := _currentStatement
@@ -62,7 +62,7 @@ PUBLIC PARTIAL CLASS BasicSession
         parser:Require("GOTO")
         VAR target := ReadLineNumber(parser)
         RequireEnd(parser)
-        IF target != 0 .AND. _program:GetLine(target) == NULL
+        IF target != 0 .AND. _program:FindLine(target) == NULL
             THROW BasicRuntimeException{8}
         ENDIF
         _errorHandlerLine := target

@@ -15,13 +15,15 @@ Deliver an X# 3.1 Core, .NET 10 interpreter for ASCII, tokenized and protected B
 
 ### Current baseline
 
-The solution builds without warnings or errors in Debug and Release, and all 176 tests pass (172 Core and 4 desktop presentation tests). The native terminal and headless core support the fixed MDA, CGA, EGA color and EGA monochrome profiles, SCREEN 0/1/2/7–10, immutable text and indexed graphics frames, keyboard and screen-line editing, function-key macros, formatted output and the virtual printer. Phase 2 implemented palettes, graphical text, independent screen pages, coordinate mapping, PSET/PRESET/POINT, LINE, VIEW/WINDOW/PMAP, CIRCLE, PAINT and DRAW. Native process and CLI smoke tests verified actual ASCII programs, graphics pixels, color changes, resizing, page switching, input, break and SYSTEM across the four profiles.
+The solution builds without warnings or errors in Debug and Release, and all 217 tests pass (212 Core and 5 desktop presentation tests). The native terminal and headless core support the fixed MDA, CGA, EGA color and EGA monochrome profiles, SCREEN 0/1/2/7–10, immutable text and indexed graphics frames, keyboard and screen-line editing, function-key macros, formatted output and the virtual printer. Phase 2 implemented palettes, graphical text, independent screen pages, coordinate mapping, PSET/PRESET/POINT, LINE, VIEW/WINDOW/PMAP, CIRCLE, PAINT and DRAW. Native process and CLI smoke tests verified graphics pixels, color changes, resizing, page switching, input, break and SYSTEM across the four profiles.
 
-Initial handlers cover 63 of 118 in-scope statement reference entries and 46 of 66 function entries, with 172 standard reserved-word tokens. There are 55 missing statement entries and 20 missing function entries. Remaining syntax, historical quirks and authentic differential checks are tracked in the [coverage inventory](docs/roadmap.md).
+Phase 3 implemented the standard byte-token catalog, exact stored numeric payloads, canonical listings, all three BAS codecs and protected program restrictions. LOAD, RUN, SAVE, MERGE, AUTO, DELETE, RENUM, LIST/LLIST, EDIT and TRON/TROFF have reference-based tests. Both Release hosts ran ASCII, FF tokenized and FE protected graphics programs. Native and physical-console smoke tests verified automatic entry and interruption, renumbering, editing, printer listings and protected saves/reloads. CHAIN, COMMON and open data-file preservation remain Phase 6 work.
+
+Initial handlers cover 68 of 118 in-scope statement reference entries and 46 of 66 function entries, with 172 standard reserved-word names and 10 symbolic tokens. There are 50 missing statement entries and 20 missing function entries. Remaining syntax, historical quirks and authentic differential checks are tracked in the [coverage inventory](docs/roadmap.md).
 
 ### Immediate objective
 
-Phase 2 graphic primitives and the shared native terminal are implemented and verified against reference-based tests and runtime smoke programs. Begin Phase 3 with the GW-BASIC token catalog, binary numeric encodings, tokenized/protected BAS codecs and program-file/editing commands. Continue with the remaining advanced graphics and guest-memory features in Phase 4, language semantics, data files/DOS and peripherals. Follow [PLANS.md](PLANS.md).
+Phases 0–3 are implemented and verified against reference-based tests and runtime smoke programs. Begin Phase 4 with contiguous numeric arrays, graphics GET/PUT, PALETTE USING and VARPTR$ macro substitutions. Continue with modeled guest memory and display-memory access, the remaining adapter memory configurations, language semantics, data files/DOS and peripherals. Follow [PLANS.md](PLANS.md).
 
 ### Compatibility boundaries
 

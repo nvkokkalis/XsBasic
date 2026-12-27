@@ -1,5 +1,4 @@
 USING System
-USING System.Globalization
 USING System.IO
 USING System.Threading
 NAMESPACE XsBasic.Core
@@ -35,20 +34,6 @@ PUBLIC PARTIAL CLASS BasicSession
             CASE "LLIST"
                 ListProgram(parser,keyword == "LLIST",cancellation)
                 _stopped := TRUE
-            CASE "DELETE"
-                ReadProgramRange(parser,OUT VAR low,OUT VAR high)
-                RequireEnd(parser)
-                _program:DeleteRange(low,high)
-                ClearExecution()
-                _stopped := TRUE
-            CASE "RENUM"
-                RenumberProgram(parser)
-                _stopped := TRUE
-            CASE "EDIT"
-                EditProgram(parser)
-                _stopped := TRUE
-            CASE "AUTO"
-                BeginAuto(parser)
             END SWITCH
         CATCH AS UnauthorizedAccessException
             THROW BasicRuntimeException{70}
@@ -63,7 +48,7 @@ PUBLIC PARTIAL CLASS BasicSession
         IF AtEnd(parser)
             ClearExecution()
             StartProgram(-1)
-        ELSEIF parser:PeekKind() == BasicTokenKind.NumberLiteral .AND. Int32.TryParse(parser:Peek(),NumberStyles.None,CultureInfo.InvariantCulture,OUT NULL)
+        ELSEIF parser:PeekKind() == BasicTokenKind.NumberLiteral .AND. parser:Peek():All({ character => character >= '0' .AND. character <= '9' })
             VAR first := ReadLineNumber(parser)
             // RUN line_number ignores the remainder of the statement.
             ClearExecution()

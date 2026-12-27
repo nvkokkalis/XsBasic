@@ -329,15 +329,19 @@ PUBLIC PARTIAL CLASS BasicSession
             CASE "NEW"
             CASE "LIST"
             CASE "LLIST"
-            CASE "DELETE"
-            CASE "RENUM"
-            CASE "EDIT"
-            CASE "AUTO"
                 parser:Take()
                 ExecuteProgramCommand(keyword,parser,cancellation)
                 IF _stopped .OR. _destination != NULL
                     RETURN
                 ENDIF
+            CASE "DELETE"
+            CASE "RENUM"
+            CASE "EDIT"
+            CASE "AUTO"
+                parser:Take()
+                ExecuteEditorCommand(keyword,parser)
+                _stopped := TRUE
+                RETURN
             CASE "GOTO"
                 parser:Take()
                 JumpLine(ReadLineNumber(parser))

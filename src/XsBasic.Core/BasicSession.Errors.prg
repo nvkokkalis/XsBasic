@@ -28,7 +28,7 @@ PUBLIC PARTIAL CLASS BasicSession
         _resumeNext := NULL
         _trappedError := NULL
         ReportError(ex:Message)
-        IF ex:Code == 2 .AND. _lineNumber >= 0 .AND. !_program:IsProtected
+        IF ex:Code == 2 .AND. _lineNumber > 0 .AND. !_program:IsProtected
             RequestErrorEdit()
         ENDIF
     END METHOD

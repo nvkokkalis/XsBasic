@@ -131,6 +131,36 @@ PUBLIC CLASS PresentationTests
         })
     END METHOD
 
+    [Fact];
+    PUBLIC METHOD AllProgramFormatsProduceTheSameNativeGraphicsFrame() AS VOID
+        RunOnSta({ =>
+            VAR program := BasicProgram{}
+            program:TryEdit("10 SCREEN 7:KEY OFF:LINE (0,0)-(159,199),4,BF")
+            program:TryEdit("20 LINE (160,0)-(319,199),2,BF:END")
+            VAR filename := Path.Combine(Path.GetTempPath(),Guid.NewGuid():ToString("N")+".BAS")
+            TRY
+                USING VAR display := BasicDisplayControl{}
+                display:Size := Size{660,500}
+                FOREACH format AS BasicProgramFormat IN <BasicProgramFormat>{BasicProgramFormat.Ascii,BasicProgramFormat.Tokenized,BasicProgramFormat.@@Protected}
+                    BasicProgramCodec.Save(program,filename,format)
+                    VAR publisher := BasicDisplayPublisher{}
+                    VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null,publisher}
+                    VAR session := BasicSession{terminal}
+                    Assert.True(session:RunFile(filename,CancellationToken.None))
+                    VAR frame := Assert.IsType<BasicIndexedSnapshot>(publisher:Latest)
+                    Assert.Equal((BYTE)4,frame:Pixels[100*320+80])
+                    Assert.Equal((BYTE)2,frame:Pixels[100*320+240])
+                    display:PresentFrame(frame,TRUE,FALSE)
+                    USING VAR raster := DrawDisplay(display)
+                    Assert.Equal(BasicVideoPalette.Ega[4],raster:GetPixel(100,100):ToArgb())
+                    Assert.Equal(BasicVideoPalette.Ega[2],raster:GetPixel(500,100):ToArgb())
+                NEXT
+            FINALLY
+                File.Delete(filename)
+            END TRY
+        })
+    END METHOD
+
     PRIVATE STATIC METHOD DrawDisplay(display AS BasicDisplayControl) AS Bitmap
         VAR canvas := Bitmap{display:Width,display:Height}
         display:DrawToBitmap(canvas,Rectangle{Point.Empty,display:Size})

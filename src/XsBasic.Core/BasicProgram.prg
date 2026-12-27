@@ -81,6 +81,7 @@ PUBLIC CLASS BasicProgram
         ENDIF
         IF String.IsNullOrWhiteSpace(body)
             IF !_lines:Remove(number)
+                LastLineNumber := number
                 THROW BasicRuntimeException{"Undefined line number"}
             ENDIF
         ELSE

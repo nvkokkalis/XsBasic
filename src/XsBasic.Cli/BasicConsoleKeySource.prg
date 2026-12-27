@@ -99,8 +99,12 @@ INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicCo
                         cursor := 0
                     CASE 26 // Ctrl+Z
                         text:Length := cursor
+                    CASE 127 // Delete at cursor
+                        IF cursor < text:Length
+                            text:Remove(cursor,1)
+                        ENDIF
                     CASE 9 // Tab
-                        VAR spaces := Math.Min(8-(origin+cursor)%8,maximumLength-text:Length)
+                        VAR spaces := Math.Min(8-((origin+cursor)%Console.BufferWidth)%8,maximumLength-text:Length)
                         text:Insert(cursor,String{' ',spaces})
                         cursor += spaces
                     OTHERWISE

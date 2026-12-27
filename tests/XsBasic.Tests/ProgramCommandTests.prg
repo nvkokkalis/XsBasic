@@ -86,6 +86,7 @@ PUBLIC CLASS ProgramCommandTests
             Assert.False(session:SubmitLine("SAVE "+Quoted(otherFile),CancellationToken.None))
             Assert.False(session:SubmitLine("SAVE "+Quoted(otherFile)+",A",CancellationToken.None))
             Assert.False(session:SubmitLine("MERGE "+Quoted(otherFile),CancellationToken.None))
+            Assert.False(session:SubmitLine("AUTO 10",CancellationToken.None))
             Assert.Equal(<BYTE>{1,2,3},File.ReadAllBytes(otherFile))
             Submit(session,"SAVE "+Quoted(otherFile)+",P")
             Assert.Equal(File.ReadAllBytes(protectedFile),File.ReadAllBytes(otherFile))

@@ -99,7 +99,7 @@ PUBLIC PARTIAL CLASS BasicSession
     PRIVATE METHOD AfterStatement(address AS BasicAddress) AS BasicAddress
         VAR tokens := TokensAt(address)
         VAR index := address:TokenIndex+1
-        DO WHILE index < tokens:Count .AND. tokens[index]:Text != ":" .AND. tokens[index]:Text != "ELSE"
+        DO WHILE index < tokens:Count .AND. tokens[index]:Text != ":" .AND. tokens[index]:Text != "ELSE" .AND. tokens[index]:Text != "'"
             index++
         ENDDO
         RETURN BasicAddress{address:LineNumber,index}

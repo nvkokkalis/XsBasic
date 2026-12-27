@@ -19,6 +19,22 @@ PUBLIC PARTIAL CLASS BasicSession
     PRIVATE _autoLine := -1 AS INT
     PRIVATE _autoIncrement := 10 AS INT
 
+    PRIVATE METHOD ExecuteEditorCommand(keyword AS STRING, parser AS BasicParser) AS VOID
+        SWITCH keyword
+        CASE "AUTO"
+            BeginAuto(parser)
+        CASE "DELETE"
+            ReadProgramRange(parser,OUT VAR low,OUT VAR high)
+            RequireEnd(parser)
+            _program:DeleteRange(low,high)
+            ClearExecution()
+        CASE "RENUM"
+            RenumberProgram(parser)
+        CASE "EDIT"
+            EditProgram(parser)
+        END SWITCH
+    END METHOD
+
     INTERNAL PROPERTY AutoPrompt AS STRING?
         GET
             IF _autoLine < 0
@@ -48,7 +64,6 @@ PUBLIC PARTIAL CLASS BasicSession
         ENDIF
         _autoLine := first
         _autoIncrement := increment
-        _stopped := TRUE
     END METHOD
 
     PRIVATE METHOD AcceptAutoLine(source AS STRING) AS VOID
@@ -94,8 +109,21 @@ PUBLIC PARTIAL CLASS BasicSession
         RETURN ReadLineNumber(parser)
     END METHOD
 
-    PRIVATE STATIC METHOD ListedLine(entry AS BasicProgramLine) AS STRING
-        RETURN entry:Listing
+    PRIVATE METHOD ReadProgramRange(parser AS BasicParser, low OUT INT, high OUT INT) AS VOID
+        low := 0
+        high := 65529
+        IF !AtEnd(parser) .AND. parser:Peek() != ","
+            IF !parser:Match("-")
+                low := ReadListingLineNumber(parser)
+                IF !parser:Match("-")
+                    high := low
+                ELSEIF !AtEnd(parser) .AND. parser:Peek() != ","
+                    high := ReadListingLineNumber(parser)
+                ENDIF
+            ELSEIF !AtEnd(parser) .AND. parser:Peek() != ","
+                high := ReadListingLineNumber(parser)
+            ENDIF
+        ENDIF
     END METHOD
 
     PRIVATE METHOD EditProgram(parser AS BasicParser) AS VOID
@@ -119,7 +147,7 @@ PUBLIC PARTIAL CLASS BasicSession
         IF entry == NULL
             THROW BasicRuntimeException{8}
         ENDIF
-        VAR text := ListedLine(entry)
+        VAR text := entry:Listing
         VAR cursorOffset := IIF(afterError,text:Length-entry:Source:Length+Math.Clamp(sourceOffset,0,entry:Source:Length),0)
         _pendingEdit := BasicEditRequest{text,cursorOffset,afterError}
     END METHOD

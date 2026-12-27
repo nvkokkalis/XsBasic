@@ -4,7 +4,7 @@ XsBasic is an X# implementation targeting GW-BASIC 3.23 compatibility. The first
 
 ## Development status
 
-Runnable interpreter with CLI and native Windows Forms hosts. Direct arithmetic, numbered lines, variables, arrays, control flow, DATA/READ/RESTORE, LIST/NEW/RUN and ASCII program load/save have initial implementations. The native terminal supports standard text and graphics modes, logical screen-line editing, `EDIT`, function-key macros, `INKEY$`, `INPUT$`, `PRINT USING` and virtual printer output. Phase 2 graphics operations are implemented, and all 176 tests pass in Debug and Release. See [PLANS.md](PLANS.md) for current status and remaining compatibility work.
+Runnable interpreter with CLI and native Windows Forms hosts. Direct arithmetic, numbered lines, variables, arrays, control flow, DATA/READ/RESTORE and program editing have implemented handlers. The native terminal supports standard text and graphics modes, logical screen-line editing, function-key macros, `INKEY$`, `INPUT$`, `PRINT USING` and virtual printer output. Phase 2 graphics primitives and Phase 3 program formats and editing are implemented. Both hosts load and run ASCII, tokenized and protected BAS files, and all 217 tests pass in Debug and Release. See [PLANS.md](PLANS.md) for current status and remaining compatibility work.
 
 ## Prerequisites and development
 
@@ -25,12 +25,29 @@ After building the solution, open the desktop terminal or the CLI from the repos
 .\src\XsBasic.Cli\bin\Debug\net10.0\XsBasic.Cli.exe
 ```
 
-Enter BASIC commands or numbered program lines in the desktop window. Use arrow keys, Home, End, Insert, Delete and Backspace to edit logical screen lines. Enter submits the logical line under the cursor. `EDIT 100` edits a stored line, `KEY ON` displays the function-key shortcuts, and `KEY LIST` lists their definitions. Use Pause to suspend execution, Ctrl+Break or Ctrl+C to interrupt it, and SYSTEM to exit. You can also pass an ASCII BAS path when launching either executable. The desktop runs it and returns to the interactive prompt when the program finishes. The CLI runs the file and exits with a success or error status.
+Enter BASIC commands or numbered program lines in the desktop window. Use arrow keys, Home, End, Insert, Delete and Backspace to edit logical screen lines. Enter submits the logical line under the cursor. `EDIT 100` edits a stored line, `KEY ON` displays the function-key shortcuts, and `KEY LIST` lists their definitions. Use Pause to suspend execution, Ctrl+Break or Ctrl+C to interrupt it, and SYSTEM to exit. You can also pass an ASCII, tokenized or protected BAS path when launching either executable. The desktop runs it and returns to the interactive prompt when the program finishes. The CLI runs the file and exits with a success or error status.
 
 ```powershell
 .\src\XsBasic.Desktop\bin\Debug\net10.0-windows\XsBasic.Desktop.exe .\program.bas
 .\src\XsBasic.Cli\bin\Debug\net10.0\XsBasic.Cli.exe .\program.bas
 ```
+
+### Program files and editing
+
+`LOAD` and `RUN` recognize all three program formats automatically. `SAVE` writes the selected historical format, with a default `.BAS` extension for filenames without one.
+
+| Command | Behavior |
+|---|---|
+| `SAVE "DEMO"` | Tokenized program (`FF`) |
+| `SAVE "DEMO",A` | CP437 text program with DOS line endings |
+| `SAVE "DEMO",P` | Protected program (`FE`) |
+| `LOAD "DEMO"` | Replace the current program |
+| `LOAD "DEMO",R` or `RUN "DEMO",R` | Load and immediately execute |
+| `MERGE "DEMO"` | Overlay an ASCII program |
+| `LIST 10-100,"DEMO"` | Write the selected lines to an ASCII file |
+| `RENUM 100,,10` | Renumber the program and its line references |
+
+Use `AUTO 10,10` to enter consecutive numbered lines. An asterisk marks an existing line, which can be preserved by pressing Enter without adding text. Ctrl+C or Ctrl+Break exits automatic entry. `DELETE`, `EDIT .`, `LLIST`, `TRON` and `TROFF` provide program management and debugging. Loaded protected programs can run and be saved in protected format. Their source listing, source editing and unprotected saves are restricted.
 
 `LPRINT`, `LLIST` and `LPOS` use a virtual printer. Supply `--printer` to append the LPT1 CP437 output to an explicit spool file.
 
@@ -58,7 +75,7 @@ PAINT (320,175),2,10
 PALETTE 2,42
 ```
 
-Program formats/editing, array-backed sprites and palettes, guest video memory, keyboard event traps, data files and remaining historical compatibility details are tracked in the plan.
+Array-backed sprites and palettes, guest video memory, remaining language semantics, keyboard event traps, data files, CHAIN/COMMON, peripherals and authentic historical compatibility checks are tracked in the plan.
 
 ## Project layout
 

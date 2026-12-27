@@ -44,7 +44,9 @@ PUBLIC CLASS BasicParser
     END METHOD
     PUBLIC METHOD AtStatementEnd() AS LOGIC
         VAR token := Peek()
-        RETURN token == "" .OR. token == ":" .OR. token == "ELSE"
+        // CRUNCH inserts a hidden colon before an apostrophe remark. The
+        // canonical execution projection recognizes the same boundary.
+        RETURN token == "" .OR. token == ":" .OR. token == "ELSE" .OR. token == "'"
     END METHOD
     PUBLIC METHOD Take() AS STRING
         IF Position >= Tokens:Count

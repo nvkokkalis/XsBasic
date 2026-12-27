@@ -3,23 +3,6 @@ USING System.Threading
 NAMESPACE XsBasic.Core
 
 PUBLIC PARTIAL CLASS BasicSession
-    PRIVATE METHOD ReadProgramRange(parser AS BasicParser, low OUT INT, high OUT INT) AS VOID
-        low := 0
-        high := 65529
-        IF !AtEnd(parser) .AND. parser:Peek() != ","
-            IF !parser:Match("-")
-                low := ReadListingLineNumber(parser)
-                IF !parser:Match("-")
-                    high := low
-                ELSEIF !AtEnd(parser) .AND. parser:Peek() != ","
-                    high := ReadListingLineNumber(parser)
-                ENDIF
-            ELSEIF !AtEnd(parser) .AND. parser:Peek() != ","
-                high := ReadListingLineNumber(parser)
-            ENDIF
-        ENDIF
-    END METHOD
-
     PRIVATE METHOD ListProgram(parser AS BasicParser, printer AS LOGIC, cancellation AS CancellationToken) AS VOID
         ReadProgramRange(parser,OUT VAR low,OUT VAR high)
         IF !printer .AND. parser:Match(",")
@@ -50,7 +33,7 @@ PUBLIC PARTIAL CLASS BasicSession
             cancellation.ThrowIfCancellationRequested()
             IF entry:Number >= low .AND. entry:Number <= high
                 _program:LastLineNumber := entry:Number
-                device:WriteText(ListedLine(entry))
+                device:WriteText(entry:Listing)
                 device:NewLine()
             ENDIF
         NEXT

@@ -53,4 +53,24 @@ PUBLIC CLASS ProgramTokenTests
         Assert.Equal(23,error:Code)
         Assert.Null(program:GetLine(10))
     END METHOD
+
+    [Fact];
+    PUBLIC METHOD ApostropheRemarksTerminateStatementsInDirectAndStoredModes() AS VOID
+        USING VAR output := StringWriter{}
+        VAR session := BasicSession{output}
+        Assert.True(session:SubmitLine("PRINT 1 'direct remark",CancellationToken.None))
+        Assert.True(session:SubmitLine("10 A=2'stored remark",CancellationToken.None))
+        Assert.True(session:SubmitLine("20 PRINT A'another remark",CancellationToken.None))
+        Assert.True(session:SubmitLine("RUN",CancellationToken.None))
+        Assert.Equal(" 1 "+Environment.NewLine+" 2 "+Environment.NewLine,output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD OversizedLineReferencesAreSyntaxErrors() AS VOID
+        USING VAR output := StringWriter{}
+        VAR session := BasicSession{output}
+        Assert.False(session:SubmitLine("10 GOTO 99999999999",CancellationToken.None))
+        Assert.False(session:SubmitLine("RUN 99999999999",CancellationToken.None))
+        Assert.Equal("Syntax error"+Environment.NewLine+"Syntax error"+Environment.NewLine,output:ToString())
+    END METHOD
 END CLASS

@@ -120,6 +120,29 @@ PUBLIC CLASS ProgramEditingTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD FailedNumberedDeletionRetainsTheRequestedDot() AS VOID
+        // MAIN stores DOT before searching for the line to delete.
+        USING VAR output := StringWriter{}
+        VAR session := BasicSession{output}
+        Submit(session,"10 END")
+        Assert.False(session:SubmitLine("30",CancellationToken.None))
+        Submit(session,"LIST .")
+        Assert.False(session:SubmitLine("EDIT .",CancellationToken.None))
+        Assert.Equal("Undefined line number"+Environment.NewLine+"Undefined line number"+Environment.NewLine,output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD SyntaxErrorInLineZeroDoesNotEnterAutomaticEdit() AS VOID
+        // SCNEDT ERRED2 checks both direct mode and line zero.
+        USING VAR input := StringReader{e"0 LET A\nRUN\nSYSTEM\n"}
+        USING VAR output := StringWriter{}
+        VAR runner := BasicInteractiveRunner{BasicTextTerminal{input,output}}
+        runner:Run(NULL,CancellationToken.None)
+        Assert.Contains("Syntax error in 0",output:ToString())
+        Assert.DoesNotContain("LET A",output:ToString())
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD TraceReportsLineEntriesAndNotInLineReturnsOrLoopChecks() AS VOID
         USING VAR output := StringWriter{}
         VAR session := BasicSession{output}

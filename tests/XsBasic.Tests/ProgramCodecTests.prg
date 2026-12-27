@@ -93,6 +93,41 @@ PUBLIC CLASS ProgramCodecTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD ProtectedLongRecordMatchesTheReferenceCounterCycles() AS VOID
+        // PENCOD's two descending counters restart independently. This
+        // fixture crosses the combined 143-byte cycle in a literal remark.
+        VAR filename := TemporaryPath()
+        TRY
+            VAR program := BasicProgram{}
+            program:TryEdit("10 REM "+String{'X',150})
+            VAR expected := Convert.FromHexString("FE54A8BF54DC12F749316131CADA2FC7ED1ADFAB4EBB0CD45B6EC2CB6525FB665D6F3A741C438E6007C09C0D47D819FE08F8E146BDBE42BDA831206D1EE63C3CFB479FE1E75055FC8BD60791C6DEDE0915BFACB3386A6B01AC5DC6129DF55D68528D9C4E74D491DEF27B2DB8DDB4B01736BCA8713C329A944A002FD8DF4E5846B1D9976CB5E9A807AC3BAC9CA7182BB207DF0DFC234AF749316131CADAA70F65501A")
+            BasicProgramCodec.Save(program,filename,BasicProgramFormat.@@Protected)
+            Assert.Equal(expected,File.ReadAllBytes(filename))
+            VAR loaded := BasicProgramCodec.Load(filename)
+            BasicProgramCodec.Save(loaded,filename,BasicProgramFormat.@@Protected)
+            Assert.Equal(expected,File.ReadAllBytes(filename))
+        FINALLY
+            File.Delete(filename)
+        END TRY
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD BinaryStringMayContainTheDosEofCharacter() AS VOID
+        VAR filename := TemporaryPath()
+        TRY
+            // PRINT ASC("<1A>") with a relocated link. A byte inside a
+            // quoted literal is data even when it equals the EOF marker.
+            File.WriteAllBytes(filename,Convert.FromHexString("FF01000A009120FF9528221A22290000001A"))
+            USING VAR output := StringWriter{}
+            VAR session := BasicSession{output}
+            Assert.True(session:RunFile(filename,CancellationToken.None))
+            Assert.Equal(" 26 "+Environment.NewLine,output:ToString())
+        FINALLY
+            File.Delete(filename)
+        END TRY
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD ProtectedProgramRunsDataAndBranchesWithoutExposingSource() AS VOID
         VAR filename := TemporaryPath()
         TRY

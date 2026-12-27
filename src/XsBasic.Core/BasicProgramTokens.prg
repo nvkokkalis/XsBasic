@@ -21,6 +21,7 @@ INTERNAL SEALED CLASS BasicProgramTokens
         VAR changed := BYTE[]{Bytes:Length+1}
         Array.Copy(Bytes,changed,Bytes:Length)
         LOCAL inChain := FALSE AS LOGIC
+        LOCAL modified := FALSE AS LOGIC
         FOR VAR index := 0 UPTO Tokens:Count-1
             VAR token := Tokens[index]
             IF token:Kind == BasicTokenKind.Keyword .AND. token:Text == "CHAIN"
@@ -37,13 +38,16 @@ INTERNAL SEALED CLASS BasicProgramTokens
                 LOOP
             ENDIF
             IF numbers:TryGetValue(target,OUT VAR replacement)
-                changed[position] := (BYTE)(replacement & 255)
-                changed[position+1] := (BYTE)(replacement >> 8)
+                IF replacement != target
+                    changed[position] := (BYTE)(replacement & 255)
+                    changed[position+1] := (BYTE)(replacement >> 8)
+                    modified := TRUE
+                ENDIF
             ELSE
                 diagnostics:Add("Undefined line "+target:ToString(CultureInfo.InvariantCulture)+" in "+oldNumber:ToString(CultureInfo.InvariantCulture))
             ENDIF
         NEXT
-        RETURN Read(changed,0,OUT NULL)
+        RETURN IIF(modified,Read(changed,0,OUT NULL),SELF)
     END METHOD
 
     INTERNAL STATIC METHOD FromSource(source AS STRING) AS BasicProgramTokens
@@ -146,8 +150,8 @@ INTERNAL SEALED CLASS BasicProgramTokens
             bytes:Add(0x2E)
             RETURN
         ENDIF
-        IF lineReference .AND. Int32.TryParse(spelling,NumberStyles.None,CultureInfo.InvariantCulture,OUT VAR number)
-            IF number > 65529
+        IF lineReference .AND. spelling:All({ character => character >= '0' .AND. character <= '9' })
+            IF !Int32.TryParse(spelling,NumberStyles.None,CultureInfo.InvariantCulture,OUT VAR number) .OR. number > 65529
                 THROW BasicRuntimeException{2}
             ENDIF
             bytes:Add(0x0E)

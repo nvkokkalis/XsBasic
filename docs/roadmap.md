@@ -1,6 +1,6 @@
 # Compatibility coverage
 
-[GOALS.md](../GOALS.md) defines scope. [PLANS.md](../PLANS.md) is the implementation roadmap. The Phase 2 graphics increment runs through the CLI and native Windows Forms host, and all 176 tests pass in Debug and Release. Coverage of the overall milestone remains partial.
+[GOALS.md](../GOALS.md) defines scope. [PLANS.md](../PLANS.md) is the implementation roadmap. Phases 2 and 3 graphics primitives, program formats and editing run through the CLI and native Windows Forms host, and all 217 tests pass in Debug and Release. Coverage of the overall milestone remains partial.
 
 | Feature family | Required coverage | Status |
 |---|---|---|
@@ -28,21 +28,21 @@
 | Binary program files | Tokenized and protected LOAD/SAVE variants | FF/FE codecs, host file execution, all LOAD/RUN/SAVE variants and protection restrictions tested with independent byte fixtures. Exact numeric payloads, link reconstruction and malformed-file validation tested. |
 
 Inventory each statement/function form against the [reference index](references.md) during the relevant phase, including errors, configuration differences, original syntax and dialect-specific variants. Add test references and observed behavior as individual cases are verified. The table is a group-level starting inventory; verify completeness before milestone closure.
-## 2026-12-26 detailed audit
+## Detailed audit through Phase 3
 
-Compared the PC-BASIC reference's 124 statement and 67 function headings with IBMRES.ASM and current dispatch. Excluding four OEM-only statement entries and two machine-code statement entries, initial handlers cover 63 of 118 entries after the DRAW increment. The remaining 55 entries are missing. Excluding USR, 46 of 66 function entries have handlers and 20 are missing. The 172 standard word-token names match the reference inventory. Existing handlers still require form-level verification.
+Compared the PC-BASIC reference's 124 statement and 67 function headings with IBMRES.ASM and current dispatch. Excluding four OEM-only statement entries and two machine-code statement entries, initial handlers cover 68 of 118 entries after Phase 3, with 50 remaining. The five added statement entries are AUTO, DELETE, MERGE, RENUM and the combined TRON/TROFF entry. Excluding USR, 46 of 66 function entries have handlers and 20 are missing. The 172 standard word-token names and 10 symbolic tokens match the reference inventory. Existing handlers still require form-level verification.
 
 | Missing group | Statement entries or variants | Function entries |
 |---|---|---|
 | Terminal | KEY event definition/event switch and remaining file/device WIDTH forms | |
 | Graphics | PALETTE USING, graphical GET/PUT | |
-| Program editing | AUTO, CHAIN, COMMON, DELETE, MERGE, RENUM, TRON/TROFF | |
+| Program editing | CHAIN, COMMON | |
 | Data files | OPEN, CLOSE, RESET, FIELD, LSET, RSET, MID$ statement, file GET/PUT, INPUT#, LINE INPUT#, LOCK, UNLOCK | EOF, LOC, LOF |
 | DOS | FILES, CHDIR, MKDIR, RMDIR, NAME, KILL, ENVIRON, SHELL | ENVIRON$, ERDEV, ERDEV$, EXTERR |
 | Devices/events | BEEP, SOUND, PLAY statement/event switch, COM, IOCTL, MOTOR, PEN, STRIG switches, DATE$, TIME$, TIMER, ON event, communications GET/PUT | DATE$, TIME$, TIMER, PLAY, PEN, STICK, STRIG, IOCTL$ |
 | Memory | DEF SEG, POKE, BLOAD, BSAVE, OUT, WAIT | FRE, PEEK, INP, VARPTR, VARPTR$ |
 
-Protected and tokenized forms of LOAD/SAVE/RUN are now in scope. CALL/CALLS, DEF USR and USR machine execution remain deferred. NOISE, TERM, BEEP ON/OFF and SOUND ON/OFF are OEM-specific. Track each form with reference and test evidence as it is implemented.
+Protected and tokenized forms of LOAD/SAVE/RUN are implemented. CALL/CALLS, DEF USR and USR machine execution remain deferred. NOISE, TERM, BEEP ON/OFF and SOUND ON/OFF are OEM-specific. Track each form with reference and test evidence as it is implemented.
 
 ## Phase 2 verification and remaining graphics compatibility work
 
@@ -56,3 +56,16 @@ The following details require further authentic GW-BASIC 3.23 differential evide
 - Exact historical BIOS graphics-character recognition for ambiguous glyphs, CIRCLE extreme-radius and angle rounding, unusual preexisting PAINT tile boundaries and DOS paint-queue exhaustion, plus DRAW TA rounding and guest macro-stack limits.
 
 The original 1983 source and later Microsoft and PC-BASIC reference documents support the current fixtures. An authentic 3.23 executable is currently absent from the local reference collection. Keep discrepancies open until the relevant later phase verifies them.
+
+## Phase 3 verification and remaining program-format details
+
+The standard token catalog, canonical listing, binary integer and MBF payloads, and ASCII/FF/FE codecs have independent byte fixtures. The tests cover relocated binary links, exact low MBF bits, literal CP437 and embedded zero/EOF bytes, protected counter cycles and EOF variants, invalid structures, source restrictions, program transitions, renumbering and trace behavior. All 217 tests passed in Debug and Release (212 Core, 5 desktop presentation) with zero build warnings/errors. Both Release hosts ran all three formats with graphics pixel assertions and printer output. Native window smoke verified AUTO/Ctrl+Break, renumbering, editing, printer listing, protected SAVE/LOAD and SYSTEM. Physical console and redirected-input smoke verified AUTO entry and cancellation without saving the unfinished line.
+
+Remaining work and compatibility decisions:
+
+- Phase 4 will replace the default serialized link origin with the modeled guest program-memory layout and enforce guest memory limits. Apply protected-program restrictions to the applicable guest-memory and machine-code forms as those interfaces are implemented.
+- Phase 5 retains lexical and numeric edge cases, including whitespace within numeric literals and line numbers, reserved-word boundary quirks, exact historical line-buffer boundaries and MBF rounding/formatting. Binary saves retain their exact numeric payloads even when canonical ASCII listings round them.
+- Phase 6 will connect the LOAD/RUN `,R` transition to actual open data-file preservation, implement CHAIN/COMMON and complete DOS path, drive and device behavior. The current program-file commands operate on host paths and the modeled screen/printer destinations.
+- Imports validate the complete program before replacing or merging it. This deliberately preserves the current program across a malformed import, including when historical ASCII LOAD/MERGE would have applied some lines before reporting an error. Saves serialize fully before replacing the destination.
+- The binary reader reconstructs nonzero line links, accepts the documented protected EOF conventions and rejects invalid stored records, internal pointer tokens and line numbers above 65529. Authentic fixtures for unusual trailing padding, hidden high-numbered records and alternative memory origins remain compatibility-closure work.
+- Reference-derived RENUM relocates retained execution addresses and leaves numeric data, comments and external CHAIN targets intact. Exact suspended execution, dot, error-trap and protected metadata corner cases, AUTO boundary behavior, trace entry timing and remaining screen-editor differences require authentic 3.23 comparison in Phase 8.

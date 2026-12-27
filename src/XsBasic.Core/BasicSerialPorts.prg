@@ -117,10 +117,6 @@ INTERNAL SEALED CLASS BasicSerialConnection IMPLEMENTS IBasicCharacterDevice
     END METHOD
 
     INTERNAL METHOD WriteFormattedByte(character AS BYTE, cancellation AS CancellationToken) AS VOID
-        IF Settings:RawOutput
-            WriteByte(character,cancellation)
-            RETURN
-        ENDIF
         IF character != 10 .OR. !_lastWasCr
             WriteByte(character,cancellation)
         ENDIF

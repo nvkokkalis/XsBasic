@@ -41,6 +41,8 @@ For files and DOS services, inspect MSDOSU, GIO86 OPEN/GETPTR/CLSALL, GIODSK DSK
 
 The second-pass file-header audit uses the Microsoft User's Guide Table 7, with offsets relative to VARPTR(#n), alongside MSDOSU and GIODSK NXTOPD/PGSUB1. The published append mode and logical CURLOC differ from the earlier assembly. KYBOPN establishes default/random KYBD: conversion to input; GIOCOM COMRND GETLOP establishes raw record transfer despite ASCII EOF carry. [Searchable Table 7](https://anyflip.com/mrpjd/gwod/basic/301-334)
 
+For binary device transfers, GIO86 BSAVE/BLOAD/SCDBIN/INPBLK/FSTLOD supplies the file encoding, exact FD block length and binary program capacity. GIOLPT LPTSOT selects raw binary output. GIOCOM COMSIN/COMEOF/COMCLS uses the file encoding, while COMSOT also requires the explicit BIN setting for raw output.
+
 For console redirection and editing, consult the later Microsoft User's Guide chapter 2.3, GIO86 UPDPOS, GIOKYB, SCNEDT INLRET/EDIT/ERREDT and SCNDRV. The later guide describes DOS stream termination and diagnostics, and the local PC-BASIC LOCATE and SCREEN entries describe cursor shape and page clearing. [Microsoft chapter 2](https://gw-basic.netlify.app/files/tuts/gw-man/chapter%202) · [Microsoft LOCATE](https://gw-basic.netlify.app/files/tuts/gw-man/locate) · [Microsoft WIDTH](https://gw-basic.netlify.app/files/tuts/gw-man/width) · [Microsoft KB 26088](https://jeffpar.github.io/kbarchive/kb/026/Q26088/)
 
 The original GWSTS SHELL and ENVIRON labels are dispatch stubs in the 1983 source. The local PC-BASIC SHELL reference describes the optional command string, explicit shell configuration and shared console I/O. Use the later Microsoft reference for DOS error and return behavior.

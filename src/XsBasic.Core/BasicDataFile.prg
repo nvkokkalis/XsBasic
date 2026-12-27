@@ -25,6 +25,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable, IBasicOutput
     INTERNAL PROPERTY SectorAddress AS INT => _header:SectorAddress
     INTERNAL PROPERTY RecordAddress AS INT => _header:RecordAddress
     INTERNAL PROPERTY Bytes AS BYTE[] => _header:Bytes
+    PRIVATE PROPERTY BinaryEncoding AS LOGIC => _header:ReadByte(BasicFileByteField.FileEncoding) == 1
 
     INTERNAL CONSTRUCTOR(memory AS BasicDataSegment, number AS INT, spec AS BasicFileSpec, mode AS BasicFileMode, requestedAccess AS FileAccess, recordLength AS INT, disk AS BasicDiskHandle?, terminal AS BasicTextTerminal, printers AS BasicPrinters, errors AS BasicDosErrors, characterDevice := NULL AS IBasicCharacterDevice?, serialConnection := NULL AS BasicSerialConnection?)
         _header := BasicFileControlBlock{memory,number}
@@ -93,14 +94,32 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable, IBasicOutput
         _header:SetByte(BasicFileByteField.OriginalCount,_sectorCount)
     END METHOD
 
-    INTERNAL METHOD ReadProgramBytes(cancellation AS CancellationToken) AS BYTE[]
+    INTERNAL METHOD MarkBinary() AS VOID
+        _header:SetByte(BasicFileByteField.FileEncoding,1)
+    END METHOD
+
+    INTERNAL METHOD ReadProgramBytes(maximumBinaryBytes AS INT, cancellation AS CancellationToken) AS BYTE[]
         _errors:Begin(Spec)
         IF _disk == NULL
+            VAR first := ReadByte(cancellation,FALSE)
+            IF first < 0
+                RETURN Array.Empty<BYTE>()
+            ENDIF
+            VAR binaryProgram := first == 0xFF .OR. first == 0xFE
+            IF binaryProgram
+                // GIO86 FSTLOD sets F_CODE after the program marker. A
+                // Ctrl+Z within the record data is an ordinary byte.
+                MarkBinary()
+            ENDIF
             VAR content := List<BYTE>{}
+            content:Add((BYTE)first)
             DO WHILE TRUE
                 VAR character := ReadByte(cancellation,FALSE)
                 IF character < 0
                     RETURN content:ToArray()
+                ENDIF
+                IF binaryProgram .AND. content:Count >= maximumBinaryBytes
+                    THROW BasicRuntimeException{7}
                 ENDIF
                 content:Add((BYTE)character)
             ENDDO
@@ -113,18 +132,27 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable, IBasicOutput
         IF count != result:Length
             Array.Resize<BYTE>(REF result,count)
         ENDIF
+        IF count > 0 .AND. (result[0] == 0xFF .OR. result[0] == 0xFE)
+            MarkBinary()
+        ENDIF
         _errors:Clear()
         RETURN result
     END METHOD
 
-    INTERNAL METHOD WriteProgramBytes(content AS BYTE[], cancellation AS CancellationToken) AS VOID
+    INTERNAL METHOD WriteProgramBytes(content AS BYTE[], binary AS LOGIC, cancellation AS CancellationToken) AS VOID
+        RequireWrite()
+        IF binary
+            MarkBinary()
+        ENDIF
         VAR count := content:Length
+        // The disk codec ends with a DOS EOF byte. Device close routines
+        // supply their own terminator only when applicable.
         IF count > 0 .AND. content[count-1] == 26
             count--
         ENDIF
         FOR VAR index := 0 UPTO count-1
             cancellation.ThrowIfCancellationRequested()
-            WriteByte(content[index],cancellation)
+            WriteSequentialByte(content[index],cancellation)
         NEXT
     END METHOD
 
@@ -141,7 +169,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable, IBasicOutput
                 _disk:SetLength(_position)
                 UpdateSize()
                 _errors:Clear()
-            ELSEIF _serial != NULL .AND. !_serial:Settings:Binary .AND. Mode != BasicFileMode.@@Input .AND. ((INT)GrantedAccess & (INT)FileAccess.Write) != 0
+            ELSEIF _serial != NULL .AND. !BinaryEncoding .AND. Mode != BasicFileMode.@@Input .AND. ((INT)GrantedAccess & (INT)FileAccess.Write) != 0
                 _serial:WriteByte(26,CancellationToken.None)
                 _errors:Clear()
             ENDIF

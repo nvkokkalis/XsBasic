@@ -54,6 +54,10 @@ The sound and independent arithmetic increment passed all 668 Debug tests (648 C
 
 Phase 9 is complete. Debug and Release build with zero warnings/errors and all 668 tests pass in each configuration (648 Core and 20 desktop presentation). All 124 statement and 67 function heading identifiers match the local reference, including 118 standard statement and 66 standard function entries. The inventory contains 339 standard form groups with 177 verified, 128 modeled and 34 awaiting-reference dispositions, plus eight deferred groups. The acceptance runner passed 168 actual program runs, including the Phase 9 file/device/video/sound fixture in all three formats and both hosts, raw CP437 pipes, forced host exit with file closure and normal interactive script EOF. Release native input/cursor and event interaction and attached CLI editing/continuation passed.
 
+Phase 10 addresses the third manual audit. The Release baseline still passes all 668 tests. Interpreter probes identified binary program and memory-image transfer errors, named screen width handling, guest-injected key traps, suspended PEN/STRIG event reads and BIOS data/register discrepancies. Complete the independently testable increments below, starting with binary transfers.
+
+The Phase 10 binary-transfer increment passes all 677 Debug tests (657 Core and 20 desktop), with zero build warnings/errors. An actual Debug CLI run loaded the declared FD payload including Ctrl+Z, ignored trailing bytes and produced exact binary printer bytes. Narrow screen-file output is next.
+
 **Next action** — Maintain the reference-tested milestone. When an authentic GW-BASIC 3.23 executable or original hardware becomes available, perform the targeted comparisons in [docs/authentic-comparison.md](docs/authentic-comparison.md), focusing on the 34 remaining reference-dependent form groups and modeled host/device details. Incorporate newly established behavior in tested, individually committed increments.
 
 ## Implementation phases
@@ -166,6 +170,14 @@ Each standard entry in [the form inventory](docs/compatibility-forms.json) recor
 
 Keep the native Windows window as the complete interactive text/graphics terminal. The CLI supports host-script execution and physical-console line editing. The 1989 manual, earlier Microsoft assembly and local PC-BASIC documentation establish the current corrections. Record any remaining conflict or timing uncertainty for later authentic comparison.
 
+### Phase 10 — Device, event and BIOS compatibility corrections
+
+- [x] Use the guest file encoding for binary program and memory-image transfers. Preserve raw FF/FE/FD bytes for printer and finite character-device transfers, distinguish serial BIN from formatted output, and read BLOAD's declared payload without requiring a following EOF.
+- [ ] Apply GIOSCN's narrow SCRN: width and CR/LF processing to individual screen bytes, including control characters.
+- [ ] Observe guest-injected BIOS keyboard words before macro expansion and event dispatch. Consume suspended PEN/STRIG requests through the corresponding read functions.
+- [ ] Provide writable BIOS configuration and video-data shadows, initialize the conventional-memory size, and use the IBM CGA mode-set register values. Keep adapter state and BIOS bookkeeping consistent through modeled BASIC operations.
+- [ ] Extend the acceptance fixture and reference inventory, verify both hosts and all three BAS formats in Debug and Release, and record remaining authentic comparison questions.
+
 ## Architecture improvement throughout
 
 Keep the language core independent of host I/O. Use cohesive components with explicit responsibilities, typed data, central keyword and error handling, and isolated arithmetic, file, terminal and device services. Prefer straightforward code and meaningful abstractions. Review duplication, coupling, testability and component boundaries after each substantial feature group. Refactor under regression tests and update [architecture](docs/architecture.md) as necessary.
@@ -183,6 +195,8 @@ For each independently testable implementation step:
 Keep failing or incomplete steps open with the observed blocker and next action. Record completed work and verification commands below.
 
 ## Progress and decisions
+
+- 2026-12-27 — Phase 10 binary-transfer increment (677 Debug tests passed, zero build warnings/errors). Reviewed GIO86 BSAVE/BLOAD/INPBLK/FSTLOD/SCDBIN, GIODSK DSKSIN, GIOLPT LPTSOT, GIOCOM COMSIN/COMEOF/COMCLS/COMSOT and GIOKYB KYBSIN. Slot zero marks binary transfers in the guest file code. BLOAD validates the header and reads exactly the payload before writing guest memory. Finite FF/FE device streams retain embedded Ctrl+Z with a workspace bound and cancellable reads. LPT raw writes preserve the spool bytes and column, and serial formatting observes the explicit BIN option and binary close-time behavior. Tests verify both binary encodings, malformed and empty FD blocks, live serial completion, cancellation and slot reuse. An actual CLI run verified 65,26,66 from the FD fixture with trailing data and exact FD printer bytes. Continuous binary communications program framing remains an authentic comparison question.
 
 - 2026-12-27 — Phase 9 integrated acceptance complete (668 tests passed in Debug and Release, zero build warnings/errors). The X# review scanner inspected 42 changed X# files with no automated findings. The acceptance runner now compares exact statement and function heading identifiers with the local HTML when available, verifies raw CP437 output and exit behavior, and runs Phase9Corrections.bas in both hosts and all BAS formats. All 84 actual interpreter runs per configuration passed, with exact printer/data bytes and the expanded CGA and EGA graphics checks. A Release native-window smoke verified graphics LINE INPUT with POS(0)=10 and SCREEN(1,5)=72, STOP/CONT, F1 and configured Ctrl+Break traps, and SYSTEM with exact spool output. The Release attached CLI verified prefilled EDIT, LINE INPUT with POS(0)=7 and SCREEN(1,2)=72, STOP/CONT and SYSTEM. Final review also uses the wide-character attached console writer for ordinary physical output and preserves forced snapshot publication before redirected command reads. Updated GOALS.md, README, architecture, references, inventory and the authentic comparison backlog. The reference-based milestone is complete with the available source/manual evidence. Authentic DOS/device and last-bit comparisons remain tracked.
 

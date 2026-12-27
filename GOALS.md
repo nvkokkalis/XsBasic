@@ -33,7 +33,11 @@ Phase 9 corrected independent CP437 standard redirection and exhausted-host-inpu
 
 ### Milestone status
 
-The reference-based acceptance criteria are met through Phase 9. All planned implementation steps and their regressions are complete. The [acceptance runner](tests/Verify-Compatibility.ps1) passed 168 actual interpreter runs in Debug and Release, covering both hosts, all three BAS formats, both math modes, all eight video profile and memory-capacity configurations, exact printer and data-file bytes, redirected CP437 input/output and forced host exit. Additional Release interaction checks passed native graphics-mode LINE INPUT with POS and SCREEN queries, STOP/CONT, configured F1 and Ctrl+Break traps, and attached-console program entry, prefilled EDIT, input and continuation.
+The reference-based acceptance criteria were met through Phase 9. The [acceptance runner](tests/Verify-Compatibility.ps1) passed 168 actual interpreter runs in Debug and Release, covering both hosts, all three BAS formats, both math modes, all eight video profile and memory-capacity configurations, exact printer and data-file bytes, redirected CP437 input/output and forced host exit. Additional Release interaction checks passed native graphics-mode LINE INPUT with POS and SCREEN queries, STOP/CONT, configured F1 and Ctrl+Break traps, and attached-console program entry, prefilled EDIT, input and continuation.
+
+The third audit identified additional reference-based corrections in binary device transfers, screen file output, event input and BIOS data. Phase 10 in [PLANS.md](PLANS.md) defines the remaining implementation and acceptance steps. The existing standard language and hardware-model scope continues to define the milestone.
+
+The binary-transfer increment is complete, with 677 Debug tests and an exact-byte CLI smoke test. BLOAD now consumes the declared FD payload, and binary program/device output uses the documented file encoding and device formatting rules.
 
 Exact historical behavior still requires comparison with an authentic GW-BASIC 3.23 executable and the relevant DOS and hardware configurations. The [coverage roadmap](docs/roadmap.md), [form inventory](docs/compatibility-forms.json) and [authentic comparison backlog](docs/authentic-comparison.md) document the tested behavior, known limits and future reproduction cases. Continue maintaining the implementation and compatibility evidence through [PLANS.md](PLANS.md).
 

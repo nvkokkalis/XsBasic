@@ -18,6 +18,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
 
     PRIVATE PROPERTY IsPrinter AS LOGIC => Spec:Device >= BasicFileDevice.Printer1 .AND. Spec:Device <= BasicFileDevice.Printer3
     INTERNAL PROPERTY IsSerial AS LOGIC => _serial != NULL
+    PRIVATE PROPERTY IsRawSerialOutput AS LOGIC => IsSerial .AND. _serial:Settings:RawOutput .AND. BinaryEncoding
     PRIVATE PROPERTY Printer AS BasicPrinterSpool => _printers:GetPort((INT)Spec:Device-(INT)BasicFileDevice.Printer1+1)
     PUBLIC PROPERTY Width AS INT => IIF(_header:ReadByte(BasicFileByteField.Width) == 0,255,_header:ReadByte(BasicFileByteField.Width))
     PUBLIC PROPERTY Column AS INT
@@ -68,11 +69,15 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
         RequireWrite()
         FOREACH character AS BYTE IN BasicText.Encode(text)
             cancellation.ThrowIfCancellationRequested()
-            IF !IsPrinter .AND. (!IsSerial .OR. !_serial:Settings:RawOutput) .AND. character >= 32 .AND. Width != 255 .AND. Column >= Width
-                NewLine(cancellation)
-            ENDIF
-            WriteByte(character,cancellation)
+            WriteSequentialByte(character,cancellation)
         NEXT
+    END METHOD
+
+    PRIVATE METHOD WriteSequentialByte(character AS BYTE, cancellation AS CancellationToken) AS VOID
+        IF !IsPrinter .AND. !IsRawSerialOutput .AND. character >= 32 .AND. Width != 255 .AND. Column >= Width
+            NewLine(cancellation)
+        ENDIF
+        WriteByte(character,cancellation)
     END METHOD
 
     PUBLIC METHOD NewLine() AS VOID
@@ -104,7 +109,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
         CASE BasicFileDevice.Printer1
         CASE BasicFileDevice.Printer2
         CASE BasicFileDevice.Printer3
-            Printer:WriteFileByte(character,Width,Spec:DeviceOptions == "BIN",Mode == BasicFileMode.Random .AND. Width == 255)
+            Printer:WriteFileByte(character,Width,BinaryEncoding,Mode == BasicFileMode.Random .AND. Width == 255)
         CASE BasicFileDevice.CustomDevice
             IF Mode == BasicFileMode.Random
                 Bytes[RecordAddress+NextRecordByte()] := character
@@ -114,7 +119,13 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
             ENDIF
         CASE BasicFileDevice.Serial1
         CASE BasicFileDevice.Serial2
-            _serial:WriteFormattedByte(character,cancellation)
+            // COMSOT requires explicit BIN as well as a binary file code
+            // to bypass the formatted serial output routine.
+            IF IsRawSerialOutput
+                _serial:WriteByte(character,cancellation)
+            ELSE
+                _serial:WriteFormattedByte(character,cancellation)
+            ENDIF
             _errors:Clear()
         OTHERWISE
             THROW BasicRuntimeException{54}
@@ -262,7 +273,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
         ELSE
             character := ReadDiskByte()
         ENDIF
-        IF (character == 26 .AND. (!IsSerial .OR. !_serial:Settings:Binary)) .OR. character < 0
+        IF (character == 26 .AND. (!BinaryEncoding .OR. Spec:Device == BasicFileDevice.Keyboard)) .OR. character < 0
             _logicalEof := TRUE
             _header:SetSectorCounts(0,0)
             RETURN -1
@@ -299,7 +310,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
     INTERNAL METHOD AtEof(cancellation AS CancellationToken) AS LOGIC
         IF IsSerial
             RequireRead()
-            IF _serial:Settings:Binary
+            IF BinaryEncoding
                 RETURN Location() == 0
             ENDIF
         ENDIF

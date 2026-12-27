@@ -144,7 +144,7 @@ PUBLIC PARTIAL CLASS BasicSession
             _stopped := TRUE
         ELSE
             VAR content := BasicProgramCodec.EncodeBinary(_program,format,_variables:Memory:ProgramOrigin)
-            _runtime:Files:WriteProgram(ProgramSpec(filename,BasicFileMode.Output),content,cancellation)
+            _runtime:Files:WriteProgram(ProgramSpec(filename,BasicFileMode.Output),content,TRUE,cancellation)
         ENDIF
     END METHOD
 

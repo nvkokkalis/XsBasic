@@ -22,7 +22,7 @@ PUBLIC PARTIAL CLASS BasicSession
         VAR spec := ProgramSpec(filename,BasicFileMode.Output)
         IF spec:Device == BasicFileDevice.Disk
             VAR content := BasicProgramCodec.EncodeListing(_program,low,high,cancellation,OUT VAR last)
-            _runtime:Files:WriteProgram(spec,content,cancellation)
+            _runtime:Files:WriteProgram(spec,content,FALSE,cancellation)
             _program:LastLineNumber := last
         ELSE
             _runtime:Files:WriteDevice(spec,{ device => WriteListing(BasicFileOutput{(BasicDataFile)device,cancellation},low,high,cancellation) })

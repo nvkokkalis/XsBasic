@@ -154,16 +154,31 @@ INTERNAL SEALED CLASS BasicFileTable
     INTERNAL METHOD ReadProgram(spec AS BasicFileSpec, cancellation AS CancellationToken) AS BYTE[]
         OpenSlot(0,spec,BasicFileMode.@@Input,FileAccess.Read,BasicFileSharing.Compatibility,128)
         TRY
-            RETURN _slots[0]:ReadProgramBytes(cancellation)
+            // The on-wire protected form can have two EOF bytes beyond
+            // the stored program image. Bound non-disk binary loading by
+            // the same workspace ceiling used to install the image.
+            VAR maximumBinaryBytes := _memory:StringCeiling-_memory:ProgramOrigin+2
+            RETURN _slots[0]:ReadProgramBytes(maximumBinaryBytes,cancellation)
         FINALLY
             CloseSlot(0)
         END TRY
     END METHOD
 
-    INTERNAL METHOD WriteProgram(spec AS BasicFileSpec, content AS BYTE[], cancellation AS CancellationToken) AS VOID
+    INTERNAL METHOD ReadMemoryImage(spec AS BasicFileSpec, cancellation AS CancellationToken) AS BasicMemoryImage
+        OpenSlot(0,spec,BasicFileMode.@@Input,FileAccess.Read,BasicFileSharing.Compatibility,128)
+        TRY
+            VAR dataFile := _slots[0]
+            dataFile:MarkBinary()
+            RETURN BasicMemoryImage.Load({ => dataFile:ReadByte(cancellation,FALSE) })
+        FINALLY
+            CloseSlot(0)
+        END TRY
+    END METHOD
+
+    INTERNAL METHOD WriteProgram(spec AS BasicFileSpec, content AS BYTE[], binary AS LOGIC, cancellation AS CancellationToken) AS VOID
         cancellation.ThrowIfCancellationRequested()
         IF spec:Device != BasicFileDevice.Disk
-            WriteDevice(spec,{ device => ((BasicDataFile)device):WriteProgramBytes(content,cancellation) })
+            WriteDevice(spec,{ device => ((BasicDataFile)device):WriteProgramBytes(content,binary,cancellation) })
             RETURN
         ENDIF
         IF _slots[0] != NULL
@@ -172,6 +187,9 @@ INTERNAL SEALED CLASS BasicFileTable
         _errors:Begin(spec)
         _slots[0] := BasicDataFile{_memory,0,spec,BasicFileMode.Output,FileAccess.Write,128,NULL,_terminal,_printers,_errors}
         TRY
+            IF binary
+                _slots[0]:MarkBinary()
+            ENDIF
             BasicDiskHandle.WriteProgram(spec:HostPath,content)
             _errors:Clear()
         FINALLY

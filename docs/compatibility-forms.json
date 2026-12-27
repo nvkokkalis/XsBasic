@@ -1803,11 +1803,13 @@
           "status": "modeled",
           "tests": [
             "XsBasic.Tests.GuestMemoryTests.MemoryImagesHaveExactHeaderAndUseSegmentOverrideRules",
-            "XsBasic.Tests.GuestMemoryTests.SpriteDiskImageCanBeRestoredIntoAnotherNumericArrayType"
+            "XsBasic.Tests.GuestMemoryTests.SpriteDiskImageCanBeRestoredIntoAnotherNumericArrayType",
+            "XsBasic.Tests.ProgramDeviceTransferTests.MemoryImageDeviceReadStopsAtDeclaredLength",
+            "XsBasic.Tests.ProgramDeviceTransferTests.LiveSerialMemoryImageNeedsNoTransportEof"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #BLOAD",
-            "GIODSK binary memory images"
+            "GIO86.ASM BLOAD/SCDBIN/INP16/INPBLK read exactly the declared FD block"
           ]
         }
       ]
@@ -1823,11 +1825,13 @@
           "syntax": "BSAVE file_spec, offset, length",
           "status": "modeled",
           "tests": [
-            "XsBasic.Tests.GuestMemoryTests.MemoryImagesHaveExactHeaderAndUseSegmentOverrideRules"
+            "XsBasic.Tests.GuestMemoryTests.MemoryImagesHaveExactHeaderAndUseSegmentOverrideRules",
+            "XsBasic.Tests.ProgramDeviceTransferTests.BinaryProgramSavesLeavePrinterBytesUnformatted",
+            "XsBasic.Tests.ProgramDeviceTransferTests.SerialBinarySaveUsesTheExplicitBinOutputOption"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #BSAVE",
-            "GIODSK binary memory images"
+            "GIO86.ASM BSAVE/SCDBIN/OUTBLK and GIOLPT.ASM LPTSOT, GIOCOM.ASM COMSOT/COMCLS"
           ]
         }
       ]
@@ -3645,11 +3649,14 @@
             "XsBasic.Tests.ProgramCommandTests.SaveLoadAndRunFormsUseAllProgramFormats",
             "XsBasic.Tests.ProgramCommandTests.FileCommandErrorsUseBasicNumbersAndValidateOptionsFirst",
             "XsBasic.Tests.ProgramCodecTests.MixedModernLineEndingsRetainNumberedDeletesAndColonStatements",
-            "XsBasic.Tests.ProgramCommandTests.MergeReplaysEditsAndFailedImportsPreserveTheProgram"
+            "XsBasic.Tests.ProgramCommandTests.MergeReplaysEditsAndFailedImportsPreserveTheProgram",
+            "XsBasic.Tests.ProgramDeviceTransferTests.BinaryProgramsReadThroughEmbeddedControlZOnFiniteDevices",
+            "XsBasic.Tests.ProgramDeviceTransferTests.BinaryDeviceInputIsBoundedByTheProgramWorkspace",
+            "XsBasic.Tests.ProgramDeviceTransferTests.CancelledContinuousBinaryProgramInputReleasesSlotZero"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LOAD",
-            "DSKCOM LOAD/MERGE and GIO86 PRGFIL"
+            "DSKCOM LOAD/MERGE and GIO86 PRGFIL/FSTLOD/SCDBIN, GIOCOM COMSIN"
           ]
         },
         {
@@ -3659,15 +3666,16 @@
             "XsBasic.Tests.ProgramCommandTests.SaveLoadAndRunFormsUseAllProgramFormats",
             "XsBasic.Tests.ProgramCommandTests.FileCommandErrorsUseBasicNumbersAndValidateOptionsFirst",
             "XsBasic.Tests.ProgramCodecTests.MixedModernLineEndingsRetainNumberedDeletesAndColonStatements",
-            "XsBasic.Tests.ProgramCommandTests.MergeReplaysEditsAndFailedImportsPreserveTheProgram"
+            "XsBasic.Tests.ProgramCommandTests.MergeReplaysEditsAndFailedImportsPreserveTheProgram",
+            "XsBasic.Tests.ProgramDeviceTransferTests.BinaryProgramsReadThroughEmbeddedControlZOnFiniteDevices"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LOAD",
-            "DSKCOM LOAD/MERGE and GIO86 PRGFIL"
+            "DSKCOM LOAD/MERGE and GIO86 PRGFIL/FSTLOD/SCDBIN, GIOCOM COMSIN"
           ]
         }
       ],
-      "note": "Modern LF and independently numbered mixed-ending ASCII accepted. Malformed imports preserve the current program through transactional validation."
+      "note": "Modern LF and independently numbered mixed-ending ASCII accepted. Malformed imports preserve the current program through transactional validation. Finite binary device streams retain embedded Ctrl+Z bytes. Continuous communications program framing requires authentic comparison."
     },
     {
       "kind": "statement",
@@ -5245,11 +5253,12 @@
             "XsBasic.Tests.ProgramCommandTests.ProtectedCommandSavesPreserveBothProtectionAndDestination",
             "XsBasic.Tests.ProgramCodecTests.TokenizedFileMatchesReferenceBytes",
             "XsBasic.Tests.ProgramCodecTests.ProtectedFixtureAndHistoricalEofVariants",
-            "XsBasic.Tests.ProgramCodecTests.ProtectedLongRecordMatchesTheReferenceCounterCycles"
+            "XsBasic.Tests.ProgramCodecTests.ProtectedLongRecordMatchesTheReferenceCounterCycles",
+            "XsBasic.Tests.ProgramDeviceTransferTests.BinaryProgramSavesLeavePrinterBytesUnformatted"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #SAVE",
-            "DSKCOM SAVE and GIODSK PENCOD/PROSAV"
+            "DSKCOM SAVE and GIODSK PENCOD/PROSAV, GIO86 BINSAV/SCDBIN and GIOLPT LPTSOT"
           ]
         },
         {
@@ -5275,11 +5284,12 @@
             "XsBasic.Tests.ProgramCommandTests.ProtectedCommandSavesPreserveBothProtectionAndDestination",
             "XsBasic.Tests.ProgramCodecTests.TokenizedFileMatchesReferenceBytes",
             "XsBasic.Tests.ProgramCodecTests.ProtectedFixtureAndHistoricalEofVariants",
-            "XsBasic.Tests.ProgramCodecTests.ProtectedLongRecordMatchesTheReferenceCounterCycles"
+            "XsBasic.Tests.ProgramCodecTests.ProtectedLongRecordMatchesTheReferenceCounterCycles",
+            "XsBasic.Tests.ProgramDeviceTransferTests.BinaryProgramSavesLeavePrinterBytesUnformatted"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #SAVE",
-            "DSKCOM SAVE and GIODSK PENCOD/PROSAV"
+            "DSKCOM SAVE and GIODSK PENCOD/PROSAV, GIO86 SCDBIN and GIOLPT LPTSOT"
           ]
         }
       ]

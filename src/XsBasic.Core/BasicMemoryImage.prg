@@ -16,26 +16,39 @@ INTERNAL SEALED CLASS BasicMemoryImage
     END CONSTRUCTOR
 
     PUBLIC STATIC METHOD Load(filename AS STRING) AS BasicMemoryImage
-        RETURN Load(File.ReadAllBytes(filename))
+        USING VAR source := File.OpenRead(filename)
+        RETURN Load({ => source:ReadByte() })
     END METHOD
 
     INTERNAL STATIC METHOD Load(bytes AS BYTE[]) AS BasicMemoryImage
-        IF bytes:Length < 7 .OR. bytes[0] != 0xFD
+        USING VAR source := MemoryStream{bytes,FALSE}
+        RETURN Load({ => source:ReadByte() })
+    END METHOD
+
+    INTERNAL STATIC METHOD Load(readByte AS Func<INT>) AS BasicMemoryImage
+        // GIO86 BLOAD/INPBLK read exactly the three header words and
+        // declared block. A complete image needs no following EOF read.
+        VAR header := BYTE[]{7}
+        header[0] := ReadRequiredByte(readByte)
+        IF header[0] != 0xFD
             THROW BasicRuntimeException{54}
         ENDIF
-        VAR count := BasicValueBytes.ReadWord(bytes,5)
-        VAR endOfData := 7+count
-        IF endOfData > bytes:Length
-            THROW BasicRuntimeException{54}
-        ENDIF
-        FOR VAR index := endOfData UPTO bytes:Length-1
-            IF bytes[index] != 0x1A
-                THROW BasicRuntimeException{54}
-            ENDIF
+        FOR VAR index := 1 UPTO header:Length-1
+            header[index] := ReadRequiredByte(readByte)
         NEXT
-        VAR payload := BYTE[]{count}
-        Array.Copy(bytes,7,payload,0,count)
-        RETURN BasicMemoryImage{BasicValueBytes.ReadWord(bytes,1),BasicValueBytes.ReadWord(bytes,3),payload}
+        VAR payload := BYTE[]{BasicValueBytes.ReadWord(header,5)}
+        FOR VAR index := 0 UPTO payload:Length-1
+            payload[index] := ReadRequiredByte(readByte)
+        NEXT
+        RETURN BasicMemoryImage{BasicValueBytes.ReadWord(header,1),BasicValueBytes.ReadWord(header,3),payload}
+    END METHOD
+
+    PRIVATE STATIC METHOD ReadRequiredByte(readByte AS Func<INT>) AS BYTE
+        VAR character := readByte:Invoke()
+        IF character < 0
+            THROW BasicRuntimeException{54}
+        ENDIF
+        RETURN (BYTE)character
     END METHOD
 
     PUBLIC STATIC METHOD Save(filename AS STRING, segmentValue AS INT, offset AS INT, payload AS BYTE[]) AS VOID

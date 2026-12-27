@@ -61,9 +61,13 @@ PUBLIC CLASS GuestMemoryTests
             Assert.True(session:SubmitLine("POKE -1,0:POKE 0,0:DEF SEG=&H4000:BLOAD "+quoted+",5:IF PEEK(5)<>26 OR PEEK(6)<>123 THEN ERROR 5",cancel))
             Assert.True(session:SubmitLine("BLOAD "+quoted+":IF PEEK(5)<>26 THEN ERROR 5",cancel))
             Assert.True(session:SubmitLine("DEF SEG=&H3000:IF PEEK(-1)<>26 OR PEEK(0)<>123 THEN ERROR 5",cancel))
+            // GIO86 INPBLK consumes the declared block and ignores any
+            // remaining bytes, including ordinary data after the payload.
+            File.WriteAllBytes(filename,<BYTE>{0xFD,0,0x30,0,0,3,0,65,26,66,99,100})
+            Assert.True(session:SubmitLine("BLOAD "+quoted+":IF PEEK(0)<>65 OR PEEK(1)<>26 OR PEEK(2)<>66 THEN ERROR 5",cancel))
             File.WriteAllBytes(filename,<BYTE>{0xFD,0,0x30,0,0,3,0,99})
             Assert.False(session:SubmitLine("BLOAD "+quoted,cancel))
-            Assert.True(session:SubmitLine("IF PEEK(0)<>123 THEN ERROR 5",cancel))
+            Assert.True(session:SubmitLine("IF ERR<>54 OR PEEK(0)<>65 OR PEEK(1)<>26 OR PEEK(2)<>66 THEN ERROR 5",cancel))
         FINALLY
             File.Delete(filename)
         END TRY

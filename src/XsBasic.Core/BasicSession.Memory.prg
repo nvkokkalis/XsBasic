@@ -92,14 +92,14 @@ PUBLIC PARTIAL CLASS BasicSession
                 VAR count := BasicArithmetic.WordValue(parser:Expression(1))
                 RequireEnd(parser)
                 VAR content := BasicMemoryImage.Encode(memory:Segment,offset,memory:ReadBlock(memory:Segment,offset,count,parser:Cancellation))
-                _runtime:Files:WriteProgram(spec,content,parser:Cancellation)
+                _runtime:Files:WriteProgram(spec,content,TRUE,parser:Cancellation)
             ELSE
                 VAR offset := -1
                 IF parser:Match(",")
                     offset := BasicArithmetic.WordValue(parser:Expression(1))
                 ENDIF
                 RequireEnd(parser)
-                VAR memoryImage := BasicMemoryImage.Load(_runtime:Files:ReadProgram(spec,parser:Cancellation))
+                VAR memoryImage := _runtime:Files:ReadMemoryImage(spec,parser:Cancellation)
                 VAR selected := IIF(offset < 0,memoryImage:Segment,memory:Segment)
                 memory:WriteBlock(selected,IIF(offset < 0,memoryImage:Offset,offset),memoryImage:Payload,parser:Cancellation)
             ENDIF

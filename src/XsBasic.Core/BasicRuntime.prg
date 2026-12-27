@@ -15,6 +15,7 @@ PUBLIC SEALED PARTIAL CLASS BasicRuntime
     INTERNAL PROPERTY DosErrors AS BasicDosErrors AUTO GET := BasicDosErrors{}
     INTERNAL PROPERTY DosEnvironment AS BasicDosEnvironment AUTO GET := BasicDosEnvironment{}
     INTERNAL PROPERTY Files AS BasicFileTable AUTO GET
+    INTERNAL PROPERTY Peripherals AS BasicPeripheralServices AUTO GET
     PUBLIC PROPERTY ErrorCode AS INT => Errors:Code
     PUBLIC PROPERTY ErrorLine AS INT => Errors:Line
     PUBLIC PROPERTY Random AS BasicRandom AUTO GET := BasicRandom{}
@@ -35,6 +36,7 @@ PUBLIC SEALED PARTIAL CLASS BasicRuntime
         GuestMemory := BasicGuestMemory{variables,terminal:Video}
         ExecutionStack := BasicExecutionStack{variables:Memory}
         Numeric := BasicNumericContext{terminal,Errors}
+        Peripherals := BasicPeripheralServices{variables:Memory:Options:Peripherals}
         Files := BasicFileTable{variables:Memory,DosErrors,terminal,printers}
         variables:NumericContext := Numeric
     END CONSTRUCTOR

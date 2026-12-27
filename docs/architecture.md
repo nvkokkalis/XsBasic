@@ -23,6 +23,7 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 | BasicArrayStorage / BasicValueBytes | View contiguous array payloads and encode BASIC numeric values |
 | BasicDataSegment | Own the linked program, variable and array tables, string heap and allocation limits |
 | BasicSessionOptions | Define static file workspace, record-buffer capacity and per-session program origin |
+| BasicPeripheralOptions / BasicPeripheralServices / BasicClock | Configure and own per-session devices, including an injectable monotonic guest clock |
 | BasicDosFileSystem / BasicDosErrors | Resolve DOS paths and devices within a session and translate host I/O errors |
 | BasicDosEnvironment | Own the inherited and BASIC-modified environment entries with historical lookup and enumeration |
 | BasicFileTable / BasicDataFile / BasicDiskHandle | Own file-number slots, guest file blocks and shared host file leases |

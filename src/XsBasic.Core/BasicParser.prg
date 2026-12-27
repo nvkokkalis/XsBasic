@@ -195,6 +195,12 @@ PUBLIC CLASS BasicParser
             left := BasicValue{_runtime:Printers:GetPort(printerNumber):Position,'!'}
         ELSEIF s == "INKEY$"
             left := vars:MaterializeTemporary(BasicValue{_runtime:Terminal:Inkey(_cancellation)})
+        ELSEIF s == "DATE$"
+            left := vars:MaterializeTemporary(BasicValue{_runtime:Peripherals:Clock:DateText})
+        ELSEIF s == "TIME$"
+            left := vars:MaterializeTemporary(BasicValue{_runtime:Peripherals:Clock:TimeText})
+        ELSEIF s == "TIMER"
+            left := _runtime:Peripherals:Clock:TimerValue()
         ELSEIF s == "INPUT$" .OR. (s == "INPUT" .AND. Match("$"))
             left := vars:MaterializeTemporary(FixedInput())
         ELSEIF s == "SCREEN"

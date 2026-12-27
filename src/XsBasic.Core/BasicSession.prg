@@ -432,6 +432,17 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
             CASE "RANDOMIZE"
                 parser:Take()
                 Randomize(parser,cancellation)
+            CASE "DATE$"
+            CASE "TIME$"
+                parser:Take()
+                parser:Require("=")
+                VAR clockText := parser:Expression(1):StringValue()
+                RequireEnd(parser)
+                IF keyword == "DATE$"
+                    _runtime:Peripherals:Clock:SetDate(clockText)
+                ELSE
+                    _runtime:Peripherals:Clock:SetTime(clockText)
+                ENDIF
             CASE "DEFINT"
             CASE "DEFSTR"
             CASE "DEFSNG"

@@ -25,11 +25,13 @@ Phase 5 implemented the shared byte scanner, historical staged MBF input and out
 
 Phase 6 implemented the configurable file workspace, sequential/append/random files, FIELD aliases, file sharing and locking, terminal-backed devices, file retention and CHAIN/COMMON, DOS directory services, session environment, device/extended errors and opt-in SHELL through the shared terminal. Six Release executable runs passed the integrated file workflow across the CLI and native desktop and all three BAS formats, with exact sequential, random-record and printer bytes. Native presentation tests verify shell output and resulting graphics in each format. Interactive process checks verified SHELL command entry, EXIT, Ctrl+Break and recovery into BASIC.
 
-Handlers cover 100 of 118 in-scope statement reference entries and 58 of 66 function entries, with 172 standard reserved-word names and 10 symbolic tokens. There are 18 missing statement entries and 8 missing function entries. Remaining syntax, historical quirks and authentic differential checks are tracked in the [coverage inventory](docs/roadmap.md).
+Phase 7 has implemented the session-local DATE$/TIME$ clock and MBF TIMER, with injectable time and 343 passing Debug tests.
+
+Handlers cover 102 of 118 in-scope statement reference entries and 61 of 66 function entries, with 172 standard reserved-word names and 10 symbolic tokens. There are 16 missing statement entries and 5 missing function entries. Remaining syntax, historical quirks and authentic differential checks are tracked in the [coverage inventory](docs/roadmap.md).
 
 ### Immediate objective
 
-Phases 0–6 are implemented and verified against reference-based tests and runtime smoke programs. Phase 7 is next, starting with the remaining clock and peripheral services, followed by BASIC event definitions, scheduling and handler execution. Phase 8 closes the remaining form-level and authentic 3.23 compatibility gaps. Follow [PLANS.md](PLANS.md).
+Phases 0–6 are implemented and verified against reference-based tests and runtime smoke programs. Phase 7 has completed the clock increment. Printer, miscellaneous devices, communications, sound, physical input and event handling follow. Phase 8 closes the remaining form-level and authentic 3.23 compatibility gaps. Follow [PLANS.md](PLANS.md).
 
 ### Compatibility boundaries
 

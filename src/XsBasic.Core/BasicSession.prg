@@ -19,7 +19,7 @@ PUBLIC PARTIAL CLASS BasicSession
     PRIVATE _resumeNext AS BasicAddress?
     PRIVATE _trappedError AS BasicRuntimeException?
     PRIVATE _direct := List<BasicToken>{} AS List<BasicToken>
-    PRIVATE _dataIndex AS INT
+    PRIVATE INITONLY _dataCursor := BasicDataCursor{} AS BasicDataCursor
     PRIVATE _stopped AS LOGIC
     PRIVATE _lineNumber := -1 AS INT
     PRIVATE _destination AS BasicAddress?
@@ -127,7 +127,7 @@ PUBLIC PARTIAL CLASS BasicSession
     PRIVATE METHOD ClearExecution() AS VOID
         _variables:Clear()
         _runtime:ClearLanguageState()
-        _dataIndex := 0
+        _dataCursor:Reset()
         _returns:Clear()
         _forLoops:Clear()
         _whileLoops:Clear()
@@ -167,13 +167,14 @@ PUBLIC PARTIAL CLASS BasicSession
         _variables:Memory:RequireStack(PersistentStackBytes()+additionalBytes)
     END METHOD
 
-    PRIVATE METHOD ReportError(message AS STRING) AS VOID
+    PRIVATE METHOD ReportError(message AS STRING, reportedLine := -2 AS INT) AS VOID
         IF _terminal:Column != 0
             NewLine()
         ENDIF
         WriteText(message)
-        IF _lineNumber >= 0
-            WriteText(" in "+_lineNumber:ToString(CultureInfo.InvariantCulture))
+        VAR reported := IIF(reportedLine == -2,_lineNumber,reportedLine)
+        IF reported >= 0
+            WriteText(" in "+reported:ToString(CultureInfo.InvariantCulture))
         ENDIF
         NewLine()
     END METHOD
@@ -327,6 +328,13 @@ PUBLIC PARTIAL CLASS BasicSession
             CASE "LET"
                 parser:Take()
                 AssignValue(parser)
+            CASE "LSET"
+            CASE "RSET"
+                parser:Take()
+                AssignJustifiedString(parser,keyword == "RSET")
+            CASE "MID$"
+                parser:Take()
+                AssignSubstring(parser,statementStart)
             CASE "DEF"
                 parser:Take()
                 IF parser:Match("SEG")

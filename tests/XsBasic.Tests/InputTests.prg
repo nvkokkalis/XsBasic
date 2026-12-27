@@ -45,4 +45,23 @@ PUBLIC CLASS InputTests
         Assert.True(session:SubmitLine("PRINT A%",CancellationToken.None))
         Assert.EndsWith(" 7 "+Environment.NewLine,output:ToString())
     END METHOD
+
+    [Fact];
+    PUBLIC METHOD DoubleInputUsesFindblAndQuotedFieldsRequireAValidTerminator() AS VOID
+        USING VAR input := StringReader{e".1,\"a\"x\n.1,  \" a,b \"  \n"}
+        USING VAR output := StringWriter{}
+        VAR session := BasicSession{input,output}
+        Assert.True(session:SubmitLine("INPUT D#,A$:PRINT MKD$(D#)=MKD$(.1#);A$",CancellationToken.None))
+        VAR nl := Environment.NewLine
+        Assert.Equal("? "+nl+"?Redo from start"+nl+"? "+nl+"-1  a,b "+nl,output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD UnclosedQuotedInputRetainsTrailingSpaces() AS VOID
+        USING VAR input := StringReader{e"\"a  \n"}
+        USING VAR output := StringWriter{}
+        VAR session := BasicSession{input,output}
+        Assert.True(session:SubmitLine("INPUT A$:PRINT LEN(A$)",CancellationToken.None))
+        Assert.Equal("? "+Environment.NewLine+" 3 "+Environment.NewLine,output:ToString())
+    END METHOD
 END CLASS

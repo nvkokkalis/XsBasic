@@ -16,21 +16,27 @@ PUBLIC PARTIAL CLASS BasicSession
 
     PRIVATE METHOD RecordError(ex AS BasicRuntimeException) AS VOID
         _runtime:ErrorCode := ex:Code
-        _runtime:ErrorLine := IIF(_lineNumber < 0,65535,_lineNumber)
+        VAR reported := IIF(ex:ReportedLine == -2,_lineNumber,ex:ReportedLine)
+        _runtime:ErrorLine := IIF(reported < 0,65535,reported)
     END METHOD
 
     PRIVATE METHOD FinishUnhandledError(ex AS BasicRuntimeException) AS VOID
         RecordError(ex)
-        IF _lineNumber < 0 .AND. ex:Code == 2
+        VAR reported := IIF(ex:ReportedLine == -2,_lineNumber,ex:ReportedLine)
+        IF reported < 0 .AND. ex:Code == 2
             _runtime:ErrorCode := 0
         ENDIF
         _handlingError := FALSE
         _resumeAddress := NULL
         _resumeNext := NULL
         _trappedError := NULL
-        ReportError(ex:Message)
-        IF ex:Code == 2 .AND. _lineNumber > 0 .AND. !_program:IsProtected .AND. !_runtime:GuestMemory:ProgramDirty
-            RequestErrorEdit()
+        ReportError(ex:Message,reported)
+        IF ex:Code == 2 .AND. reported > 0 .AND. !_program:IsProtected .AND. !_runtime:GuestMemory:ProgramDirty
+            IF reported == _lineNumber
+                RequestErrorEdit()
+            ELSE
+                RequestEdit(reported,0,TRUE)
+            ENDIF
         ENDIF
     END METHOD
 

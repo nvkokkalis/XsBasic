@@ -96,7 +96,7 @@ PUBLIC STATIC CLASS BasicFunctions
         CASE "STR$"
             RETURN BasicValue{value:NumberText()}
         CASE "VAL"
-            RETURN ParseVal(value:StringValue(),context)
+            RETURN BasicFieldReader.Val(value:StringValue(),context)
         CASE "MKI$"
             RETURN BasicValue{BasicText.Decode(BasicValueBytes.EncodeNumeric(value,'%',context))}
         CASE "MKS$"
@@ -120,24 +120,6 @@ PUBLIC STATIC CLASS BasicFunctions
         OTHERWISE
             RETURN NumericFunction(name,value,context)
         END SWITCH
-    END METHOD
-
-    PRIVATE STATIC METHOD ParseVal(text AS STRING, context AS BasicNumericContext) AS BasicValue
-        IF text:Contains((CHAR)28) .OR. text:Contains((CHAR)29) .OR. text:Contains((CHAR)31)
-            RETURN BasicValue{0,'#'}
-        ENDIF
-        VAR tokens := BasicLexer.Tokenize(text)
-        VAR parser := BasicParser{tokens,BasicVariables{},0}
-        LOCAL sign := "" AS STRING
-        IF parser:Peek() == "+" .OR. parser:Peek() == "-"
-            sign := parser:Take()
-        ENDIF
-        IF parser:PeekKind() != BasicTokenKind.NumberLiteral
-            RETURN BasicValue{0,'#'}
-        ENDIF
-        VAR literal := parser:Take()
-        VAR value := BasicNumericInput.Parse(literal,TRUE,context)
-        RETURN IIF(sign == "-",BasicArithmetic.Unary("-",value),value)
     END METHOD
 
     PRIVATE STATIC METHOD NumericFunction(name AS STRING, value AS BasicValue, context AS BasicNumericContext) AS BasicValue

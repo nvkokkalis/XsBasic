@@ -184,6 +184,24 @@ INTERNAL SEALED CLASS BasicDataSegment
         Array.Clear(Bytes,descriptor,3)
     END METHOD
 
+    PUBLIC METHOD ReplaceString(address AS INT, contents AS BYTE[], descriptors AS List<INT>) AS VOID
+        VAR length := (INT)Bytes[address]
+        VAR pointer := BasicValueBytes.ReadWord(Bytes,address+1)
+        IF length != contents:Length .OR. pointer+length > Bytes:Length
+            THROW BasicRuntimeException{5}
+        ENDIF
+        IF length == 0
+            RETURN
+        ENDIF
+        IF pointer > BasicProgramImage.Origin .AND. pointer+length <= ProgramEnd
+            WriteValue(address,'$',BasicValue{BasicText.Decode(contents)},descriptors)
+        ELSEIF pointer <= BasicProgramImage.Origin .OR. pointer > ArrayEnd
+            Array.Copy(contents,0,Bytes,pointer,length)
+        ELSE
+            THROW BasicRuntimeException{5}
+        ENDIF
+    END METHOD
+
     PUBLIC METHOD CollectStrings(descriptors AS List<INT>) AS VOID
         // BISTRS GARBA2 moves live strings from the highest address down,
         // rewriting descriptors. Program literals never occupy heap space.

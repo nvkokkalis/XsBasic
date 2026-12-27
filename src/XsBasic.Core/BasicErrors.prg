@@ -23,6 +23,7 @@ END CLASS
 
 PUBLIC SEALED CLASS BasicRuntimeException INHERIT InvalidOperationException
     PUBLIC PROPERTY Code AS INT AUTO GET
+    INTERNAL PROPERTY ReportedLine AS INT AUTO GET := -2
 
     PUBLIC CONSTRUCTOR(message AS STRING)
         SUPER(message)
@@ -32,5 +33,11 @@ PUBLIC SEALED CLASS BasicRuntimeException INHERIT InvalidOperationException
     PUBLIC CONSTRUCTOR(code AS INT)
         SUPER(BasicErrors.MessageFor(code))
         SELF:Code := code
+    END CONSTRUCTOR
+
+    INTERNAL CONSTRUCTOR(code AS INT, reportedLine AS INT)
+        SUPER(BasicErrors.MessageFor(code))
+        SELF:Code := code
+        SELF:ReportedLine := reportedLine
     END CONSTRUCTOR
 END CLASS

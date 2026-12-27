@@ -41,15 +41,17 @@ PUBLIC PARTIAL CLASS BasicSession
             VAR values := List<BasicValue>{}
             LOCAL offset := 0 AS INT
             TRY
+                VAR bytes := BasicText.Encode(line)
                 FOREACH kind AS CHAR IN kinds
-                    IF offset > line:Length
+                    IF offset > bytes:Length
                         THROW BasicRuntimeException{2}
                     ENDIF
-                    VAR raw := ReadInputField(line,REF offset,kind)
-                    VAR value := ParseData(raw,kind)
+                    VAR raw := BasicFieldReader.Read(bytes,offset,bytes:Length,kind,OUT VAR nextOffset,OUT NULL)
+                    offset := nextOffset
+                    VAR value := BasicFieldReader.Parse(raw,kind,-1,NULL)
                     values:Add(IIF(kind == '$',value,BasicArithmetic.NumberValue(value,kind)))
                 NEXT
-                IF offset <= line:Length
+                IF offset <= bytes:Length
                     THROW BasicRuntimeException{2}
                 ENDIF
             CATCH AS BasicRuntimeException
@@ -95,25 +97,4 @@ PUBLIC PARTIAL CLASS BasicSession
         RETURN kinds
     END METHOD
 
-    PRIVATE STATIC METHOD ReadInputField(line AS STRING, offset REF INT, kind AS CHAR) AS STRING
-        VAR start := offset
-        DO WHILE offset < line:Length .AND. Char.IsWhiteSpace(line[offset])
-            offset++
-        ENDDO
-        IF kind == '$' .AND. offset < line:Length .AND. line[offset] == '"'
-            offset++
-            DO WHILE offset < line:Length .AND. line[offset] != '"'
-                offset++
-            ENDDO
-            IF offset < line:Length
-                offset++
-            ENDIF
-        ENDIF
-        DO WHILE offset < line:Length .AND. line[offset] != ','
-            offset++
-        ENDDO
-        VAR raw := line:Substring(start,offset-start)
-        offset++
-        RETURN raw
-    END METHOD
 END CLASS

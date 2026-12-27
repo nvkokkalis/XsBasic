@@ -5,7 +5,10 @@ NAMESPACE XsBasic.Core
 PUBLIC CLASS BasicVariables
     // Reserve ten transient descriptors in the interpreter work area.
     PRIVATE CONST TemporaryStart := 0x0D00 AS INT
+    PRIVATE CONST TemporaryScratch := TemporaryStart+30 AS INT
     PRIVATE INITONLY _temporaries := BasicValue[]{10} AS BasicValue[]
+    PRIVATE _temporaryCount AS INT
+    PRIVATE _scratchActive AS LOGIC
     INTERNAL PROPERTY Memory AS BasicDataSegment AUTO GET := BasicDataSegment{}
     INTERNAL PROPERTY NumericContext AS BasicNumericContext? AUTO GET SET
     PRIVATE _scalars := Dictionary<STRING,INT>{StringComparer.OrdinalIgnoreCase} AS Dictionary<STRING,INT>
@@ -24,8 +27,13 @@ PUBLIC CLASS BasicVariables
             THROW BasicRuntimeException{2}
         ENDIF
         VAR suffix := IIF("$%!#":Contains(name[name:Length-1]),name[name:Length-1],_defaults[(INT)first-(INT)'A'])
-        VAR bare := name:TrimEnd('$','%','!','#')
-        RETURN bare:Substring(0,Math.Min(40,bare:Length)):ToUpperInvariant()+suffix:ToString()
+        VAR bare := IIF("$%!#":Contains(name[name:Length-1]),name:Substring(0,name:Length-1),name):ToUpperInvariant()
+        FOREACH character AS CHAR IN bare
+            IF !Char.IsAsciiLetter(character) .AND. !Char.IsAsciiDigit(character) .AND. character != '.'
+                THROW BasicRuntimeException{2}
+            ENDIF
+        NEXT
+        RETURN bare:Substring(0,Math.Min(40,bare:Length))+suffix:ToString()
     END METHOD
 
     PUBLIC METHOD DefineType(first AS CHAR, last AS CHAR, kind AS CHAR) AS VOID
@@ -84,12 +92,33 @@ PUBLIC CLASS BasicVariables
                 Array.Copy(Memory:Bytes,descriptor,Memory:Bytes,address,3)
                 _temporaries[slot] := NULL
                 Array.Clear(Memory:Bytes,descriptor,3)
+                TrimTemporaryTop()
             ELSE
                 Memory:WriteValue(address,kind,value,StringDescriptors())
             ENDIF
         ELSE
             Memory:WriteValue(address,kind,value,NULL,NumericContext)
         ENDIF
+    END METHOD
+
+    // Both MID$ and LSET/RSET change the contents of an existing descriptor.
+    // Literals in program text must first be copied into the string heap.
+    INTERNAL METHOD MutableString(reference AS BasicVariableReference, copyLiteral AS LOGIC) AS STRING
+        VAR keyText := Key(reference:Name)
+        IF !keyText:EndsWith('$')
+            THROW BasicRuntimeException{13}
+        ENDIF
+        VAR address := AddressOf(reference,TRUE)
+        VAR value := Memory:ReadValue(address,'$')
+        IF copyLiteral .AND. value:ProgramStringAddress >= 0 .AND. value:Text:Length != 0
+            Memory:ReplaceString(address,BasicText.Encode(value:Text),StringDescriptors())
+        ENDIF
+        RETURN value:Text
+    END METHOD
+
+    INTERNAL METHOD ReplaceString(reference AS BasicVariableReference, value AS STRING) AS VOID
+        VAR address := AddressOf(reference,TRUE)
+        Memory:ReplaceString(address,BasicText.Encode(value),StringDescriptors())
     END METHOD
 
     INTERNAL METHOD EnsureReference(reference AS BasicVariableReference) AS VOID
@@ -144,7 +173,6 @@ PUBLIC CLASS BasicVariables
     PUBLIC METHOD Dimension(reference AS BasicVariableReference) AS VOID
         RefreshStorage()
         IF reference:Indices:Length == 0
-            EnsureReference(reference)
             RETURN
         ENDIF
         VAR k := Key(reference:Name)
@@ -204,41 +232,78 @@ PUBLIC CLASS BasicVariables
         IF value:Kind != '$' .OR. value:ProgramStringAddress >= 0 .OR. value:Text:Length == 0 .OR. Array.IndexOf(_temporaries,value) >= 0
             RETURN value
         ENDIF
-        VAR slot := Array.IndexOf<BasicValue>(_temporaries,NULL)
-        IF slot < 0
+        IF _temporaryCount == _temporaries:Length
             THROW BasicRuntimeException{16}
         ENDIF
+        VAR slot := _temporaryCount
         Memory:WriteValue(TemporaryStart+slot*3,'$',value,StringDescriptors())
         _temporaries[slot] := value
+        _temporaryCount++
         RETURN value
+    END METHOD
+
+    INTERNAL METHOD FinishResult(value AS BasicValue, arguments AS IReadOnlyList<BasicValue>) AS BasicValue
+        IF value:Kind != '$' .OR. value:ProgramStringAddress >= 0 .OR. value:Text:Length == 0 .OR. Array.IndexOf(_temporaries,value) >= 0
+            ReleaseArguments(arguments,value)
+            RETURN value
+        ENDIF
+        // CAT/STRINI build the result in DSCTMP before freeing the old
+        // operands, then PUTTMP installs its descriptor on the temp stack.
+        _scratchActive := TRUE
+        TRY
+            Memory:WriteValue(TemporaryScratch,'$',value,StringDescriptors())
+            ReleaseArguments(arguments,value)
+            IF _temporaryCount == _temporaries:Length
+                THROW BasicRuntimeException{16}
+            ENDIF
+            Array.Copy(Memory:Bytes,TemporaryScratch,Memory:Bytes,TemporaryStart+_temporaryCount*3,3)
+            Array.Clear(Memory:Bytes,TemporaryScratch,3)
+            _temporaries[_temporaryCount] := value
+            _temporaryCount++
+            RETURN value
+        FINALLY
+            Memory:ReleaseTemporary(TemporaryScratch)
+            _scratchActive := FALSE
+        END TRY
+    END METHOD
+
+    PRIVATE METHOD ReleaseArguments(arguments AS IReadOnlyList<BasicValue>, result AS BasicValue) AS VOID
+        FOR VAR index := arguments:Count-1 DOWNTO 0
+            IF !Object.ReferenceEquals(arguments[index],result)
+                ReleaseTemporary(arguments[index])
+            ENDIF
+        NEXT
     END METHOD
 
     INTERNAL METHOD ReleaseTemporary(value AS BasicValue) AS VOID
         VAR slot := Array.IndexOf(_temporaries,value)
-        IF slot >= 0
+        // FRETMS frees only the last allocated descriptor.
+        IF slot >= 0 .AND. slot == _temporaryCount-1
             Memory:ReleaseTemporary(TemporaryStart+slot*3)
             _temporaries[slot] := NULL
+            TrimTemporaryTop()
         ENDIF
     END METHOD
 
+    PRIVATE METHOD TrimTemporaryTop() AS VOID
+        DO WHILE _temporaryCount > 0 .AND. _temporaries[_temporaryCount-1] == NULL
+            _temporaryCount--
+        ENDDO
+    END METHOD
+
     INTERNAL METHOD ReleaseTemporaries() AS VOID
-        // Release the lowest-addressed live allocation first so consecutive
-        // transient strings can all be reclaimed without garbage collection.
-        VAR slots := List<INT>{}
-        FOR VAR index := 0 UPTO _temporaries:Length-1
-            IF _temporaries[index] != NULL
-                slots:Add(index)
-            ENDIF
-        NEXT
-        slots:Sort({ left,right => BasicValueBytes.ReadWord(Memory:Bytes,TemporaryStart+left*3+1)-BasicValueBytes.ReadWord(Memory:Bytes,TemporaryStart+right*3+1) })
-        FOREACH slot AS INT IN slots
-            ReleaseTemporary(_temporaries[slot])
-        NEXT
+        TrimTemporaryTop()
+        DO WHILE _temporaryCount > 0
+            ReleaseTemporary(_temporaries[_temporaryCount-1])
+        ENDDO
     END METHOD
 
     PRIVATE METHOD StringDescriptors() AS List<INT>
         RefreshStorage()
         VAR descriptors := List<INT>{}
+        IF _scratchActive
+            descriptors:Add(TemporaryScratch)
+        ENDIF
         FOR VAR slot := 0 UPTO _temporaries:Length-1
             IF _temporaries[slot] != NULL
                 descriptors:Add(TemporaryStart+slot*3)
@@ -315,7 +380,9 @@ PUBLIC CLASS BasicVariables
         _storageDirty := FALSE
         Memory:ClearData()
         Array.Clear(_temporaries)
-        Array.Clear(Memory:Bytes,TemporaryStart,_temporaries:Length*3)
+        _temporaryCount := 0
+        _scratchActive := FALSE
+        Array.Clear(Memory:Bytes,TemporaryStart,_temporaries:Length*3+3)
         Array.Fill(_defaults,'!')
         _arrayBase := 0
         _baseLocked := FALSE

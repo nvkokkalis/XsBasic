@@ -43,7 +43,7 @@ PUBLIC PARTIAL CLASS BasicSession
             ENDIF
             LOCAL seed AS BasicValue
             TRY
-                seed := ParseData(line,'%')
+                seed := BasicFieldReader.Parse(line,'%',-1,NULL)
             CATCH AS BasicRuntimeException
                 LOOP
             END TRY

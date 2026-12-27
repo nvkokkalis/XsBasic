@@ -61,4 +61,11 @@ PUBLIC CLASS FunctionTests
         VAR value := Evaluate("CVD(MKD$(1.00000000000000003#))")
         Assert.Equal(<BYTE>{1,0,0,0,0,0,0,129},value:AsMbf(56):ToBytes())
     END METHOD
+
+    [Fact];
+    PUBLIC METHOD ValUsesTheNumericPrefixAndPreservesExplicitTypes() AS VOID
+        Assert.Equal(1.0,Evaluate(e"VAL(\"&H1 0\")"):Numeric())
+        Assert.Equal('!',Evaluate(e"VAL(\"1.234567890123456!\")"):Kind)
+        Assert.Equal('%',Evaluate(e"VAL(\"\")"):Kind)
+    END METHOD
 END CLASS

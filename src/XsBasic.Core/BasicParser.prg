@@ -105,13 +105,7 @@ PUBLIC CLASS BasicParser
     END METHOD
 
     INTERNAL METHOD FinishFunction(arguments AS List<BasicValue>, result AS BasicValue) AS BasicValue
-        vars:MaterializeTemporary(result)
-        FOREACH argument AS BasicValue IN arguments
-            IF !Object.ReferenceEquals(argument,result)
-                vars:ReleaseTemporary(argument)
-            ENDIF
-        NEXT
-        RETURN result
+        RETURN vars:FinishResult(result,arguments)
     END METHOD
 
     INTERNAL METHOD ReleaseTemporary(value AS BasicValue) AS VOID
@@ -283,10 +277,8 @@ PUBLIC CLASS BasicParser
         DO WHILE Precedence(Peek()) >= minimum
             VAR op := Take():ToUpperInvariant()
             VAR right := Expression(Precedence(op)+1)
-            VAR result := vars:MaterializeTemporary(BasicArithmetic.Binary(left,op,right,_runtime:Numeric))
-            vars:ReleaseTemporary(right)
-            vars:ReleaseTemporary(left)
-            left := result
+            VAR result := BasicArithmetic.Binary(left,op,right,_runtime:Numeric)
+            left := vars:FinishResult(result,<BasicValue>{left,right})
         ENDDO
         RETURN left
     END METHOD

@@ -57,6 +57,14 @@ INTERNAL STATIC CLASS BasicFieldReader
         RETURN NumericPrefix(spelling,TRUE,TRUE,context)
     END METHOD
 
+    INTERNAL STATIC METHOD FileNumber(spelling AS STRING, kind AS CHAR, context AS BasicNumericContext?) AS BasicValue
+        TRY
+            RETURN NumericPrefix(spelling,kind == '#',TRUE,context)
+        CATCH ex AS BasicRuntimeException WHEN ex:Code == 2
+            RETURN BasicValue{0,kind}
+        END TRY
+    END METHOD
+
     PRIVATE STATIC METHOD NumericPrefix(spelling AS STRING, forceDouble AS LOGIC, prefixOnly AS LOGIC, context AS BasicNumericContext?) AS BasicValue
         VAR tokens := BasicLexer.Tokenize(spelling)
         VAR position := 0

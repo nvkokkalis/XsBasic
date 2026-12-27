@@ -1,16 +1,21 @@
 USING System
 USING System.IO
+USING System.Threading
 NAMESPACE XsBasic.Core
 
 INTERNAL SEALED CLASS BasicFileTable
     PRIVATE INITONLY _memory AS BasicDataSegment
     PRIVATE INITONLY _slots AS BasicDataFile[]
     PRIVATE INITONLY _errors AS BasicDosErrors
+    PRIVATE INITONLY _terminal AS BasicTextTerminal
+    PRIVATE INITONLY _printers AS BasicPrinters
     INTERNAL PROPERTY FileSystem AS BasicDosFileSystem AUTO GET
 
-    INTERNAL CONSTRUCTOR(memory AS BasicDataSegment, errors AS BasicDosErrors)
+    INTERNAL CONSTRUCTOR(memory AS BasicDataSegment, errors AS BasicDosErrors, terminal AS BasicTextTerminal, printers AS BasicPrinters)
         _memory := memory
         _errors := errors
+        _terminal := terminal
+        _printers := printers
         _slots := BasicDataFile[]{memory:Options:MaxFiles+1}
         FileSystem := BasicDosFileSystem{memory:Options}
     END CONSTRUCTOR
@@ -76,15 +81,17 @@ INTERNAL SEALED CLASS BasicFileTable
             IF spec:Device == BasicFileDevice.Disk
                 disk := BasicDiskHandle.Open(SELF,spec:HostPath,mode,requestedAccess,sharing)
             ENDIF
-            _slots[number] := BasicDataFile{_memory,number,spec,mode,requestedAccess,recordLength,disk}
+            _slots[number] := BasicDataFile{_memory,number,spec,mode,requestedAccess,recordLength,disk,_terminal,_printers}
             _errors:Clear()
         CATCH ex AS BasicRuntimeException
+            _memory:Bytes[_memory:Options:FileBlock(number)+6] := 0
             disk?:Dispose()
             IF ex:Code == 70
                 THROW _errors:Record(70,32,10,2)
             ENDIF
             THROW
         CATCH
+            _memory:Bytes[_memory:Options:FileBlock(number)+6] := 0
             disk?:Dispose()
             THROW
         END TRY
@@ -125,29 +132,37 @@ INTERNAL SEALED CLASS BasicFileTable
         ENDIF
     END METHOD
 
-    INTERNAL METHOD ReadProgram(spec AS BasicFileSpec) AS BYTE[]
+    INTERNAL METHOD ReadProgram(spec AS BasicFileSpec, cancellation AS CancellationToken) AS BYTE[]
         OpenSlot(0,spec,BasicFileMode.@@Input,FileAccess.Read,BasicFileSharing.Compatibility,128)
         TRY
-            RETURN _slots[0]:ReadProgramBytes()
+            RETURN _slots[0]:ReadProgramBytes(cancellation)
         FINALLY
             CloseSlot(0)
         END TRY
     END METHOD
 
-    INTERNAL METHOD WriteProgram(spec AS BasicFileSpec, content AS BYTE[]) AS VOID
-        IF spec:Device == BasicFileDevice.NullDevice
-            RETURN
-        ENDIF
+    INTERNAL METHOD WriteProgram(spec AS BasicFileSpec, content AS BYTE[], cancellation AS CancellationToken) AS VOID
+        cancellation.ThrowIfCancellationRequested()
         IF spec:Device != BasicFileDevice.Disk
-            THROW BasicRuntimeException{54}
+            WriteDevice(spec,{ device => ((BasicDataFile)device):WriteProgramBytes(content,cancellation) })
+            RETURN
         ENDIF
         IF _slots[0] != NULL
             THROW BasicRuntimeException{55}
         ENDIF
-        _slots[0] := BasicDataFile{_memory,0,spec,BasicFileMode.Output,FileAccess.Write,128,NULL}
+        _slots[0] := BasicDataFile{_memory,0,spec,BasicFileMode.Output,FileAccess.Write,128,NULL,_terminal,_printers}
         TRY
             BasicDiskHandle.WriteProgram(spec:HostPath,content)
             _errors:Clear()
+        FINALLY
+            CloseSlot(0)
+        END TRY
+    END METHOD
+
+    INTERNAL METHOD WriteDevice(spec AS BasicFileSpec, action AS Action<IBasicOutputDevice>) AS VOID
+        OpenSlot(0,spec,BasicFileMode.Output,FileAccess.Write,BasicFileSharing.Compatibility,128)
+        TRY
+            action:Invoke(_slots[0])
         FINALLY
             CloseSlot(0)
         END TRY

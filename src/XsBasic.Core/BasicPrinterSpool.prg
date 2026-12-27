@@ -45,6 +45,11 @@ PUBLIC SEALED CLASS BasicPrinterSpool IMPLEMENTS IBasicOutputDevice
         WriteText(e"\r\n")
     END METHOD
 
+    INTERNAL METHOD WriteFileByte(character AS BYTE) AS VOID
+        _faulted := FALSE
+        WriteCharacter(character)
+    END METHOD
+
     PRIVATE METHOD WriteCharacter(character AS BYTE) AS VOID
         TRY
             IF character != 10 .OR. !_lastWasCr

@@ -1,5 +1,6 @@
 USING System
 USING System.IO
+USING System.Threading
 NAMESPACE XsBasic.Core
 
 PUBLIC PARTIAL CLASS BasicSession
@@ -99,6 +100,35 @@ PUBLIC PARTIAL CLASS BasicSession
         REPEAT
             _runtime:Files:Close(ReadFileNumber(parser))
         UNTIL !parser:Match(",")
+        RequireEnd(parser)
+    END METHOD
+
+    PRIVATE METHOD ReadOutputDevice(parser AS BasicParser) AS IBasicOutputDevice
+        IF !parser:Match("#")
+            RETURN _terminal
+        ENDIF
+        VAR dataFile := _runtime:Files:GetFile(ReadInteger(parser))
+        parser:Require(",")
+        dataFile:RequireWrite()
+        RETURN dataFile
+    END METHOD
+
+    PRIVATE METHOD ReadFileInput(parser AS BasicParser, wholeLine AS LOGIC, cancellation AS CancellationToken) AS VOID
+        VAR dataFile := _runtime:Files:GetFile(ReadInteger(parser))
+        dataFile:RequireRead()
+        parser:Require(",")
+        REPEAT
+            VAR reference := parser:ReadReference()
+            VAR key := _variables:Key(reference:Name)
+            VAR kind := key[key:Length-1]
+            IF wholeLine .AND. kind != '$'
+                THROW BasicRuntimeException{13}
+            ENDIF
+            IF wholeLine
+                RequireEnd(parser)
+            ENDIF
+            _variables:SetValue(reference,BasicFileFieldReader.Read(dataFile,kind,wholeLine,_runtime:Numeric,cancellation))
+        UNTIL wholeLine .OR. !parser:Match(",")
         RequireEnd(parser)
     END METHOD
 END CLASS

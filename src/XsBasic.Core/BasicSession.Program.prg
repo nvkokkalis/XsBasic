@@ -28,7 +28,7 @@ PUBLIC PARTIAL CLASS BasicSession
                 VAR spec := ProgramSpec(parser:Expression(1):StringValue(),BasicFileMode.@@Input)
                 RequireEnd(parser)
                 _program:RequireReadable()
-                ApplyProgramTransition(BasicProgramCodec.Merge(_program,_runtime:Files:ReadProgram(spec),_runtime:Numeric),BasicProgramTransition.MergeProgram)
+                ApplyProgramTransition(BasicProgramCodec.Merge(_program,_runtime:Files:ReadProgram(spec,cancellation),_runtime:Numeric),BasicProgramTransition.MergeProgram)
             CASE "NEW"
                 RequireEnd(parser)
                 ApplyProgramTransition(BasicProgram{},BasicProgramTransition.LoadProgram)
@@ -70,16 +70,16 @@ PUBLIC PARTIAL CLASS BasicSession
             transition := BasicProgramTransition.RunKeepingFiles
         ENDIF
         RequireEnd(parser)
-        ApplyProgramTransition(LoadProgramFile(spec),transition)
+        ApplyProgramTransition(LoadProgramFile(spec,parser:Cancellation),transition)
     END METHOD
 
-    PRIVATE METHOD LoadProgramFile(filename AS STRING) AS BasicProgram
-        RETURN LoadProgramFile(BasicFileSpec{BasicFileDevice.Disk,filename})
+    PRIVATE METHOD LoadProgramFile(filename AS STRING, cancellation AS CancellationToken) AS BasicProgram
+        RETURN LoadProgramFile(BasicFileSpec{BasicFileDevice.Disk,filename},cancellation)
     END METHOD
 
-    PRIVATE METHOD LoadProgramFile(spec AS BasicFileSpec) AS BasicProgram
+    PRIVATE METHOD LoadProgramFile(spec AS BasicFileSpec, cancellation AS CancellationToken) AS BasicProgram
         TRY
-            RETURN BasicProgramCodec.Load(_runtime:Files:ReadProgram(spec),_runtime:Numeric)
+            RETURN BasicProgramCodec.Load(_runtime:Files:ReadProgram(spec,cancellation),_runtime:Numeric)
         CATCH ex AS UnauthorizedAccessException
             THROW FileError(ex)
         CATCH AS ArgumentException
@@ -139,7 +139,7 @@ PUBLIC PARTIAL CLASS BasicSession
             _stopped := TRUE
         ELSE
             VAR content := BasicProgramCodec.EncodeBinary(_program,format,_variables:Memory:ProgramOrigin)
-            _runtime:Files:WriteProgram(ProgramSpec(filename,BasicFileMode.Output),content)
+            _runtime:Files:WriteProgram(ProgramSpec(filename,BasicFileMode.Output),content,cancellation)
         ENDIF
     END METHOD
 

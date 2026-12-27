@@ -1,0 +1,276 @@
+USING System
+USING System.IO
+USING System.Threading
+NAMESPACE XsBasic.Core
+
+INTERNAL SEALED PARTIAL CLASS BasicDataFile
+    PRIVATE _sectorStart AS INT64
+    PRIVATE _sectorCount AS INT
+    PRIVATE _location AS INT64
+    PRIVATE _recordPosition AS INT
+    PRIVATE _lastRecord := 0 AS INT64
+    PRIVATE _randomEof := FALSE AS LOGIC
+    PRIVATE _logicalEof AS LOGIC
+    PRIVATE _lookahead := -1 AS INT
+    PRIVATE _keyboardSecond := -1 AS INT
+    PRIVATE _skipKeyboardLf AS LOGIC
+
+    PRIVATE PROPERTY IsPrinter AS LOGIC => Spec:Device >= BasicFileDevice.Printer1 .AND. Spec:Device <= BasicFileDevice.Printer3
+    PRIVATE PROPERTY Printer AS BasicPrinterSpool => _printers:GetPort((INT)Spec:Device-(INT)BasicFileDevice.Printer1+1)
+    PUBLIC PROPERTY Width AS INT => IIF(Bytes[Block+53] == 0,255,(INT)Bytes[Block+53])
+    PUBLIC PROPERTY Column AS INT
+        GET
+            IF Spec:Device == BasicFileDevice.Screen
+                RETURN _terminal:Column
+            ELSEIF IsPrinter
+                RETURN Printer:Column
+            ELSEIF Spec:Device == BasicFileDevice.ConsoleOutput
+                RETURN 0
+            ENDIF
+            RETURN Bytes[Block+56]
+        END GET
+    END PROPERTY
+
+    INTERNAL METHOD SetWidth(columns AS INT) AS VOID
+        IF columns < 1 .OR. columns > 255
+            THROW BasicRuntimeException{5}
+        ENDIF
+        Bytes[Block+53] := (BYTE)columns
+    END METHOD
+
+    INTERNAL METHOD RequireRead() AS VOID
+        IF Mode != BasicFileMode.@@Input .AND. Mode != BasicFileMode.Random
+            THROW BasicRuntimeException{54}
+        ENDIF
+        IF ((INT)GrantedAccess & (INT)FileAccess.Read) == 0
+            THROW BasicRuntimeException{75}
+        ENDIF
+    END METHOD
+
+    INTERNAL METHOD RequireWrite() AS VOID
+        IF Mode == BasicFileMode.@@Input
+            THROW BasicRuntimeException{54}
+        ENDIF
+        IF ((INT)GrantedAccess & (INT)FileAccess.Write) == 0
+            THROW BasicRuntimeException{75}
+        ENDIF
+    END METHOD
+
+    PUBLIC METHOD WriteText(text AS STRING) AS VOID
+        RequireWrite()
+        FOREACH character AS BYTE IN BasicText.Encode(text)
+            IF character >= 32 .AND. Width != 255 .AND. Column >= Width
+                NewLine()
+            ENDIF
+            WriteByte(character)
+        NEXT
+    END METHOD
+
+    PUBLIC METHOD NewLine() AS VOID
+        RequireWrite()
+        WriteByte(13)
+        WriteByte(10)
+    END METHOD
+
+    PRIVATE METHOD WriteByte(character AS BYTE) AS VOID
+        SWITCH Spec:Device
+        CASE BasicFileDevice.Disk
+        CASE BasicFileDevice.NullDevice
+            IF Mode == BasicFileMode.Random
+                Bytes[RecordAddress+NextRecordByte()] := character
+            ELSEIF _disk != NULL
+                WriteDiskByte(character)
+            ENDIF
+        CASE BasicFileDevice.Screen
+            _terminal:WriteText(BasicText.Decode(<BYTE>{character}))
+        CASE BasicFileDevice.ConsoleOutput
+            IF character != 255
+                _terminal:WriteRawConsole(<BYTE>{character})
+            ENDIF
+        CASE BasicFileDevice.Printer1
+        CASE BasicFileDevice.Printer2
+        CASE BasicFileDevice.Printer3
+            Printer:WriteFileByte(character)
+        OTHERWISE
+            THROW BasicRuntimeException{54}
+        END SWITCH
+        IF Spec:Device == BasicFileDevice.Screen .OR. IsPrinter
+            Bytes[Block+56] := (BYTE)(Column & 255)
+        ELSEIF character == 13
+            Bytes[Block+56] := 0
+        ELSEIF character >= 32
+            Bytes[Block+56] := (BYTE)(((INT)Bytes[Block+56]+1) & 255)
+        ENDIF
+    END METHOD
+
+    PRIVATE METHOD WriteDiskByte(character AS BYTE) AS VOID
+        IF _sectorCount == SectorSize
+            FlushSector()
+            _sectorStart := _position
+            _sectorCount := 0
+            Array.Clear(Bytes,SectorAddress,SectorSize)
+        ENDIF
+        Bytes[SectorAddress+_sectorCount] := character
+        _sectorCount++
+        _position++
+        IF _sectorCount == SectorSize
+            _location++
+        ENDIF
+        Bytes[Block+47] := (BYTE)_sectorCount
+        UpdateLocation()
+    END METHOD
+
+    PRIVATE METHOD FlushSector() AS VOID
+        IF _sectorCount > 0
+            _disk:WriteAt(_sectorStart,Bytes,SectorAddress,_sectorCount)
+            UpdateSize()
+        ENDIF
+    END METHOD
+
+    PRIVATE METHOD FillInputSector() AS VOID
+        _sectorStart := _position
+        Array.Clear(Bytes,SectorAddress,SectorSize)
+        _sectorCount := _disk:ReadAt(_sectorStart,Bytes,SectorAddress,SectorSize)
+        _location++
+        Bytes[Block+47] := (BYTE)_sectorCount
+        Bytes[Block+48] := (BYTE)_sectorCount
+        UpdateLocation()
+    END METHOD
+
+    PRIVATE METHOD UpdateLocation() AS VOID
+        BasicValueBytes.WriteWord(Bytes,Block+45,(INT)(_location & 65535))
+    END METHOD
+
+    PRIVATE METHOD NextRecordByte() AS INT
+        IF _recordPosition >= RecordLength
+            THROW BasicRuntimeException{50}
+        ENDIF
+        VAR position := _recordPosition
+        _recordPosition++
+        BasicValueBytes.WriteWord(Bytes,Block+192,_recordPosition)
+        RETURN position
+    END METHOD
+
+    PRIVATE METHOD ReadDiskByte() AS INT
+        IF Mode == BasicFileMode.Random
+            RETURN Bytes[RecordAddress+NextRecordByte()]
+        ENDIF
+        IF _disk == NULL .OR. _sectorCount == 0
+            RETURN -1
+        ENDIF
+        IF _position >= _sectorStart+_sectorCount
+            FillInputSector()
+            IF _sectorCount == 0
+                RETURN -1
+            ENDIF
+        ENDIF
+        VAR character := Bytes[SectorAddress+(INT)(_position-_sectorStart)]
+        _position++
+        Bytes[Block+48] := (BYTE)(_sectorStart+_sectorCount-_position)
+        RETURN character
+    END METHOD
+
+    PRIVATE METHOD ReadKeyboardByte(cancellation AS CancellationToken, fixedLength AS LOGIC) AS INT
+        IF _keyboardSecond >= 0
+            VAR second := _keyboardSecond
+            _keyboardSecond := -1
+            RETURN second
+        ENDIF
+        VAR key := _terminal:ReadFileKey(cancellation)
+        IF _skipKeyboardLf
+            _skipKeyboardLf := FALSE
+            IF key != NULL .AND. !key:IsExtended .AND. key:CharacterCode == 10
+                key := _terminal:ReadFileKey(cancellation)
+            ENDIF
+        ENDIF
+        IF key == NULL
+            RETURN -1
+        ENDIF
+        IF !key:IsExtended
+            RETURN key:CharacterCode
+        ENDIF
+        IF fixedLength
+            RETURN 0
+        ENDIF
+        VAR control := BasicScreenEditor.EditorCode(key)
+        _keyboardSecond := IIF(control < 0,(INT)key:ExtendedCode,control)
+        RETURN 255
+    END METHOD
+
+    INTERNAL METHOD SkipKeyboardLineFeed() AS VOID
+        _skipKeyboardLf := TRUE
+    END METHOD
+
+    INTERNAL METHOD ReadByte(cancellation AS CancellationToken, fixedLength AS LOGIC) AS INT
+        RequireRead()
+        cancellation.ThrowIfCancellationRequested()
+        IF _lookahead >= 0
+            VAR pending := _lookahead
+            _lookahead := -1
+            Bytes[Block+55] := (BYTE)(Bytes[Block+55] & 127)
+            RETURN pending
+        ENDIF
+        IF _logicalEof
+            RETURN -1
+        ENDIF
+        VAR character := IIF(Spec:Device == BasicFileDevice.Keyboard,ReadKeyboardByte(cancellation,fixedLength),ReadDiskByte())
+        IF character == 26 .OR. character < 0
+            _logicalEof := TRUE
+            Bytes[Block+47] := 0
+            Bytes[Block+48] := 0
+            RETURN -1
+        ENDIF
+        RETURN character
+    END METHOD
+
+    INTERNAL METHOD Pushback(character AS INT) AS VOID
+        IF character >= 0
+            _lookahead := character
+            Bytes[Block+50] := (BYTE)character
+            Bytes[Block+55] := (BYTE)(Bytes[Block+55] | 128)
+        ENDIF
+    END METHOD
+
+    INTERNAL METHOD ReadFixed(count AS INT, cancellation AS CancellationToken) AS STRING
+        VAR result := BYTE[]{count}
+        FOR VAR index := 0 UPTO count-1
+            VAR character := ReadByte(cancellation,TRUE)
+            IF character < 0
+                THROW BasicRuntimeException{62}
+            ENDIF
+            result[index] := (BYTE)character
+        NEXT
+        RETURN BasicText.Decode(result)
+    END METHOD
+
+    INTERNAL METHOD AtEof(cancellation AS CancellationToken) AS LOGIC
+        IF Mode == BasicFileMode.Random
+            RETURN _randomEof
+        ENDIF
+        RequireRead()
+        VAR alreadyBuffered := _lookahead >= 0
+        VAR character := ReadByte(cancellation,FALSE)
+        IF Spec:Device == BasicFileDevice.Keyboard .AND. !alreadyBuffered .AND. character >= 0
+            _terminal:WriteText(BasicText.Decode(<BYTE>{(BYTE)character}))
+        ENDIF
+        Pushback(character)
+        RETURN character < 0
+    END METHOD
+
+    INTERNAL METHOD Location() AS INT64
+        IF IsPrinter .OR. Spec:Device == BasicFileDevice.Screen .OR. Spec:Device == BasicFileDevice.ConsoleOutput
+            THROW BasicRuntimeException{54}
+        ENDIF
+        RETURN IIF(Mode == BasicFileMode.Random,_lastRecord,_location)
+    END METHOD
+
+    INTERNAL METHOD Length() AS INT64
+        IF IsPrinter .OR. Spec:Device == BasicFileDevice.Screen .OR. Spec:Device == BasicFileDevice.ConsoleOutput
+            THROW BasicRuntimeException{54}
+        ENDIF
+        IF _disk == NULL
+            RETURN 0
+        ENDIF
+        RETURN IIF(Mode == BasicFileMode.Output .OR. Mode == BasicFileMode.Append,Math.Max(_disk:Length,_position),_disk:Length)
+    END METHOD
+END CLASS

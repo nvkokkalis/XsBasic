@@ -16,19 +16,14 @@ PUBLIC PARTIAL CLASS BasicSession
     END METHOD
 
     PRIVATE METHOD ListToDestination(filename AS STRING, low AS INT, high AS INT, cancellation AS CancellationToken) AS VOID
-        VAR deviceName := filename:Trim():ToUpperInvariant()
-        SWITCH deviceName
-        CASE "SCRN:"
-            WriteListing(_terminal,low,high,cancellation)
-        CASE "LPT1:"
-        CASE "LPT2:"
-        CASE "LPT3:"
-            WriteListing(_runtime:Printers:GetPort(deviceName[3]-'0'),low,high,cancellation)
-        OTHERWISE
+        VAR spec := ProgramSpec(filename,BasicFileMode.Output)
+        IF spec:Device == BasicFileDevice.Disk
             VAR content := BasicProgramCodec.EncodeListing(_program,low,high,cancellation,OUT VAR last)
-            _runtime:Files:WriteProgram(ProgramSpec(filename,BasicFileMode.Output),content)
+            _runtime:Files:WriteProgram(spec,content,cancellation)
             _program:LastLineNumber := last
-        END SWITCH
+        ELSE
+            _runtime:Files:WriteDevice(spec,{ device => WriteListing(device,low,high,cancellation) })
+        ENDIF
     END METHOD
 
     PRIVATE METHOD WriteListing(device AS IBasicOutputDevice, low AS INT, high AS INT, cancellation AS CancellationToken) AS VOID

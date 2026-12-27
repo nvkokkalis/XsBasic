@@ -108,7 +108,7 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
         TRY
             _pendingEdit := NULL
             cancellation.ThrowIfCancellationRequested()
-            ApplyProgramTransition(LoadProgramFile(filename),BasicProgramTransition.RunProgram)
+            ApplyProgramTransition(LoadProgramFile(filename,cancellation),BasicProgramTransition.RunProgram)
             IF _destination != NULL
                 ExecuteFrom(_destination,cancellation)
             ENDIF
@@ -305,13 +305,13 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
                 _runtime:Files:CloseAll()
             CASE "WRITE"
                 parser:Take()
-                BasicOutputFormatter.Write(parser,_terminal)
+                BasicOutputFormatter.Write(parser,ReadOutputDevice(parser))
             CASE "KEY"
                 parser:Take()
                 ExecuteKeyCommand(parser,cancellation)
             CASE "PRINT"
                 parser:Take()
-                BasicOutputFormatter.Print(parser,_terminal)
+                BasicOutputFormatter.Print(parser,ReadOutputDevice(parser))
             CASE "LPRINT"
                 parser:Take()
                 BasicOutputFormatter.Print(parser,_runtime:Printers:GetPort(1))
@@ -345,11 +345,19 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
                 ExecuteGraphicsCommand(parser,keyword,cancellation)
             CASE "INPUT"
                 parser:Take()
-                ReadConsoleInput(parser,FALSE,cancellation)
+                IF parser:Match("#")
+                    ReadFileInput(parser,FALSE,cancellation)
+                ELSE
+                    ReadConsoleInput(parser,FALSE,cancellation)
+                ENDIF
             CASE "LINE"
                 parser:Take()
                 IF parser:Match("INPUT")
-                    ReadConsoleInput(parser,TRUE,cancellation)
+                    IF parser:Match("#")
+                        ReadFileInput(parser,TRUE,cancellation)
+                    ELSE
+                        ReadConsoleInput(parser,TRUE,cancellation)
+                    ENDIF
                 ELSE
                     ExecuteGraphicsLine(parser,cancellation)
                 ENDIF

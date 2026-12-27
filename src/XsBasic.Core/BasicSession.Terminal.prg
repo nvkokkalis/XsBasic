@@ -105,8 +105,8 @@ PUBLIC PARTIAL CLASS BasicSession
             IF fileNumber < 0 .OR. fileNumber > 255 .OR. fileWidth < 1 .OR. fileWidth > 255
                 THROW BasicRuntimeException{5}
             ENDIF
-            // The file-number variant needs an open data file in Phase 6.
-            THROW BasicRuntimeException{52}
+            _runtime:Files:GetFile(fileNumber,54):SetWidth(fileWidth)
+            RETURN
         ENDIF
         LOCAL columns := _terminal:Width AS INT
         IF parser:Peek() != ","

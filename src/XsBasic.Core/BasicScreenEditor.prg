@@ -245,7 +245,7 @@ INTERNAL SEALED CLASS BasicScreenEditor
         _video:SetInsertMode(FALSE)
     END METHOD
 
-    PRIVATE STATIC METHOD EditorCode(key AS BasicKeyStroke) AS INT
+    INTERNAL STATIC METHOD EditorCode(key AS BasicKeyStroke) AS INT
         IF !key:IsExtended
             RETURN key:CharacterCode
         ENDIF

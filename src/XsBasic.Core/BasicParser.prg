@@ -14,6 +14,7 @@ PUBLIC CLASS BasicParser
     PRIVATE INITONLY _cancellation AS CancellationToken
     INTERNAL PROPERTY ProgramBodyAddress AS INT AUTO GET SET := -1
     INTERNAL PROPERTY NumericContext AS BasicNumericContext => _runtime:Numeric
+    INTERNAL PROPERTY Cancellation AS CancellationToken => _cancellation
     PUBLIC CONSTRUCTOR(tokens AS List<BasicToken>, vars AS BasicVariables, position AS INT)
         SELF(tokens,BasicRuntime{vars},position)
     END CONSTRUCTOR
@@ -229,6 +230,23 @@ PUBLIC CLASS BasicParser
             Require(")")
             vars:ReleaseTemporary(argument)
             left := BasicValue{vars:FreeMemory(argument:Kind == '$'),'!'}
+        ELSEIF s == "EOF" .OR. s == "LOC" .OR. s == "LOF"
+            Require("(")
+            VAR fileNumber := BasicArithmetic.IntegerValue(Expression(1))
+            Require(")")
+            IF s == "EOF" .AND. fileNumber == 0
+                left := BasicValue{0,'%'}
+            ELSE
+                VAR dataFile := _runtime:Files:GetFile(fileNumber)
+                SWITCH s
+                CASE "EOF"
+                    left := BasicValue{IIF(dataFile:AtEof(_cancellation),-1,0),'%'}
+                CASE "LOC"
+                    left := BasicValue{(REAL8)dataFile:Location(),'!'}
+                OTHERWISE
+                    left := BasicValue{(REAL8)dataFile:Length(),'#'}
+                END SWITCH
+            ENDIF
         ELSEIF s == "PEEK"
             Require("(")
             VAR offset := BasicArithmetic.WordValue(Expression(1))
@@ -317,10 +335,7 @@ PUBLIC CLASS BasicParser
             Match("#")
             VAR fileNumber := BasicArithmetic.IntegerValue(Expression(1))
             Require(")")
-            IF fileNumber < 0
-                THROW BasicRuntimeException{5}
-            ENDIF
-            THROW BasicRuntimeException{52}
+            RETURN BasicValue{_runtime:Files:GetFile(fileNumber):ReadFixed(count,_cancellation)}
         ENDIF
         Require(")")
         RETURN BasicValue{_runtime:Terminal:ReadFixed(count,_cancellation)}

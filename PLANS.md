@@ -22,9 +22,9 @@ Phase 4 is complete for the planned advanced graphics and guest-storage implemen
 
 Phase 5 is complete for the planned language-semantics implementation. Debug and Release build with zero warnings/errors and all 310 tests pass (303 Core and 7 Windows presentation). The shared Phase5Language.bas fixture exercises byte-backed functions, strings, DATA and MBF values, nested control frames, error traps and resume, formatting, random values and language-controlled graphics. The native presentation test checks exact printer bytes and actual bitmap colors for every BAS format and math mode. Both Release executables passed six program runs apiece, covering ASCII/FF/FE and the default and /D modes. Interactive CLI and native desktop runs verified rejected and corrected INPUT fields, a stopped error handler, direct ERR/ERL inspection and CONT. Remaining file/device integration and authentic 3.23 differential work are tracked in Phases 6–8.
 
-Phase 6 has verified the configurable file workspace, DOS drive and path resolution, OPEN/CLOSE/RESET, file sharing and the shared internal program-file slot. Debug builds with zero warnings/errors and all 316 tests pass (309 Core and 7 desktop presentation).
+Phase 6 has verified the file workspace, DOS paths, OPEN/CLOSE/RESET, sharing, sequential and append I/O, file-position functions and terminal-backed files. Debug builds with zero warnings/errors and all 321 tests pass (314 Core and 7 desktop presentation).
 
-**Next action:** Implement sequential and append file I/O, file-based formatting and input, EOF/LOC/LOF and terminal-backed device files.
+**Next action:** Implement random record GET/PUT, FIELD aliases and file-range locking.
 
 ## Implementation phases
 
@@ -93,7 +93,7 @@ Phase 6 has verified the configurable file workspace, DOS drive and path resolut
 
 - [x] Static guest file workspace, /F and /S configuration, file-number VARPTR, relocatable program memory and separate interpreter parameter storage. Inspect MSDOSU, GIO86 and GIODSK.
 - [x] Session DOS filesystem, drive maps and 8.3 resolution, shared file-number and OPEN/CLOSE/RESET state, access and share modes, common error translation.
-- [ ] Sequential and append files, PRINT#/WRITE#/USING/WIDTH#, INPUT#/LINE INPUT#/INPUT$, EOF/LOC/LOF and screen, keyboard, printer, CONS and NUL device files. Reuse the shared formatter and keyboard interfaces.
+- [x] Sequential and append files, PRINT#/WRITE#/USING/WIDTH#, INPUT#/LINE INPUT#/INPUT$, EOF/LOC/LOF and screen, keyboard, printer, CONS and NUL device files. Reuse the shared formatter and keyboard interfaces.
 - [ ] Random-access GET/PUT, FIELD descriptors, LSET/RSET/MID$ integration, guest record buffers, shared record cursors, LOCK/UNLOCK and multiple-open behavior.
 - [ ] Program transition and file-retention policies, CHAIN/COMMON variable transfer, MERGE/DELETE and RENUM integration, host cleanup.
 - [ ] FILES/NAME/KILL/CHDIR/MKDIR/RMDIR, ENVIRON/ENVIRON$, ERDEV/ERDEV$/EXTERR.
@@ -127,6 +127,8 @@ For each independently testable implementation step:
 Keep failing or incomplete steps open with the observed blocker and next action. Record completed work and verification commands below.
 
 ## Progress and decisions
+
+- 2026-12-27 — Sequential file and terminal-device increment (321 tests passed, zero Debug build warnings/errors). Reviewed GIODSK DSKSIN/DSKSOT/APPFIN/DSKEOF/DSKLOC/DSKLOF, DSKCOM INPDOR/FIXINP, GIO86 FILWID and GIOKYB/KYBEOF, GIOSCN and GIOCON. File output uses the existing formatting engine with slot widths and columns, and streams through guest sector buffers. File input has independent lookahead, CP437 byte reads, numeric prefix conversion, quoted fields and CR/LF handling. OUTPUT/APPEND write the Ctrl+Z marker at close. SCRN, KYBD, LPT1–3, CONS and NUL share the terminal and printer interfaces, including nonediting raw-console output. Tests verify exact WRITE and USING bytes, 128-byte LOC boundaries, append, INPUT$ controls and nesting, partial INPUT# assignments, WIDTH, keyboard special keys and device routing. The mounted CLI round trip produced exact CP437/CRLF/EOF bytes. Fine-grained LF/EOF behavior, keyboard queue size and raw device formatting remain authentic differential checks. Random records and FIELD are next.
 
 - 2026-12-27 — DOS filesystem and open-file increment (316 tests passed, zero Debug build warnings/errors). Reviewed GIO86 OPEN/PNRLEN/CLSALL/PRGFIL, MSDOSU and GIODSK OPNSET/APPFIN/DSKCLS, plus the later OPEN and DOS file-specification reference. BasicDosFileSystem owns drive mappings, native and 8.3 path lookup and current directories. BasicFileTable owns numbered slots and internal program I/O. Compatible input/random opens share an exclusive host lease, explicit sharing uses matching Windows flags, and OPEN validates modes before truncation. Program/memory codecs expose byte operations to the shared file service. Tests verify both OPEN forms, guest mode/record-length fields, close/reset, access conflicts, mounted program paths, an external Windows sharing failure and atomic program-write restrictions. CLI smoke verified repeated opens and mounted paths. Sequence I/O, device output and record locks are next.
 

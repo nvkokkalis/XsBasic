@@ -34,7 +34,7 @@ PUBLIC SEALED PARTIAL CLASS BasicRuntime
         GuestMemory := BasicGuestMemory{variables,terminal:Video}
         ExecutionStack := BasicExecutionStack{variables:Memory}
         Numeric := BasicNumericContext{terminal,Errors}
-        Files := BasicFileTable{variables:Memory,DosErrors}
+        Files := BasicFileTable{variables:Memory,DosErrors,terminal,printers}
         variables:NumericContext := Numeric
     END CONSTRUCTOR
 

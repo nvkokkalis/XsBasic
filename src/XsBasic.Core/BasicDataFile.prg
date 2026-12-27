@@ -1,13 +1,17 @@
 USING System
 USING System.IO
+USING System.Collections.Generic
+USING System.Threading
 NAMESPACE XsBasic.Core
 
 // MSDOSU FDB fields and I/O buffers live in the guest data segment. Host
 // handles remain ordinary managed resources associated with each slot.
-INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable
+INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable, IBasicOutputDevice
     PRIVATE CONST SectorSize := 128 AS INT
     PRIVATE INITONLY _memory AS BasicDataSegment
     PRIVATE INITONLY _disk AS BasicDiskHandle?
+    PRIVATE INITONLY _terminal AS BasicTextTerminal
+    PRIVATE INITONLY _printers AS BasicPrinters
     PRIVATE _position AS INT64
     PRIVATE _closed AS LOGIC
     INTERNAL PROPERTY Number AS INT AUTO GET
@@ -20,7 +24,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable
     INTERNAL PROPERTY RecordAddress AS INT => Block+BasicSessionOptions.FileHeaderSize
     INTERNAL PROPERTY Bytes AS BYTE[] => _memory:Bytes
 
-    INTERNAL CONSTRUCTOR(memory AS BasicDataSegment, number AS INT, spec AS BasicFileSpec, mode AS BasicFileMode, requestedAccess AS FileAccess, recordLength AS INT, disk AS BasicDiskHandle?)
+    INTERNAL CONSTRUCTOR(memory AS BasicDataSegment, number AS INT, spec AS BasicFileSpec, mode AS BasicFileMode, requestedAccess AS FileAccess, recordLength AS INT, disk AS BasicDiskHandle?, terminal AS BasicTextTerminal, printers AS BasicPrinters)
         _memory := memory
         SELF:Number := number
         SELF:Spec := spec
@@ -28,12 +32,19 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable
         SELF:GrantedAccess := requestedAccess
         SELF:RecordLength := recordLength
         _disk := disk
+        _terminal := terminal
+        _printers := printers
         Block := memory:Options:FileBlock(number)
         Array.Clear(Bytes,Block,BasicSessionOptions.FileHeaderSize+memory:Options:MaxRecordLength)
         Bytes[Block+1] := (BYTE)number
         Bytes[Block+6] := (BYTE)IIF(mode == BasicFileMode.Append,BasicFileMode.Output,mode)
         Bytes[Block+53] := 255
         BasicValueBytes.WriteWord(Bytes,Block+185,recordLength)
+        IF spec:Device == BasicFileDevice.Screen
+            Bytes[Block+53] := (BYTE)terminal:Width
+        ELSEIF IsPrinter
+            Bytes[Block+53] := (BYTE)Printer:Width
+        ENDIF
         IF spec:Device == BasicFileDevice.Disk
             Bytes[Block+52] := (BYTE)IIF(spec:Drive == ' ',0,(INT)spec:Drive-(INT)'A'+1)
             Bytes[Block+7] := Bytes[Block+52]
@@ -44,6 +55,8 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable
                 UpdateSize()
                 IF mode == BasicFileMode.Append
                     PositionForAppend()
+                ELSEIF mode == BasicFileMode.@@Input
+                    FillInputSector()
                 ENDIF
             ENDIF
         ENDIF
@@ -63,20 +76,31 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable
         ENDIF
         VAR lastSector := ((length-1)/SectorSize)*SectorSize
         VAR count := _disk:ReadAt(lastSector,Bytes,SectorAddress,(INT)(length-lastSector))
+        _sectorStart := lastSector
         FOR VAR index := 0 UPTO count-1
             IF Bytes[SectorAddress+index] == 26
                 _position := lastSector+index
                 EXIT
             ENDIF
         NEXT
+        _sectorCount := (INT)(_position-lastSector)
+        IF _sectorCount == SectorSize
+            _sectorStart := _position
+            _sectorCount := 0
+        ENDIF
+        Bytes[Block+47] := (BYTE)_sectorCount
     END METHOD
 
-    INTERNAL METHOD ReadProgramBytes() AS BYTE[]
+    INTERNAL METHOD ReadProgramBytes(cancellation AS CancellationToken) AS BYTE[]
         IF _disk == NULL
-            IF Spec:Device == BasicFileDevice.NullDevice
-                RETURN Array.Empty<BYTE>()
-            ENDIF
-            THROW BasicRuntimeException{54}
+            VAR content := List<BYTE>{}
+            DO WHILE TRUE
+                VAR character := ReadByte(cancellation,FALSE)
+                IF character < 0
+                    RETURN content:ToArray()
+                ENDIF
+                content:Add((BYTE)character)
+            ENDDO
         ENDIF
         IF _disk:Length > Int32.MaxValue
             THROW BasicRuntimeException{7}
@@ -89,6 +113,17 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable
         RETURN result
     END METHOD
 
+    INTERNAL METHOD WriteProgramBytes(content AS BYTE[], cancellation AS CancellationToken) AS VOID
+        VAR count := content:Length
+        IF count > 0 .AND. content[count-1] == 26
+            count--
+        ENDIF
+        FOR VAR index := 0 UPTO count-1
+            cancellation.ThrowIfCancellationRequested()
+            WriteByte(content[index])
+        NEXT
+    END METHOD
+
     PUBLIC METHOD Dispose() AS VOID
         IF _closed
             RETURN
@@ -96,8 +131,9 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable
         _closed := TRUE
         TRY
             IF _disk != NULL .AND. (Mode == BasicFileMode.Output .OR. Mode == BasicFileMode.Append)
-                _disk:WriteAt(_position,<BYTE>{26},0,1)
-                _disk:SetLength(_position+1)
+                WriteDiskByte(26)
+                FlushSector()
+                _disk:SetLength(_position)
                 UpdateSize()
             ENDIF
         FINALLY

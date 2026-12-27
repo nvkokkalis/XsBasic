@@ -233,6 +233,12 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
         RETURN _keyboard:ReadFixed(count,cancellation)
     END METHOD
 
+    INTERNAL METHOD ReadFileKey(cancellation AS CancellationToken) AS BasicKeyStroke?
+        _output:Flush()
+        PublishSnapshot(TRUE)
+        RETURN _keyboard:Read(cancellation)
+    END METHOD
+
     PUBLIC METHOD DefineKey(number AS INT, definition AS STRING) AS VOID
         _keyboard:FunctionKeys:Define(number,definition)
         IF KeyDisplayVisible
@@ -267,6 +273,12 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
         _output:Write(text)
         _video:WriteBytes(bytes)
         EchoToPrinter(text)
+        PublishSnapshot(FALSE)
+    END METHOD
+
+    INTERNAL METHOD WriteRawConsole(bytes AS BYTE[]) AS VOID
+        _output:Write(BasicText.Decode(bytes))
+        _video:WriteRawConsole(bytes)
         PublishSnapshot(FALSE)
     END METHOD
 

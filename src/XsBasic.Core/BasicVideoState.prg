@@ -193,19 +193,48 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         ENDIF
     END METHOD
 
-    PRIVATE METHOD PutCharacter(character AS BYTE) AS VOID
+    INTERNAL METHOD WriteRawConsole(bytes AS BYTE[]) AS VOID
+        _lastWasCr := FALSE
+        FOREACH character AS BYTE IN bytes
+            SWITCH (INT)character
+            CASE 7
+                RingBell()
+            CASE 8
+                _column := Math.Max(0,_column-1)
+            CASE 9
+                AdvanceTab()
+            CASE 10
+                AdvanceRow()
+            CASE 13
+                _column := 0
+            CASE 255
+                NOP
+            OTHERWISE
+                PutCharacter(character,FALSE)
+            END SWITCH
+        NEXT
+        IF bytes:Length > 0
+            Revision++
+        ENDIF
+    END METHOD
+
+    PRIVATE METHOD PutCharacter(character AS BYTE, trackLogical := TRUE AS LOGIC) AS VOID
         IF _column == Width
             IF _row > BottomRow
                 RETURN
             ENDIF
-            CurrentPage:Terminators[_row-1] := BasicLineTerminator.Wrap
+            IF trackLogical
+                CurrentPage:Terminators[_row-1] := BasicLineTerminator.Wrap
+            ENDIF
             _column := 0
             AdvanceRow()
         ENDIF
         VAR index := (_row-1)*Width+_column
         CurrentPage:WriteCell(index,character,AttributeByte)
         _column++
-        CurrentPage:Lengths[_row-1] := Math.Max(CurrentPage:Lengths[_row-1],_column)
+        IF trackLogical
+            CurrentPage:Lengths[_row-1] := Math.Max(CurrentPage:Lengths[_row-1],_column)
+        ENDIF
     END METHOD
 
     PRIVATE METHOD ErasePreviousCharacter() AS VOID

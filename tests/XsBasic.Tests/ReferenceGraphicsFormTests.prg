@@ -160,4 +160,3 @@ PUBLIC CLASS ReferenceGraphicsFormTests
         Assert.False(session:SubmitLine("CIRCLE(10,10),2,",CancellationToken.None))
     END METHOD
 END CLASS
-

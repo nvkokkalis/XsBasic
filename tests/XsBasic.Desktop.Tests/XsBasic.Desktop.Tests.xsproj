@@ -8,6 +8,7 @@
     <GenerateProgramFile>false</GenerateProgramFile>
   </PropertyGroup>
   <ItemGroup>
+    <None Include="..\..\docs\compatibility-forms.json" Link="CompatibilityForms.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Fixtures\Phase5Language.bas" Link="Fixtures\Phase5Language.bas" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Fixtures\Phase6Files.bas" Link="Fixtures\Phase6Files.bas" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\Fixtures\Phase6Next.bas" Link="Fixtures\Phase6Next.bas" CopyToOutputDirectory="PreserveNewest" />

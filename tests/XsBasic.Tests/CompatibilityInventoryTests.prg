@@ -48,9 +48,17 @@ PUBLIC CLASS CompatibilityInventoryTests
                 Assert.True(syntaxForms:Add(syntax),entryId+" "+syntax)
                 Assert.True(inventory:RootElement:GetProperty("statusLegend"):TryGetProperty(status,OUT VAR _),entryId+" "+status)
                 VAR tests := form:GetProperty("tests")
-                IF status != "pending" .AND. status != "deferred"
+                Assert.NotEqual("pending",status)
+                IF scope == "standard"
+                    Assert.NotEqual("deferred",status)
+                ENDIF
+                IF status != "deferred"
                     Assert.True(tests:GetArrayLength() > 0,entryId+" "+syntax)
                     Assert.True(form:GetProperty("evidence"):GetArrayLength() > 0,entryId+" "+syntax)
+                ENDIF
+                IF status == "awaiting-reference"
+                    Assert.True(entry:TryGetProperty("note",OUT VAR reviewNote),entryId)
+                    Assert.False(String.IsNullOrWhiteSpace(reviewNote:GetString()),entryId)
                 ENDIF
                 FOREACH test AS JsonElement IN tests:EnumerateArray()
                     VAR name := test:GetString()

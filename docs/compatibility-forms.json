@@ -4348,7 +4348,8 @@
           "tests": [
             "XsBasic.Tests.ReferenceGraphicsFormTests.EveryGraphicsModeHasReferenceSpriteBytesAndPageIsolation",
             "XsBasic.Tests.ReferenceGraphicsFormTests.EveryTextProfileSharesScreenAndGuestVideoBytes",
-            "XsBasic.Tests.GraphicsScreenTests.PaletteChangesRecolorExistingPixelsAndText"
+            "XsBasic.Tests.GraphicsScreenTests.PaletteChangesRecolorExistingPixelsAndText",
+            "XsBasic.Desktop.Tests.PresentationTests.ReferenceModeMatrixRendersActualFrames"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #PALETTE",
@@ -4361,7 +4362,8 @@
           "tests": [
             "XsBasic.Tests.ReferenceGraphicsFormTests.EveryGraphicsModeHasReferenceSpriteBytesAndPageIsolation",
             "XsBasic.Tests.ReferenceGraphicsFormTests.EveryTextProfileSharesScreenAndGuestVideoBytes",
-            "XsBasic.Tests.GraphicsScreenTests.PaletteChangesRecolorExistingPixelsAndText"
+            "XsBasic.Tests.GraphicsScreenTests.PaletteChangesRecolorExistingPixelsAndText",
+            "XsBasic.Desktop.Tests.PresentationTests.ReferenceModeMatrixRendersActualFrames"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #PALETTE",
@@ -4416,7 +4418,8 @@
           "tests": [
             "XsBasic.Tests.ReferenceGraphicsFormTests.EveryGraphicsModeHasReferenceSpriteBytesAndPageIsolation",
             "XsBasic.Tests.VideoMemoryTests.EgaPagesAndPcopySharePackedPlaneAddresses",
-            "XsBasic.Tests.TerminalTests.TextPagesAndCopyRespectActiveAndVisiblePage"
+            "XsBasic.Tests.TerminalTests.TextPagesAndCopyRespectActiveAndVisiblePage",
+            "XsBasic.Desktop.Tests.PresentationTests.ReferenceModeMatrixRendersActualFrames"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #PCOPY",
@@ -5277,7 +5280,8 @@
             "XsBasic.Tests.VideoProfileTests.StandardGraphicsModeGeometry",
             "XsBasic.Tests.VideoProfileTests.DocumentedEgaMemoryCapacity",
             "XsBasic.Tests.VideoProfileTests.AdapterModeAndHostOptionValidation",
-            "XsBasic.Tests.GraphicsScreenTests.ScreenSelectsRealIndexedPagesAndGraphicsText"
+            "XsBasic.Tests.GraphicsScreenTests.ScreenSelectsRealIndexedPagesAndGraphicsText",
+            "XsBasic.Desktop.Tests.PresentationTests.ReferenceModeMatrixRendersActualFrames"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #SCREEN-statement",
@@ -5293,7 +5297,8 @@
             "XsBasic.Tests.VideoProfileTests.StandardGraphicsModeGeometry",
             "XsBasic.Tests.VideoProfileTests.DocumentedEgaMemoryCapacity",
             "XsBasic.Tests.VideoProfileTests.AdapterModeAndHostOptionValidation",
-            "XsBasic.Tests.GraphicsScreenTests.ScreenSelectsRealIndexedPagesAndGraphicsText"
+            "XsBasic.Tests.GraphicsScreenTests.ScreenSelectsRealIndexedPagesAndGraphicsText",
+            "XsBasic.Desktop.Tests.PresentationTests.ReferenceModeMatrixRendersActualFrames"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #SCREEN-statement",
@@ -6291,7 +6296,8 @@
             "XsBasic.Tests.ReferenceTerminalFormTests.ExplicitKeyboardAndScreenRemainSeparateFromRedirectedStreams",
             "XsBasic.Tests.ReferenceTerminalFormTests.InteractiveEofZeroAndPhysicalControlZRemainKeyboardInput",
             "XsBasic.Tests.ReferenceTerminalFormTests.CancelledRedirectProbeRetainsThePendingRead",
-            "XsBasic.Tests.KeyboardTests.StreamLineAndRawInputUseTheSameCursor"
+            "XsBasic.Tests.KeyboardTests.StreamLineAndRawInputUseTheSameCursor",
+            "XsBasic.Tests.ReferenceTerminalFormTests.GuestBiosKeyboardBytesReachNamedKeyboardDuringRedirection"
           ],
           "evidence": [
             "Microsoft GW-BASIC User's Guide, chapter 2.3",
@@ -6306,7 +6312,8 @@
             "XsBasic.Tests.ReferenceTerminalFormTests.ExplicitKeyboardAndScreenRemainSeparateFromRedirectedStreams",
             "XsBasic.Tests.ReferenceTerminalFormTests.InteractiveEofZeroAndPhysicalControlZRemainKeyboardInput",
             "XsBasic.Tests.ReferenceTerminalFormTests.CancelledRedirectProbeRetainsThePendingRead",
-            "XsBasic.Tests.KeyboardTests.StreamLineAndRawInputUseTheSameCursor"
+            "XsBasic.Tests.KeyboardTests.StreamLineAndRawInputUseTheSameCursor",
+            "XsBasic.Tests.ReferenceTerminalFormTests.GuestBiosKeyboardBytesReachNamedKeyboardDuringRedirection"
           ],
           "evidence": [
             "Microsoft GW-BASIC User's Guide, chapter 2.3",
@@ -6321,7 +6328,8 @@
             "XsBasic.Tests.ReferenceTerminalFormTests.ExplicitKeyboardAndScreenRemainSeparateFromRedirectedStreams",
             "XsBasic.Tests.ReferenceTerminalFormTests.InteractiveEofZeroAndPhysicalControlZRemainKeyboardInput",
             "XsBasic.Tests.ReferenceTerminalFormTests.CancelledRedirectProbeRetainsThePendingRead",
-            "XsBasic.Tests.KeyboardTests.StreamLineAndRawInputUseTheSameCursor"
+            "XsBasic.Tests.KeyboardTests.StreamLineAndRawInputUseTheSameCursor",
+            "XsBasic.Tests.ReferenceTerminalFormTests.GuestBiosKeyboardBytesReachNamedKeyboardDuringRedirection"
           ],
           "evidence": [
             "Microsoft GW-BASIC User's Guide, chapter 2.3",

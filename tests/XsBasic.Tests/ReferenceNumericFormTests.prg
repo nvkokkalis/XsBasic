@@ -220,4 +220,3 @@ PUBLIC CLASS ReferenceNumericFormTests
         Assert.DoesNotContain("Input past end",overflowOutput:ToString())
     END METHOD
 END CLASS
-

@@ -1,9 +1,12 @@
 USING System
 USING System.Collections.Generic
 USING System.Drawing
+USING System.Globalization
 USING System.IO
 USING System.Runtime.ExceptionServices
 USING System.Threading
+USING System.Reflection
+USING System.Text.Json
 USING Xunit
 USING XsBasic.Core
 USING XsBasic.Desktop
@@ -32,6 +35,29 @@ INTERNAL SEALED CLASS DeviceFixtureClock INHERIT TimeProvider
 END CLASS
 
 PUBLIC CLASS PresentationTests
+    [Fact];
+    PUBLIC METHOD InventoryPresentationReferencesAreExecutableTests() AS VOID
+        USING VAR inventory := JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"CompatibilityForms.json")))
+        VAR names := HashSet<STRING>{StringComparer.Ordinal}
+        FOREACH testClass AS Type IN typeof(PresentationTests):Assembly:GetTypes()
+            FOREACH testMethod AS MethodInfo IN testClass:GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static)
+                IF testMethod:IsDefined(typeof(FactAttribute),TRUE)
+                    names:Add(testClass:FullName+"."+testMethod:Name)
+                ENDIF
+            NEXT
+        NEXT
+        FOREACH entry AS JsonElement IN inventory:RootElement:GetProperty("entries"):EnumerateArray()
+            FOREACH form AS JsonElement IN entry:GetProperty("forms"):EnumerateArray()
+                FOREACH test AS JsonElement IN form:GetProperty("tests"):EnumerateArray()
+                    VAR name := test:GetString()
+                    IF name:StartsWith("XsBasic.Desktop.Tests.",StringComparison.Ordinal)
+                        Assert.True(names:Contains(name),name)
+                    ENDIF
+                NEXT
+            NEXT
+        NEXT
+    END METHOD
+
     [Fact];
     PUBLIC METHOD IndexedFrameFitsAspectAndPreservesPaletteOnResize() AS VOID
         RunOnSta({ =>
@@ -366,6 +392,62 @@ PUBLIC CLASS PresentationTests
                     File.Delete(filename)
                     Directory.Delete(folder)
                 END TRY
+            NEXT
+        })
+    END METHOD
+
+    [Theory];
+    [InlineData("mda",0)];
+    [InlineData("cga",0)];
+    [InlineData("ega",64)];
+    [InlineData("ega",128)];
+    [InlineData("ega",256)];
+    [InlineData("ega-mono",64)];
+    [InlineData("ega-mono",128)];
+    [InlineData("ega-mono",256)];
+    PUBLIC METHOD ReferenceModeMatrixRendersActualFrames(profileName AS STRING, kibibytes AS INT) AS VOID
+        RunOnSta({ =>
+            VAR profile := IIF(kibibytes == 0,BasicVideoProfile.Parse(profileName),BasicVideoProfile.Parse(profileName,kibibytes))
+            VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null,profile}
+            USING VAR session := BasicSession{terminal}
+            USING VAR display := BasicDisplayControl{}
+            display:Size := Size{660,500}
+            Assert.True(session:SubmitLine("SCREEN 0:KEY OFF:COLOR 9,0,0:LOCATE 13,1:PRINT STRING$(80,219);",CancellationToken.None))
+            display:PresentFrame(terminal:CaptureDisplaySnapshot(),TRUE,FALSE)
+            USING VAR textRaster := DrawDisplay(display)
+            VAR textColor := IIF(profile:IsMonochrome,-16777216+0x00FF00,-16777216+0x5555FF)
+            Assert.Equal(textColor,textRaster:GetPixel(330,250):ToArgb())
+            VAR modes := List<INT>{}
+            IF profile:Adapter == BasicVideoAdapter.Cga
+                modes:AddRange(<INT>{1,2})
+            ELSEIF profile:Adapter == BasicVideoAdapter.EgaColor
+                modes:AddRange(<INT>{1,2,7,8,9})
+            ELSEIF profile:Adapter == BasicVideoAdapter.EgaMonochrome .AND. kibibytes >= 128
+                modes:Add(10)
+            ENDIF
+            FOREACH screenMode AS INT IN modes
+                Assert.True(session:SubmitLine("SCREEN "+screenMode:ToString(CultureInfo.InvariantCulture)+":KEY OFF",CancellationToken.None))
+                VAR mode := terminal:Mode
+                VAR source := "LINE (0,0)-("+ (mode:PixelWidth-1):ToString(CultureInfo.InvariantCulture)+","+(mode:PixelHeight-1):ToString(CultureInfo.InvariantCulture)+"),1,BF"
+                Assert.True(session:SubmitLine(source,CancellationToken.None))
+                VAR expected := IIF(screenMode == 1,-16777216+0x55FFFF,-1)
+                IF profile:IsEga
+                    Assert.True(session:SubmitLine("PALETTE 1,"+(mode:ColorCount-1):ToString(CultureInfo.InvariantCulture),CancellationToken.None))
+                    expected := IIF(profile:IsMonochrome,-16777216+0x00FF00,-1)
+                ENDIF
+                display:PresentFrame(terminal:CaptureDisplaySnapshot(),TRUE,FALSE)
+                USING VAR raster := DrawDisplay(display)
+                Assert.Equal(expected,raster:GetPixel(330,250):ToArgb())
+                IF mode:PageCount > 1
+                    Assert.True(session:SubmitLine("SCREEN ,,1,0:CLS",CancellationToken.None))
+                    display:PresentFrame(terminal:CaptureDisplaySnapshot(),TRUE,FALSE)
+                    USING VAR hiddenPageRaster := DrawDisplay(display)
+                    Assert.Equal(expected,hiddenPageRaster:GetPixel(330,250):ToArgb())
+                    Assert.True(session:SubmitLine("PCOPY 0,1:SCREEN ,,1,1",CancellationToken.None))
+                    display:PresentFrame(terminal:CaptureDisplaySnapshot(),TRUE,FALSE)
+                    USING VAR copiedRaster := DrawDisplay(display)
+                    Assert.Equal(expected,copiedRaster:GetPixel(330,250):ToArgb())
+                ENDIF
             NEXT
         })
     END METHOD

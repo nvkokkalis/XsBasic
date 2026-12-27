@@ -79,6 +79,16 @@ PUBLIC CLASS ReferenceTerminalFormTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD GuestBiosKeyboardBytesReachNamedKeyboardDuringRedirection() AS VOID
+        USING VAR physicalKeyboard := BasicKeyboardQueue{}
+        VAR terminal := BasicTextTerminal{StringReader{"Z"},TextWriter.Null,BasicVideoProfile.Ega,physicalKeyboard,TRUE}
+        USING VAR session := BasicSession{terminal}
+        Submit(session,"DEF SEG=0:P%=PEEK(&H41C):POKE &H400+P%,81:POKE &H401+P%,16:POKE &H41C,30+(P%-28) MOD 32")
+        Submit(session,e"OPEN \"KYBD:\" FOR INPUT AS #1:IF INPUT$(1,#1)<>\"Q\" OR INKEY$<>\"Z\" THEN ERROR 5")
+        Submit(session,"CLOSE #1:DEF SEG")
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD CancelledRedirectProbeRetainsThePendingRead() AS VOID
         USING VAR reader := RedirectedTestReader{}
         VAR runtime := BasicRuntime{BasicVariables{},BasicTextTerminal{reader,TextWriter.Null}}

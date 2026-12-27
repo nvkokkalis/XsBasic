@@ -4,7 +4,9 @@ XsBasic is an X# implementation targeting GW-BASIC 3.23 compatibility. The first
 
 ## Development status
 
-Runnable interpreter with CLI and native Windows Forms hosts. The native terminal supports standard text and graphics modes, screen-line editing, function-key macros, `INKEY$`, `INPUT$`, formatted output and a virtual printer. Phases 0–5 implement program editing, all three BAS formats, advanced graphics and guest storage, historical MBF numeric processing, string operations, DATA/INPUT, byte-backed DEF FN parameter scopes, an ordered control stack and error/continuation handling. Phase 6 adds data files, CHAIN/COMMON, DOS services and configurable SHELL. Phase 7 adds clocks, communications, sound, light pen and joystick input, event trapping and modeled guest peripheral ports. All 372 tests pass in Debug and Release, with zero build warnings/errors. Both Release hosts passed the integrated language, file and device fixtures in ASCII, tokenized and protected formats. All 118 in-scope statement and 66 function entries have handlers. Phase 8 addresses remaining syntax forms and authentic GW-BASIC 3.23 behavior. See [PLANS.md](PLANS.md) for the implementation sequence and [docs/roadmap.md](docs/roadmap.md) for remaining compatibility work.
+Runnable interpreter with CLI and native Windows Forms hosts. The native terminal supports standard text and graphics modes, screen-line editing, function-key macros, `INKEY$`, `INPUT$`, formatted output and a virtual printer. Phases 0–5 implement program editing, all three BAS formats, advanced graphics and guest storage, historical MBF numeric processing, string operations, DATA/INPUT, byte-backed DEF FN parameter scopes, an ordered control stack and error/continuation handling. Phase 6 adds data files, CHAIN/COMMON, DOS services and configurable SHELL. Phase 7 adds clocks, communications, sound, light pen and joystick input, event trapping and modeled guest peripheral ports.
+
+Phase 8 completes the reference-based compatibility milestone. All 335 standard syntax form groups have reference evidence and passing tests, including all 118 in-scope statement and 66 function entries. Debug and Release build with zero warnings/errors, with 607 passing tests (588 Core and 19 desktop presentation) in each configuration. Both hosts passed integrated language, file, device and graphics fixtures in ASCII, tokenized and protected formats, totaling 146 interpreter process runs. Exact historical behavior still requires comparisons with an authentic GW-BASIC 3.23 executable and relevant hardware. See [PLANS.md](PLANS.md), the [coverage roadmap](docs/roadmap.md) and the [comparison backlog](docs/authentic-comparison.md).
 
 ## Prerequisites and development
 
@@ -15,6 +17,14 @@ $xsImports = Join-Path $env:USERPROFILE 'AppData/Local/Microsoft/MSBuild'
 dotnet build XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 -p:UseSharedCompilation=false
 dotnet test XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 --no-build --no-restore
 ```
+
+Run the end-to-end [compatibility acceptance script](tests/Verify-Compatibility.ps1) to build and test in both configurations, generate FF and FE program files from the ASCII fixtures, and verify exact printer and data-file bytes through both executables.
+
+```powershell
+powershell -NoProfile -File .\tests\Verify-Compatibility.ps1
+```
+
+Use `-Configuration Release` or `-Configuration Debug` to run a single configuration, and `-NoRestore` when the required NuGet packages are already restored. The script runs the language, DOS/file, device and adapter profile fixtures in isolated working directories and keeps those directories on a failure for inspection. See [the authentic comparison backlog](docs/authentic-comparison.md) for reproduction probes requiring an actual GW-BASIC 3.23 executable or historical hardware.
 
 ### Run the interpreter
 

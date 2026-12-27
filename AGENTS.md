@@ -15,7 +15,7 @@ Target GW-BASIC 3.23 behavior, including the native Windows text/graphics termin
 
 ## Verification
 
-Build the actual X# projects, run xUnit compatibility tests and verify console behavior. Track confirmed behavior and known differences in the roadmap. Consult PLANS.md for current build and test status. Document precise failures and distinguish compilation from runtime verification.
+Build the actual X# projects, run xUnit compatibility tests and verify console behavior. Track confirmed behavior and known differences in the roadmap. Consult PLANS.md for current build and test status. Document precise failures and distinguish compilation from runtime verification. Use [the acceptance runner](tests/Verify-Compatibility.ps1) for integrated Debug/Release and both-executable verification. Update the [form inventory](docs/compatibility-forms.json) with reference evidence and test methods. Keep questions requiring authentic hardware or an executable in the [comparison backlog](docs/authentic-comparison.md).
 
 ## Goals, plans and implementation steps
 

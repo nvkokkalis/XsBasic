@@ -1,4 +1,5 @@
 USING System
+USING System.Threading
 NAMESPACE XsBasic.Core
 
 PUBLIC PARTIAL CLASS BasicSession
@@ -78,6 +79,43 @@ PUBLIC PARTIAL CLASS BasicSession
         ENDIF
         RequireEnd(parser)
         _runtime:GuestMemory:WriteByte(_runtime:GuestMemory:Segment,offset,(BYTE)value)
+    END METHOD
+
+    PRIVATE STATIC METHOD ReadByteArgument(parser AS BasicParser) AS BYTE
+        VAR value := ReadInteger(parser)
+        IF value < 0 .OR. value > 255
+            THROW BasicRuntimeException{5}
+        ENDIF
+        RETURN (BYTE)value
+    END METHOD
+
+    PRIVATE METHOD ExecuteOut(parser AS BasicParser) AS VOID
+        VAR port := BasicArithmetic.WordValue(parser:Expression(1))
+        parser:Require(",")
+        VAR value := ReadByteArgument(parser)
+        RequireEnd(parser)
+        _terminal:Video:Ports:Write(port,value)
+    END METHOD
+
+    PRIVATE METHOD ExecuteWait(parser AS BasicParser, cancellation AS CancellationToken) AS VOID
+        VAR port := BasicArithmetic.WordValue(parser:Expression(1))
+        parser:Require(",")
+        VAR andMask := (INT)ReadByteArgument(parser)
+        VAR xorMask := 0
+        IF parser:Match(",")
+            xorMask := ReadByteArgument(parser)
+        ENDIF
+        RequireEnd(parser)
+        VAR ports := _terminal:Video:Ports
+        _terminal:PublishSnapshot(TRUE)
+        DO WHILE TRUE
+            cancellation.ThrowIfCancellationRequested()
+            _terminal:WaitUntilReady(cancellation)
+            IF ((ports:Read(port) ~ xorMask) & andMask) != 0
+                RETURN
+            ENDIF
+            cancellation.WaitHandle:WaitOne(1)
+        ENDDO
     END METHOD
 
     PRIVATE METHOD ExecuteMemoryImage(parser AS BasicParser, saving AS LOGIC) AS VOID

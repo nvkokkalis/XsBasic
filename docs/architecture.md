@@ -20,6 +20,8 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 | BasicVideoState | Own page selection, screen geometry, cursor, colors and mutation revisions |
 | BasicVideoMemory | Own packed adapter memory, CGA banks, EGA planes and text/font storage |
 | BasicVideoPage | View adapter memory and own per-page cursor and logical-line metadata |
+| BasicEgaController | Translate EGA guest memory accesses through sequencer, map selection, latches and graphics-controller write logic |
+| BasicVideoPorts | Route indexed registers, display-start/cursor, palette and font controls, and modeled retrace status |
 | BasicPaletteState | Map stored attributes to mode-specific hardware colors and blink phases |
 | BasicGraphicsState | Own viewport, logical-window transforms, graphics position and shared indexed-raster drawing |
 | BasicDrawMacroReader | Parse GML commands and resolve BASIC references via the existing expression parser |

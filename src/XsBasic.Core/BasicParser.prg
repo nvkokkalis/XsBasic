@@ -243,6 +243,11 @@ PUBLIC CLASS BasicParser
             Require(")")
             _runtime:RequireMemoryAccess()
             left := BasicValue{_runtime:GuestMemory:ReadByte(_runtime:GuestMemory:Segment,offset),'%'}
+        ELSEIF s == "INP"
+            Require("(")
+            VAR port := BasicArithmetic.WordValue(Expression(1))
+            Require(")")
+            left := BasicValue{_runtime:Terminal:Video:Ports:Read(port),'%'}
         ELSEIF s == "VARPTR" .OR. s == "VARPTR$"
             VAR encoded := s == "VARPTR$" .OR. Match("$")
             Require("(")

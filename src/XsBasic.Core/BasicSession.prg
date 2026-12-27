@@ -329,6 +329,12 @@ PUBLIC PARTIAL CLASS BasicSession
             CASE "POKE"
                 parser:Take()
                 ExecutePoke(parser)
+            CASE "OUT"
+                parser:Take()
+                ExecuteOut(parser)
+            CASE "WAIT"
+                parser:Take()
+                ExecuteWait(parser,cancellation)
             CASE "BLOAD"
             CASE "BSAVE"
                 parser:Take()

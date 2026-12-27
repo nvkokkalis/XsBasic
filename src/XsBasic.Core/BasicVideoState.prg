@@ -38,7 +38,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
     PUBLIC PROPERTY Mode AS BasicDisplayMode => _mode
     PUBLIC PROPERTY Graphics AS BasicGraphicsState AUTO GET
     PRIVATE INITONLY _memory AS BasicVideoMemory
-    INTERNAL PROPERTY VideoMemory AS BasicVideoMemory => _memory
+    INTERNAL PROPERTY Ports AS BasicVideoPorts AUTO GET
     PUBLIC PROPERTY Revision AS INT64 AUTO GET PRIVATE SET
     PRIVATE _editorActive AS LOGIC
     PRIVATE _insertMode AS LOGIC
@@ -67,6 +67,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         END GET
         SET
             CurrentPage:Row := VALUE
+            Ports:BasicCursorChanged(FALSE)
         END SET
     END PROPERTY
     PRIVATE PROPERTY _column AS INT
@@ -75,6 +76,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         END GET
         SET
             CurrentPage:Column := VALUE
+            Ports:BasicCursorChanged(FALSE)
         END SET
     END PROPERTY
     PUBLIC PROPERTY Width AS INT => _mode:Columns
@@ -88,10 +90,11 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
     PUBLIC PROPERTY CursorEnd AS INT AUTO GET PRIVATE SET := 7
     PUBLIC PROPERTY BellHandler AS Action? AUTO GET SET
 
-    PUBLIC CONSTRUCTOR(functionKeys AS BasicFunctionKeys, profile AS BasicVideoProfile)
+    PUBLIC CONSTRUCTOR(functionKeys AS BasicFunctionKeys, profile AS BasicVideoProfile, clock AS TimeProvider)
         _functionKeys := functionKeys
         _mode := profile:GetMode(0,80)
         _memory := BasicVideoMemory{_mode}
+        Ports := BasicVideoPorts{SELF,_memory,clock}
         _palette := BasicPaletteState{_mode,_colorburst}
         Graphics := BasicGraphicsState{SELF}
         ResetPages(0,0)
@@ -355,6 +358,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         NEXT
         ActivePage := active
         VisiblePage := visible
+        Ports:ResetMode(visible,_colorburst)
         _row := TopRow
         _column := 0
         _keyLabelBank := 0
@@ -393,6 +397,8 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
             _pages[active] := BasicVideoPage{_memory,_mode,active,AttributeByte}
             _pages[active]:Row := TopRow
             _palette:SetColorburst(colorburst)
+            _memory:Controller?:Reset(_mode)
+            Ports:ResetMode(visible,colorburst)
             IF _mode:IsGraphics
                 Background := _palette:BackgroundColorNumber
                 Graphics:ResetMode()
@@ -400,6 +406,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         ENDIF
         ActivePage := active
         VisiblePage := visible
+        Ports:SelectPage(visible)
         _colorburst := colorburst
         _lastWasCr := FALSE
         IF KeyDisplayVisible
@@ -422,7 +429,21 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
     END METHOD
 
     PUBLIC METHOD VisibleScreenValue(row AS INT, column AS INT, attribute AS LOGIC) AS INT
-        RETURN ReadPageValue(VisiblePage,row,column,attribute)
+        IF row < 1 .OR. row > 25 .OR. column < 1 .OR. column > Width
+            THROW BasicRuntimeException{5}
+        ENDIF
+        VAR index := (row-1)*Width+column-1
+        LOCAL character AS BYTE
+        LOCAL colorAttribute AS BYTE
+        IF _mode:IsGraphics
+            IF attribute
+                RETURN 0
+            ENDIF
+            _memory:ReadGraphicCell(Ports:DisplayByteOffset,Ports:PixelPan,index,OUT character,OUT colorAttribute)
+            RETURN character
+        ENDIF
+        _memory:ReadDisplayCell(Ports:DisplayByteOffset,index,OUT character,OUT colorAttribute)
+        RETURN IIF(attribute,(INT)colorAttribute,(INT)character)
     END METHOD
 
     PUBLIC METHOD Locate(row AS INT, column AS INT, visible AS INT, cursorStart AS INT, cursorEnd AS INT) AS VOID
@@ -434,6 +455,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         CursorVisible := visible != 0
         SELF:CursorStart := cursorStart
         SELF:CursorEnd := cursorEnd
+        Ports:BasicCursorChanged(TRUE)
         _lastWasCr := FALSE
         Revision++
     END METHOD
@@ -441,6 +463,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
     PUBLIC METHOD SetColor(fore AS INT, back AS INT, borderColor AS INT) AS VOID
         SWITCH _mode:ScreenMode
         CASE 0
+            VAR borderSpecified := borderColor != Int32.MinValue
             fore := IIF(fore == Int32.MinValue,Foreground,fore)
             back := IIF(back == Int32.MinValue,Background,back)
             borderColor := IIF(borderColor == Int32.MinValue,Border,borderColor)
@@ -450,6 +473,9 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
             Foreground := fore
             Background := back%8
             Border := borderColor
+            IF borderSpecified
+                Ports:BasicBorderChanged()
+            ENDIF
         CASE 1
             _palette:SetCgaColor(fore,back,borderColor)
             Background := _palette:BackgroundColorNumber
@@ -476,6 +502,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
 
     PUBLIC METHOD ResetPalette() AS VOID
         _palette:ResetProgrammable()
+        Ports:BasicPaletteChanged()
         IF _mode:IsGraphics
             Background := _palette:BackgroundColorNumber
         ENDIF
@@ -484,6 +511,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
 
     PUBLIC METHOD AssignPalette(attribute AS INT, colorNumber AS INT) AS VOID
         _palette:Assign(attribute,colorNumber)
+        Ports:BasicPaletteChanged()
         IF _mode:IsGraphics
             Background := _palette:BackgroundColorNumber
         ENDIF
@@ -494,6 +522,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
 
     PUBLIC METHOD AssignPalette(colors AS INT[]) AS VOID
         _palette:AssignAll(colors)
+        Ports:BasicPaletteChanged()
         IF _mode:IsGraphics
             Background := _palette:BackgroundColorNumber
         ENDIF
@@ -545,21 +574,33 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
 
     PUBLIC METHOD CaptureDisplaySnapshot() AS BasicDisplaySnapshot
         VAR shown := _pages[VisiblePage]
-        VAR palette := _palette:Colors(TRUE)
+        VAR palette := _palette:Colors(TRUE,Ports:PlaneMask,Ports:DisplayEnabled)
         VAR cursorShown := CursorVisible .OR. _editorActive
         VAR row := shown:Row-1
         VAR column := Math.Min(shown:Column,Width-1)
         IF _mode:IsGraphics
-            VAR alternatePalette := _palette:Colors(FALSE)
-            VAR borderColor := IIF(_mode:ScreenMode == 1,palette[0],BasicVideoPalette.Ega[0])
+            VAR alternatePalette := _palette:Colors(!Ports:BlinkEnabled,Ports:PlaneMask,Ports:DisplayEnabled)
+            VAR borderColor := Ports:BorderColor(IIF(_mode:ScreenMode == 1,palette[0],BasicVideoPalette.Ega[0]))
             VAR first := IIF(_editorActive .AND. _insertMode,_mode:CellHeight/2,0)
-            RETURN BasicIndexedSnapshot{Revision,_mode,ActivePage,VisiblePage,shown:CapturePixels(),palette,alternatePalette,0,borderColor,row,column,cursorShown,first,_mode:CellHeight-1,Foreground}
+            RETURN BasicIndexedSnapshot{Revision,_mode,ActivePage,VisiblePage,_memory:CaptureDisplayPixels(Ports:DisplayByteOffset,Ports:PixelPan),palette,alternatePalette,0,borderColor,row,column,cursorShown,first,_mode:CellHeight-1,Foreground}
         ENDIF
         VAR firstScanline := IIF(_editorActive,IIF(_insertMode,_mode:CellHeight/2,_mode:CellHeight-2),CursorStart)
         VAR lastScanline := IIF(_editorActive,_mode:CellHeight-1,CursorEnd)
         VAR textBorder := IIF(_mode:Profile:IsMonochrome,0,Border)
-        shown:CaptureText(OUT VAR characters,OUT VAR attributes)
-        RETURN BasicTextSnapshot{Revision,_mode,ActivePage,VisiblePage,characters,attributes,row,column,cursorShown,firstScanline,lastScanline,palette,textBorder,palette[textBorder],_memory:CaptureFont()}
+        VAR cursorAddress := IIF(Ports:CursorAddressOverride,Ports:CursorAddress,BasicVisibleCursorAddress())
+        VAR addressMask := IIF(_mode:Profile:IsEga,_memory:PlaneLength-1,_mode:Profile:VideoMemory/2-1)
+        VAR relativeCursor := (cursorAddress-Ports:StartAddress) & addressMask
+        row := relativeCursor/Width
+        column := relativeCursor%Width
+        IF Ports:CursorShapeOverride
+            firstScanline := Ports:CursorStart
+            lastScanline := Ports:CursorEnd
+            cursorShown := Ports:CursorEnabled
+        ENDIF
+        cursorShown := cursorShown .AND. row < _mode:Rows
+        _memory:CaptureDisplayText(Ports:DisplayByteOffset,OUT VAR characters,OUT VAR attributes)
+        VAR font := _memory:CaptureFont()
+        RETURN BasicTextSnapshot{Revision,_mode,ActivePage,VisiblePage,characters,attributes,row,column,cursorShown,firstScanline,lastScanline,palette,textBorder,Ports:BorderColor(palette[textBorder]),font,_memory:AlternateFont,Ports:BlinkEnabled}
     END METHOD
 
     PUBLIC METHOD ScreenValue(row AS INT, column AS INT, attribute AS LOGIC) AS INT

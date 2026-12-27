@@ -77,7 +77,7 @@ PAINT (320,175),2,10
 PALETTE 2,42
 ```
 
-The guest data and display memory supports `DEF SEG`, `PEEK`, `POKE`, `VARPTR`, `VARPTR$`, `FRE`, `CLEAR`, `BLOAD` and `BSAVE`. Video ports, remaining language semantics, keyboard event traps, data files, CHAIN/COMMON, peripherals and authentic historical compatibility checks are tracked in the plan.
+The guest data and display memory supports `DEF SEG`, `PEEK`, `POKE`, `VARPTR`, `VARPTR$`, `FRE`, `CLEAR`, `BLOAD` and `BSAVE`. `INP`, `OUT` and `WAIT` support the modeled video ports, including EGA planes, palettes, font selection and display timing. Remaining language semantics, keyboard events, data files, CHAIN/COMMON, peripherals and authentic historical compatibility checks are tracked in the plan.
 
 ## Project layout
 

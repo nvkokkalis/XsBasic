@@ -30,21 +30,6 @@ INTERNAL SEALED CLASS BasicVideoPage
         _memory:FillSpan(_pageNumber,y,first,count,attribute)
     END METHOD
 
-    PUBLIC METHOD CapturePixels() AS BYTE[]
-        RETURN _memory:CapturePixels(_pageNumber)
-    END METHOD
-
-    PUBLIC METHOD CaptureText(characters OUT BYTE[], attributes OUT BYTE[]) AS VOID
-        VAR cellCount := _mode:Columns*_mode:Rows
-        characters := BYTE[]{cellCount}
-        attributes := BYTE[]{cellCount}
-        FOR VAR index := 0 UPTO cellCount-1
-            _memory:ReadCell(_pageNumber,index,OUT VAR character,OUT VAR attribute)
-            characters[index] := character
-            attributes[index] := attribute
-        NEXT
-    END METHOD
-
     PUBLIC METHOD WriteCell(index AS INT, character AS BYTE, attribute AS BYTE) AS VOID
         IF !_mode:IsGraphics
             _memory:WriteCell(_pageNumber,index,character,attribute)
@@ -67,26 +52,7 @@ INTERNAL SEALED CLASS BasicVideoPage
             _memory:ReadCell(_pageNumber,index,OUT character,OUT attribute)
             RETURN
         ENDIF
-        VAR x := (index % _mode:Columns)*_mode:CellWidth
-        VAR y := (index / _mode:Columns)*_mode:CellHeight
-        VAR masks := INT[]{_mode:CellHeight}
-        VAR foreground := (BYTE)0
-        FOR VAR scanline := 0 UPTO _mode:CellHeight-1
-            VAR mask := 0
-            FOR VAR column := 0 UPTO _mode:CellWidth-1
-                VAR colorIndex := ReadPixel(x+column,y+scanline)
-                mask <<= 1
-                IF colorIndex != 0
-                    mask |= 1
-                    foreground := colorIndex
-                ENDIF
-            NEXT
-            masks[scanline] := mask
-        NEXT
-        // Graphics BIOS character reads compare glyph masks. Prefer printable
-        // codes for shared glyphs, such as the several blank CP437 characters.
-        attribute := foreground
-        character := _mode:Font:FindGlyph(masks)
+        _memory:ReadGraphicCell(IIF(_mode:ScreenMode >= 7,_pageNumber*_mode:PlanePageStride,0),0,index,OUT character,OUT attribute)
     END METHOD
 
     PUBLIC METHOD BlankRows(first AS INT, last AS INT, attribute AS BYTE) AS VOID

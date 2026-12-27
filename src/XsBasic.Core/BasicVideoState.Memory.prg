@@ -2,6 +2,31 @@ USING System
 NAMESPACE XsBasic.Core
 
 INTERNAL SEALED PARTIAL CLASS BasicVideoState
+    INTERNAL METHOD BasicVisibleCursorAddress() AS INT
+        VAR shown := _pages[VisiblePage]
+        RETURN VisiblePage*(_mode:VideoPageBytes/2)+(shown:Row-1)*Width+Math.Min(shown:Column,Width-1)
+    END METHOD
+
+    INTERNAL METHOD ApplyHardwarePalette(attribute AS INT, value AS INT) AS VOID
+        _palette:SetHardwareColor(attribute,value)
+    END METHOD
+
+    INTERNAL METHOD ApplyCgaPortColor(value AS INT) AS VOID
+        IF _mode:ScreenMode == 0
+            Border := value & 15
+        ELSE
+            _palette:SetCgaPortColor(value)
+            Background := _palette:BackgroundColorNumber
+        ENDIF
+    END METHOD
+
+    INTERNAL METHOD ApplyCgaPortColorburst(value AS INT) AS VOID
+        IF _mode:ScreenMode == 1
+            _colorburst := value
+            _palette:SetCgaPortColorburst(value)
+            Background := _palette:BackgroundColorNumber
+        ENDIF
+    END METHOD
     PUBLIC METHOD TryReadGuestByte(address AS INT, value OUT BYTE) AS LOGIC
         IF _memory:TryRead(address,OUT value)
             RETURN TRUE
@@ -33,7 +58,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
             ENDIF
             RETURN IIF(Width == 40,1,3)
         CASE 1
-            RETURN IIF(_colorburst == 0,5,4)
+            RETURN IIF(_colorburst == 0,4,5)
         CASE 2
             RETURN 6
         CASE 7
@@ -78,6 +103,8 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
             value := IIF(_mode:Profile:IsMonochrome,(BYTE)0xB4,(BYTE)0xD4)
         CASE 0x464
             value := 3
+        CASE 0x465
+            value := Ports:ModeControl
         CASE 0x484
             value := (BYTE)(_mode:Rows-1)
         CASE 0x485

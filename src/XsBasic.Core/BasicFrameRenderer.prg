@@ -48,12 +48,13 @@ PUBLIC STATIC CLASS BasicFrameRenderer
             FOR VAR column := 0 UPTO frame:Columns-1
                 VAR cellIndex := row*frame:Columns+column
                 VAR attribute := frame:Attributes[cellIndex]
+                VAR font := frame:FontForAttribute(attribute)
                 VAR foreground := frame:ForegroundColor(attribute)
                 VAR background := frame:BackgroundColor(attribute)
                 VAR glyphVisible := textBlinkVisible .OR. !frame:Blinks(attribute)
                 VAR cursorHere := cursorBlinkVisible .AND. frame:CursorVisible .AND. row == frame:CursorRow .AND. column == frame:CursorColumn
                 FOR VAR scanline := 0 UPTO cellHeight-1
-                    VAR mask := IIF(glyphVisible,frame:Font:RowMask(frame:Characters[cellIndex],scanline),0)
+                    VAR mask := IIF(glyphVisible,font:RowMask(frame:Characters[cellIndex],scanline),0)
                     IF glyphVisible .AND. frame:Underlines(attribute) .AND. scanline == cellHeight-1
                         mask := fullMask
                     ENDIF

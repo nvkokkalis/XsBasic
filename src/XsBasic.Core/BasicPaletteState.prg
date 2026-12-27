@@ -6,7 +6,9 @@ NAMESPACE XsBasic.Core
 INTERNAL SEALED CLASS BasicPaletteState
     PRIVATE INITONLY _mode AS BasicDisplayMode
     PRIVATE _mapping AS INT[]
+    PRIVATE INITONLY _hardwareColors := INT[]{16} AS INT[]
     PRIVATE _colorburst AS INT
+    PRIVATE _cgaColorRegister := 0x30 AS INT
 
     PUBLIC CONSTRUCTOR(mode AS BasicDisplayMode, colorburst AS INT)
         _mode := mode
@@ -23,6 +25,8 @@ INTERNAL SEALED CLASS BasicPaletteState
     END PROPERTY
 
     PUBLIC METHOD Reset() AS VOID
+        Array.Fill(_hardwareColors,-1)
+        _cgaColorRegister := 0x30
         SWITCH _mode:ScreenMode
         CASE 1
             _mapping := IIF(_colorburst == 0,<INT>{0,11,13,15},<INT>{0,11,12,15})
@@ -55,7 +59,9 @@ INTERNAL SEALED CLASS BasicPaletteState
             THROW BasicRuntimeException{5}
         ENDIF
         IF colorNumber != -1
-            _mapping[attribute%_mapping:Length] := colorNumber
+            attribute := attribute%_mapping:Length
+            _mapping[attribute] := colorNumber
+            ClearHardwareColor(attribute)
         ENDIF
     END METHOD
 
@@ -71,6 +77,7 @@ INTERNAL SEALED CLASS BasicPaletteState
         FOR VAR index := 0 UPTO colors:Length-1
             IF colors[index] != -1
                 _mapping[index] := colors[index]
+                ClearHardwareColor(index)
             ENDIF
         NEXT
     END METHOD
@@ -96,15 +103,19 @@ INTERNAL SEALED CLASS BasicPaletteState
         NEXT
         IF background != Int32.MinValue
             _mapping[0] := background%16
+            _cgaColorRegister := (_cgaColorRegister & 0x30) | _mapping[0]
+            ClearHardwareColor(0)
         ENDIF
         IF overrideSelection != Int32.MinValue
             selection := overrideSelection
         ENDIF
         IF selection != Int32.MinValue
             VAR highIntensity := IIF(_mode:Profile:Adapter == BasicVideoAdapter.Cga,8,0)
+            _cgaColorRegister := (_cgaColorRegister & 15) | IIF(highIntensity != 0,16,0) | (selection%2)*32
             VAR colors := IIF(selection%2 == 0,<INT>{2,4,6},IIF(_colorburst == 0,<INT>{3,5,7},<INT>{3,4,7}))
             FOR VAR index := 0 UPTO 2
                 _mapping[index+1] := colors[index]+highIntensity
+                ClearHardwareColor(index+1)
             NEXT
         ENDIF
     END METHOD
@@ -114,12 +125,77 @@ INTERNAL SEALED CLASS BasicPaletteState
             THROW BasicRuntimeException{5}
         ENDIF
         _mapping[0] := IIF(_mode:ScreenMode == 7 .OR. _mode:ScreenMode == 8,colorNumber%8,colorNumber)
+        ClearHardwareColor(0)
     END METHOD
 
-    PUBLIC METHOD Colors(blinkVisible AS LOGIC) AS ImmutableArray<INT>
+    PUBLIC METHOD SetCgaPortColor(value AS INT) AS VOID
+        _cgaColorRegister := value & 63
+        SWITCH _mode:ScreenMode
+        CASE 1
+            _mapping[0] := value & 15
+            VAR selected := (value & 32) != 0
+            VAR intensity := IIF((value & 16) != 0,8,0)
+            VAR colors := IIF(!selected,<INT>{2,4,6},IIF(_colorburst == 0,<INT>{3,5,7},<INT>{3,4,7}))
+            FOR VAR index := 0 UPTO 2
+                _mapping[index+1] := colors[index]+intensity
+            NEXT
+        CASE 2
+            _mapping[1] := value & 15
+        END SWITCH
+    END METHOD
+
+    PUBLIC METHOD SetCgaPortColorburst(colorburst AS INT) AS VOID
+        _colorburst := colorburst
+        SetCgaPortColor(_cgaColorRegister)
+    END METHOD
+
+    PUBLIC METHOD SetHardwareColor(attribute AS INT, value AS INT) AS VOID
+        RequireEga()
+        _hardwareColors[attribute & 15] := value & 63
+    END METHOD
+
+    PRIVATE METHOD ClearHardwareColor(attribute AS INT) AS VOID
+        _hardwareColors[HardwareIndex(attribute,TRUE)] := -1
+        _hardwareColors[HardwareIndex(attribute,FALSE)] := -1
+    END METHOD
+
+    PRIVATE METHOD HardwareIndex(attribute AS INT, blinkVisible AS LOGIC) AS INT
+        IF _mode:ScreenMode == 10
+            VAR index := IIF((attribute & 1) != 0,3,0) | IIF((attribute & 2) != 0,12,0)
+            RETURN IIF(blinkVisible,index,index & 7)
+        ENDIF
+        IF _mode:ScreenMode == 9 .AND. _mode:AttributeCount == 4
+            RETURN (attribute & 1) | ((attribute & 2) << 1)
+        ENDIF
+        RETURN attribute
+    END METHOD
+
+    PRIVATE METHOD EnabledAttribute(attribute AS INT, planeMask AS INT) AS INT
+        IF _mode:ScreenMode == 10 .OR. (_mode:ScreenMode == 9 .AND. _mode:AttributeCount == 4)
+            VAR mask := IIF((planeMask & 1) != 0,1,0) | IIF((planeMask & 4) != 0,2,0)
+            RETURN attribute & mask
+        ENDIF
+        RETURN attribute & planeMask
+    END METHOD
+
+    PUBLIC METHOD Colors(blinkVisible AS LOGIC, planeMask := 15 AS INT, displayEnabled := TRUE AS LOGIC) AS ImmutableArray<INT>
         VAR colors := INT[]{_mapping:Length}
         FOR VAR index := 0 UPTO colors:Length-1
-            VAR colorNumber := _mapping[index]
+            IF !displayEnabled
+                colors[index] := BasicVideoPalette.Ega[0]
+                LOOP
+            ENDIF
+            VAR attribute := EnabledAttribute(index,planeMask)
+            VAR hardwareColor := _hardwareColors[HardwareIndex(attribute,blinkVisible)]
+            IF hardwareColor >= 0
+                IF _mode:Profile:IsMonochrome
+                    colors[index] := BasicVideoPalette.MonoLevel(IIF((hardwareColor & 8) == 0,0,IIF((hardwareColor & 16) == 0,1,2)))
+                ELSE
+                    colors[index] := BasicVideoPalette.EgaColor(hardwareColor)
+                ENDIF
+                LOOP
+            ENDIF
+            VAR colorNumber := _mapping[attribute]
             SWITCH _mode:ScreenMode
             CASE 9
                 colors[index] := IIF(_mode:ColorCount == 16,BasicVideoPalette.Ega[colorNumber],BasicVideoPalette.EgaColor(colorNumber))

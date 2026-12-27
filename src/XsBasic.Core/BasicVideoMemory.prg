@@ -8,7 +8,13 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoMemory
     PRIVATE INITONLY _bytes AS BYTE[]
     PRIVATE _mode AS BasicDisplayMode
     PRIVATE _font AS BasicBitmapFont
+    PRIVATE _alternateFont AS BasicBitmapFont
     PRIVATE _fontDirty AS LOGIC
+    PRIVATE _fontMapA AS INT
+    PRIVATE _fontMapB AS INT
+    PRIVATE _lineGraphics := TRUE AS LOGIC
+    PUBLIC PROPERTY Controller AS BasicEgaController? AUTO GET
+    PUBLIC PROPERTY AlternateFont AS BasicBitmapFont => _alternateFont
     PUBLIC PROPERTY PlaneLength AS INT => _bytes:Length/4
     PUBLIC PROPERTY Mode AS BasicDisplayMode => _mode
     PRIVATE PROPERTY PairedPlanes AS LOGIC => _mode:ScreenMode == 9 .AND. _profile:VideoMemory == 65536
@@ -19,12 +25,21 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoMemory
         _bytes := BYTE[]{_profile:VideoMemory}
         _mode := mode
         _font := mode:Font
+        _alternateFont := mode:Font
+        IF _profile:IsEga
+            Controller := BasicEgaController{SELF}
+        ENDIF
     END CONSTRUCTOR
 
     PUBLIC METHOD SelectMode(mode AS BasicDisplayMode) AS VOID
         _mode := mode
         _font := mode:Font
+        _alternateFont := mode:Font
         _fontDirty := FALSE
+        _fontMapA := 0
+        _fontMapB := 0
+        _lineGraphics := TRUE
+        Controller?:Reset(mode)
         IF _profile:IsEga .AND. !mode:IsGraphics
             // IBM EGA text modes put character-generator rows in plane 2,
             // with each character occupying a 32-byte slot.
@@ -81,15 +96,44 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoMemory
     PRIVATE METHOD WriteColorPlane(plane AS INT, address AS INT, value AS BYTE) AS VOID
         IF PairedPlanes
             WritePlane(plane*2+(address & 1),address >> 1,value)
+        ELSEIF _mode:ScreenMode == 10
+            WritePlane(plane*2,address,value)
+            WritePlane(plane*2+1,address,value)
         ELSE
-            WritePlane(IIF(_mode:ScreenMode == 10,plane*2,plane),address,value)
+            WritePlane(plane,address,value)
         ENDIF
     END METHOD
 
     PUBLIC METHOD ReadCell(page AS INT, index AS INT, character OUT BYTE, attribute OUT BYTE) AS VOID
-        VAR address := page*_mode:VideoPageBytes+index*2
+        ReadDisplayCell(page*_mode:VideoPageBytes,index,OUT character,OUT attribute)
+    END METHOD
+
+    PUBLIC METHOD ReadDisplayCell(start AS INT, index AS INT, character OUT BYTE, attribute OUT BYTE) AS VOID
+        VAR address := start+index*2
         character := ReadCompatibilityByte(address)
         attribute := ReadCompatibilityByte(address+1)
+    END METHOD
+
+    PUBLIC METHOD ReadGraphicCell(start AS INT, pan AS INT, index AS INT, character OUT BYTE, attribute OUT BYTE) AS VOID
+        VAR x := (index % _mode:Columns)*_mode:CellWidth
+        VAR y := (index / _mode:Columns)*_mode:CellHeight
+        VAR masks := INT[]{_mode:CellHeight}
+        VAR foreground := (BYTE)0
+        FOR VAR scanline := 0 UPTO _mode:CellHeight-1
+            VAR mask := 0
+            FOR VAR column := 0 UPTO _mode:CellWidth-1
+                VAR colorIndex := ReadDisplayPixel(start,x+column+pan,y+scanline)
+                mask <<= 1
+                IF colorIndex != 0
+                    mask |= 1
+                    foreground := colorIndex
+                ENDIF
+            NEXT
+            masks[scanline] := mask
+        NEXT
+        // Graphics BIOS character reads compare glyph masks.
+        attribute := foreground
+        character := _mode:Font:FindGlyph(masks)
     END METHOD
 
     PUBLIC METHOD WriteCell(page AS INT, index AS INT, character AS BYTE, attribute AS BYTE) AS VOID
@@ -107,12 +151,16 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoMemory
     END METHOD
 
     PUBLIC METHOD ReadPixel(page AS INT, x AS INT, y AS INT) AS BYTE
+        RETURN ReadDisplayPixel(IIF(_mode:ScreenMode >= 7,page*_mode:PlanePageStride,0),x,y)
+    END METHOD
+
+    PRIVATE METHOD ReadDisplayPixel(start AS INT, x AS INT, y AS INT) AS BYTE
         IF _mode:ScreenMode <= 2
             VAR bit := x*PackedBits
-            VAR encoded := ReadCompatibilityByte(CgaAddress(bit/8,y))
+            VAR encoded := ReadCompatibilityByte(start+CgaAddress(bit/8,y))
             RETURN (BYTE)(((INT)encoded >> (8-PackedBits-bit%8)) & (_mode:AttributeCount-1))
         ENDIF
-        VAR address := PlanarAddress(page,x/8,y)
+        VAR address := start+y*_mode:BytesPerScanline+x/8
         VAR mask := 0x80 >> (x & 7)
         VAR attribute := 0
         FOR VAR plane := 0 UPTO _mode:PlaneCount-1
@@ -221,32 +269,62 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoMemory
         ENDIF
     END METHOD
 
-    PUBLIC METHOD CapturePixels(page AS INT) AS BYTE[]
+    PUBLIC METHOD CaptureDisplayPixels(start AS INT, pan AS INT) AS BYTE[]
         VAR result := BYTE[]{_mode:PixelWidth*_mode:PixelHeight}
         FOR VAR y := 0 UPTO _mode:PixelHeight-1
             FOR VAR x := 0 UPTO _mode:PixelWidth-1
-                result[y*_mode:PixelWidth+x] := ReadPixel(page,x,y)
+                result[y*_mode:PixelWidth+x] := ReadDisplayPixel(start,x+pan,y)
             NEXT
         NEXT
         RETURN result
     END METHOD
 
+    PUBLIC METHOD CaptureDisplayText(start AS INT, characters OUT BYTE[], attributes OUT BYTE[]) AS VOID
+        VAR count := _mode:Columns*_mode:Rows
+        characters := BYTE[]{count}
+        attributes := BYTE[]{count}
+        FOR VAR index := 0 UPTO count-1
+            characters[index] := ReadCompatibilityByte(start+index*2)
+            attributes[index] := ReadCompatibilityByte(start+index*2+1)
+        NEXT
+    END METHOD
+
+    PUBLIC METHOD SelectFontMaps(mapA AS INT, mapB AS INT) AS VOID
+        IF _fontMapA != mapA .OR. _fontMapB != mapB
+            _fontMapA := mapA
+            _fontMapB := mapB
+            _fontDirty := !_mode:IsGraphics
+        ENDIF
+    END METHOD
+
+    PUBLIC METHOD SetLineGraphics(enabled AS LOGIC) AS VOID
+        IF enabled != _lineGraphics
+            _lineGraphics := enabled
+            _fontDirty := !_mode:IsGraphics
+        ENDIF
+    END METHOD
+
     PUBLIC METHOD CaptureFont() AS BasicBitmapFont
         IF _fontDirty
-            VAR masks := INT[]{256*_mode:CellHeight}
-            FOR VAR character := 0 UPTO 255
-                FOR VAR row := 0 UPTO _mode:CellHeight-1
-                    VAR mask := (INT)ReadPlane(2,character*32+row)
-                    IF _mode:CellWidth == 9
-                        mask := (mask << 1) | IIF(character >= 0xC0 .AND. character <= 0xDF,mask & 1,0)
-                    ENDIF
-                    masks[character*_mode:CellHeight+row] := mask
-                NEXT
-            NEXT
-            _font := BasicBitmapFont{_mode:CellWidth,_mode:CellHeight,masks}
+            _font := ReadFont(_fontMapB)
+            _alternateFont := IIF(_fontMapA == _fontMapB,_font,ReadFont(_fontMapA))
             _fontDirty := FALSE
         ENDIF
         RETURN _font
+    END METHOD
+
+    PRIVATE METHOD ReadFont(bank AS INT) AS BasicBitmapFont
+        VAR masks := INT[]{256*_mode:CellHeight}
+        FOR VAR character := 0 UPTO 255
+            FOR VAR row := 0 UPTO _mode:CellHeight-1
+                VAR mask := (INT)ReadPlane(2,bank*8192+character*32+row)
+                IF _mode:CellWidth == 9
+                    mask := (mask << 1) | IIF(_lineGraphics .AND. character >= 0xC0 .AND. character <= 0xDF,mask & 1,0)
+                ENDIF
+                masks[character*_mode:CellHeight+row] := mask
+            NEXT
+        NEXT
+        RETURN BasicBitmapFont{_mode:CellWidth,_mode:CellHeight,masks}
     END METHOD
 
     PRIVATE METHOD ApertureOffset(address AS INT) AS INT
@@ -257,27 +335,27 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoMemory
     END METHOD
 
     PUBLIC METHOD TryRead(address AS INT, value OUT BYTE) AS LOGIC
+        IF Controller != NULL
+            RETURN Controller:TryRead(address,OUT value)
+        ENDIF
         VAR offset := ApertureOffset(address)
         value := 0
         IF offset < 0
             RETURN FALSE
         ENDIF
-        value := IIF(_mode:ScreenMode >= 7,ReadColorPlane(0,offset),ReadCompatibilityByte(offset))
+        value := ReadCompatibilityByte(offset)
         RETURN TRUE
     END METHOD
 
     PUBLIC METHOD TryWrite(address AS INT, value AS BYTE) AS LOGIC
+        IF Controller != NULL
+            RETURN Controller:TryWrite(address,value)
+        ENDIF
         VAR offset := ApertureOffset(address)
         IF offset < 0
             RETURN FALSE
         ENDIF
-        IF _mode:ScreenMode >= 7
-            FOR VAR plane := 0 UPTO _mode:PlaneCount-1
-                WriteColorPlane(plane,offset,value)
-            NEXT
-        ELSE
-            WriteCompatibilityByte(offset,value)
-        ENDIF
+        WriteCompatibilityByte(offset,value)
         RETURN TRUE
     END METHOD
 END CLASS

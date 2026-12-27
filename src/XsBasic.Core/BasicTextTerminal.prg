@@ -51,6 +51,10 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
         SELF(BasicStreamKeySource{input},output,NULL,NULL,profile)
     END CONSTRUCTOR
 
+    PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter, profile AS BasicVideoProfile, clock AS TimeProvider)
+        SELF(BasicStreamKeySource{input},output,NULL,NULL,profile,clock)
+    END CONSTRUCTOR
+
     PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter, publisher AS BasicDisplayPublisher)
         SELF(BasicStreamKeySource{input},output,NULL,publisher,BasicVideoProfile.Ega)
     END CONSTRUCTOR
@@ -75,13 +79,13 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
         SELF(NULL,output,keyboard,publisher,profile)
     END CONSTRUCTOR
 
-    PRIVATE CONSTRUCTOR(streamInput AS BasicStreamKeySource?, output AS TextWriter, keyboard AS IBasicKeySource?, publisher AS BasicDisplayPublisher?, profile AS BasicVideoProfile)
+    PRIVATE CONSTRUCTOR(streamInput AS BasicStreamKeySource?, output AS TextWriter, keyboard AS IBasicKeySource?, publisher AS BasicDisplayPublisher?, profile AS BasicVideoProfile, clock := NULL AS TimeProvider?)
         _streamInput := streamInput
         _consoleEcho := streamInput != NULL .AND. keyboard != NULL
         _consoleLines := keyboard ASTYPE IBasicConsoleLineSource
         _output := output
         _keyboard := BasicKeyboardDevice{keyboard ?? streamInput}
-        _video := BasicVideoState{_keyboard:FunctionKeys,profile}
+        _video := BasicVideoState{_keyboard:FunctionKeys,profile,clock ?? TimeProvider.System}
         _publisher := publisher
         Graphics:ProgressHandler := SELF:PublishGraphics
         PublishSnapshot(TRUE)

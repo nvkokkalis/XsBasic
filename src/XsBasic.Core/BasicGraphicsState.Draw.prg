@@ -54,7 +54,7 @@ INTERNAL SEALED PARTIAL CLASS BasicGraphicsState
                 _drawAngle := angle
             CASE 'C'
                 // DCOLR passes the low byte of the macro's integer to SETATR.
-                _drawColor := AttributeValue(macro:ReadNumber(FALSE,0) & 255)
+                _drawColor := AttributeValue(macro:ReadNumber(FALSE,0,wordMagnitude := TRUE) & 255)
             CASE 'P'
                 VAR fillColor := macro:ReadNumber(FALSE,0)
                 macro:Require(',')
@@ -83,11 +83,13 @@ INTERNAL SEALED PARTIAL CLASS BasicGraphicsState
             CASE 'F'
             CASE 'G'
             CASE 'H'
-                VAR distance := macro:ReadNumber(TRUE,1)
+                VAR distance := macro:ReadNumber(TRUE,1,wordMagnitude := TRUE)
+                // DRUP/DRLEFT and the diagonal routines negate DX in a word.
+                VAR opposite := BasicValueBytes.SignedWord((-distance) & 0xffff)
                 VAR horizontal := IIF(command == 'R' .OR. command == 'E' .OR. command == 'F',distance,;
-                    IIF(command == 'L' .OR. command == 'G' .OR. command == 'H',-distance,0))
+                    IIF(command == 'L' .OR. command == 'G' .OR. command == 'H',opposite,0))
                 VAR vertical := IIF(command == 'D' .OR. command == 'F' .OR. command == 'G',distance,;
-                    IIF(command == 'U' .OR. command == 'E' .OR. command == 'H',-distance,0))
+                    IIF(command == 'U' .OR. command == 'E' .OR. command == 'H',opposite,0))
                 MoveDraw(RelativeDrawPoint(horizontal,vertical),REF blankMove,REF returnAfter,cancellation)
             OTHERWISE
                 THROW BasicRuntimeException{5}

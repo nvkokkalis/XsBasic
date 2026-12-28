@@ -326,6 +326,52 @@ PUBLIC CLASS GraphicsDrawingTests
         Assert.True(session:SubmitLine("IF POINT(0)<>109 THEN ERROR 5",cancellation))
     END METHOD
 
+    [Theory];
+    [InlineData(1)];
+    [InlineData(7)];
+    PUBLIC METHOD DrawWordLiteralsUseSignedMovementAndLowColorByte(screenMode AS INT) AS VOID
+        VAR profile := IIF(screenMode == 1,BasicVideoProfile.Cga,BasicVideoProfile.Ega)
+        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null,profile}
+        USING VAR session := BasicSession{terminal}
+        VAR cancellation := CancellationToken.None
+        // MACLNG VALSC2 permits an unsigned word magnitude; ADVGRP DCOLR
+        // consumes its low byte, and directions consume signed deltas.
+        Assert.True(session:SubmitLine("SCREEN "+screenMode:ToString()+":KEY OFF",cancellation))
+        Assert.True(session:SubmitLine(e"DRAW \"BM30,30 C32770 R2 BM40,40 C-65535 R2 BM50,50 C65535 R2\"",cancellation))
+        VAR frame := (BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot()
+        Assert.Equal(2,Pixel(frame,31,30))
+        Assert.Equal(1,Pixel(frame,41,40))
+        Assert.Equal(IIF(screenMode == 1,3,15),Pixel(frame,51,50))
+
+        VAR directions := <STRING>{"U","D","L","R","E","F","G","H"}
+        VAR expectedX := <INT>{100,100,101,99,99,99,101,101}
+        VAR expectedY := <INT>{101,99,100,100,101,99,99,101}
+        FOR VAR index := 0 UPTO directions:Length-1
+            Assert.True(session:SubmitLine(e"DRAW \"BM100,100 B"+directions[index]+e"65535\"",cancellation))
+            Assert.True(session:SubmitLine("IF POINT(0)<>"+expectedX[index]:ToString()+" OR POINT(1)<>"+expectedY[index]:ToString()+" THEN ERROR 5",cancellation))
+        NEXT
+        Assert.True(session:SubmitLine(e"DRAW \"BM70,70 BR-65535\":IF POINT(0)<>71 THEN ERROR 5",cancellation))
+        Assert.True(session:SubmitLine(e"DRAW \"BR--65535\":IF POINT(0)<>70 THEN ERROR 5",cancellation))
+        Assert.True(session:SubmitLine(e"DRAW \"BM100,100 BR32768\":IF POINT(0)<>-32668 THEN ERROR 5",cancellation))
+        Assert.True(session:SubmitLine(e"DRAW \"BM100,100 BL32768\":IF POINT(0)<>-32668 THEN ERROR 5",cancellation))
+        Assert.True(session:SubmitLine(e"DRAW \"BM100,100 BU32768\":IF POINT(1)<>-32668 THEN ERROR 5",cancellation))
+        Assert.True(session:SubmitLine(e"V%=-32768:DRAW \"BM100,100 BR-=V%;\":IF POINT(0)<>-32668 THEN ERROR 5",cancellation))
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD DrawWordOverflowAndOtherMacroArgumentRangesReportErrors() AS VOID
+        USING VAR session := BasicSession{TextWriter.Null}
+        VAR cancellation := CancellationToken.None
+        Assert.True(session:SubmitLine(e"SCREEN 7:KEY OFF:DRAW \"BM80,80 C2\"",cancellation))
+        FOREACH command AS STRING IN <STRING>{"C65536 R2","BR65536","BR-65536","R99999","S65537","A65536","TA65536","M65536,1","P65536,1"}
+            Assert.False(session:SubmitLine(e"DRAW \""+command+e"\"",cancellation),command)
+            Assert.True(session:SubmitLine("IF ERR<>5 THEN ERROR 5",cancellation))
+        NEXT
+        Assert.True(session:SubmitLine("IF POINT(0)<>80 OR POINT(1)<>80 THEN ERROR 5",cancellation))
+        Assert.False(session:SubmitLine(e"PLAY \"T65536\"",cancellation))
+        Assert.True(session:SubmitLine("IF ERR<>5 THEN ERROR 5",cancellation))
+    END METHOD
+
     [Fact];
     PUBLIC METHOD DrawMacroReferenceLimitCountsFetchedCharactersIncludingTerminator() AS VOID
         USING VAR session := BasicSession{TextWriter.Null}

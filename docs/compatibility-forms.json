@@ -2681,11 +2681,14 @@
             "XsBasic.Tests.GraphicsDrawingTests.DrawMacroReferenceScanningSkipsSpacesAndAccumulatesSigns",
             "XsBasic.Tests.GraphicsDrawingTests.DrawMacroReferenceLimitCountsFetchedCharactersIncludingTerminator",
             "XsBasic.Tests.GraphicsDrawingTests.DrawPaintAndMalformedMacrosHaveDefinedBehavior",
+            "XsBasic.Tests.GraphicsDrawingTests.DrawWordLiteralsUseSignedMovementAndLowColorByte",
+            "XsBasic.Tests.GraphicsDrawingTests.DrawWordOverflowAndOtherMacroArgumentRangesReportErrors",
             "XsBasic.Desktop.Tests.PresentationTests.ConditionalLoopsAndMacroCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #DRAW",
             "ADVGRP DRWTAB/DMOVE/DOSCAL; MACLNG FETCHR/FETCHZ/VALSC3/SCNVAR",
+            "MACLNG VALSC2/VALSC3 word accumulation and negation; ADVGRP directional negation/DCOLR low byte",
             "Phase12Corrections.bas verifies macro pixel output across CGA/EGA and all BAS formats"
           ]
         },
@@ -2697,11 +2700,13 @@
             "XsBasic.Tests.GraphicsDrawingTests.DrawScaleRotationAndResetsUsePhysicalPixelAspect",
             "XsBasic.Tests.GraphicsDrawingTests.DrawMacroVariablesAndNestedStringsUseBasicResolution",
             "XsBasic.Tests.GraphicsDrawingTests.DrawMacroReferenceScanningSkipsSpacesAndAccumulatesSigns",
-            "XsBasic.Tests.GraphicsDrawingTests.DrawPaintAndMalformedMacrosHaveDefinedBehavior"
+            "XsBasic.Tests.GraphicsDrawingTests.DrawPaintAndMalformedMacrosHaveDefinedBehavior",
+            "XsBasic.Tests.GraphicsDrawingTests.DrawWordLiteralsUseSignedMovementAndLowColorByte",
+            "XsBasic.Tests.GraphicsDrawingTests.DrawWordOverflowAndOtherMacroArgumentRangesReportErrors"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #DRAW",
-            "ADVGRP DRWTAB/DMOVE/DOSCAL; MACLNG FETCHR/VALSCN/SCNVAR"
+            "ADVGRP DRWTAB/DMOVE/DOSCAL; MACLNG FETCHR/VALSCN/SCNVAR and VALSC2 unsigned word accumulation"
           ]
         },
         {
@@ -2713,15 +2718,17 @@
             "XsBasic.Tests.GraphicsDrawingTests.DrawMacroVariablesAndNestedStringsUseBasicResolution",
             "XsBasic.Tests.GraphicsDrawingTests.DrawMacroReferenceScanningSkipsSpacesAndAccumulatesSigns",
             "XsBasic.Tests.GraphicsDrawingTests.DrawMacroReferenceLimitCountsFetchedCharactersIncludingTerminator",
-            "XsBasic.Tests.GraphicsDrawingTests.DrawPaintAndMalformedMacrosHaveDefinedBehavior"
+            "XsBasic.Tests.GraphicsDrawingTests.DrawPaintAndMalformedMacrosHaveDefinedBehavior",
+            "XsBasic.Tests.GraphicsDrawingTests.DrawWordLiteralsUseSignedMovementAndLowColorByte",
+            "XsBasic.Tests.GraphicsDrawingTests.DrawWordOverflowAndOtherMacroArgumentRangesReportErrors"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #DRAW",
-            "ADVGRP DRWTAB/DMOVE/DOSCAL; MACLNG FETCHR/VALSCN/SCNVAR"
+            "ADVGRP DRWTAB/DMOVE/DOSCAL/DCOLR; MACLNG FETCHR/VALSCN/VALSC2/SCNVAR"
           ]
         }
       ],
-      "note": "Source-based macro operations, fetched-character reference limits, repeated signs and later TA/P are tested. Non-orthogonal TA uses host trigonometry and needs authentic rounding comparison."
+      "note": "Source-based macro operations, fetched-character reference limits, repeated signs, directional/color word magnitudes through 65535 and later TA/P are tested. Non-orthogonal TA uses host trigonometry. Larger literal magnitudes, extreme scaled-coordinate overflow and trigonometric rounding need authentic comparison."
     },
     {
       "kind": "statement",

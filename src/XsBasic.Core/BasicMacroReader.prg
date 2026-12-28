@@ -64,7 +64,7 @@ INTERNAL SEALED CLASS BasicMacroReader
         ENDIF
     END METHOD
 
-    PUBLIC METHOD ReadNumber(allowDefault AS LOGIC, defaultNumber AS INT) AS INT
+    PUBLIC METHOD ReadNumber(allowDefault AS LOGIC, defaultNumber AS INT, wordMagnitude := FALSE AS LOGIC) AS INT
         VAR nextCharacter := Peek()
         IF AtEnd() .OR. (nextCharacter >= 'A' .AND. nextCharacter <= 'Z')
             IF allowDefault
@@ -90,15 +90,21 @@ INTERNAL SEALED CLASS BasicMacroReader
                 THROW BasicRuntimeException{5}
             ENDIF
             number := 0
+            VAR maximum := IIF(wordMagnitude,65535,32768)
             DO WHILE Peek() >= '0' .AND. Peek() <= '9'
                 number := number*10+(INT)Take()-(INT)'0'
-                IF number > 32768
+                IF number > maximum
                     THROW BasicRuntimeException{5}
                 ENDIF
             ENDDO
             Match(';')
         ENDIF
         number *= sign
+        IF wordMagnitude
+            // MACLNG VALSC2 rejects unsigned carry, and VALSC3 negates
+            // the result in a word. DRAW movement interprets it as signed.
+            RETURN BasicValueBytes.SignedWord(number & 0xffff)
+        ENDIF
         IF number < -32768 .OR. number > 32767
             THROW BasicRuntimeException{5}
         ENDIF

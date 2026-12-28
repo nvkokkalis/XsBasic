@@ -116,24 +116,62 @@ PUBLIC PARTIAL CLASS BasicVariables
         ENDIF
     END METHOD
 
-    // Both MID$ and LSET/RSET change the contents of an existing descriptor.
-    // Literals in program text must first be copied into the string heap.
-    INTERNAL METHOD MutableString(reference AS BasicVariableReference, copyLiteral AS LOGIC) AS STRING
+    INTERNAL METHOD PrepareStringTarget(reference AS BasicVariableReference, copyLiteral AS LOGIC) AS VOID
+        VAR target := StringTarget(reference)
+        IF copyLiteral
+            DetachStringLiteral(target)
+        ENDIF
+    END METHOD
+
+    PRIVATE METHOD StringTarget(reference AS BasicVariableReference) AS BasicValue
         VAR address := AddressOf(reference,TRUE)
         VAR keyText := Key(reference:Name)
         IF !keyText:EndsWith('$')
             THROW BasicRuntimeException{13}
         ENDIF
-        VAR value := Memory:ReadValue(address,'$')
-        IF copyLiteral .AND. value:ProgramStringAddress >= 0 .AND. value:Text:Length != 0
-            Memory:ReplaceString(address,BasicText.Encode(value:Text),StringDescriptors())
-        ENDIF
-        RETURN value:Text
+        RETURN Memory:ReadValue(address,'$')
     END METHOD
 
-    INTERNAL METHOD ReplaceString(reference AS BasicVariableReference, value AS STRING) AS VOID
-        VAR address := AddressOf(reference,TRUE)
-        Memory:ReplaceString(address,BasicText.Encode(value),StringDescriptors())
+    PRIVATE METHOD DetachStringLiteral(target AS BasicValue) AS VOID
+        IF target:ProgramStringAddress >= 0 .AND. target:Text:Length != 0
+            Memory:ReplaceString(target:StringDescriptorAddress,BasicText.Encode(target:Text),StringDescriptors())
+        ENDIF
+    END METHOD
+
+    INTERNAL METHOD JustifyString(reference AS BasicVariableReference, source AS BasicValue, rightJustified AS LOGIC) AS VOID
+        source:StringValue()
+        VAR target := StringTarget(reference)
+        VAR length := target:Text:Length
+        IF length == 0
+            RETURN
+        ENDIF
+        IF target:ProgramStringAddress >= 0
+            // DSKCOM LSETA/MADESC reuses a released RHS temporary when
+            // the new string fits without collection. Otherwise retain
+            // its descriptor as a root while allocating the replacement.
+            VAR slot := Array.IndexOf(_temporaries,source)
+            IF slot >= 0 .AND. slot == _temporaryCount-1
+                VAR available := Memory:FreeBytes+Memory:ReclaimableTemporaryBytes(TemporaryStart+slot*3)
+                IF length <= available
+                    ReleaseTemporary(source)
+                ENDIF
+            ENDIF
+            DetachStringLiteral(target)
+        ENDIF
+        Memory:JustifyString(target:StringDescriptorAddress,source,rightJustified)
+    END METHOD
+
+    INTERNAL METHOD ReplaceSubstring(reference AS BasicVariableReference, first AS INT, requested AS INT, source AS BasicValue) AS VOID
+        source:StringValue()
+        IF requested == 0
+            RETURN
+        ENDIF
+        VAR target := StringTarget(reference)
+        IF first > target:Text:Length
+            THROW BasicRuntimeException{5}
+        ENDIF
+        DetachStringLiteral(target)
+        Memory:ReplaceSubstring(target:StringDescriptorAddress,first-1,requested,source)
     END METHOD
 
     INTERNAL METHOD BindField(reference AS BasicVariableReference, pointer AS INT, length AS INT) AS VOID

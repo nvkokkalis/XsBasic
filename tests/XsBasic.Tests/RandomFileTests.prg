@@ -43,6 +43,31 @@ PUBLIC CLASS RandomFileTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD OverlappingFieldCopiesFollowForwardAndPaddingOrder() AS VOID
+        // DSKCOM COPLOP and BLKFIL copy live bytes forward, with RSET
+        // leading blanks written before the copy and LSET blanks after it.
+        VAR filename := Path.Combine(Path.GetTempPath(),Guid.NewGuid():ToString("N")+".DAT")
+        TRY
+            USING VAR session := BasicSession{TextWriter.Null}
+            VAR cancel := CancellationToken.None
+            SetFilename(session,filename)
+            Assert.True(session:SubmitLine("OPEN F$ AS #1 LEN=8:FIELD #1,8 AS R$:FIELD #1,2 AS P$,4 AS A$:FIELD #1,4 AS B$",cancel))
+            Assert.True(session:SubmitLine(e"LSET R$=\"ABCDEFGH\":LSET A$=B$:IF R$<>\"ABABABGH\" THEN ERROR 5",cancel))
+            Assert.True(session:SubmitLine("PUT #1,1:FIELD #1,6 AS D$:FIELD #1,2 AS S$",cancel))
+            Assert.True(session:SubmitLine(e"LSET R$=\"ABCDEFGH\":RSET D$=S$:IF R$<>\"      GH\" THEN ERROR 5",cancel))
+            Assert.True(session:SubmitLine("PUT #1,2:DIM V$(1):FIELD #1,2 AS P$,4 AS V$(0):FIELD #1,4 AS V$(1)",cancel))
+            Assert.True(session:SubmitLine(e"LSET R$=CHR$(130)+CHR$(255)+\"CDEFGH\":MID$(V$(0),1)=V$(1)",cancel))
+            Assert.True(session:SubmitLine("PUT #1,3:CLOSE #1",cancel))
+            VAR expected := BYTE[]{24}
+            Array.Copy(BasicText.Encode("ABABABGH      GH"),expected,16)
+            Array.Copy(<BYTE>{130,255,130,255,130,255,71,72},0,expected,16,8)
+            Assert.Equal(expected,File.ReadAllBytes(filename))
+        FINALLY
+            File.Delete(filename)
+        END TRY
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD RandomRecordsSupportSequentialBufferIoAndAccessModes() AS VOID
         VAR filename := Path.Combine(Path.GetTempPath(),Guid.NewGuid():ToString("N")+".DAT")
         TRY

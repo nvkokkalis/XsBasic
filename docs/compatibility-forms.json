@@ -3969,11 +3969,14 @@
             "XsBasic.Tests.ReferenceStateFormTests.DefaultTypesDimensionsAndStringAssignmentAlternatives",
             "XsBasic.Tests.VariableAndDataTests.StringAssignmentsCopyLiteralsAndPreserveHeapDescriptors",
             "XsBasic.Tests.VariableAndDataTests.CompletedAssignmentsSurviveInvalidStatementTerminators",
-            "XsBasic.Tests.VariableAndDataTests.StringAssignmentsResolveTargetBeforeCheckingItsType"
+            "XsBasic.Tests.VariableAndDataTests.StringAssignmentsResolveTargetBeforeCheckingItsType",
+            "XsBasic.Tests.VariableAndDataTests.LiteralReplacementReusesLastTemporaryWhenMemoryIsLimited",
+            "XsBasic.Tests.VariableAndDataTests.LiteralReplacementKeepsSourceValidThroughCollection",
+            "XsBasic.Tests.RandomFileTests.OverlappingFieldCopiesFollowForwardAndPaddingOrder"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LSET",
-            "DSKCOM LSETA/COPLOP/LRSTDN; GWMAIN NEWSTT"
+            "DSKCOM LSETA/MADESC/MAKDSC/COPLOP/LRSTDN/BLKFIL; GWMAIN NEWSTT"
           ]
         }
       ]
@@ -4021,7 +4024,9 @@
             "XsBasic.Tests.ReferenceStateFormTests.DefaultTypesDimensionsAndStringAssignmentAlternatives",
             "XsBasic.Tests.VariableAndDataTests.StringAssignmentsCopyLiteralsAndPreserveHeapDescriptors",
             "XsBasic.Tests.VariableAndDataTests.CompletedAssignmentsSurviveInvalidStatementTerminators",
-            "XsBasic.Tests.VariableAndDataTests.StringAssignmentsResolveTargetBeforeCheckingItsType"
+            "XsBasic.Tests.VariableAndDataTests.StringAssignmentsResolveTargetBeforeCheckingItsType",
+            "XsBasic.Tests.VariableAndDataTests.MidAssignmentCopiesLiveBytesForwardAcrossOverlappingStrings",
+            "XsBasic.Tests.RandomFileTests.OverlappingFieldCopiesFollowForwardAndPaddingOrder"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #MID$-statement",
@@ -4035,7 +4040,9 @@
             "XsBasic.Tests.ReferenceStateFormTests.DefaultTypesDimensionsAndStringAssignmentAlternatives",
             "XsBasic.Tests.VariableAndDataTests.StringAssignmentsCopyLiteralsAndPreserveHeapDescriptors",
             "XsBasic.Tests.VariableAndDataTests.CompletedAssignmentsSurviveInvalidStatementTerminators",
-            "XsBasic.Tests.VariableAndDataTests.StringAssignmentsResolveTargetBeforeCheckingItsType"
+            "XsBasic.Tests.VariableAndDataTests.StringAssignmentsResolveTargetBeforeCheckingItsType",
+            "XsBasic.Tests.VariableAndDataTests.MidAssignmentCopiesLiveBytesForwardAcrossOverlappingStrings",
+            "XsBasic.Tests.RandomFileTests.OverlappingFieldCopiesFollowForwardAndPaddingOrder"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #MID$-statement",
@@ -5381,11 +5388,13 @@
             "XsBasic.Tests.ReferenceStateFormTests.DefaultTypesDimensionsAndStringAssignmentAlternatives",
             "XsBasic.Tests.VariableAndDataTests.StringAssignmentsCopyLiteralsAndPreserveHeapDescriptors",
             "XsBasic.Tests.VariableAndDataTests.CompletedAssignmentsSurviveInvalidStatementTerminators",
-            "XsBasic.Tests.VariableAndDataTests.StringAssignmentsResolveTargetBeforeCheckingItsType"
+            "XsBasic.Tests.VariableAndDataTests.StringAssignmentsResolveTargetBeforeCheckingItsType",
+            "XsBasic.Tests.VariableAndDataTests.LiteralReplacementReusesLastTemporaryWhenMemoryIsLimited",
+            "XsBasic.Tests.RandomFileTests.OverlappingFieldCopiesFollowForwardAndPaddingOrder"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #RSET",
-            "DSKCOM LSETA/COPLOP/LRSTDN; GWMAIN NEWSTT"
+            "DSKCOM LSETA/MADESC/MAKDSC/COPLOP/LRSTDN/BLKFIL; GWMAIN NEWSTT"
           ]
         }
       ]

@@ -180,11 +180,7 @@ INTERNAL SEALED CLASS BasicDataSegment
         IF kind != '$'
             RETURN BasicValueBytes.ReadNumeric(Bytes,address,kind)
         ENDIF
-        VAR length := (INT)Bytes[address]
-        VAR pointer := BasicValueBytes.ReadWord(Bytes,address+1)
-        IF pointer+length > Bytes:Length
-            THROW BasicRuntimeException{5}
-        ENDIF
+        VAR pointer := StringPointer(address,OUT VAR length)
         VAR contents := BYTE[]{length}
         Array.Copy(Bytes,pointer,contents,0,length)
         VAR programAddress := IIF(pointer > ProgramOrigin .AND. pointer+length <= ProgramEnd,pointer,-1)
@@ -212,19 +208,23 @@ INTERNAL SEALED CLASS BasicDataSegment
     END METHOD
 
     PUBLIC METHOD ReleaseTemporary(descriptor AS INT) AS VOID
+        StringBottom += ReclaimableTemporaryBytes(descriptor)
+        Array.Clear(Bytes,descriptor,3)
+    END METHOD
+
+    INTERNAL METHOD ReclaimableTemporaryBytes(descriptor AS INT) AS INT
         VAR pointer := BasicValueBytes.ReadWord(Bytes,descriptor+1)
         VAR length := (INT)Bytes[descriptor]
         // BISTRS FRETMS reclaims the most recent allocation immediately.
         IF length > 0 .AND. pointer == StringBottom+1 .AND. pointer+length <= StringCeiling+1
-            StringBottom += length
+            RETURN length
         ENDIF
-        Array.Clear(Bytes,descriptor,3)
+        RETURN 0
     END METHOD
 
     PUBLIC METHOD ReplaceString(address AS INT, contents AS BYTE[], descriptors AS List<INT>) AS VOID
-        VAR length := (INT)Bytes[address]
-        VAR pointer := BasicValueBytes.ReadWord(Bytes,address+1)
-        IF length != contents:Length .OR. pointer+length > Bytes:Length
+        VAR pointer := StringPointer(address,OUT VAR length)
+        IF length != contents:Length
             THROW BasicRuntimeException{5}
         ENDIF
         IF length == 0
@@ -237,6 +237,67 @@ INTERNAL SEALED CLASS BasicDataSegment
         ELSE
             THROW BasicRuntimeException{5}
         ENDIF
+    END METHOD
+
+    INTERNAL METHOD JustifyString(address AS INT, source AS BasicValue, rightJustified AS LOGIC) AS VOID
+        VAR pointer := WritableStringPointer(address,OUT VAR length)
+        VAR count := Math.Min(length,source:Text:Length)
+        VAR padding := length-count
+        VAR leading := IIF(rightJustified,padding,0)
+        CopyStringBytes(pointer+leading,source,count,leading,padding-leading)
+    END METHOD
+
+    INTERNAL METHOD ReplaceSubstring(address AS INT, offset AS INT, requested AS INT, source AS BasicValue) AS VOID
+        VAR pointer := WritableStringPointer(address,OUT VAR length)
+        IF offset < 0 .OR. offset >= length .OR. requested < 0
+            THROW BasicRuntimeException{5}
+        ENDIF
+        VAR count := Math.Min(requested,Math.Min(length-offset,source:Text:Length))
+        CopyStringBytes(pointer+offset,source,count,0,0)
+    END METHOD
+
+    PRIVATE METHOD StringPointer(address AS INT, length OUT INT) AS INT
+        IF address < 0 .OR. address > Bytes:Length-3
+            THROW BasicRuntimeException{5}
+        ENDIF
+        length := (INT)Bytes[address]
+        VAR pointer := BasicValueBytes.ReadWord(Bytes,address+1)
+        IF pointer+length > Bytes:Length
+            THROW BasicRuntimeException{5}
+        ENDIF
+        RETURN pointer
+    END METHOD
+
+    PRIVATE METHOD WritableStringPointer(address AS INT, length OUT INT) AS INT
+        VAR pointer := StringPointer(address,OUT length)
+        IF length != 0 .AND. pointer > ProgramOrigin .AND. pointer <= ArrayEnd
+            THROW BasicRuntimeException{5}
+        ENDIF
+        RETURN pointer
+    END METHOD
+
+    PRIVATE METHOD CopyStringBytes(destination AS INT, source AS BasicValue, count AS INT, leading AS INT, trailing AS INT) AS VOID
+        LOCAL sourceBytes AS BYTE[]
+        LOCAL sourceOffset := 0 AS INT
+        IF source:StringDescriptorAddress >= 0 .AND. source:ProgramStringAddress < 0
+            // A variable or FIELD source may alias the destination. Read
+            // its live pointer after any allocation or string collection.
+            sourceOffset := StringPointer(source:StringDescriptorAddress,OUT VAR sourceLength)
+            IF count > sourceLength
+                THROW BasicRuntimeException{5}
+            ENDIF
+            sourceBytes := Bytes
+        ELSE
+            // Program literals and computed results have independent values.
+            sourceBytes := BasicText.Encode(source:StringValue())
+        ENDIF
+        // DSKCOM BLKFIL/COPLOP and BISTRS MID$LP copy forward, including
+        // across overlapping fields. RSET pads first and LSET pads last.
+        Array.Fill(Bytes,(BYTE)32,destination-leading,leading)
+        FOR VAR index := 0 UPTO count-1
+            Bytes[destination+index] := sourceBytes[sourceOffset+index]
+        NEXT
+        Array.Fill(Bytes,(BYTE)32,destination+count,trailing)
     END METHOD
 
     PUBLIC METHOD CollectStrings(descriptors AS List<INT>) AS VOID

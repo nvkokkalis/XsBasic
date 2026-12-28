@@ -15,14 +15,14 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 | BasicNumericInput / BasicNumericContext | Accumulate historical decimal values, choose precision and route recoverable numeric diagnostics or trapped faults |
 | BasicMath / BasicDoubleMath | Evaluate original single-precision mathematical routines and the optional 56-bit transcendental mode |
 | BasicDecimalOutput | Share historical decimal bracketing and digit extraction across free and USING formats |
-| BasicVariables | Resolve names, defaults, suffixes, descriptor allocation, ordered raw-value swaps and temporary-string lifetimes |
+| BasicVariables | Resolve names, defaults, suffixes, descriptor allocation, ordered raw-value swaps and temporary-string lifetimes, including literal detachment and storage reuse |
 | BasicDataCursor / BasicFieldReader | Scan DATA at physical program positions and share CP437 field and numeric-prefix parsing |
 | BasicExecutionStack | Order FOR, WHILE and subroutine frames, account for persistent and transient guest stack space and relocate retained addresses |
 | BasicParameterStorage | Maintain guest active/building parameter tables and saved caller blocks, expose local descriptors and string roots |
 | BasicErrorState / BasicFaultFrame | Retain ERR/ERL, the configured handler, saved retry address and reported error location |
 | BasicEventTable / BasicSession.Events | Own trap definitions, switches, pending requests, device polling, priority and event dispatch through stored statement boundaries |
 | BasicArrayStorage / BasicValueBytes | View contiguous array payloads and encode BASIC numeric values |
-| BasicDataSegment | Own the linked program, variable and array tables, string heap and allocation limits |
+| BasicDataSegment | Own the linked program, variable and array tables, string heap, allocation limits and validated live-byte string mutations |
 | BasicSessionOptions | Define static file workspace, record-buffer capacity and per-session program origin |
 | BasicPeripheralOptions / BasicPeripheralServices / BasicClock | Configure and own per-session devices, including an injectable monotonic guest clock |
 | BasicDosFileSystem / BasicDosErrors | Resolve DOS paths and devices within a session and translate host I/O errors |

@@ -1,4 +1,5 @@
 USING System
+USING System.Globalization
 USING System.IO
 USING System.Threading
 USING Xunit
@@ -163,6 +164,68 @@ PUBLIC CLASS VariableAndDataTests
         Assert.Equal("AxyDEABCDE"+nl+"    Q"+nl+"uvwxy"+nl+"-1 "+nl+" 0 "+nl,output:ToString())
         Assert.False(session:SubmitLine(e"MID$(A$,6)=\"x\"",cancellation))
         Assert.EndsWith("Illegal function call"+nl,output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD MidAssignmentCopiesLiveBytesForwardAcrossOverlappingStrings() AS VOID
+        // BISTRS LHSMID detaches literals before evaluating MID$ arguments.
+        // MID$LP copies one byte at a time from the live RHS descriptor.
+        USING VAR session := BasicSession{TextWriter.Null}
+        VAR cancel := CancellationToken.None
+        Assert.True(session:SubmitLine(e"10 A$=\"ABCDE\":B$=A$:MID$(A$,2)=A$",cancel))
+        Assert.True(session:SubmitLine(e"20 IF A$<>\"AAAAA\" OR B$<>\"ABCDE\" THEN ERROR 5",cancel))
+        Assert.True(session:SubmitLine("30 END",cancel))
+        Assert.True(session:SubmitLine("RUN",cancel))
+        Assert.True(session:SubmitLine(e"A$=\"ABCDE\":MID$(A$,1)=MID$(A$,2):IF A$<>\"BCDEE\" THEN ERROR 5",cancel))
+        Assert.True(session:SubmitLine(e"DIM V$(0):V$(0)=CHR$(130)+CHR$(255)+\"XYZ\":MID$(V$(0),2)=V$(0)",cancel))
+        Assert.True(session:SubmitLine("IF V$(0)<>STRING$(5,130) THEN ERROR 5",cancel))
+    END METHOD
+
+    [Theory];
+    [InlineData("LSET")];
+    [InlineData("RSET")];
+    PUBLIC METHOD LiteralReplacementReusesLastTemporaryWhenMemoryIsLimited(command AS STRING) AS VOID
+        // DSKCOM LSETA/MADESC frees the RHS temporary and reuses its
+        // space when the replacement fits without garbage collection.
+        USING VAR output := StringWriter{}
+        USING VAR session := BasicSession{output}
+        VAR cancel := CancellationToken.None
+        Assert.True(session:SubmitLine("10 CLEAR ,5600,512",cancel))
+        Assert.True(session:SubmitLine(e"20 A$=\""+String{'Z',100}+e"\"",cancel))
+        Assert.True(session:SubmitLine("30 WRITE FRE(0)",cancel))
+        Assert.True(session:SubmitLine("40 "+command+" A$=STRING$(100,65)",cancel))
+        Assert.True(session:SubmitLine("50 WRITE LEFT$(A$,4),RIGHT$(A$,4):WRITE FRE(0)",cancel))
+        Assert.True(session:SubmitLine("60 END",cancel))
+        Assert.True(session:SubmitLine("RUN",cancel),output:ToString())
+        USING VAR lines := StringReader{output:ToString()}
+        VAR before := Int32.Parse(lines:ReadLine() ?? "",CultureInfo.InvariantCulture)
+        Assert.InRange(before,100,199)
+        Assert.Equal(e"\"AAAA\",\"AAAA\"",lines:ReadLine())
+        Assert.Equal(before-100,Int32.Parse(lines:ReadLine() ?? "",CultureInfo.InvariantCulture))
+    END METHOD
+
+    [Theory];
+    [InlineData("B$",5900,"BBBB")];
+    [InlineData(e"LEFT$(B$,50)",5920,"    ")];
+    PUBLIC METHOD LiteralReplacementKeepsSourceValidThroughCollection(expression AS STRING, memoryLimit AS INT, tail AS STRING) AS VOID
+        // DSKCOM MAKDSC retains a source root when allocating space for
+        // a literal replacement requires garbage collection.
+        USING VAR output := StringWriter{}
+        USING VAR session := BasicSession{output}
+        VAR cancel := CancellationToken.None
+        Assert.True(session:SubmitLine("10 CLEAR ,"+memoryLimit:ToString(CultureInfo.InvariantCulture)+",512",cancel))
+        Assert.True(session:SubmitLine(e"20 A$=\""+String{'Z',100}+e"\"",cancel))
+        Assert.True(session:SubmitLine(e"30 G$=STRING$(200,71):B$=STRING$(100,66):G$=\"\"",cancel))
+        Assert.True(session:SubmitLine("40 P=PEEK(VARPTR(B$)+1)+256!*PEEK(VARPTR(B$)+2)",cancel))
+        Assert.True(session:SubmitLine("50 WRITE FRE(0)",cancel))
+        Assert.True(session:SubmitLine("60 LSET A$="+expression,cancel))
+        Assert.True(session:SubmitLine("70 WRITE LEFT$(A$,4),RIGHT$(A$,4),LEFT$(B$,4),P<>(PEEK(VARPTR(B$)+1)+256!*PEEK(VARPTR(B$)+2))",cancel))
+        Assert.True(session:SubmitLine("80 END",cancel))
+        Assert.True(session:SubmitLine("RUN",cancel),output:ToString())
+        USING VAR lines := StringReader{output:ToString()}
+        VAR before := Int32.Parse(lines:ReadLine() ?? "",CultureInfo.InvariantCulture)
+        Assert.InRange(before,IIF(expression == "B$",0,50),99)
+        Assert.Equal(e"\"BBBB\",\""+tail+e"\",\"BBBB\",-1",lines:ReadLine())
     END METHOD
 
     [Fact];

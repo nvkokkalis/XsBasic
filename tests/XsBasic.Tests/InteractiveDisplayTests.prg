@@ -81,6 +81,33 @@ PUBLIC CLASS InteractiveDisplayTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD InvalidLineInputLeavesFollowingInteractiveCommandsAvailable() AS VOID
+        USING VAR keyboard := BasicKeyboardQueue{}
+        USING VAR shutdown := CancellationTokenSource{}
+        USING VAR spool := MemoryStream{}
+        VAR terminal := BasicTextTerminal{keyboard,TextWriter.Null,BasicDisplayPublisher{}}
+        USING VAR runner := BasicInteractiveRunner{terminal,BasicPrinters{spool}}
+        PostLine(keyboard,e"LINE INPUT \"Number\";N%")
+        PostLine(keyboard,e"LPRINT \"NEXT\"")
+        PostLine(keyboard,"DIM A$(0)")
+        PostLine(keyboard,e"LINE INPUT \"Array\";A$(1)")
+        PostLine(keyboard,e"LPRINT \"AFTER\"")
+        PostLine(keyboard,"LINE INPUT C$ 123")
+        PostLine(keyboard,"PAYLOAD")
+        PostLine(keyboard,"LPRINT C$")
+        PostLine(keyboard,"SYSTEM")
+        VAR worker := Task.Run({ => runner:Run(NULL,shutdown:Token) })
+        TRY
+            WaitForWorker(worker)
+            Assert.Equal(0,runner:ExitCode)
+            Assert.Equal(BasicText.Encode(e"NEXT\r\nAFTER\r\nPAYLOAD\r\n"),spool:ToArray())
+        FINALLY
+            shutdown:Cancel()
+            WaitForWorker(worker)
+        END TRY
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD InputPublishesPromptAndBreakAllowsContinuation() AS VOID
         USING VAR keyboard := BasicKeyboardQueue{}
         USING VAR shutdown := CancellationTokenSource{}

@@ -2028,12 +2028,14 @@
             "XsBasic.Tests.GraphicsDrawingTests.EllipseAspectAndWindowRadiusUseModeGeometry",
             "XsBasic.Tests.GraphicsDrawingTests.CircleArcsWrapAndNegativeAnglesDrawRadii",
             "XsBasic.Tests.ReferenceGraphicsFormTests.ColorOverridesAndOptionalGraphicsOperandsMatchTheReference",
-            "XsBasic.Tests.GraphicsDrawingTests.CompletedGraphicsArgumentsMutatePixelsBeforeTerminatorValidation"
+            "XsBasic.Tests.GraphicsDrawingTests.CompletedGraphicsArgumentsMutatePixelsBeforeTerminatorValidation",
+            "XsBasic.Desktop.Tests.PresentationTests.EvaluationOrderAndStringCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #CIRCLE",
             "ADVGRP CIRCLE/CIRCLP/CGTCNT/CLINE2/SCALE",
-            "ADVGRP CIRC1/CIRC2 final aspect and GWMAIN NEWSTT"
+            "ADVGRP CIRC1/CIRC2 final aspect and GWMAIN NEWSTT",
+            "Phase14Corrections.bas verifies reference-derived behavior across CGA/EGA and all BAS formats"
           ]
         }
       ],
@@ -2377,12 +2379,14 @@
           "tests": [
             "XsBasic.Tests.PeripheralClockTests.GuestDateAndTimeCanBeSetAndAdvanceAcrossMidnight",
             "XsBasic.Tests.PeripheralClockTests.ClockValidationPreservesTheCurrentValueAndTimerUsesMbfTicks",
-            "XsBasic.Tests.PeripheralClockTests.DateAndTimeAssignmentsCompleteBeforeTerminatorValidation"
+            "XsBasic.Tests.PeripheralClockTests.DateAndTimeAssignmentsCompleteBeforeTerminatorValidation",
+            "XsBasic.Desktop.Tests.PresentationTests.EvaluationOrderAndStringCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #DATE$-statement",
             "Later DOS DATE$ value/range reference",
-            "GWSTS DATES/PRSDAT/SETDAT"
+            "GWSTS DATES/PRSDAT/SETDAT",
+            "Phase14Corrections.bas verifies reference-derived behavior across CGA/EGA and all BAS formats"
           ]
         }
       ]
@@ -2519,12 +2523,14 @@
           "tests": [
             "XsBasic.Tests.ReferenceStateFormTests.DeferredMachineCodeDeclarationsAndCallsAreRecognized",
             "XsBasic.Tests.GuestMemoryTests.MemoryImagesHaveExactHeaderAndUseSegmentOverrideRules",
-            "XsBasic.Tests.GuestMemoryTests.CompletedMemoryAndPortWritesSurviveInvalidTerminators"
+            "XsBasic.Tests.GuestMemoryTests.CompletedMemoryAndPortWritesSurviveInvalidTerminators",
+            "XsBasic.Desktop.Tests.PresentationTests.EvaluationOrderAndStringCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #DEF-SEG",
             "GWEVAL DEF/DEFNC2",
-            "GWEVAL DEF/DEFNC2 explicit segment completion and default terminator check"
+            "GWEVAL DEF/DEFNC2 explicit segment completion and default terminator check",
+            "Phase14Corrections.bas verifies reference-derived behavior across CGA/EGA and all BAS formats"
           ]
         }
       ]
@@ -2693,14 +2699,16 @@
             "XsBasic.Tests.GraphicsDrawingTests.DrawWordOverflowAndOtherMacroArgumentRangesReportErrors",
             "XsBasic.Desktop.Tests.PresentationTests.ConditionalLoopsAndMacroCorrectionsRenderInEveryFormat",
             "XsBasic.Desktop.Tests.PresentationTests.DosEventAndDrawWordCorrectionsRenderInEveryFormat",
-            "XsBasic.Tests.GraphicsDrawingTests.CompletedGraphicsArgumentsMutatePixelsBeforeTerminatorValidation"
+            "XsBasic.Tests.GraphicsDrawingTests.CompletedGraphicsArgumentsMutatePixelsBeforeTerminatorValidation",
+            "XsBasic.Desktop.Tests.PresentationTests.EvaluationOrderAndStringCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #DRAW",
             "ADVGRP DRWTAB/DMOVE/DOSCAL; MACLNG FETCHR/FETCHZ/VALSC3/SCNVAR",
             "MACLNG VALSC2/VALSC3 word accumulation and negation; ADVGRP directional negation/DCOLR low byte",
             "Phase12Corrections.bas and Phase13Corrections.bas verify macro pixel output across CGA/EGA and all BAS formats",
-            "ADVGRP DRAW and MACLNG evaluate and execute before NEWSTT"
+            "ADVGRP DRAW and MACLNG evaluate and execute before NEWSTT",
+            "Phase14Corrections.bas verifies reference-derived behavior across CGA/EGA and all BAS formats"
           ]
         },
         {
@@ -2902,12 +2910,14 @@
             "XsBasic.Tests.ReferenceStateFormTests.ConditionalJumpReturnAndResumeAlternatives",
             "XsBasic.Tests.ErrorHandlingTests.DirectErrorRegistersAndRunReset",
             "XsBasic.Tests.ErrorHandlingTests.RealOutOfMemoryClearsControlFramesButErrorStatementDoesNot",
-            "XsBasic.Tests.VariableAndDataTests.RestoreCompletesBeforeTerminatorAndErrorChecksByteRangeFirst"
+            "XsBasic.Tests.VariableAndDataTests.RestoreCompletesBeforeTerminatorAndErrorChecksByteRangeFirst",
+            "XsBasic.Desktop.Tests.PresentationTests.EvaluationOrderAndStringCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #ERROR",
             "GWMAIN ERROR/ERRFLG",
-            "GWMAIN ERRORS and GWEVAL GETBYT range before terminator and zero check"
+            "GWMAIN ERRORS and GWEVAL GETBYT range before terminator and zero check",
+            "Phase14Corrections.bas verifies reference-derived behavior across CGA/EGA and all BAS formats"
           ]
         }
       ]
@@ -3286,12 +3296,14 @@
             "XsBasic.Tests.ReferenceFileFormTests.FileInputResolvesDestinationsBeforeReadingAndRetainsCompletedLine",
             "XsBasic.Tests.RandomFileTests.InvalidInputDestinationsLeaveRandomBufferAtTheSameByte",
             "XsBasic.Tests.SequentialFileTests.InvalidKeyboardFileInputDestinationsLeaveQueuedCharacters",
-            "XsBasic.Tests.SerialTests.InvalidSerialInputDestinationsPreserveReceiveQueue"
+            "XsBasic.Tests.SerialTests.InvalidSerialInputDestinationsPreserveReceiveQueue",
+            "XsBasic.Desktop.Tests.PresentationTests.EvaluationOrderAndStringCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #INPUT-file",
             "GIO86 sequential input; GWMAIN LOPDAT/PTRGET/SCNVAL; DSKCOM FILIND",
-            "GIOCOM COMSIN/COMRND; Microsoft communications guide F.4 and PC-BASIC read-time overflow rules"
+            "GIOCOM COMSIN/COMRND; Microsoft communications guide F.4 and PC-BASIC read-time overflow rules",
+            "Phase14Corrections.bas verifies reference-derived behavior across CGA/EGA and all BAS formats"
           ]
         }
       ]
@@ -3527,11 +3539,13 @@
           "tests": [
             "XsBasic.Tests.ReferenceStateFormTests.DefaultTypesDimensionsAndStringAssignmentAlternatives",
             "XsBasic.Tests.VariableAndDataTests.ArrayCopiesPreserveRawIntegerAndMbfBytes",
-            "XsBasic.Tests.VariableAndDataTests.CompletedAssignmentsSurviveInvalidStatementTerminators"
+            "XsBasic.Tests.VariableAndDataTests.CompletedAssignmentsSurviveInvalidStatementTerminators",
+            "XsBasic.Desktop.Tests.PresentationTests.EvaluationOrderAndStringCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LET",
-            "GWMAIN LET/LETCN2/COPNUM/NEWSTT; BIPTRG PTRGET"
+            "GWMAIN LET/LETCN2/COPNUM/NEWSTT; BIPTRG PTRGET",
+            "Phase14Corrections.bas verifies reference-derived behavior across CGA/EGA and all BAS formats"
           ]
         },
         {
@@ -3540,11 +3554,13 @@
           "tests": [
             "XsBasic.Tests.ReferenceStateFormTests.DefaultTypesDimensionsAndStringAssignmentAlternatives",
             "XsBasic.Tests.VariableAndDataTests.ArrayCopiesPreserveRawIntegerAndMbfBytes",
-            "XsBasic.Tests.VariableAndDataTests.CompletedAssignmentsSurviveInvalidStatementTerminators"
+            "XsBasic.Tests.VariableAndDataTests.CompletedAssignmentsSurviveInvalidStatementTerminators",
+            "XsBasic.Desktop.Tests.PresentationTests.EvaluationOrderAndStringCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LET",
-            "GWMAIN LET/LETCN2/COPNUM/NEWSTT; BIPTRG PTRGET"
+            "GWMAIN LET/LETCN2/COPNUM/NEWSTT; BIPTRG PTRGET",
+            "Phase14Corrections.bas verifies reference-derived behavior across CGA/EGA and all BAS formats"
           ]
         }
       ]
@@ -3627,13 +3643,15 @@
             "XsBasic.Tests.ScreenEditorTests.OverwriteLineFeedAppendsAtThePhysicalRowEnd",
             "XsBasic.Tests.ReferenceTerminalFormTests.PhysicalEditorReflectsLogicalLfAndUsesTheBasicScreenRowBudget",
             "XsBasic.Tests.InputTests.LineInputValidatesDestinationBeforeReadingAndAssignsBeforeTerminator",
-            "XsBasic.Tests.InputTests.LineInputRetainsCompletedLineAfterTrappedSyntaxError"
+            "XsBasic.Tests.InputTests.LineInputRetainsCompletedLineAfterTrappedSyntaxError",
+            "XsBasic.Tests.InteractiveDisplayTests.InvalidLineInputLeavesFollowingInteractiveCommandsAvailable"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LINE-INPUT",
             "GWMAIN LINE/QTINP/PTRGET/CHKSTR/SINLIN/LETCN2; later reference LINE INPUT",
             "SCNDRV LTABIL and LFED30; Microsoft screen editor guide section 4.3",
-            "SCNEDT INLRET and the shared logical-row budget for console editing"
+            "SCNEDT INLRET and the shared logical-row budget for console editing",
+            "Interactive runner preserves commands after invalid destinations and retains completed input"
           ]
         },
         {
@@ -3646,13 +3664,15 @@
             "XsBasic.Tests.ScreenEditorTests.OverwriteLineFeedAppendsAtThePhysicalRowEnd",
             "XsBasic.Tests.ReferenceTerminalFormTests.PhysicalEditorReflectsLogicalLfAndUsesTheBasicScreenRowBudget",
             "XsBasic.Tests.InputTests.LineInputValidatesDestinationBeforeReadingAndAssignsBeforeTerminator",
-            "XsBasic.Tests.InputTests.LineInputRetainsCompletedLineAfterTrappedSyntaxError"
+            "XsBasic.Tests.InputTests.LineInputRetainsCompletedLineAfterTrappedSyntaxError",
+            "XsBasic.Tests.InteractiveDisplayTests.InvalidLineInputLeavesFollowingInteractiveCommandsAvailable"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LINE-INPUT",
             "GWMAIN LINE/QTINP/PTRGET/CHKSTR/SINLIN/LETCN2; later reference LINE INPUT",
             "SCNDRV LTABIL and LFED30; Microsoft screen editor guide section 4.3",
-            "SCNEDT INLRET and the shared logical-row budget for console editing"
+            "SCNEDT INLRET and the shared logical-row budget for console editing",
+            "Interactive runner preserves commands after invalid destinations and retains completed input"
           ]
         }
       ]
@@ -3676,13 +3696,15 @@
             "XsBasic.Tests.ReferenceFileFormTests.FileInputResolvesDestinationsBeforeReadingAndRetainsCompletedLine",
             "XsBasic.Tests.RandomFileTests.InvalidInputDestinationsLeaveRandomBufferAtTheSameByte",
             "XsBasic.Tests.SequentialFileTests.InvalidKeyboardFileInputDestinationsLeaveQueuedCharacters",
-            "XsBasic.Tests.SerialTests.InvalidSerialInputDestinationsPreserveReceiveQueue"
+            "XsBasic.Tests.SerialTests.InvalidSerialInputDestinationsPreserveReceiveQueue",
+            "XsBasic.Desktop.Tests.PresentationTests.EvaluationOrderAndStringCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LINE-INPUT-file",
             "GIO86 sequential input",
             "DSKCOM DLINE/PTRGET/FRCSTR/INPDOR/STRCHR/QUIT2B; GWMAIN LETCON/NEWSTT",
-            "GIOCOM COMSIN/COMRND; Microsoft communications guide F.4 and PC-BASIC read-time overflow rules"
+            "GIOCOM COMSIN/COMRND; Microsoft communications guide F.4 and PC-BASIC read-time overflow rules",
+            "Phase14Corrections.bas verifies reference-derived behavior across CGA/EGA and all BAS formats"
           ]
         }
       ]
@@ -3996,11 +4018,13 @@
             "XsBasic.Tests.VariableAndDataTests.StringAssignmentsResolveTargetBeforeCheckingItsType",
             "XsBasic.Tests.VariableAndDataTests.LiteralReplacementReusesLastTemporaryWhenMemoryIsLimited",
             "XsBasic.Tests.VariableAndDataTests.LiteralReplacementKeepsSourceValidThroughCollection",
-            "XsBasic.Tests.RandomFileTests.OverlappingFieldCopiesFollowForwardAndPaddingOrder"
+            "XsBasic.Tests.RandomFileTests.OverlappingFieldCopiesFollowForwardAndPaddingOrder",
+            "XsBasic.Desktop.Tests.PresentationTests.EvaluationOrderAndStringCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LSET",
-            "DSKCOM LSETA/MADESC/MAKDSC/COPLOP/LRSTDN/BLKFIL; GWMAIN NEWSTT"
+            "DSKCOM LSETA/MADESC/MAKDSC/COPLOP/LRSTDN/BLKFIL; GWMAIN NEWSTT",
+            "Phase14Corrections.bas verifies reference-derived behavior across CGA/EGA and all BAS formats"
           ]
         }
       ]
@@ -4050,11 +4074,13 @@
             "XsBasic.Tests.VariableAndDataTests.CompletedAssignmentsSurviveInvalidStatementTerminators",
             "XsBasic.Tests.VariableAndDataTests.StringAssignmentsResolveTargetBeforeCheckingItsType",
             "XsBasic.Tests.VariableAndDataTests.MidAssignmentCopiesLiveBytesForwardAcrossOverlappingStrings",
-            "XsBasic.Tests.RandomFileTests.OverlappingFieldCopiesFollowForwardAndPaddingOrder"
+            "XsBasic.Tests.RandomFileTests.OverlappingFieldCopiesFollowForwardAndPaddingOrder",
+            "XsBasic.Desktop.Tests.PresentationTests.EvaluationOrderAndStringCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #MID$-statement",
-            "BISTRS LHSMID/MID$LP; GWMAIN NEWSTT"
+            "BISTRS LHSMID/MID$LP; GWMAIN NEWSTT",
+            "Phase14Corrections.bas verifies reference-derived behavior across CGA/EGA and all BAS formats"
           ]
         },
         {
@@ -4066,11 +4092,13 @@
             "XsBasic.Tests.VariableAndDataTests.CompletedAssignmentsSurviveInvalidStatementTerminators",
             "XsBasic.Tests.VariableAndDataTests.StringAssignmentsResolveTargetBeforeCheckingItsType",
             "XsBasic.Tests.VariableAndDataTests.MidAssignmentCopiesLiveBytesForwardAcrossOverlappingStrings",
-            "XsBasic.Tests.RandomFileTests.OverlappingFieldCopiesFollowForwardAndPaddingOrder"
+            "XsBasic.Tests.RandomFileTests.OverlappingFieldCopiesFollowForwardAndPaddingOrder",
+            "XsBasic.Desktop.Tests.PresentationTests.EvaluationOrderAndStringCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #MID$-statement",
-            "BISTRS LHSMID/MID$LP; GWMAIN NEWSTT"
+            "BISTRS LHSMID/MID$LP; GWMAIN NEWSTT",
+            "Phase14Corrections.bas verifies reference-derived behavior across CGA/EGA and all BAS formats"
           ]
         }
       ]
@@ -4539,12 +4567,14 @@
             "XsBasic.Tests.VideoPortTests.EgaRawPaletteWritesAndDisplayPlaneEnableRecolorSnapshots",
             "XsBasic.Tests.VideoPortTests.CgaModeDefaultsAndRawPortWritesHaveIndependentBiosRegisters",
             "XsBasic.Tests.PeripheralPortTests.BiosConfigurationIsWritableRamWithIndependentInstalledPorts",
-            "XsBasic.Tests.GuestMemoryTests.CompletedMemoryAndPortWritesSurviveInvalidTerminators"
+            "XsBasic.Tests.GuestMemoryTests.CompletedMemoryAndPortWritesSurviveInvalidTerminators",
+            "XsBasic.Desktop.Tests.PresentationTests.EvaluationOrderAndStringCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #OUT",
             "GWMAIN OUT and IBM register models; IBM PC/XT BIOS M7 table and video control data",
-            "GWEVAL SETIO/FNOUT writes before NEWSTT"
+            "GWEVAL SETIO/FNOUT writes before NEWSTT",
+            "Phase14Corrections.bas verifies reference-derived behavior across CGA/EGA and all BAS formats"
           ]
         }
       ],
@@ -4745,13 +4775,15 @@
             "XsBasic.Tests.SoundTests.PlayUsesOriginalNoteTableTimingAndAnIndependentBackgroundQueue",
             "XsBasic.Tests.SoundTests.SpeakerPcmPreservesPhaseAcrossBlocksAndSilentOutputOptions",
             "XsBasic.Desktop.Tests.PresentationTests.ConditionalLoopsAndMacroCorrectionsRenderInEveryFormat",
-            "XsBasic.Tests.SoundTests.PlayExecutesMacroBeforeTerminatorWhileSoundChecksItFirst"
+            "XsBasic.Tests.SoundTests.PlayExecutesMacroBeforeTerminatorWhileSoundChecksItFirst",
+            "XsBasic.Desktop.Tests.PresentationTests.EvaluationOrderAndStringCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #PLAY",
             "GWSTS PLYTAB/NOTTAB/PLYNU3/PLYNO6/PLYNO7 and MACLNG VALSC2/SCNVAR; later MML separator and literal note-length rules",
             "Phase12Corrections.bas verifies accepted parameters and ON ERROR recovery for invalid macros",
-            "GWSTS PLAYS and MACLNG execute the string before NEWSTT"
+            "GWSTS PLAYS and MACLNG execute the string before NEWSTT",
+            "Phase14Corrections.bas verifies reference-derived behavior across CGA/EGA and all BAS formats"
           ]
         },
         {
@@ -4792,12 +4824,14 @@
             "XsBasic.Tests.PeripheralPortTests.BiosConfigurationIsWritableRamWithIndependentInstalledPorts",
             "XsBasic.Desktop.Tests.PresentationTests.DeviceTransferAndBiosShadowFixtureRendersInEveryFormat",
             "XsBasic.Tests.GuestMemoryTests.CompletedMemoryAndPortWritesSurviveInvalidTerminators",
-            "XsBasic.Tests.GuestMemoryTests.StoredProgramBytesCanBeEditedAndInvalidLinksRepaired"
+            "XsBasic.Tests.GuestMemoryTests.StoredProgramBytesCanBeEditedAndInvalidLinksRepaired",
+            "XsBasic.Desktop.Tests.PresentationTests.EvaluationOrderAndStringCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #POKE",
             "GWMAIN POKE; GIODSK PRODIR; IBM PC BIOS data area and writable video control words",
-            "GWMAIN POKE/POKEX stores before NEWSTT"
+            "GWMAIN POKE/POKEX stores before NEWSTT",
+            "Phase14Corrections.bas verifies reference-derived behavior across CGA/EGA and all BAS formats"
           ]
         }
       ]
@@ -4816,12 +4850,14 @@
             "XsBasic.Tests.ReferenceGraphicsFormTests.EveryGraphicsModeHasReferenceSpriteBytesAndPageIsolation",
             "XsBasic.Tests.GraphicsDrawingTests.PointAndStepPreserveGraphicsAccumulator",
             "XsBasic.Tests.ReferenceGraphicsFormTests.ColorOverridesAndOptionalGraphicsOperandsMatchTheReference",
-            "XsBasic.Tests.GraphicsDrawingTests.CompletedGraphicsArgumentsMutatePixelsBeforeTerminatorValidation"
+            "XsBasic.Tests.GraphicsDrawingTests.CompletedGraphicsArgumentsMutatePixelsBeforeTerminatorValidation",
+            "XsBasic.Desktop.Tests.PresentationTests.EvaluationOrderAndStringCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #PSET",
             "GENGRP PSET/PRESET/SCANN/ATRSCN",
-            "GENGRP PSETC/ATRENT explicit attribute and final terminator order"
+            "GENGRP PSETC/ATRENT explicit attribute and final terminator order",
+            "Phase14Corrections.bas verifies reference-derived behavior across CGA/EGA and all BAS formats"
           ]
         },
         {
@@ -4831,12 +4867,14 @@
             "XsBasic.Tests.ReferenceGraphicsFormTests.EveryGraphicsModeHasReferenceSpriteBytesAndPageIsolation",
             "XsBasic.Tests.GraphicsDrawingTests.PointAndStepPreserveGraphicsAccumulator",
             "XsBasic.Tests.ReferenceGraphicsFormTests.ColorOverridesAndOptionalGraphicsOperandsMatchTheReference",
-            "XsBasic.Tests.GraphicsDrawingTests.CompletedGraphicsArgumentsMutatePixelsBeforeTerminatorValidation"
+            "XsBasic.Tests.GraphicsDrawingTests.CompletedGraphicsArgumentsMutatePixelsBeforeTerminatorValidation",
+            "XsBasic.Desktop.Tests.PresentationTests.EvaluationOrderAndStringCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #PSET",
             "GENGRP PSET/PRESET/SCANN/ATRSCN",
-            "GENGRP PSETC/ATRENT explicit attribute and final terminator order"
+            "GENGRP PSETC/ATRENT explicit attribute and final terminator order",
+            "Phase14Corrections.bas verifies reference-derived behavior across CGA/EGA and all BAS formats"
           ]
         }
       ]
@@ -5071,12 +5109,14 @@
             "XsBasic.Tests.ReferenceNumericFormTests.RandomizePromptRetriesInvalidTextAndReportsOverflow",
             "XsBasic.Tests.UserFunctionAndRandomTests.RandomizeDoubleIgnoresTheLowFourBytesAndRetainsTheSeedLowByte",
             "XsBasic.Tests.PeripheralClockTests.ClockValidationPreservesTheCurrentValueAndTimerUsesMbfTicks",
-            "XsBasic.Tests.UserFunctionAndRandomTests.RandomizeInstallsExplicitSeedBeforeTerminatorValidation"
+            "XsBasic.Tests.UserFunctionAndRandomTests.RandomizeInstallsExplicitSeedBeforeTerminatorValidation",
+            "XsBasic.Desktop.Tests.PresentationTests.EvaluationOrderAndStringCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #RANDOMIZE",
             "GWMAIN.ASM RANDOM/INPRAG/STRNDS; MATH1.ASM RNDMN2",
-            "GWMAIN RANDOM/STRNDS stores explicit seed before NEWSTT"
+            "GWMAIN RANDOM/STRNDS stores explicit seed before NEWSTT",
+            "Phase14Corrections.bas verifies reference-derived behavior across CGA/EGA and all BAS formats"
           ]
         },
         {
@@ -5282,12 +5322,14 @@
           "tests": [
             "XsBasic.Tests.ReferenceStateFormTests.DataEmptyFieldsRestoreAndParameterlessFunctions",
             "XsBasic.Tests.VariableAndDataTests.ReadsUnreachableDataAndRestoresByLine",
-            "XsBasic.Tests.VariableAndDataTests.RestoreCompletesBeforeTerminatorAndErrorChecksByteRangeFirst"
+            "XsBasic.Tests.VariableAndDataTests.RestoreCompletesBeforeTerminatorAndErrorChecksByteRangeFirst",
+            "XsBasic.Desktop.Tests.PresentationTests.EvaluationOrderAndStringCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #RESTORE",
             "GWMAIN RESTORE/DATPTR",
-            "BIMISC RESTORE/RESFIN updates DATPTR before NEWSTT"
+            "BIMISC RESTORE/RESFIN updates DATPTR before NEWSTT",
+            "Phase14Corrections.bas verifies reference-derived behavior across CGA/EGA and all BAS formats"
           ]
         }
       ]
@@ -5429,11 +5471,13 @@
             "XsBasic.Tests.VariableAndDataTests.CompletedAssignmentsSurviveInvalidStatementTerminators",
             "XsBasic.Tests.VariableAndDataTests.StringAssignmentsResolveTargetBeforeCheckingItsType",
             "XsBasic.Tests.VariableAndDataTests.LiteralReplacementReusesLastTemporaryWhenMemoryIsLimited",
-            "XsBasic.Tests.RandomFileTests.OverlappingFieldCopiesFollowForwardAndPaddingOrder"
+            "XsBasic.Tests.RandomFileTests.OverlappingFieldCopiesFollowForwardAndPaddingOrder",
+            "XsBasic.Desktop.Tests.PresentationTests.EvaluationOrderAndStringCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #RSET",
-            "DSKCOM LSETA/MADESC/MAKDSC/COPLOP/LRSTDN/BLKFIL; GWMAIN NEWSTT"
+            "DSKCOM LSETA/MADESC/MAKDSC/COPLOP/LRSTDN/BLKFIL; GWMAIN NEWSTT",
+            "Phase14Corrections.bas verifies reference-derived behavior across CGA/EGA and all BAS formats"
           ]
         }
       ]
@@ -5780,11 +5824,13 @@
             "XsBasic.Tests.VariableAndDataTests.ArrayCopiesPreserveRawIntegerAndMbfBytes",
             "XsBasic.Tests.VariableAndDataTests.CompletedAssignmentsSurviveInvalidStatementTerminators",
             "XsBasic.Tests.VariableAndDataTests.SwapAllocatesFirstOperandBeforeScanningSecondOperand",
-            "XsBasic.Tests.VariableAndDataTests.SwapPreservesDescriptorsAcrossCollectionDuringSubscriptEvaluation"
+            "XsBasic.Tests.VariableAndDataTests.SwapPreservesDescriptorsAcrossCollectionDuringSubscriptEvaluation",
+            "XsBasic.Desktop.Tests.PresentationTests.EvaluationOrderAndStringCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #SWAP",
-            "BIMISC SWAP/ARYTAB/VMOVE; BIPTRG PTRGET; GWMAIN NEWSTT"
+            "BIMISC SWAP/ARYTAB/VMOVE; BIPTRG PTRGET; GWMAIN NEWSTT",
+            "Phase14Corrections.bas verifies reference-derived behavior across CGA/EGA and all BAS formats"
           ]
         }
       ]
@@ -5837,12 +5883,14 @@
           "tests": [
             "XsBasic.Tests.PeripheralClockTests.GuestDateAndTimeCanBeSetAndAdvanceAcrossMidnight",
             "XsBasic.Tests.PeripheralClockTests.ClockValidationPreservesTheCurrentValueAndTimerUsesMbfTicks",
-            "XsBasic.Tests.PeripheralClockTests.DateAndTimeAssignmentsCompleteBeforeTerminatorValidation"
+            "XsBasic.Tests.PeripheralClockTests.DateAndTimeAssignmentsCompleteBeforeTerminatorValidation",
+            "XsBasic.Desktop.Tests.PresentationTests.EvaluationOrderAndStringCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #TIME$-statement",
             "Later TIME$ parsing and virtual clock reference",
-            "GWSTS TIMES/PRSTIM/SETTIM"
+            "GWSTS TIMES/PRSTIM/SETTIM",
+            "Phase14Corrections.bas verifies reference-derived behavior across CGA/EGA and all BAS formats"
           ]
         }
       ]

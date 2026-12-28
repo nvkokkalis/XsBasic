@@ -114,7 +114,9 @@ The Phase 15 expression increment passes all 834 Debug tests (808 Core and 26 de
 
 The Phase 15 numeric-field increment passes all 843 Debug tests (817 Core and 26 desktop) with zero build warnings/errors. The CLI retains 12, 0 and `"NEW"` after malformed DATA fields, returns zero for signed-radix VAL and INPUT# fields, and retries redirected console INPUT.
 
-**Next action** — Implement the Phase 15 statement-completion and loop increment. Use [docs/authentic-comparison.md](docs/authentic-comparison.md) for precise comparisons requiring authentic GW-BASIC 3.23, DOS country and filesystem behavior, or historical hardware.
+The Phase 15 control-flow increment passes all 852 Debug tests (826 Core and 26 desktop) with zero build warnings/errors. The CLI skips malformed false-WHILE tails, retains true WHILE frames, reports a malformed skipped WEND on its own line and retains a single assignment through two trapped terminator errors. RENUM and guest-memory edits preserve the terminator-validation address.
+
+**Next action** — Implement Phase 15 handler registration, calculated ON and function-key completion. Use [docs/authentic-comparison.md](docs/authentic-comparison.md) for precise comparisons requiring authentic GW-BASIC 3.23, DOS country and filesystem behavior, or historical hardware.
 
 ## Implementation phases
 
@@ -272,7 +274,7 @@ Keep the native Windows window as the complete interactive text/graphics termina
 
 - [x] Preserve string identity in ABS, INT and unary signs, ignore unary plus at operand entry and prepare numeric left operands before evaluating their right operands.
 - [x] Correct signed-radix numeric fields and separate DATA conversion and assignment from its final field validation.
-- [ ] Retain terminator-validation addresses for RESUME and CONT, correct WHILE frame and skipped-WEND behavior and defer FOR type restrictions until after initial conversion and TO.
+- [x] Retain terminator-validation addresses for RESUME and CONT, correct WHILE frame and skipped-WEND behavior and defer FOR type restrictions until after initial conversion and TO.
 - [ ] Install error and event handlers before final syntax validation, correct calculated ON TIMER grammar and complete KEY display, listing and macro operations.
 - [ ] Resolve FIELD targets before type checks, validate sprite coordinates in order and complete explicit record and sprite transfers before final syntax validation.
 - [ ] Verify and commit each increment. Add the integrated Phase 15 fixture and native raster checks, run the complete Debug/Release acceptance suite and update the reference evidence.
@@ -295,6 +297,7 @@ Keep failing or incomplete steps open with the observed blocker and next action.
 
 ## Progress and decisions
 
+- 2026-12-28 — Phase 15 control-flow increment (852 Debug tests passed, zero build warnings/errors). Reviewed GWMAIN NEWSTT/GONZER/RESUME/FOR and FIVEO WHILE/WEND/FNWEND/FLSWHL. BasicAddress retains a terminator-validation flag through RENUM and guest-memory projection, and the shared statement-completion check records the offending token for retry. WHILE pushes its true frame before checking the terminator and a false condition validates the matching WEND's tail. FOR converts and saves the initial value and requires TO before rejecting unsupported types. Tests cover RESUME, RESUME 0, inline branches, stopped-handler RENUM, raw program edits and CONT, initial and repeated WHILE conditions, repaired explicit WEND and random state during invalid FOR initialization. The actual CLI reported errors on lines 70, 130 and twice on 160, retaining one assignment and one following statement. The X# review reported zero findings across eight changed X# files.
 - 2026-12-28 — Phase 15 numeric-field increment (843 Debug tests passed, zero build warnings/errors). Reviewed MATH1 FN30/FN40, BISTRS VAL, GWMAIN SCNVAL/DOASIG/STRDN2 and DSKCOM NUMIMK. BasicFieldReader separates conversion and field completeness. READ assigns converted numeric and quoted-string prefixes before reporting malformed DATA, while the DATA cursor advances after a complete READ and console INPUT validates all fields before assignment. Tests verify signed-radix rejection or zero conversion as applicable, ordinary signed expressions, DATA line reporting, conversion overflow precedence and cursor retention. The actual CLI confirmed zero file prefix values, exact DOS bytes and redirected INPUT retry. The X# review reported zero findings across six changed X# files.
 - 2026-12-28 — Phase 15 expression increment (834 Debug tests passed, zero build warnings/errors). Reviewed GWEVAL EVAL/DOMIN/ANDORD/EXPSTK/NUMREL and MATH1 VABS, with the later INT and string-operator reference. String identity retains descriptors and existing temporary storage. Unary plus consumes no nested precedence and integer and power operands are prepared before the right expression. Tests verify all seven integer operator families, string type errors, random state, eager logical evaluation and temporary heap release. The actual Debug CLI returned the expected values and error sequence. The X# review reported zero findings across five changed X# files. DATA and numeric-field conversion is next.
 

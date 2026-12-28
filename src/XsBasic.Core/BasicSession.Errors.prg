@@ -3,6 +3,16 @@ USING System.IO
 NAMESPACE XsBasic.Core
 
 PUBLIC PARTIAL CLASS BasicSession
+    PRIVATE METHOD ValidateStatementCompletion(parser AS BasicParser) AS VOID
+        IF !AtEnd(parser)
+            // GWMAIN NEWSTT saves SAVTXT at the offending terminator
+            // after the preceding statement has completed its effects.
+            _currentParser := parser
+            _restartStatement := BasicAddress{_lineNumber,parser:Position,0,FALSE,TRUE}
+            THROW BasicRuntimeException{2}
+        ENDIF
+    END METHOD
+
     PRIVATE METHOD CaptureFault(ex AS BasicRuntimeException) AS BasicFaultFrame
         VAR active := _runtime:Errors:ActiveFault
         IF active != NULL .AND. _runtime:Errors:HandlerLine == 0 .AND. Object.ReferenceEquals(active:Exception,ex)

@@ -19,7 +19,7 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 | BasicDataCursor / BasicFieldReader | Scan DATA at physical program positions and share CP437 field and numeric-prefix conversion with independent field-completeness validation |
 | BasicExecutionStack | Order FOR, WHILE and subroutine frames, account for persistent and transient guest stack space and relocate retained addresses |
 | BasicParameterStorage | Maintain guest active/building parameter tables and saved caller blocks, expose local descriptors and string roots |
-| BasicErrorState / BasicFaultFrame | Retain ERR/ERL, the configured handler, saved retry address and reported error location |
+| BasicErrorState / BasicFaultFrame / BasicAddress | Retain ERR/ERL, the configured handler, saved retry address, reported error location and relocatable terminator-validation position |
 | BasicEventTable / BasicSession.Events | Own trap definitions, switches, pending requests, device polling, priority and event dispatch through stored statement boundaries |
 | BasicArrayStorage / BasicValueBytes | View contiguous array payloads and encode BASIC numeric values |
 | BasicDataSegment | Own the linked program, variable and array tables, string heap, allocation limits and validated live-byte string mutations |

@@ -298,7 +298,7 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
                 IF _traceEnabled .AND. address:EntersLine
                     WriteText("["+address:LineNumber:ToString(CultureInfo.InvariantCulture)+"]")
                 ENDIF
-                Execute(TokensAt(address),address:TokenIndex,address:NextItemsToSkip,cancellation)
+                Execute(address,cancellation)
             CATCH ex AS BasicRuntimeException
                 IF !TrapError(ex)
                     THROW
@@ -328,10 +328,15 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
         ENDIF
     END METHOD
 
-    PRIVATE METHOD Execute(tokens AS List<BasicToken>, start AS INT, nextItemsToSkip AS INT, cancellation AS CancellationToken) AS VOID
-        VAR parser := BasicParser{tokens,_runtime,start,cancellation}
+    PRIVATE METHOD Execute(entryPoint AS BasicAddress, cancellation AS CancellationToken) AS VOID
+        VAR tokens := TokensAt(entryPoint)
+        VAR nextItemsToSkip := entryPoint:NextItemsToSkip
+        VAR parser := BasicParser{tokens,_runtime,entryPoint:TokenIndex,cancellation}
         parser:ProgramBodyAddress := _variables:Memory:BodyAddress(_lineNumber)
         _currentParser := parser
+        IF entryPoint:ChecksTerminator
+            ValidateStatementCompletion(parser)
+        ENDIF
         LOCAL inlineBranch := FALSE AS LOGIC
         DO WHILE parser:Position < tokens:Count .AND. !_stopped .AND. _destination == NULL .AND. !ExitRequested
             IF parser:Match(":")
@@ -693,8 +698,8 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
                 AssignValue(parser)
             END SWITCH
             _variables:ReleaseTemporaries()
-            IF _destination == NULL .AND. !AtEnd(parser)
-                THROW BasicRuntimeException{"Syntax error"}
+            IF _destination == NULL
+                ValidateStatementCompletion(parser)
             ENDIF
             IF _lineNumber >= 0 .AND. _runtime:GuestMemory:ProgramDirty
                 // A stored POKE may edit the next statement on this line.

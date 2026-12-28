@@ -112,6 +112,87 @@ PUBLIC CLASS ControlFlowTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD WhileValidatesTheReachedTerminatorAfterManagingItsFrame() AS VOID
+        // FIVEO FNWEND/FLSWHL return through NEWSTT after frame changes.
+        USING VAR output := StringWriter{}
+        USING VAR session := BasicSession{output}
+        USING VAR timeout := CancellationTokenSource{TimeSpan.FromSeconds(3)}
+        VAR cancel := timeout:Token
+        FOREACH source AS STRING IN <STRING>{"10 ON ERROR GOTO 900","20 I%=0","30 WHILE 0 PRINT",;
+            "40 ERROR 5","50 WEND",e"60 WRITE \"AFTER1\"","70 WHILE I%=0 PRINT","80 I%=1",;
+            "90 WEND",e"100 WRITE \"AFTER2\",I%","110 WHILE 0","120 ERROR 5",;
+            e"130 WEND PRINT:WRITE \"AFTER3\"","140 END","900 WRITE ERR,ERL:RESUME NEXT"}
+            Assert.True(session:SubmitLine(source,cancel),source)
+        NEXT
+        Assert.True(session:SubmitLine("RUN",cancel))
+        VAR nl := Environment.NewLine
+        Assert.Equal(String.Concat(e"\"AFTER1\"",nl,"2,70",nl,e"\"AFTER2\",1",nl,"2,130",nl,e"\"AFTER3\"",nl),output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD WendReevaluationRetainsTrueFrameAndReportsTheConditionLine() AS VOID
+        USING VAR output := StringWriter{}
+        USING VAR session := BasicSession{output}
+        USING VAR timeout := CancellationTokenSource{TimeSpan.FromSeconds(3)}
+        VAR cancel := timeout:Token
+        FOREACH source AS STRING IN <STRING>{"10 ON ERROR GOTO 900","20 WHILE I%<2 PRINT",;
+            "30 I%=I%+1","40 WEND","50 WRITE I%,N%:END",;
+            "900 N%=N%+1:WRITE ERR,ERL:RESUME NEXT"}
+            Assert.True(session:SubmitLine(source,cancel),source)
+        NEXT
+        Assert.True(session:SubmitLine("RUN",cancel))
+        VAR nl := Environment.NewLine
+        Assert.Equal(String.Concat("2,20",nl,"2,20",nl,"2,2",nl),output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD ExecutedWendChecksItsTerminatorBeforeRemovingTheFrame() AS VOID
+        // FIVEO WEND checks its terminator before FNDWND. Repair the trailing
+        // token while stopped in the handler and resume the original WEND.
+        USING VAR output := StringWriter{}
+        USING VAR session := BasicSession{output}
+        VAR cancel := CancellationToken.None
+        VAR program := BasicProgram{}
+        VAR lines := <BasicProgramLine>{BasicProgramLine{10,"ON ERROR GOTO 900"},;
+            BasicProgramLine{20,"WHILE I%=0"},BasicProgramLine{30,"I%=1"},;
+            BasicProgramLine{40,"WEND PRINT"},BasicProgramLine{50,"WRITE I%:END"},;
+            BasicProgramLine{900,"STOP:RESUME"}}
+        FOREACH entry AS BasicProgramLine IN lines
+            program:StoreLine(entry)
+            Assert.True(session:SubmitLine(entry:Listing,cancel))
+        NEXT
+        VAR guestImage := BasicProgramImage{program}
+        Assert.True(BasicKeywords.TryGetCode("PRINT",OUT VAR printCode))
+        VAR offset := Array.IndexOf(lines[3]:Encoded,(BYTE)printCode)
+        Assert.True(offset >= 0)
+        VAR pointer := guestImage:BodyAddresses[40]+offset
+        Assert.True(session:SubmitLine("RUN",cancel))
+        Assert.True(session:SubmitLine("IF ERR<>2 OR ERL<>40 THEN ERROR 5",cancel))
+        Assert.True(session:SubmitLine("POKE "+pointer:ToString()+",58",cancel))
+        Assert.True(session:SubmitLine("CONT",cancel))
+        Assert.Equal("Break in 900"+Environment.NewLine+"1"+Environment.NewLine,output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD ForConvertsTheInitialValueAndRequiresToBeforeRejectingLoopType() AS VOID
+        // GWMAIN FOR calls DOCNVF before requiring TO and checking GETYPR.
+        USING VAR output := StringWriter{}
+        USING VAR session := BasicSession{output}
+        VAR cancel := CancellationToken.None
+        FOREACH source AS STRING IN <STRING>{"10 ON ERROR GOTO 900",;
+            e"20 X#=99:Y$=\"OLD\":A=RND(-1):B=RND(1):A=RND(-1)",;
+            "30 FOR X#=RND(1) TO 2","40 WRITE X#,RND(0)=B","50 FOR Y$",;
+            e"60 FOR Y$=\"A\"","70 FOR Y$=1",e"80 FOR Y$=\"A\" TO 1/0",;
+            "90 WRITE Y$:END","900 WRITE ERR,ERL:RESUME NEXT"}
+            Assert.True(session:SubmitLine(source,cancel),source)
+        NEXT
+        Assert.True(session:SubmitLine("RUN",cancel))
+        VAR nl := Environment.NewLine
+        Assert.Equal(String.Concat("13,30",nl,"99,-1",nl,"2,50",nl,"2,60",nl,;
+            "13,70",nl,"13,80",nl,e"\"OLD\"",nl),output:ToString())
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD OrdinaryGotoTargetsDoNotIntroduceLoopEntries() AS VOID
         USING VAR output := StringWriter{}
         USING VAR session := BasicSession{output}

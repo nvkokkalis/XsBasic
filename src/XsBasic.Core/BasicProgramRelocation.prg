@@ -32,11 +32,11 @@ INTERNAL SEALED CLASS BasicProgramRelocation
             VAR relative := pointer-_newImage:BodyAddresses[candidate:Number]
             IF relative >= 0 .AND. relative <= candidate:Encoded:Length
                 IF relative == candidate:Encoded:Length
-                    RETURN BasicAddress{candidate:Number,candidate:ExecutionTokens:Count,address:NextItemsToSkip,address:EntersLine}
+                    RETURN BasicAddress{candidate:Number,candidate:ExecutionTokens:Count,address:NextItemsToSkip,address:EntersLine,address:ChecksTerminator}
                 ENDIF
                 FOR VAR index := 0 UPTO candidate:ExecutionTokens:Count-1
                     IF candidate:ExecutionTokens[index]:EncodedOffset == relative
-                        RETURN BasicAddress{candidate:Number,index,address:NextItemsToSkip,address:EntersLine}
+                        RETURN BasicAddress{candidate:Number,index,address:NextItemsToSkip,address:EntersLine,address:ChecksTerminator}
                     ENDIF
                 NEXT
                 RETURN NULL

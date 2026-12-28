@@ -206,7 +206,7 @@ PUBLIC PARTIAL CLASS BasicSession
 
     PRIVATE STATIC METHOD RemapAddress(address AS BasicAddress, numbers AS IReadOnlyDictionary<INT,INT>) AS BasicAddress
         IF numbers:TryGetValue(address:LineNumber,OUT VAR number)
-            RETURN BasicAddress{number,address:TokenIndex,address:NextItemsToSkip,address:EntersLine}
+            RETURN BasicAddress{number,address:TokenIndex,address:NextItemsToSkip,address:EntersLine,address:ChecksTerminator}
         ENDIF
         RETURN address
     END METHOD

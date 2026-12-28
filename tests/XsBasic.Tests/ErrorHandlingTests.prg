@@ -27,6 +27,65 @@ PUBLIC CLASS ErrorHandlingTests
         Assert.Equal(" .5 "+Environment.NewLine,output:ToString())
     END METHOD
 
+    [Theory];
+    [InlineData("RESUME","")];
+    [InlineData("RESUME 0","")];
+    [InlineData("RESUME","IF 1 THEN ")];
+    PUBLIC METHOD ResumeRechecksCompletedStatementTerminator(resumeCommand AS STRING, branch AS STRING) AS VOID
+        // GWMAIN NEWSTT saves SAVTXT at the offending trailing token.
+        USING VAR output := StringWriter{}
+        USING VAR session := BasicSession{output}
+        USING VAR timeout := CancellationTokenSource{TimeSpan.FromSeconds(3)}
+        VAR cancel := timeout:Token
+        FOREACH source AS STRING IN <STRING>{"10 ON ERROR GOTO 900","20 A%=0",;
+            "30 "+branch+"A%=A%+1 PRINT:B%=B%+1","40 WRITE A%,B%,N%:END",;
+            "900 WRITE ERR,ERL:N%=N%+1","910 IF N%=1 THEN "+resumeCommand,"920 RESUME NEXT"}
+            Assert.True(session:SubmitLine(source,cancel),source)
+        NEXT
+        Assert.True(session:SubmitLine("RUN",cancel))
+        VAR nl := Environment.NewLine
+        Assert.Equal(String.Concat("2,30",nl,"2,30",nl,"1,1,2",nl),output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD RenumberPreservesCompletedStatementRetryAddress() AS VOID
+        USING VAR output := StringWriter{}
+        USING VAR session := BasicSession{output}
+        VAR cancel := CancellationToken.None
+        FOREACH source AS STRING IN <STRING>{"10 ON ERROR GOTO 100","20 A%=A%+1 PRINT:B%=B%+1",;
+            "30 WRITE A%,B%,N%:END","100 WRITE ERR,ERL:N%=N%+1",;
+            "110 IF N%=1 THEN STOP:RESUME","120 RESUME NEXT"}
+            Assert.True(session:SubmitLine(source,cancel),source)
+        NEXT
+        Assert.True(session:SubmitLine("RUN",cancel))
+        Assert.True(session:SubmitLine("RENUM 1000,0,10",cancel))
+        Assert.True(session:SubmitLine("CONT",cancel))
+        VAR nl := Environment.NewLine
+        Assert.Equal(String.Concat("2,20",nl,"Break in 110",nl,"2,1010",nl,"1,1,2",nl),output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD ContinueRevalidatesTerminatorAfterGuestProgramEdits() AS VOID
+        USING VAR output := StringWriter{}
+        USING VAR session := BasicSession{output}
+        VAR cancel := CancellationToken.None
+        VAR body := BasicProgramLine{10,"A%=A%+1 PRINT:B%=B%+1:WRITE A%,B%:END"}
+        Assert.True(BasicKeywords.TryGetCode("PRINT",OUT VAR printCode))
+        Assert.True(BasicKeywords.TryGetCode("TRON",OUT VAR traceCode))
+        VAR offset := Array.IndexOf(body:Encoded,(BYTE)printCode)
+        Assert.True(offset >= 0)
+        VAR pointer := (BasicSessionOptions.DefaultOrigin+5+offset):ToString()
+        Assert.True(session:SubmitLine("10 "+body:Source,cancel))
+        Assert.False(session:SubmitLine("RUN",cancel))
+        Assert.True(session:SubmitLine("IF PEEK("+pointer+")<>"+printCode:ToString()+" THEN ERROR 5",cancel))
+        Assert.True(session:SubmitLine("POKE "+pointer+","+traceCode:ToString(),cancel))
+        Assert.False(session:SubmitLine("CONT",cancel))
+        Assert.True(session:SubmitLine("POKE "+pointer+",58",cancel))
+        Assert.True(session:SubmitLine("CONT",cancel))
+        VAR nl := Environment.NewLine
+        Assert.Equal(String.Concat("Syntax error in 10",nl,"Syntax error in 10",nl,"1,1",nl),output:ToString())
+    END METHOD
+
     [Fact];
     PUBLIC METHOD DirectErrorRegistersAndRunReset() AS VOID
         USING VAR output := StringWriter{}

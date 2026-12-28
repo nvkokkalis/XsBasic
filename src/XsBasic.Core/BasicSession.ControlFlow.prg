@@ -176,16 +176,23 @@ PUBLIC PARTIAL CLASS BasicSession
         VAR name := _variables:Key(ReadVariableName(parser))
         _variables:EnsureReference(BasicVariableReference{name,Array.Empty<INT>()})
         VAR kind := name[name:Length-1]
-        IF kind != '%' .AND. kind != '!'
-            THROW BasicRuntimeException{13}
-        ENDIF
         parser:Require("=")
-        VAR initial := BasicArithmetic.NumberValue(parser:Expression(1),kind,_runtime:Numeric)
+        VAR initial := parser:Expression(1)
+        IF kind == '$'
+            initial:StringValue()
+        ELSE
+            initial := BasicArithmetic.NumberValue(initial,kind,_runtime:Numeric)
+        ENDIF
         VAR body := AfterStatement(_currentStatement)
         VAR stack := _runtime:ExecutionStack
         stack:RemovePreviousFor(name,body)
         stack:Require(20)
         parser:Require("TO")
+        // GWMAIN FOR saves the converted initial value before rejecting
+        // string and double loop variables at GETYPR after TO.
+        IF kind != '%' .AND. kind != '!'
+            THROW BasicRuntimeException{13}
+        ENDIF
         VAR limit := BasicArithmetic.NumberValue(parser:Expression(1),kind,_runtime:Numeric)
         VAR increment := BasicArithmetic.NumberValue(1,kind)
         IF parser:Match("STEP")
@@ -264,13 +271,23 @@ PUBLIC PARTIAL CLASS BasicSession
 
     PRIVATE METHOD EvaluateWhile(parser AS BasicParser, frame AS BasicWhileFrame) AS LOGIC
         VAR truth := parser:Expression(1):Numeric() != 0
-        RequireEnd(parser)
         IF truth
             _runtime:ExecutionStack:Push(frame)
-        ELSE
-            _destination := AfterStatement(frame:Closing)
+            RETURN TRUE
         ENDIF
-        RETURN truth
+        // FIVEO FLSWHL skips to the character after WEND and returns
+        // through NEWSTT on the matching WEND's line.
+        VAR closing := frame:Closing
+        _lineNumber := closing:LineNumber
+        _runtime:DirectMode := _lineNumber < 0
+        _currentStatement := closing
+        _restartStatement := closing
+        VAR scan := BasicParser{TokensAt(closing),_runtime,closing:TokenIndex+1,parser:Cancellation}
+        scan:ProgramBodyAddress := _variables:Memory:BodyAddress(_lineNumber)
+        _currentParser := scan
+        ValidateStatementCompletion(scan)
+        _destination := BasicAddress{closing:LineNumber,scan:Position}
+        RETURN FALSE
     END METHOD
 
     PRIVATE METHOD EndWhile(parser AS BasicParser, statementStart AS INT, cancellation AS CancellationToken) AS VOID
@@ -290,6 +307,7 @@ PUBLIC PARTIAL CLASS BasicSession
         scan:ProgramBodyAddress := _variables:Memory:BodyAddress(_lineNumber)
         _currentParser := scan
         IF EvaluateWhile(scan,frame)
+            ValidateStatementCompletion(scan)
             _destination := BasicAddress{_lineNumber,scan:Position}
         ENDIF
     END METHOD

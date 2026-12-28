@@ -2342,11 +2342,13 @@
           "tests": [
             "XsBasic.Tests.ReferenceStateFormTests.ConditionalJumpReturnAndResumeAlternatives",
             "XsBasic.Tests.ControlFlowTests.StopAndContinueWithinProgramLine",
-            "XsBasic.Tests.ErrorHandlingTests.ContinueAfterImplicitEndAndRejectContinueInProgram"
+            "XsBasic.Tests.ErrorHandlingTests.ContinueAfterImplicitEndAndRejectContinueInProgram",
+            "XsBasic.Tests.ErrorHandlingTests.ContinueRevalidatesTerminatorAfterGuestProgramEdits"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #CONT",
-            "GWMAIN CONT/NEWSTT; saved execution pointer"
+            "GWMAIN CONT/NEWSTT; saved execution pointer",
+            "GWMAIN.ASM NEWSTT/ERRMOR saves OLDTXT at the terminator"
           ]
         }
       ]
@@ -3008,11 +3010,13 @@
             "XsBasic.Tests.ControlFlowTests.ForValidatesItsMatchingNextBeforeEnteringBody",
             "XsBasic.Tests.ControlFlowTests.ConditionalCompoundStatementsMatchNestedForLoops",
             "XsBasic.Tests.ControlFlowTests.SkippedLoopsCountConditionalGotoEntries",
-            "XsBasic.Tests.ControlFlowTests.OrdinaryGotoTargetsDoNotIntroduceLoopEntries"
+            "XsBasic.Tests.ControlFlowTests.OrdinaryGotoTargetsDoNotIntroduceLoopEntries",
+            "XsBasic.Tests.ControlFlowTests.ForConvertsTheInitialValueAndRequiresToBeforeRejectingLoopType"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #FOR",
-            "GWMAIN FOR/NXTSCN; later IF reference permits GOTO before a compound statement"
+            "GWMAIN FOR/NXTSCN; later IF reference permits GOTO before a compound statement",
+            "GWMAIN.ASM FOR/DOCNVF/GETYPR initial conversion and TO before loop type rejection"
           ]
         }
       ]
@@ -3560,12 +3564,14 @@
             "XsBasic.Tests.ReferenceStateFormTests.DefaultTypesDimensionsAndStringAssignmentAlternatives",
             "XsBasic.Tests.VariableAndDataTests.ArrayCopiesPreserveRawIntegerAndMbfBytes",
             "XsBasic.Tests.VariableAndDataTests.CompletedAssignmentsSurviveInvalidStatementTerminators",
-            "XsBasic.Desktop.Tests.PresentationTests.EvaluationOrderAndStringCorrectionsRenderInEveryFormat"
+            "XsBasic.Desktop.Tests.PresentationTests.EvaluationOrderAndStringCorrectionsRenderInEveryFormat",
+            "XsBasic.Tests.ErrorHandlingTests.ResumeRechecksCompletedStatementTerminator"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LET",
             "GWMAIN LET/LETCN2/COPNUM/NEWSTT; BIPTRG PTRGET",
-            "Phase14Corrections.bas verifies reference-derived behavior across CGA/EGA and all BAS formats"
+            "Phase14Corrections.bas verifies reference-derived behavior across CGA/EGA and all BAS formats",
+            "GWMAIN.ASM LET/NEWSTT saves the terminator after assignment"
           ]
         },
         {
@@ -3575,12 +3581,14 @@
             "XsBasic.Tests.ReferenceStateFormTests.DefaultTypesDimensionsAndStringAssignmentAlternatives",
             "XsBasic.Tests.VariableAndDataTests.ArrayCopiesPreserveRawIntegerAndMbfBytes",
             "XsBasic.Tests.VariableAndDataTests.CompletedAssignmentsSurviveInvalidStatementTerminators",
-            "XsBasic.Desktop.Tests.PresentationTests.EvaluationOrderAndStringCorrectionsRenderInEveryFormat"
+            "XsBasic.Desktop.Tests.PresentationTests.EvaluationOrderAndStringCorrectionsRenderInEveryFormat",
+            "XsBasic.Tests.ErrorHandlingTests.ResumeRechecksCompletedStatementTerminator"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LET",
             "GWMAIN LET/LETCN2/COPNUM/NEWSTT; BIPTRG PTRGET",
-            "Phase14Corrections.bas verifies reference-derived behavior across CGA/EGA and all BAS formats"
+            "Phase14Corrections.bas verifies reference-derived behavior across CGA/EGA and all BAS formats",
+            "GWMAIN.ASM LET/NEWSTT saves the terminator after assignment"
           ]
         }
       ]
@@ -4845,13 +4853,16 @@
             "XsBasic.Desktop.Tests.PresentationTests.DeviceTransferAndBiosShadowFixtureRendersInEveryFormat",
             "XsBasic.Tests.GuestMemoryTests.CompletedMemoryAndPortWritesSurviveInvalidTerminators",
             "XsBasic.Tests.GuestMemoryTests.StoredProgramBytesCanBeEditedAndInvalidLinksRepaired",
-            "XsBasic.Desktop.Tests.PresentationTests.EvaluationOrderAndStringCorrectionsRenderInEveryFormat"
+            "XsBasic.Desktop.Tests.PresentationTests.EvaluationOrderAndStringCorrectionsRenderInEveryFormat",
+            "XsBasic.Tests.ErrorHandlingTests.ContinueRevalidatesTerminatorAfterGuestProgramEdits",
+            "XsBasic.Tests.ControlFlowTests.ExecutedWendChecksItsTerminatorBeforeRemovingTheFrame"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #POKE",
             "GWMAIN POKE; GIODSK PRODIR; IBM PC BIOS data area and writable video control words",
             "GWMAIN POKE/POKEX stores before NEWSTT",
-            "Phase14Corrections.bas verifies reference-derived behavior across CGA/EGA and all BAS formats"
+            "Phase14Corrections.bas verifies reference-derived behavior across CGA/EGA and all BAS formats",
+            "GWMAIN.ASM NEWSTT/OLDTXT and guest-byte address relocation"
           ]
         }
       ]
@@ -5229,11 +5240,13 @@
             "XsBasic.Tests.ProgramEditingTests.PartialRenumRejectsCollisionOverflowAndInvalidIncrementAtomically",
             "XsBasic.Tests.ProgramEditingTests.RenumRelocatesSuspendedSubroutineWithoutClearingVariables",
             "XsBasic.Tests.ProgramEditingTests.ListingAndRenumberingUseBothDotBoundsAndRetainEventTargets",
-            "XsBasic.Tests.ProgramEditingTests.RenumAndDeleteRetainHistoricalProtectedState"
+            "XsBasic.Tests.ProgramEditingTests.RenumAndDeleteRetainHistoricalProtectedState",
+            "XsBasic.Tests.ErrorHandlingTests.RenumberPreservesCompletedStatementRetryAddress"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #RENUM",
-            "GWMAIN RESEQ/SCCLIN/SCCPTR"
+            "GWMAIN RESEQ/SCCLIN/SCCPTR",
+            "GWMAIN.ASM NEWSTT/RESTXT; retained terminator position remaps with RENUM"
           ]
         },
         {
@@ -5244,11 +5257,13 @@
             "XsBasic.Tests.ProgramEditingTests.PartialRenumRejectsCollisionOverflowAndInvalidIncrementAtomically",
             "XsBasic.Tests.ProgramEditingTests.RenumRelocatesSuspendedSubroutineWithoutClearingVariables",
             "XsBasic.Tests.ProgramEditingTests.ListingAndRenumberingUseBothDotBoundsAndRetainEventTargets",
-            "XsBasic.Tests.ProgramEditingTests.RenumAndDeleteRetainHistoricalProtectedState"
+            "XsBasic.Tests.ProgramEditingTests.RenumAndDeleteRetainHistoricalProtectedState",
+            "XsBasic.Tests.ErrorHandlingTests.RenumberPreservesCompletedStatementRetryAddress"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #RENUM",
-            "GWMAIN RESEQ/SCCLIN/SCCPTR"
+            "GWMAIN RESEQ/SCCLIN/SCCPTR",
+            "GWMAIN.ASM NEWSTT/RESTXT; retained terminator position remaps with RENUM"
           ]
         },
         {
@@ -5259,11 +5274,13 @@
             "XsBasic.Tests.ProgramEditingTests.PartialRenumRejectsCollisionOverflowAndInvalidIncrementAtomically",
             "XsBasic.Tests.ProgramEditingTests.RenumRelocatesSuspendedSubroutineWithoutClearingVariables",
             "XsBasic.Tests.ProgramEditingTests.ListingAndRenumberingUseBothDotBoundsAndRetainEventTargets",
-            "XsBasic.Tests.ProgramEditingTests.RenumAndDeleteRetainHistoricalProtectedState"
+            "XsBasic.Tests.ProgramEditingTests.RenumAndDeleteRetainHistoricalProtectedState",
+            "XsBasic.Tests.ErrorHandlingTests.RenumberPreservesCompletedStatementRetryAddress"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #RENUM",
-            "GWMAIN RESEQ/SCCLIN/SCCPTR"
+            "GWMAIN RESEQ/SCCLIN/SCCPTR",
+            "GWMAIN.ASM NEWSTT/RESTXT; retained terminator position remaps with RENUM"
           ]
         },
         {
@@ -5274,11 +5291,13 @@
             "XsBasic.Tests.ProgramEditingTests.PartialRenumRejectsCollisionOverflowAndInvalidIncrementAtomically",
             "XsBasic.Tests.ProgramEditingTests.RenumRelocatesSuspendedSubroutineWithoutClearingVariables",
             "XsBasic.Tests.ProgramEditingTests.ListingAndRenumberingUseBothDotBoundsAndRetainEventTargets",
-            "XsBasic.Tests.ProgramEditingTests.RenumAndDeleteRetainHistoricalProtectedState"
+            "XsBasic.Tests.ProgramEditingTests.RenumAndDeleteRetainHistoricalProtectedState",
+            "XsBasic.Tests.ErrorHandlingTests.RenumberPreservesCompletedStatementRetryAddress"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #RENUM",
-            "GWMAIN RESEQ/SCCLIN/SCCPTR"
+            "GWMAIN RESEQ/SCCLIN/SCCPTR",
+            "GWMAIN.ASM NEWSTT/RESTXT; retained terminator position remaps with RENUM"
           ]
         },
         {
@@ -5289,11 +5308,13 @@
             "XsBasic.Tests.ProgramEditingTests.PartialRenumRejectsCollisionOverflowAndInvalidIncrementAtomically",
             "XsBasic.Tests.ProgramEditingTests.RenumRelocatesSuspendedSubroutineWithoutClearingVariables",
             "XsBasic.Tests.ProgramEditingTests.ListingAndRenumberingUseBothDotBoundsAndRetainEventTargets",
-            "XsBasic.Tests.ProgramEditingTests.RenumAndDeleteRetainHistoricalProtectedState"
+            "XsBasic.Tests.ProgramEditingTests.RenumAndDeleteRetainHistoricalProtectedState",
+            "XsBasic.Tests.ErrorHandlingTests.RenumberPreservesCompletedStatementRetryAddress"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #RENUM",
-            "GWMAIN RESEQ/SCCLIN/SCCPTR"
+            "GWMAIN RESEQ/SCCLIN/SCCPTR",
+            "GWMAIN.ASM NEWSTT/RESTXT; retained terminator position remaps with RENUM"
           ]
         }
       ],
@@ -5372,11 +5393,14 @@
             "XsBasic.Tests.ReferenceStateFormTests.ConditionalJumpReturnAndResumeAlternatives",
             "XsBasic.Tests.ErrorHandlingTests.TrapErrorAndResumeNextStatement",
             "XsBasic.Tests.ErrorHandlingTests.ResumeRetriesFailedStatement",
-            "XsBasic.Tests.ErrorHandlingTests.StoppedHandlerAllowsDirectInspectionAndRelocatedResume"
+            "XsBasic.Tests.ErrorHandlingTests.StoppedHandlerAllowsDirectInspectionAndRelocatedResume",
+            "XsBasic.Tests.ErrorHandlingTests.ResumeRechecksCompletedStatementTerminator",
+            "XsBasic.Tests.ErrorHandlingTests.RenumberPreservesCompletedStatementRetryAddress"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #RESUME",
-            "GWMAIN RESUME/ERRLIN/SAVTXT"
+            "GWMAIN RESUME/ERRLIN/SAVTXT",
+            "GWMAIN.ASM NEWSTT/RESTXT saves and retries completed-statement terminator"
           ]
         },
         {
@@ -5386,11 +5410,13 @@
             "XsBasic.Tests.ReferenceStateFormTests.ConditionalJumpReturnAndResumeAlternatives",
             "XsBasic.Tests.ErrorHandlingTests.TrapErrorAndResumeNextStatement",
             "XsBasic.Tests.ErrorHandlingTests.ResumeRetriesFailedStatement",
-            "XsBasic.Tests.ErrorHandlingTests.StoppedHandlerAllowsDirectInspectionAndRelocatedResume"
+            "XsBasic.Tests.ErrorHandlingTests.StoppedHandlerAllowsDirectInspectionAndRelocatedResume",
+            "XsBasic.Tests.ErrorHandlingTests.ResumeRechecksCompletedStatementTerminator"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #RESUME",
-            "GWMAIN RESUME/ERRLIN/SAVTXT"
+            "GWMAIN RESUME/ERRLIN/SAVTXT",
+            "GWMAIN.ASM RES0/RESTXT saves terminator validation address"
           ]
         },
         {
@@ -5402,11 +5428,14 @@
             "XsBasic.Tests.ErrorHandlingTests.ResumeRetriesFailedStatement",
             "XsBasic.Tests.ErrorHandlingTests.StoppedHandlerAllowsDirectInspectionAndRelocatedResume",
             "XsBasic.Tests.EventTests.SimultaneousKeyTimerAndPlayRequestsDispatchInOrderAndRearm",
-            "XsBasic.Desktop.Tests.PresentationTests.DosEventAndDrawWordCorrectionsRenderInEveryFormat"
+            "XsBasic.Desktop.Tests.PresentationTests.DosEventAndDrawWordCorrectionsRenderInEveryFormat",
+            "XsBasic.Tests.ErrorHandlingTests.ResumeRechecksCompletedStatementTerminator",
+            "XsBasic.Tests.ControlFlowTests.WhileValidatesTheReachedTerminatorAfterManagingItsFrame"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #RESUME",
-            "GWMAIN RESUME/ERRLIN/SAVTXT; PC-BASIC ON ERROR pending-event order"
+            "GWMAIN RESUME/ERRLIN/SAVTXT; PC-BASIC ON ERROR pending-event order",
+            "GWMAIN.ASM NEWSTT/RESNXT/RESTXT; FIVEO.ASM FLSWHL"
           ]
         },
         {
@@ -6137,11 +6166,15 @@
           "tests": [
             "XsBasic.Tests.ControlFlowTests.NestedForAndWhileLoops",
             "XsBasic.Tests.ControlFlowTests.WendDiscardsNewerForFrames",
-            "XsBasic.Tests.ControlFlowTests.ConditionalGotoCanIntroduceLoopClosers"
+            "XsBasic.Tests.ControlFlowTests.ConditionalGotoCanIntroduceLoopClosers",
+            "XsBasic.Tests.ControlFlowTests.WhileValidatesTheReachedTerminatorAfterManagingItsFrame",
+            "XsBasic.Tests.ControlFlowTests.WendReevaluationRetainsTrueFrameAndReportsTheConditionLine",
+            "XsBasic.Tests.ControlFlowTests.ExecutedWendChecksItsTerminatorBeforeRemovingTheFrame"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #WEND",
-            "GWMAIN WNDSCN/WEND; later IF compound-statement grammar"
+            "GWMAIN WNDSCN/WEND; later IF compound-statement grammar",
+            "FIVEO.ASM WEND/FNWEND/FLSWHL early versus skipped terminator validation"
           ]
         }
       ]
@@ -6160,11 +6193,14 @@
             "XsBasic.Tests.ControlFlowTests.NestedForAndWhileLoops",
             "XsBasic.Tests.ControlFlowTests.NextAndWendCannotCrossASubroutineFrame",
             "XsBasic.Tests.ControlFlowTests.SkippedLoopsCountConditionalGotoEntries",
-            "XsBasic.Tests.ControlFlowTests.ConditionalGotoCanIntroduceLoopClosers"
+            "XsBasic.Tests.ControlFlowTests.ConditionalGotoCanIntroduceLoopClosers",
+            "XsBasic.Tests.ControlFlowTests.WhileValidatesTheReachedTerminatorAfterManagingItsFrame",
+            "XsBasic.Tests.ControlFlowTests.WendReevaluationRetainsTrueFrameAndReportsTheConditionLine"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #WHILE",
-            "GWMAIN WNDSCN/WHILE; later IF compound-statement grammar"
+            "GWMAIN WNDSCN/WHILE; later IF compound-statement grammar",
+            "FIVEO.ASM WHILE/FNWEND/FLSWHL completes frame or skips to WEND before NEWSTT"
           ]
         }
       ]

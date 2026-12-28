@@ -26,8 +26,10 @@ PUBLIC PARTIAL CLASS BasicSession
         VAR selected := BasicDataSegment.DefaultSegment
         IF parser:Match("=")
             selected := BasicArithmetic.WordValue(parser:Expression(1))
+        ELSE
+            RequireEnd(parser)
         ENDIF
-        RequireEnd(parser)
+        // GWEVAL DEFNC2 installs the segment after a complete argument.
         _runtime:GuestMemory:Segment := selected
     END METHOD
 
@@ -35,12 +37,9 @@ PUBLIC PARTIAL CLASS BasicSession
         VAR offset := BasicArithmetic.WordValue(parser:Expression(1))
         _runtime:RequireMemoryAccess()
         parser:Require(",")
-        VAR value := ReadInteger(parser)
-        IF value < 0 .OR. value > 255
-            THROW BasicRuntimeException{5}
-        ENDIF
-        RequireEnd(parser)
-        _runtime:GuestMemory:WriteByte(_runtime:GuestMemory:Segment,offset,(BYTE)value,parser:Cancellation)
+        VAR value := ReadByteArgument(parser)
+        // GWMAIN POKE/POKEX stores the byte before the final syntax check.
+        _runtime:GuestMemory:WriteByte(_runtime:GuestMemory:Segment,offset,value,parser:Cancellation)
     END METHOD
 
     PRIVATE STATIC METHOD ReadByteArgument(parser AS BasicParser) AS BYTE
@@ -55,7 +54,7 @@ PUBLIC PARTIAL CLASS BasicSession
         VAR port := BasicArithmetic.WordValue(parser:Expression(1))
         parser:Require(",")
         VAR value := ReadByteArgument(parser)
-        RequireEnd(parser)
+        // GWEVAL FNOUT returns after the port write.
         _runtime:Ports:Write(port,value,parser:Cancellation)
     END METHOD
 

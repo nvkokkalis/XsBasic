@@ -53,7 +53,7 @@ PUBLIC PARTIAL CLASS BasicSession
     PRIVATE METHOD Randomize(parser AS BasicParser, cancellation AS CancellationToken) AS VOID
         IF !AtEnd(parser)
             VAR seed := parser:Expression(1)
-            RequireEnd(parser)
+            // GWMAIN STRNDS installs the explicit seed before NEWSTT.
             _runtime:Random:Randomize(seed)
             RETURN
         ENDIF

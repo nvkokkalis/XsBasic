@@ -416,7 +416,7 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
                     _runtime:Events:SetSwitch(BasicEventTable.PlaySlot,ReadTrapSwitch(parser))
                 ELSE
                     VAR music := parser:Expression(1):StringValue()
-                    RequireEnd(parser)
+                    // MACLNG executes the macro before returning to NEWSTT.
                     _runtime:Peripherals:Music:Play(music,_runtime,cancellation)
                 ENDIF
             CASE "IOCTL"
@@ -544,7 +544,7 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
                 parser:Take()
                 parser:Require("=")
                 VAR clockText := parser:Expression(1):StringValue()
-                RequireEnd(parser)
+                // GWSTS DATES/TIMES set the clock after parsing the value.
                 IF keyword == "DATE$"
                     _runtime:Peripherals:Clock:SetDate(clockText)
                 ELSE
@@ -641,9 +641,11 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
                 ENDIF
             CASE "ERROR"
                 parser:Take()
-                VAR code := BasicArithmetic.IntegerValue(parser:Expression(1))
+                // GWMAIN ERRORS checks GETBYT's range before checking the
+                // terminator, then rejects zero or raises the requested error.
+                VAR code := ReadByteArgument(parser)
                 RequireEnd(parser)
-                IF code < 1 .OR. code > 255
+                IF code == 0
                     THROW BasicRuntimeException{5}
                 ENDIF
                 // ERROR 7 uses the ordinary ERROR entry, unlike OMERR.

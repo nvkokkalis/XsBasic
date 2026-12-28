@@ -42,10 +42,14 @@ PUBLIC PARTIAL CLASS BasicSession
         CASE "PRESET"
             VAR location := ReadGraphicsPoint(parser,graphics:CurrentPoint)
             VAR attribute := IIF(keyword == "PSET",_terminal:Foreground,0)
-            IF parser:Match(",")
-                attribute := ReadInteger(parser)
+            // GENGRP ATRENT requires a comma before an attribute and
+            // PSETC plots after the attribute scan, before NEWSTT.
+            IF !AtEnd(parser)
+                parser:Require(",")
+                IF parser:Peek() != ","
+                    attribute := ReadByteArgument(parser)
+                ENDIF
             ENDIF
-            RequireEnd(parser)
             graphics:Plot(location,attribute)
         CASE "WINDOW"
             IF AtEnd(parser)
@@ -70,7 +74,9 @@ PUBLIC PARTIAL CLASS BasicSession
             VAR center := ReadGraphicsPoint(parser,graphics:CurrentPoint)
             parser:Require(",")
             VAR radius := parser:Expression(1)
-            VAR arguments := ReadDrawingArguments(parser,4)
+            // ADVGRP CIRC1/CIRC2 starts drawing after the final aspect
+            // expression. Earlier optional slots still require separators.
+            VAR arguments := ReadDrawingArguments(parser,4,FALSE)
             VAR attribute := IIF(arguments[0] == NULL,_terminal:Foreground,BasicArithmetic.IntegerValue(arguments[0]))
             graphics:Circle(center,radius,attribute,arguments[1],arguments[2],arguments[3],cancellation)
         CASE "PAINT"
@@ -80,12 +86,11 @@ PUBLIC PARTIAL CLASS BasicSession
             graphics:Paint(seed,arguments[0],border,arguments[2],cancellation)
         CASE "DRAW"
             VAR source := parser:Expression(1):StringValue()
-            RequireEnd(parser)
             graphics:Draw(source,_runtime,cancellation)
         END SWITCH
     END METHOD
 
-    PRIVATE STATIC METHOD ReadDrawingArguments(parser AS BasicParser, count AS INT) AS BasicValue[]
+    PRIVATE STATIC METHOD ReadDrawingArguments(parser AS BasicParser, count AS INT, checkFinalTerminator := TRUE AS LOGIC) AS BasicValue[]
         VAR arguments := BasicValue[]{count}
         FOR VAR index := 0 UPTO count-1
             IF !parser:Match(",")
@@ -98,7 +103,9 @@ PUBLIC PARTIAL CLASS BasicSession
                 arguments[index] := parser:Expression(1)
             ENDIF
         NEXT
-        RequireEnd(parser)
+        IF checkFinalTerminator .OR. arguments[count-1] == NULL
+            RequireEnd(parser)
+        ENDIF
         RETURN arguments
     END METHOD
 

@@ -70,6 +70,25 @@ PUBLIC CLASS SoundTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD PlayExecutesMacroBeforeTerminatorWhileSoundChecksItFirst() AS VOID
+        // GWSTS PLAYS enters MACLNG before the final statement check.
+        // SOUNDS explicitly calls EOSCHK before scheduling its duration.
+        VAR sink := CapturingAudioSink{}
+        USING VAR session := SessionWith(PeripheralTestClock{},sink)
+        VAR cancel := CancellationToken.None
+        Assert.False(session:SubmitLine(e"PLAY \"MBP1P1\" 123",cancel))
+        Assert.Equal(2,sink:Tones:Count)
+        Assert.Equal(0,sink:Tones[0]:Frequency)
+        Assert.Equal(0,sink:Tones[1]:Frequency)
+        Submit(session,"IF PLAY(0)<>1 OR ERR<>0 THEN ERROR 5")
+        Assert.False(session:SubmitLine(e"SOUND 32767,1 \"X\"",cancel))
+        Assert.Equal(2,sink:Tones:Count)
+        Submit(session,"IF PLAY(0)<>1 THEN ERROR 5")
+        Assert.False(session:SubmitLine(e"PLAY \"T31\" 123",cancel))
+        Submit(session,"IF ERR<>5 THEN ERROR 5")
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD SoundSupportsIndefiniteTonesSilenceAndStopWithoutChangingGuestTime() AS VOID
         VAR sink := CapturingAudioSink{}
         USING VAR session := SessionWith(PeripheralTestClock{},sink)

@@ -27,6 +27,42 @@ PUBLIC CLASS GraphicsDrawingTests
         Assert.False(session:SubmitLine("PSET (1,1)",CancellationToken.None))
     END METHOD
 
+    [Theory];
+    [InlineData(FALSE)];
+    [InlineData(TRUE)];
+    PUBLIC METHOD CompletedGraphicsArgumentsMutatePixelsBeforeTerminatorValidation(ega AS LOGIC) AS VOID
+        // GENGRP ATRENT/PSETC, ADVGRP CIRC1/CIRC2 and MACLNG return
+        // after drawing. Unparsed optional arguments still need commas.
+        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null,IIF(ega,BasicVideoProfile.Ega,BasicVideoProfile.Cga)}
+        USING VAR session := BasicSession{terminal}
+        VAR cancel := CancellationToken.None
+        // Trap the errors within BASIC so diagnostic text cannot overwrite
+        // the graphics whose side effects are being checked.
+        FOREACH source AS STRING IN <STRING>{"10 ON ERROR GOTO 900",;
+            IIF(ega,"20 SCREEN 7:KEY OFF:CLS","20 SCREEN 1:KEY OFF:CLS"),;
+            e"30 PSET(20,20),2 \"X\"",e"40 PSET(21,21) \"X\"",;
+            e"50 PSET(22,22),256 \"X\"","60 PSET(23,23),2",;
+            e"70 PRESET(23,23),0 \"X\"","80 PSET(24,24),,",;
+            e"90 CIRCLE(50,50),4,2,,,1 \"X\"",e"100 CIRCLE(80,80),4,2 \"X\"",;
+            e"110 DRAW \"BM100,100C2R4\" 123",e"120 DRAW \"Z\" 123",;
+            "130 IF E%<>9 THEN ERROR 5","140 END",;
+            "900 IF ERR=5 AND (ERL=50 OR ERL=120) THEN E%=E%+1:RESUME NEXT",;
+            "910 IF ERR=2 AND (ERL=30 OR ERL=40 OR ERL=70 OR ERL=80 OR ERL=90 OR ERL=100 OR ERL=110) THEN E%=E%+1:RESUME NEXT",;
+            "920 ERROR 5"}
+            Assert.True(session:SubmitLine(source,cancel),source)
+        NEXT
+        Assert.True(session:SubmitLine("RUN",cancel))
+        VAR frame := Assert.IsType<BasicIndexedSnapshot>(terminal:CaptureDisplaySnapshot())
+        Assert.Equal(2,Pixel(frame,20,20))
+        Assert.Equal(0,Pixel(frame,21,21))
+        Assert.Equal(0,Pixel(frame,22,22))
+        Assert.Equal(0,Pixel(frame,23,23))
+        Assert.Equal(terminal:Foreground,Pixel(frame,24,24))
+        Assert.Equal(2,Pixel(frame,54,50))
+        Assert.Equal(0,Pixel(frame,84,80))
+        Assert.Equal(2,Pixel(frame,102,100))
+    END METHOD
+
     [Fact];
     PUBLIC METHOD ViewFillBorderClippingAndClsUseTheSameViewport() AS VOID
         VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null}

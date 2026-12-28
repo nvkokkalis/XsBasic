@@ -52,7 +52,7 @@ PUBLIC PARTIAL CLASS BasicSession
                 THROW BasicRuntimeException{8}
             ENDIF
         ENDIF
-        RequireEnd(parser)
+        // BIMISC RESFIN updates DATPTR before returning to NEWSTT.
         _dataCursor:Restore(_variables:Memory,target)
     END METHOD
 END CLASS

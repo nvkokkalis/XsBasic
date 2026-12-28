@@ -244,6 +244,26 @@ PUBLIC CLASS VariableAndDataTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD RestoreCompletesBeforeTerminatorAndErrorChecksByteRangeFirst() AS VOID
+        // BIMISC RESFIN updates DATPTR before returning to NEWSTT.
+        // GWMAIN ERRORS checks GETBYT range, terminator and zero in order.
+        USING VAR output := StringWriter{}
+        USING VAR session := BasicSession{output}
+        VAR cancel := CancellationToken.None
+        FOREACH source AS STRING IN <STRING>{"10 ON ERROR GOTO 900","20 READ A%",;
+            e"30 RESTORE 200 \"X\"","40 READ B%:WRITE A%,B%",;
+            e"50 RESTORE 999 \"X\"","60 READ C%:WRITE C%",;
+            e"70 ERROR 256 \"X\"",e"80 ERROR 0 \"X\"",e"90 ERROR 5 \"X\"",;
+            "100 ERROR 5","110 END","200 DATA 11,22","900 WRITE ERR,ERL:RESUME NEXT"}
+            Assert.True(session:SubmitLine(source,cancel),source)
+        NEXT
+        Assert.True(session:SubmitLine("RUN",cancel))
+        VAR nl := Environment.NewLine
+        Assert.Equal(String.Concat("2,30",nl,"11,11",nl,"8,50",nl,"22",nl,;
+            "5,70",nl,"2,80",nl,"2,90",nl,"5,100",nl),output:ToString())
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD DataUsesDestinationPrecisionAndPhysicalCursorSurvivesRenumber() AS VOID
         USING VAR output := StringWriter{}
         VAR session := BasicSession{output}

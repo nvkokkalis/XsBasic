@@ -71,4 +71,19 @@ PUBLIC CLASS PeripheralClockTests
         Submit(session,"IF ERR<>13 THEN ERROR 5")
         Submit(session,e"IF DATE$<>\"02-28-2024\" OR MKS$(TIMER)<>MKS$(.05!) THEN ERROR 5")
     END METHOD
+
+    [Fact];
+    PUBLIC METHOD DateAndTimeAssignmentsCompleteBeforeTerminatorValidation() AS VOID
+        // GWSTS DATES/TIMES parse the value, then call SETDAT/SETTIM.
+        USING VAR session := SessionWith(PeripheralTestClock{})
+        VAR cancel := CancellationToken.None
+        Assert.False(session:SubmitLine(e"DATE$=\"03-04-2001\" 123",cancel))
+        Submit(session,e"IF DATE$<>\"03-04-2001\" OR ERR<>0 THEN ERROR 5")
+        Assert.False(session:SubmitLine(e"TIME$=\"02:03:04\" 123",cancel))
+        Submit(session,e"IF TIME$<>\"02:03:04\" OR ERR<>0 THEN ERROR 5")
+        Assert.False(session:SubmitLine(e"DATE$=\"2-30-2024\" 123",cancel))
+        Submit(session,e"IF ERR<>5 OR DATE$<>\"03-04-2001\" THEN ERROR 5")
+        Assert.False(session:SubmitLine(e"TIME$=\"24:00\" 123",cancel))
+        Submit(session,e"IF ERR<>5 OR TIME$<>\"02:03:04\" THEN ERROR 5")
+    END METHOD
 END CLASS

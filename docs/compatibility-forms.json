@@ -2027,11 +2027,13 @@
             "XsBasic.Tests.GraphicsDrawingTests.CircleUsesTheOriginalDoubledCoordinateOctants",
             "XsBasic.Tests.GraphicsDrawingTests.EllipseAspectAndWindowRadiusUseModeGeometry",
             "XsBasic.Tests.GraphicsDrawingTests.CircleArcsWrapAndNegativeAnglesDrawRadii",
-            "XsBasic.Tests.ReferenceGraphicsFormTests.ColorOverridesAndOptionalGraphicsOperandsMatchTheReference"
+            "XsBasic.Tests.ReferenceGraphicsFormTests.ColorOverridesAndOptionalGraphicsOperandsMatchTheReference",
+            "XsBasic.Tests.GraphicsDrawingTests.CompletedGraphicsArgumentsMutatePixelsBeforeTerminatorValidation"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #CIRCLE",
-            "ADVGRP CIRCLE/CIRCLP/CGTCNT/CLINE2/SCALE"
+            "ADVGRP CIRCLE/CIRCLP/CGTCNT/CLINE2/SCALE",
+            "ADVGRP CIRC1/CIRC2 final aspect and GWMAIN NEWSTT"
           ]
         }
       ],
@@ -2374,11 +2376,13 @@
           "status": "modeled",
           "tests": [
             "XsBasic.Tests.PeripheralClockTests.GuestDateAndTimeCanBeSetAndAdvanceAcrossMidnight",
-            "XsBasic.Tests.PeripheralClockTests.ClockValidationPreservesTheCurrentValueAndTimerUsesMbfTicks"
+            "XsBasic.Tests.PeripheralClockTests.ClockValidationPreservesTheCurrentValueAndTimerUsesMbfTicks",
+            "XsBasic.Tests.PeripheralClockTests.DateAndTimeAssignmentsCompleteBeforeTerminatorValidation"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #DATE$-statement",
-            "Later DOS DATE$ value/range reference"
+            "Later DOS DATE$ value/range reference",
+            "GWSTS DATES/PRSDAT/SETDAT"
           ]
         }
       ]
@@ -2500,11 +2504,13 @@
           "status": "modeled",
           "tests": [
             "XsBasic.Tests.ReferenceStateFormTests.DeferredMachineCodeDeclarationsAndCallsAreRecognized",
-            "XsBasic.Tests.GuestMemoryTests.MemoryImagesHaveExactHeaderAndUseSegmentOverrideRules"
+            "XsBasic.Tests.GuestMemoryTests.MemoryImagesHaveExactHeaderAndUseSegmentOverrideRules",
+            "XsBasic.Tests.GuestMemoryTests.CompletedMemoryAndPortWritesSurviveInvalidTerminators"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #DEF-SEG",
-            "GWEVAL DEF/DEFNC2"
+            "GWEVAL DEF/DEFNC2",
+            "GWEVAL DEF/DEFNC2 explicit segment completion and default terminator check"
           ]
         },
         {
@@ -2512,11 +2518,13 @@
           "status": "modeled",
           "tests": [
             "XsBasic.Tests.ReferenceStateFormTests.DeferredMachineCodeDeclarationsAndCallsAreRecognized",
-            "XsBasic.Tests.GuestMemoryTests.MemoryImagesHaveExactHeaderAndUseSegmentOverrideRules"
+            "XsBasic.Tests.GuestMemoryTests.MemoryImagesHaveExactHeaderAndUseSegmentOverrideRules",
+            "XsBasic.Tests.GuestMemoryTests.CompletedMemoryAndPortWritesSurviveInvalidTerminators"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #DEF-SEG",
-            "GWEVAL DEF/DEFNC2"
+            "GWEVAL DEF/DEFNC2",
+            "GWEVAL DEF/DEFNC2 explicit segment completion and default terminator check"
           ]
         }
       ]
@@ -2684,13 +2692,15 @@
             "XsBasic.Tests.GraphicsDrawingTests.DrawWordLiteralsUseSignedMovementAndLowColorByte",
             "XsBasic.Tests.GraphicsDrawingTests.DrawWordOverflowAndOtherMacroArgumentRangesReportErrors",
             "XsBasic.Desktop.Tests.PresentationTests.ConditionalLoopsAndMacroCorrectionsRenderInEveryFormat",
-            "XsBasic.Desktop.Tests.PresentationTests.DosEventAndDrawWordCorrectionsRenderInEveryFormat"
+            "XsBasic.Desktop.Tests.PresentationTests.DosEventAndDrawWordCorrectionsRenderInEveryFormat",
+            "XsBasic.Tests.GraphicsDrawingTests.CompletedGraphicsArgumentsMutatePixelsBeforeTerminatorValidation"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #DRAW",
             "ADVGRP DRWTAB/DMOVE/DOSCAL; MACLNG FETCHR/FETCHZ/VALSC3/SCNVAR",
             "MACLNG VALSC2/VALSC3 word accumulation and negation; ADVGRP directional negation/DCOLR low byte",
-            "Phase12Corrections.bas and Phase13Corrections.bas verify macro pixel output across CGA/EGA and all BAS formats"
+            "Phase12Corrections.bas and Phase13Corrections.bas verify macro pixel output across CGA/EGA and all BAS formats",
+            "ADVGRP DRAW and MACLNG evaluate and execute before NEWSTT"
           ]
         },
         {
@@ -2891,11 +2901,13 @@
           "tests": [
             "XsBasic.Tests.ReferenceStateFormTests.ConditionalJumpReturnAndResumeAlternatives",
             "XsBasic.Tests.ErrorHandlingTests.DirectErrorRegistersAndRunReset",
-            "XsBasic.Tests.ErrorHandlingTests.RealOutOfMemoryClearsControlFramesButErrorStatementDoesNot"
+            "XsBasic.Tests.ErrorHandlingTests.RealOutOfMemoryClearsControlFramesButErrorStatementDoesNot",
+            "XsBasic.Tests.VariableAndDataTests.RestoreCompletesBeforeTerminatorAndErrorChecksByteRangeFirst"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #ERROR",
-            "GWMAIN ERROR/ERRFLG"
+            "GWMAIN ERROR/ERRFLG",
+            "GWMAIN ERRORS and GWEVAL GETBYT range before terminator and zero check"
           ]
         }
       ]
@@ -4526,11 +4538,13 @@
             "XsBasic.Tests.PeripheralPortTests.TheSecondUartAndThirdPrinterUseIndependentGuestDevices",
             "XsBasic.Tests.VideoPortTests.EgaRawPaletteWritesAndDisplayPlaneEnableRecolorSnapshots",
             "XsBasic.Tests.VideoPortTests.CgaModeDefaultsAndRawPortWritesHaveIndependentBiosRegisters",
-            "XsBasic.Tests.PeripheralPortTests.BiosConfigurationIsWritableRamWithIndependentInstalledPorts"
+            "XsBasic.Tests.PeripheralPortTests.BiosConfigurationIsWritableRamWithIndependentInstalledPorts",
+            "XsBasic.Tests.GuestMemoryTests.CompletedMemoryAndPortWritesSurviveInvalidTerminators"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #OUT",
-            "GWMAIN OUT and IBM register models; IBM PC/XT BIOS M7 table and video control data"
+            "GWMAIN OUT and IBM register models; IBM PC/XT BIOS M7 table and video control data",
+            "GWEVAL SETIO/FNOUT writes before NEWSTT"
           ]
         }
       ],
@@ -4730,12 +4744,14 @@
             "XsBasic.Tests.ReferenceDeviceFormTests.PlayRejectsRawVariablePointerAsNoteLength",
             "XsBasic.Tests.SoundTests.PlayUsesOriginalNoteTableTimingAndAnIndependentBackgroundQueue",
             "XsBasic.Tests.SoundTests.SpeakerPcmPreservesPhaseAcrossBlocksAndSilentOutputOptions",
-            "XsBasic.Desktop.Tests.PresentationTests.ConditionalLoopsAndMacroCorrectionsRenderInEveryFormat"
+            "XsBasic.Desktop.Tests.PresentationTests.ConditionalLoopsAndMacroCorrectionsRenderInEveryFormat",
+            "XsBasic.Tests.SoundTests.PlayExecutesMacroBeforeTerminatorWhileSoundChecksItFirst"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #PLAY",
             "GWSTS PLYTAB/NOTTAB/PLYNU3/PLYNO6/PLYNO7 and MACLNG VALSC2/SCNVAR; later MML separator and literal note-length rules",
-            "Phase12Corrections.bas verifies accepted parameters and ON ERROR recovery for invalid macros"
+            "Phase12Corrections.bas verifies accepted parameters and ON ERROR recovery for invalid macros",
+            "GWSTS PLAYS and MACLNG execute the string before NEWSTT"
           ]
         },
         {
@@ -4774,11 +4790,14 @@
             "XsBasic.Tests.VideoMemoryTests.BiosVideoShadowRefreshesTheFieldsUsedByBasicOperations",
             "XsBasic.Tests.VideoMemoryTests.MemoryImagesRoundTripWritableBiosData",
             "XsBasic.Tests.PeripheralPortTests.BiosConfigurationIsWritableRamWithIndependentInstalledPorts",
-            "XsBasic.Desktop.Tests.PresentationTests.DeviceTransferAndBiosShadowFixtureRendersInEveryFormat"
+            "XsBasic.Desktop.Tests.PresentationTests.DeviceTransferAndBiosShadowFixtureRendersInEveryFormat",
+            "XsBasic.Tests.GuestMemoryTests.CompletedMemoryAndPortWritesSurviveInvalidTerminators",
+            "XsBasic.Tests.GuestMemoryTests.StoredProgramBytesCanBeEditedAndInvalidLinksRepaired"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #POKE",
-            "GWMAIN POKE; GIODSK PRODIR; IBM PC BIOS data area and writable video control words"
+            "GWMAIN POKE; GIODSK PRODIR; IBM PC BIOS data area and writable video control words",
+            "GWMAIN POKE/POKEX stores before NEWSTT"
           ]
         }
       ]
@@ -4796,11 +4815,13 @@
           "tests": [
             "XsBasic.Tests.ReferenceGraphicsFormTests.EveryGraphicsModeHasReferenceSpriteBytesAndPageIsolation",
             "XsBasic.Tests.GraphicsDrawingTests.PointAndStepPreserveGraphicsAccumulator",
-            "XsBasic.Tests.ReferenceGraphicsFormTests.ColorOverridesAndOptionalGraphicsOperandsMatchTheReference"
+            "XsBasic.Tests.ReferenceGraphicsFormTests.ColorOverridesAndOptionalGraphicsOperandsMatchTheReference",
+            "XsBasic.Tests.GraphicsDrawingTests.CompletedGraphicsArgumentsMutatePixelsBeforeTerminatorValidation"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #PSET",
-            "GENGRP PSET/PRESET/SCANN/ATRSCN"
+            "GENGRP PSET/PRESET/SCANN/ATRSCN",
+            "GENGRP PSETC/ATRENT explicit attribute and final terminator order"
           ]
         },
         {
@@ -4809,11 +4830,13 @@
           "tests": [
             "XsBasic.Tests.ReferenceGraphicsFormTests.EveryGraphicsModeHasReferenceSpriteBytesAndPageIsolation",
             "XsBasic.Tests.GraphicsDrawingTests.PointAndStepPreserveGraphicsAccumulator",
-            "XsBasic.Tests.ReferenceGraphicsFormTests.ColorOverridesAndOptionalGraphicsOperandsMatchTheReference"
+            "XsBasic.Tests.ReferenceGraphicsFormTests.ColorOverridesAndOptionalGraphicsOperandsMatchTheReference",
+            "XsBasic.Tests.GraphicsDrawingTests.CompletedGraphicsArgumentsMutatePixelsBeforeTerminatorValidation"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #PSET",
-            "GENGRP PSET/PRESET/SCANN/ATRSCN"
+            "GENGRP PSET/PRESET/SCANN/ATRSCN",
+            "GENGRP PSETC/ATRENT explicit attribute and final terminator order"
           ]
         }
       ]
@@ -5047,11 +5070,13 @@
           "tests": [
             "XsBasic.Tests.ReferenceNumericFormTests.RandomizePromptRetriesInvalidTextAndReportsOverflow",
             "XsBasic.Tests.UserFunctionAndRandomTests.RandomizeDoubleIgnoresTheLowFourBytesAndRetainsTheSeedLowByte",
-            "XsBasic.Tests.PeripheralClockTests.ClockValidationPreservesTheCurrentValueAndTimerUsesMbfTicks"
+            "XsBasic.Tests.PeripheralClockTests.ClockValidationPreservesTheCurrentValueAndTimerUsesMbfTicks",
+            "XsBasic.Tests.UserFunctionAndRandomTests.RandomizeInstallsExplicitSeedBeforeTerminatorValidation"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #RANDOMIZE",
-            "GWMAIN.ASM RANDOM/INPRAG/STRNDS; MATH1.ASM RNDMN2"
+            "GWMAIN.ASM RANDOM/INPRAG/STRNDS; MATH1.ASM RNDMN2",
+            "GWMAIN RANDOM/STRNDS stores explicit seed before NEWSTT"
           ]
         },
         {
@@ -5256,11 +5281,13 @@
           "status": "verified",
           "tests": [
             "XsBasic.Tests.ReferenceStateFormTests.DataEmptyFieldsRestoreAndParameterlessFunctions",
-            "XsBasic.Tests.VariableAndDataTests.ReadsUnreachableDataAndRestoresByLine"
+            "XsBasic.Tests.VariableAndDataTests.ReadsUnreachableDataAndRestoresByLine",
+            "XsBasic.Tests.VariableAndDataTests.RestoreCompletesBeforeTerminatorAndErrorChecksByteRangeFirst"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #RESTORE",
-            "GWMAIN RESTORE/DATPTR"
+            "GWMAIN RESTORE/DATPTR",
+            "BIMISC RESTORE/RESFIN updates DATPTR before NEWSTT"
           ]
         }
       ]
@@ -5646,11 +5673,13 @@
           "tests": [
             "XsBasic.Tests.ReferenceDeviceFormTests.SoundUsesSinglePrecisionDurationAndIntegerRounding",
             "XsBasic.Tests.SoundTests.SoundSupportsIndefiniteTonesSilenceAndStopWithoutChangingGuestTime",
-            "XsBasic.Tests.PeripheralPortTests.ProgrammableTimerAndBasicSoundUseTheSameSpeaker"
+            "XsBasic.Tests.PeripheralPortTests.ProgrammableTimerAndBasicSoundUseTheSameSpeaker",
+            "XsBasic.Tests.SoundTests.PlayExecutesMacroBeforeTerminatorWhileSoundChecksItFirst"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #SOUND",
-            "GWSTS SOUNDS/SOUNL4/FRQINT/DOSND; later 0..65535 duration"
+            "GWSTS SOUNDS/SOUNL4/FRQINT/DOSND; later 0..65535 duration",
+            "GWSTS SOUNDS calls EOSCHK before scheduling"
           ]
         }
       ],
@@ -5807,11 +5836,13 @@
           "status": "modeled",
           "tests": [
             "XsBasic.Tests.PeripheralClockTests.GuestDateAndTimeCanBeSetAndAdvanceAcrossMidnight",
-            "XsBasic.Tests.PeripheralClockTests.ClockValidationPreservesTheCurrentValueAndTimerUsesMbfTicks"
+            "XsBasic.Tests.PeripheralClockTests.ClockValidationPreservesTheCurrentValueAndTimerUsesMbfTicks",
+            "XsBasic.Tests.PeripheralClockTests.DateAndTimeAssignmentsCompleteBeforeTerminatorValidation"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #TIME$-statement",
-            "Later TIME$ parsing and virtual clock reference"
+            "Later TIME$ parsing and virtual clock reference",
+            "GWSTS TIMES/PRSTIM/SETTIM"
           ]
         }
       ]

@@ -23,6 +23,28 @@ PUBLIC CLASS GuestMemoryTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD CompletedMemoryAndPortWritesSurviveInvalidTerminators() AS VOID
+        // GWMAIN POKE/POKEX and GWEVAL DEFNC2/FNOUT apply the effect
+        // after their operands and return to the statement dispatcher.
+        USING VAR session := BasicSession{TextWriter.Null}
+        VAR cancel := CancellationToken.None
+        Assert.True(session:SubmitLine("A%=1:P=VARPTR(A%)",cancel))
+        Assert.False(session:SubmitLine(e"POKE P,7 \"X\"",cancel))
+        Assert.True(session:SubmitLine("IF A%<>7 OR ERR<>0 THEN ERROR 5",cancel))
+        Assert.False(session:SubmitLine(e"POKE P,256 \"X\"",cancel))
+        Assert.True(session:SubmitLine("IF ERR<>5 OR A%<>7 THEN ERROR 5",cancel))
+        Assert.False(session:SubmitLine(e"DEF SEG=&H40 \"X\"",cancel))
+        Assert.True(session:SubmitLine("IF PEEK(&H13)+256!*PEEK(&H14)<>640 THEN ERROR 5",cancel))
+        Assert.False(session:SubmitLine(e"DEF SEG \"X\"",cancel))
+        Assert.True(session:SubmitLine("IF PEEK(&H13)+256!*PEEK(&H14)<>640 THEN ERROR 5",cancel))
+        Assert.True(session:SubmitLine("DEF SEG:IF PEEK(P)<>7 THEN ERROR 5",cancel))
+        Assert.False(session:SubmitLine(e"OUT &H61,1 \"X\"",cancel))
+        Assert.True(session:SubmitLine("IF (INP(&H61) AND 3)<>1 THEN ERROR 5",cancel))
+        Assert.False(session:SubmitLine(e"OUT &H61,256 \"X\"",cancel))
+        Assert.True(session:SubmitLine("IF ERR<>5 OR (INP(&H61) AND 3)<>1 THEN ERROR 5",cancel))
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD StoredProgramBytesCanBeEditedAndInvalidLinksRepaired() AS VOID
         USING VAR output := StringWriter{}
         VAR session := BasicSession{output}
@@ -31,6 +53,10 @@ PUBLIC CLASS GuestMemoryTests
         Assert.True(session:SubmitLine("IF PEEK(&H1275)<>65 OR PEEK(&H1270)<>10 THEN ERROR 5",cancel))
         Assert.True(session:SubmitLine("POKE &H1275,66:LIST",cancel))
         Assert.Contains(e"PRINT \"B\"",output:ToString())
+        Assert.False(session:SubmitLine(e"POKE &H1275,67 \"X\"",cancel))
+        Assert.True(session:SubmitLine("LIST",cancel))
+        Assert.Contains(e"PRINT \"C\"",output:ToString())
+        Assert.True(session:SubmitLine("POKE &H1275,66",cancel))
         Assert.True(session:SubmitLine("L%=PEEK(&H126E):POKE &H126E,0",cancel))
         Assert.False(session:SubmitLine("LIST",cancel))
         Assert.True(session:SubmitLine("IF PEEK(&H126E)<>0 THEN ERROR 5",cancel))

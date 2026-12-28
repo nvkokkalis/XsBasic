@@ -172,4 +172,17 @@ PUBLIC CLASS UserFunctionAndRandomTests
         generator:Randomize(second)
         Assert.Equal(2267597.0/16777216.0,generator:NextValue(zero):Numeric())
     END METHOD
+
+    [Fact];
+    PUBLIC METHOD RandomizeInstallsExplicitSeedBeforeTerminatorValidation() AS VOID
+        // GWMAIN RANDOM/STRNDS installs the seed before returning.
+        USING VAR session := BasicSession{TextWriter.Null}
+        VAR cancel := CancellationToken.None
+        Assert.True(session:SubmitLine("A=RND(-1):RANDOMIZE 123:B=RND(1)",cancel))
+        Assert.True(session:SubmitLine("A=RND(-1)",cancel))
+        Assert.False(session:SubmitLine(e"RANDOMIZE 123 \"X\"",cancel))
+        Assert.True(session:SubmitLine("C=RND(1):IF B<>C OR ERR<>0 THEN ERROR 5",cancel))
+        Assert.False(session:SubmitLine(e"RANDOMIZE \"BAD\" 123",cancel))
+        Assert.True(session:SubmitLine("IF ERR<>5 THEN ERROR 5",cancel))
+    END METHOD
 END CLASS

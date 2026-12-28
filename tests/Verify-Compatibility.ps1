@@ -107,18 +107,32 @@ function Assert-FileBytes {
 }
 
 function Convert-FixtureFormats {
-    param([string]$Cli, [string]$Source, [string]$Destination)
+    param([string]$Cli, [string]$Source, [string]$Destination, [string[]]$Arguments = @())
     [IO.Directory]::CreateDirectory($Destination) | Out-Null
     $ascii = Join-Path $Destination 'ASCII.BAS'
     $tokenized = Join-Path $Destination 'TOKEN.BAS'
     $protected = Join-Path $Destination 'PROT.BAS'
     Copy-Item -LiteralPath $Source -Destination $ascii
     $commands = "LOAD `"ASCII.BAS`"`r`nSAVE `"TOKEN.BAS`"`r`nSAVE `"PROT.BAS`",P`r`nSYSTEM`r`n"
-    Invoke-Interpreter -Executable $Cli -Arguments @('--sound', 'off') -WorkingDirectory $Destination -InputText $commands | Out-Null
+    Invoke-Interpreter -Executable $Cli -Arguments (@('--sound', 'off') + $Arguments) -WorkingDirectory $Destination -InputText $commands | Out-Null
     if ([IO.File]::ReadAllBytes($tokenized)[0] -ne 255 -or [IO.File]::ReadAllBytes($protected)[0] -ne 254) {
         throw "Incorrect program format headers in $Destination."
     }
     return @{ ASCII = $ascii; FF = $tokenized; FE = $protected }
+}
+
+# The first DATA line contains independently specified bytes and byte values.
+# This keeps Greek fixtures reproducible even for CP851, which is absent
+# from the Windows encoding provider used by PowerShell 5.1.
+function New-CodePageFixture {
+    param([string]$Template, [string]$Destination, [byte[]]$Text, [byte[]]$Lower, [byte[]]$Upper)
+    $ascii = [Text.Encoding]::ASCII
+    $source = [IO.File]::ReadAllText($Template, $ascii)
+    $body = $source.Substring($source.IndexOf("`n") + 1) -replace '\r?\n', "`r`n"
+    $header = [byte[]]($ascii.GetBytes('10 DATA "') + $Text +
+        $ascii.GetBytes('",' + ($Text -join ',') + ',"') + $Lower +
+        $ascii.GetBytes('",' + ($Upper -join ',') + "`r`n"))
+    [IO.File]::WriteAllBytes($Destination, [byte[]]($header + $ascii.GetBytes($body)))
 }
 
 function Invoke-Fixture {
@@ -315,6 +329,67 @@ try {
                 }
                 Write-Host "$config $hostName $format passed language, file, device, Phase 10/11/12/13/14/15 and eight profile runs."
             }
+        }
+
+        $catalog = Invoke-Interpreter -Executable $cli -Arguments @('--list-codepages') -WorkingDirectory $configRoot
+        $catalogRows = @(($catalog -split '\r?\n') | Where-Object { $_ -match '^\s*\d+\s+' })
+        if ($catalogRows.Count -lt 57 -or !$catalog.Contains('(default)')) {
+            throw 'The executable code-page catalog is incomplete.'
+        }
+        $processRuns++
+
+        $customMapping = Join-Path $configRoot 'CUSTOM.UCP'
+        [IO.File]::WriteAllText($customMapping, @'
+# Independent Greek sample with undefined high bytes
+81:0392
+82:0393
+99:03B2
+AA:03C2
+E1:03AC
+EA:0386
+'@, [Text.Encoding]::ASCII)
+        $internationalCases = @(
+            @{ Id = '737'; Arguments = @('--codepage', '737'); Text = [byte[]](0x82,0xE1,0xAA); Lower = [byte[]](0xE1,0x99); Upper = [byte[]](0xEA,0x81); NameChars = @(0x0386,0x0392); Profiles = @('ega','cga') },
+            @{ Id = '851'; Arguments = @('--codepage', '851'); Text = [byte[]](0xA6,0x9B,0xED); Lower = [byte[]](0x9B,0xD7); Upper = [byte[]](0x86,0xA5); NameChars = @(0x0386,0x0392); Profiles = @('ega','cga') },
+            @{ Id = '869'; Arguments = @('--codepage', '869'); Text = [byte[]](0xA6,0x9B,0xED); Lower = [byte[]](0x9B,0xD7); Upper = [byte[]](0x86,0xA5); NameChars = @(0x0386,0x0392); Profiles = @('ega','cga') },
+            @{ Id = '1253'; Arguments = @('--codepage', '1253'); Text = [byte[]](0xC3,0xDC,0xF2); Lower = [byte[]](0xDC,0xE2); Upper = [byte[]](0xA2,0xC2); NameChars = @(0x0386,0x0392); Profiles = @('ega') },
+            @{ Id = '28597'; Arguments = @('--codepage', '28597'); Text = [byte[]](0xC3,0xDC,0xF2); Lower = [byte[]](0xDC,0xE2); Upper = [byte[]](0xB6,0xC2); NameChars = @(0x0386,0x0392); Profiles = @('ega') },
+            @{ Id = '10006'; Arguments = @('--codepage', '10006'); Text = [byte[]](0xA1,0xC0,0xF7); Lower = [byte[]](0xC0,0xE2); Upper = [byte[]](0xCD,0xB5); NameChars = @(0x0386,0x0392); Profiles = @('ega') },
+            @{ Id = '850'; Arguments = @('--codepage', '850'); Text = [byte[]](0x82,0x94,0xE1); Lower = [byte[]](0x82,0x94); Upper = [byte[]](0x90,0x99); NameChars = @(0x00C9,0x00D6); Profiles = @('ega') },
+            @{ Id = '866'; Arguments = @('--codepage', '866'); Text = [byte[]](0x86,0xEF,0xF1); Lower = [byte[]](0xA6,0xEF); Upper = [byte[]](0x86,0x9F); NameChars = @(0x0416,0x042F); Profiles = @('ega') },
+            @{ Id = '874'; Arguments = @('--codepage', '874'); Text = [byte[]](0xA1,0xA2,0xA4); Lower = [byte[]](0xA1,0xA2); Upper = [byte[]](0xA1,0xA2); NameChars = @(0x0E01,0x0E02); Profiles = @('ega') },
+            @{ Id = 'custom'; Arguments = @('--codepage-file', $customMapping); Text = [byte[]](0x82,0xE1,0xAA); Lower = [byte[]](0xE1,0x99); Upper = [byte[]](0xEA,0x81); NameChars = @(0x0386,0x0392); Profiles = @('ega') }
+        )
+        $cpPipe = Join-Path $configRoot 'CPPIPE.BAS'
+        [IO.File]::WriteAllText($cpPipe, @'
+10 A$=INPUT$(5):IF LEN(A$)<>5 OR ASC(MID$(A$,4,1))<>0 OR ASC(RIGHT$(A$,1))<>255 THEN ERROR 5
+20 PRINT A$;:IF EOF(0)<>-1 THEN ERROR 5
+30 SYSTEM
+'@, [Text.Encoding]::ASCII)
+        foreach ($pageCase in $internationalCases) {
+            $id = $pageCase.Id
+            $source = Join-Path $configRoot "CP-$id.BAS"
+            New-CodePageFixture (Join-Path $fixtureRoot 'Phase16CodePages.bas') $source $pageCase.Text $pageCase.Lower $pageCase.Upper
+            $programs = Convert-FixtureFormats $cli $source (Join-Path $configRoot "Phase16-$id") $pageCase.Arguments
+            $spoolBytes = [byte[]]($pageCase.Text + @(13,10) + [Text.Encoding]::ASCII.GetBytes("PHASE16 OK`r`n"))
+            $hostFilename = (-join ($pageCase.NameChars | ForEach-Object { [char]$_ })) + '.DAT'
+            foreach ($hostName in @('CLI', 'Desktop')) {
+                $executable = if ($hostName -eq 'CLI') { $cli } else { $desktop }
+                foreach ($format in @('ASCII', 'FF', 'FE')) {
+                    foreach ($profileName in $pageCase.Profiles) {
+                        $caseDirectory = Join-Path $configRoot "$hostName-$format-phase16-$id-$profileName"
+                        $arguments = $pageCase.Arguments + @('--video', $profileName, '--mount', "A=$caseDirectory", '--drive', 'A')
+                        Invoke-Fixture -Executable $executable -Program $programs[$format] -CaseDirectory $caseDirectory -Arguments $arguments -ExpectedSpool '' -ExpectedSpoolBytes $spoolBytes
+                        Assert-FileBytes (Join-Path $caseDirectory $hostFilename) ([byte[]]($pageCase.Text + @(13,10,26)))
+                        Assert-FileBytes (Join-Path $caseDirectory 'CPREC.DAT') ([byte[]]($pageCase.Text + @(0,255)))
+                        $processRuns++
+                    }
+                }
+            }
+            $pipeBytes = [byte[]]($pageCase.Text + @(0,255))
+            Invoke-Interpreter -Executable $cli -Arguments (@($cpPipe, '--sound', 'off') + $pageCase.Arguments) -WorkingDirectory $configRoot -InputBytes ([byte[]]($pipeBytes + @(26))) -ExpectedOutputBytes $pipeBytes | Out-Null
+            $processRuns++
+            Write-Host "$config code page $id passed both hosts, all BAS formats, exact filename/data/printer bytes and CLI pipes."
         }
 
         $redirectCase = Join-Path $configRoot 'redirected'

@@ -7005,6 +7005,86 @@
           ]
         }
       ]
+    },
+    {
+      "kind": "startup",
+      "id": "international-codepages",
+      "family": "character-encoding",
+      "scope": "extension",
+      "reference": "PC-BASIC #codepages, #--codepage and #ucp-file-format; .NET CodePagesEncodingProvider and published DOS mapping tables",
+      "forms": [
+        {
+          "syntax": "--codepage id-or-name",
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.CodePageTests.HostSelectionAndListingUseTheSameCatalog",
+            "XsBasic.Tests.CodePageTests.GreekMappingsUseTheirPublishedByteValues",
+            "XsBasic.Tests.CodePageTests.ConcurrentSessionsKeepTheirOwnCodePages"
+          ],
+          "evidence": [
+            "PC-BASIC #codepages and #--codepage describe a selected program and data encoding",
+            "Microsoft and Unicode CP737, CP869 and Windows Greek mappings; ICU IBM 851 mapping",
+            "The .NET 10 catalog provides 53 ASCII-compatible single-byte encodings and four supplemental DOS mappings"
+          ]
+        },
+        {
+          "syntax": "--codepage-file mapping.ucp",
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.CodePageTests.CustomMappingsPreserveAliasesAndUndefinedBytes",
+            "XsBasic.Tests.CodePageTests.HostSelectionAndListingUseTheSameCatalog"
+          ],
+          "evidence": [
+            "PC-BASIC #ucp-file-format, restricted to single-byte and single-BMP-character mappings",
+            "Phase 16 custom map acceptance preserves undefined and duplicate byte positions"
+          ]
+        },
+        {
+          "syntax": "--list-codepages",
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.CodePageTests.EveryListedCodePagePreservesAllByteValues",
+            "XsBasic.Tests.CodePageTests.HostSelectionAndListingUseTheSameCatalog",
+            "XsBasic.Desktop.Tests.PresentationTests.NativeCodePageCatalogAndGreekKeyboardUseTheSelectedMapping"
+          ],
+          "evidence": [
+            "Hosted startup option enumerates the same immutable catalog used for selection",
+            "CLI and native desktop catalog process checks"
+          ]
+        },
+        {
+          "syntax": "selected code-page strings, program formats, data and DOS filenames",
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.CodePageTests.EveryListedCodePagePreservesAllByteValues",
+            "XsBasic.Tests.CodePageTests.ByteFunctionsAndGuestStringsWorkInEveryCodePage",
+            "XsBasic.Tests.CodePageTests.GreekProgramFilesPreserveLiteralBytesInEveryFormat",
+            "XsBasic.Tests.CodePageTests.GreekDosFilesAndDataUseSelectedPageAndCaseTable",
+            "XsBasic.Desktop.Tests.PresentationTests.InternationalFixtureRendersGreekProgramsInEveryFormat"
+          ],
+          "evidence": [
+            "BISTRS.ASM byte string functions and GIODSK/DSKCOM byte-oriented file routines",
+            "Phase16CodePages.bas uses independent localized byte values for Greek and representative international program/data bytes, case tables, FCBs and printer output"
+          ]
+        },
+        {
+          "syntax": "selected code-page keyboard, text and graphical glyphs",
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.ConsoleKeyboardTests.GreekConsoleKeysUseSelectedBytes",
+            "XsBasic.Tests.CodePageTests.LocalizedFontsUsePublishedMasksAndPreserveAscii",
+            "XsBasic.Tests.CodePageTests.GreekEgaFontRamAndGraphicsUseTheSameSelectedGlyph",
+            "XsBasic.Desktop.Tests.PresentationTests.NativeCodePageCatalogAndGreekKeyboardUseTheSelectedMapping",
+            "XsBasic.Desktop.Tests.PresentationTests.GreekGlyphsReachTheNativeBitmap",
+            "XsBasic.Desktop.Tests.PresentationTests.InternationalFixtureRendersGreekProgramsInEveryFormat"
+          ],
+          "evidence": [
+            "PC-BASIC #codepages and #fonts; IBM EGA text font plane and byte-indexed graphics glyph masks",
+            "Oldschool PC Font Pack v2.2 localized CGA/EGA/MDA strikes and GNU Unifont 16.0.04 fallback",
+            "Phase 16 real host startup, Unicode key records, raw Alt+numpad, text and graphics raster tests"
+          ]
+        }
+      ]
     }
   ],
   "tokens": [

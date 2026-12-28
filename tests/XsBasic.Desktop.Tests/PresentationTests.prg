@@ -6,6 +6,7 @@ USING System.IO
 USING System.Runtime.ExceptionServices
 USING System.Threading
 USING System.Reflection
+USING System.Text
 USING System.Text.Json
 USING System.Windows.Forms
 USING Xunit
@@ -126,6 +127,76 @@ PUBLIC CLASS PresentationTests
             VAR expected := IIF((mask & (1 << (mode:CellWidth-1-column))) != 0,foreground,background)
             Assert.Equal(expected,raster:GetPixel(x,y):ToArgb())
         NEXT
+    END METHOD
+
+    [Theory];
+    [InlineData(737,130,225,170,225,153,234,129)];
+    [InlineData(851,166,155,237,155,215,134,165)];
+    [InlineData(869,166,155,237,155,215,134,165)];
+    [InlineData(1253,195,220,242,220,226,162,194)];
+    [InlineData(28597,195,220,242,220,226,182,194)];
+    [InlineData(10006,161,192,247,192,226,205,181)];
+    PUBLIC METHOD InternationalFixtureRendersGreekProgramsInEveryFormat(number AS INT, first AS INT, second AS INT, third AS INT, lowerFirst AS INT, lowerSecond AS INT, upperFirst AS INT, upperSecond AS INT) AS VOID
+        RunOnSta({ =>
+            VAR page := BasicCodePage.Get(number)
+            VAR bytes := <BYTE>{(BYTE)first,(BYTE)second,(BYTE)third}
+            VAR nameBytes := <BYTE>{(BYTE)lowerFirst,(BYTE)lowerSecond}
+            VAR upperBytes := <BYTE>{(BYTE)upperFirst,(BYTE)upperSecond}
+            VAR template := File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"Fixtures","Phase16CodePages.bas"),Encoding.ASCII)
+            VAR body := template:Substring(template:IndexOf((CHAR)10)+1):Replace(e"\r\n",e"\n"):Replace(e"\n",e"\r\n")
+            VAR rawSource := List<BYTE>{Encoding.ASCII:GetBytes(e"10 DATA \"")}
+            rawSource:AddRange(bytes)
+            rawSource:AddRange(Encoding.ASCII:GetBytes(e"\","+String.Join<BYTE>(",",bytes)+e",\""))
+            rawSource:AddRange(nameBytes)
+            rawSource:AddRange(Encoding.ASCII:GetBytes(e"\","+String.Join<BYTE>(",",upperBytes)+e"\r\n"+body))
+            VAR expectedSpool := List<BYTE>{bytes}
+            expectedSpool:AddRange(Encoding.ASCII:GetBytes(e"\r\nPHASE16 OK\r\n"))
+            VAR expectedFile := List<BYTE>{bytes}
+            expectedFile:AddRange(<BYTE>{13,10,26})
+            VAR expectedRecord := List<BYTE>{bytes}
+            expectedRecord:AddRange(<BYTE>{0,255})
+            VAR root := Directory.CreateTempSubdirectory("xsbasic-phase16-"):FullName
+            USING VAR display := BasicDisplayControl{}
+            TRY
+                VAR sourceFile := Path.Combine(root,"SOURCE.BAS")
+                File.WriteAllBytes(sourceFile,rawSource:ToArray())
+                VAR program := BasicProgramCodec.Load(sourceFile,page)
+                FOREACH profile AS BasicVideoProfile IN <BasicVideoProfile>{BasicVideoProfile.Cga,BasicVideoProfile.Ega}
+                    FOREACH format AS BasicProgramFormat IN <BasicProgramFormat>{BasicProgramFormat.Ascii,BasicProgramFormat.Tokenized,BasicProgramFormat.@@Protected}
+                        VAR folder := Path.Combine(root,profile:Name+"-"+format:ToString())
+                        Directory.CreateDirectory(folder)
+                        VAR filename := Path.Combine(folder,"MAIN.BAS")
+                        IF format == BasicProgramFormat.Ascii
+                            File.WriteAllBytes(filename,rawSource:ToArray())
+                        ELSE
+                            BasicProgramCodec.Save(program,filename,format)
+                        ENDIF
+                        VAR drives := Dictionary<CHAR,STRING>{}
+                        drives:Add('A',folder)
+                        VAR options := BasicSessionOptions{mounts := drives,defaultDrive := 'A',codePage := page}
+                        VAR publisher := BasicDisplayPublisher{}
+                        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null,publisher,profile,page}
+                        VAR printers := BasicPrinters{NULL,page}
+                        USING VAR session := BasicSession{terminal,printers,FALSE,options}
+                        Assert.True(session:RunFile(filename,CancellationToken.None))
+                        Assert.True(session:ExitRequested)
+                        Assert.Equal(expectedSpool:ToArray(),printers:GetPort(1):GetBytes())
+                        Assert.Equal(expectedFile:ToArray(),File.ReadAllBytes(Path.Combine(folder,e"\u0386\u0392.DAT")))
+                        Assert.Equal(expectedRecord:ToArray(),File.ReadAllBytes(Path.Combine(folder,"CPREC.DAT")))
+                        VAR frame := Assert.IsType<BasicIndexedSnapshot>(publisher:Latest)
+                        Assert.Equal(1,frame:Mode:ScreenMode)
+                        Assert.Equal(0xFC,frame:Mode:Font:RowMask((BYTE)first,0))
+                        Assert.NotEqual((BYTE)0,frame:Pixels[0])
+                        display:Size := Size{1440,1080}
+                        display:PresentFrame(frame,TRUE,FALSE)
+                        USING VAR raster := DrawDisplay(display)
+                        AssertRenderedGlyph(raster,frame:Mode,0,0xFC,frame:Palette[frame:Pixels[0]],frame:Palette[0])
+                    NEXT
+                NEXT
+            FINALLY
+                Directory.Delete(root,TRUE)
+            END TRY
+        })
     END METHOD
 
     [Fact];

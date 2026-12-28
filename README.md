@@ -8,6 +8,8 @@ Runnable interpreter with CLI and native Windows Forms hosts. The native termina
 
 Phases 8–15 complete the reference-based compatibility milestone, including successive corrections for CLI redirection and editing, file headers and device transfers, screen output and graphics pages, events, BIOS data, historical ASCII continuations, normalized numbered edits, serial receive errors, compound-loop and macro grammar, shared keyboard controls, CP437 decimal entry, DOS filename and command behavior, simultaneous events, DRAW word literals, assignment and expression evaluation, overlapping string storage, input and DATA field conversion, statement recovery, loop and event registration order, function-key commands and record and sprite transfers. All 339 standard syntax form groups have reference evidence and passing tests, including all 118 in-scope statement and 66 function entries. Debug and Release build with zero warnings/errors, with 865 passing tests (838 Core and 27 desktop presentation) in each configuration. Both hosts passed integrated language, file, device and graphics fixtures in ASCII, tokenized and protected formats, totaling 316 interpreter process runs. Exact historical behavior still requires comparisons with an authentic GW-BASIC 3.23 executable and relevant hardware. See [PLANS.md](PLANS.md), the [coverage roadmap](docs/roadmap.md) and the [comparison backlog](docs/authentic-comparison.md).
 
+Phase 16 completes the international code-page extension. Both hosts support 57 built-in single-byte code pages, custom UCP maps and localized fonts. Debug and Release build with zero warnings/errors and pass all 894 tests (852 Core and 42 desktop presentation) in each configuration. The acceptance runner passed 494 actual process runs, including six Greek pages, CP850, CP866, CP874 and a custom page in every BASIC program format through both hosts. CP437 remains the compatibility default.
+
 ## Prerequisites and development
 
 Use X# 3.1, the .NET 10 SDK and the Core dialect. The desktop application and presentation tests require Windows and the .NET 10 Desktop Runtime. Build and test with the installed X# imports.
@@ -18,7 +20,7 @@ dotnet build XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 -p:UseSh
 dotnet test XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 --no-build --no-restore
 ```
 
-Run the end-to-end [compatibility acceptance script](tests/Verify-Compatibility.ps1) to build and test in both configurations, generate FF and FE program files from the ASCII fixtures, reconcile headings against the local reference when present, and verify exact printer, data-file and redirected CP437 bytes through both executables.
+Run the end-to-end [compatibility acceptance script](tests/Verify-Compatibility.ps1) to build and test in both configurations, generate FF and FE program files from the ASCII fixtures, reconcile headings against the local reference when present, and verify exact printer, data-file and redirected code-page bytes through both executables.
 
 ```powershell
 powershell -NoProfile -File .\tests\Verify-Compatibility.ps1
@@ -54,7 +56,7 @@ Both hosts accept `--codepage <id-or-name>` (also `--codepage=<id-or-name>`). Th
 | 851 | IBM DOS Greek 1 |
 | 869 | DOS Greek 2 |
 | 1253 | Windows Greek |
-| 28597 (`ELOT-928`) | ISO-8859-7 |
+| 28597 (`ELOT-928`) | Legacy ISO-8859-7 mapping supplied by .NET |
 | 10006 | Macintosh Greek |
 
 Use the shared catalog to discover all supported identifiers, encoding names and aliases. The CLI writes the list to stdout, and the desktop displays a scrollable native dialog.
@@ -66,7 +68,7 @@ Use the shared catalog to discover all supported identifiers, encoding names and
 .\src\XsBasic.Desktop\bin\Debug\net10.0-windows\XsBasic.Desktop.exe --codepage 869
 ```
 
-For a custom single-byte encoding, use `--codepage-file mapping.ucp`. The mapping is a text file with entries such as `80:0391` and `81:03B1` (a two-digit hexadecimal byte and a four-digit BMP Unicode value). Blank lines and `#` comments are accepted. ASCII bytes are implicit and standard IBM control glyph entries are accepted. Unmapped high bytes and duplicate Unicode mappings preserve their original byte identities when stored in strings and files.
+For a custom single-byte encoding, use `--codepage-file mapping.ucp`. The mapping is a text file with entries such as `80:0391` and `81:03B1` (a two-digit hexadecimal byte and a four-digit, non-surrogate BMP Unicode value). Blank lines and `#` comments are accepted. ASCII bytes are implicit and standard IBM control glyph entries are accepted. U+E080 through U+E0FF are reserved for preserving the identities of unmapped and noncanonical duplicate bytes in strings and files.
 
 The selected page applies to BAS program literals, `LIST`, strings, data files, virtual printers, communications, DOS filenames and redirected CLI input/output. Unicode keyboard input maps to the page's guest bytes. Native text and graphics use localized IBM-style bitmap glyphs with a Unicode raster fallback. The page remains fixed for the session, and all BAS formats retain their historical byte layout. Choose the code page that matches the original program or data file. Multibyte encodings and bidirectional shaping require a separate extension.
 
@@ -101,7 +103,7 @@ Use `--max-files 3` or `/F:3` to configure the number of BASIC file slots and `-
 
 Startup accepts existing native program paths and resolves DOS paths using the configured drive mounts. The `.BAS` extension is optional. DEF USR declarations are validated, and CALL, CALLS and USR report Advanced Feature (error 73) for valid invocation syntax.
 
-Both hosts accept `--mount A=C:\data` (repeat for additional drives) and `--drive A` to select the initial DOS drive. Native Windows drives are available by default. BASIC paths use the session's drive mapping and DOS filename lookup. `OPEN`, `CLOSE` and `RESET` manage numbered files with historical access and sharing modes. Sequential and append files support `PRINT#`, `WRITE#`, `INPUT#`, `LINE INPUT#`, `INPUT$`, `WIDTH #`, `EOF`, `LOC` and `LOF`, including CP437 bytes and DOS end markers. Screen, keyboard, printer, raw console and null devices are available as numbered files.
+Both hosts accept `--mount A=C:\data` (repeat for additional drives) and `--drive A` to select the initial DOS drive. Native Windows drives are available by default. BASIC paths use the session's drive mapping and DOS filename lookup. `OPEN`, `CLOSE` and `RESET` manage numbered files with historical access and sharing modes. Sequential and append files support `PRINT#`, `WRITE#`, `INPUT#`, `LINE INPUT#`, `INPUT$`, `WIDTH #`, `EOF`, `LOC` and `LOF`, including bytes in the selected code page and DOS end markers. Screen, keyboard, printer, raw console and null devices are available as numbered files.
 
 Random-access files support `FIELD`, `GET`, `PUT`, `LOCK` and `UNLOCK`. FIELD variables map the guest record buffer directly and use ordinary `LSET`, `RSET` and `MID$` assignments. Record bytes and file-number pointers are visible through `PEEK`, `POKE` and `VARPTR(#n)`.
 

@@ -2683,13 +2683,14 @@
             "XsBasic.Tests.GraphicsDrawingTests.DrawPaintAndMalformedMacrosHaveDefinedBehavior",
             "XsBasic.Tests.GraphicsDrawingTests.DrawWordLiteralsUseSignedMovementAndLowColorByte",
             "XsBasic.Tests.GraphicsDrawingTests.DrawWordOverflowAndOtherMacroArgumentRangesReportErrors",
-            "XsBasic.Desktop.Tests.PresentationTests.ConditionalLoopsAndMacroCorrectionsRenderInEveryFormat"
+            "XsBasic.Desktop.Tests.PresentationTests.ConditionalLoopsAndMacroCorrectionsRenderInEveryFormat",
+            "XsBasic.Desktop.Tests.PresentationTests.DosEventAndDrawWordCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #DRAW",
             "ADVGRP DRWTAB/DMOVE/DOSCAL; MACLNG FETCHR/FETCHZ/VALSC3/SCNVAR",
             "MACLNG VALSC2/VALSC3 word accumulation and negation; ADVGRP directional negation/DCOLR low byte",
-            "Phase12Corrections.bas verifies macro pixel output across CGA/EGA and all BAS formats"
+            "Phase12Corrections.bas and Phase13Corrections.bas verify macro pixel output across CGA/EGA and all BAS formats"
           ]
         },
         {
@@ -2948,7 +2949,8 @@
             "XsBasic.Tests.DosServiceTests.DrivesDirectoriesWildcardsAndNamesUseSessionPaths",
             "XsBasic.Tests.ReferenceFileFormTests.FileErrorFormsAndBareDirectoryListingPreserveOtherHandles",
             "XsBasic.Tests.DosServiceTests.Cp437DiskNamesPreserveExtendedBytesAndHostAliases",
-            "XsBasic.Tests.DosServiceTests.DosWildcardsMatchSpacePaddedFieldsAndExpandStars"
+            "XsBasic.Tests.DosServiceTests.DosWildcardsMatchSpacePaddedFieldsAndExpandStars",
+            "XsBasic.Desktop.Tests.PresentationTests.DosEventAndDrawWordCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #FILES",
@@ -3453,7 +3455,8 @@
             "XsBasic.Tests.DosServiceTests.Cp437DiskNamesPreserveExtendedBytesAndHostAliases",
             "XsBasic.Tests.DosServiceTests.DosWildcardsMatchSpacePaddedFieldsAndExpandStars",
             "XsBasic.Tests.DosServiceTests.DosMutationPrecedesTrailingSyntaxAndChecksTheOldNameFirst",
-            "XsBasic.Tests.DosServiceTests.WildcardKillChecksEveryOpenMatchBeforeDeleting"
+            "XsBasic.Tests.DosServiceTests.WildcardKillChecksEveryOpenMatchBeforeDeleting",
+            "XsBasic.Desktop.Tests.PresentationTests.DosEventAndDrawWordCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #KILL",
@@ -4099,7 +4102,8 @@
           "tests": [
             "XsBasic.Tests.DosServiceTests.DrivesDirectoriesWildcardsAndNamesUseSessionPaths",
             "XsBasic.Tests.DosServiceTests.Cp437DiskNamesPreserveExtendedBytesAndHostAliases",
-            "XsBasic.Tests.DosServiceTests.DosMutationPrecedesTrailingSyntaxAndChecksTheOldNameFirst"
+            "XsBasic.Tests.DosServiceTests.DosMutationPrecedesTrailingSyntaxAndChecksTheOldNameFirst",
+            "XsBasic.Desktop.Tests.PresentationTests.DosEventAndDrawWordCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #NAME",
@@ -4271,7 +4275,8 @@
             "XsBasic.Tests.EventTests.GuestBiosKeysPassTrapsOnceBeforeMacroExpansion",
             "XsBasic.Desktop.Tests.PresentationTests.DeviceTransferAndBiosShadowFixtureRendersInEveryFormat",
             "XsBasic.Tests.EventTests.BloadCompletesTheGuestKeyboardBlockBeforeTrappingKeys",
-            "XsBasic.Tests.EventTests.SimultaneousKeyTimerAndPlayRequestsDispatchInOrderAndRearm"
+            "XsBasic.Tests.EventTests.SimultaneousKeyTimerAndPlayRequestsDispatchInOrderAndRearm",
+            "XsBasic.Desktop.Tests.PresentationTests.DosEventAndDrawWordCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #ON-event",
@@ -4325,7 +4330,8 @@
             "XsBasic.Tests.ReferenceDeviceFormTests.StoppedKeyAndSecondComEventsAreDeliveredWhenReenabled",
             "XsBasic.Tests.ReferenceDeviceFormTests.StoppedPlayAndPhysicalEventLatchesQueueUntilOn",
             "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized",
-            "XsBasic.Tests.EventTests.SimultaneousKeyTimerAndPlayRequestsDispatchInOrderAndRearm"
+            "XsBasic.Tests.EventTests.SimultaneousKeyTimerAndPlayRequestsDispatchInOrderAndRearm",
+            "XsBasic.Desktop.Tests.PresentationTests.DosEventAndDrawWordCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #ON-event",
@@ -4343,7 +4349,8 @@
             "XsBasic.Tests.ReferenceDeviceFormTests.StoppedKeyAndSecondComEventsAreDeliveredWhenReenabled",
             "XsBasic.Tests.ReferenceDeviceFormTests.StoppedPlayAndPhysicalEventLatchesQueueUntilOn",
             "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized",
-            "XsBasic.Tests.EventTests.SimultaneousKeyTimerAndPlayRequestsDispatchInOrderAndRearm"
+            "XsBasic.Tests.EventTests.SimultaneousKeyTimerAndPlayRequestsDispatchInOrderAndRearm",
+            "XsBasic.Desktop.Tests.PresentationTests.DosEventAndDrawWordCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #ON-event",
@@ -4418,7 +4425,8 @@
             "XsBasic.Tests.FileOpenTests.MountedPathsAndInternalProgramFileOperationsShareTheResolver",
             "XsBasic.Tests.ReferenceFileFormTests.RandomEofTracksBackedUpBytesLogicalEndAndSuccessfulPut",
             "XsBasic.Tests.SerialTests.SerialParametersAndBufferOptionsFollowTheReferenceDefaults",
-            "XsBasic.Tests.DosServiceTests.Cp437DiskNamesPreserveExtendedBytesAndHostAliases"
+            "XsBasic.Tests.DosServiceTests.Cp437DiskNamesPreserveExtendedBytesAndHostAliases",
+            "XsBasic.Desktop.Tests.PresentationTests.DosEventAndDrawWordCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #OPEN",
@@ -5273,7 +5281,8 @@
             "XsBasic.Tests.ErrorHandlingTests.TrapErrorAndResumeNextStatement",
             "XsBasic.Tests.ErrorHandlingTests.ResumeRetriesFailedStatement",
             "XsBasic.Tests.ErrorHandlingTests.StoppedHandlerAllowsDirectInspectionAndRelocatedResume",
-            "XsBasic.Tests.EventTests.SimultaneousKeyTimerAndPlayRequestsDispatchInOrderAndRearm"
+            "XsBasic.Tests.EventTests.SimultaneousKeyTimerAndPlayRequestsDispatchInOrderAndRearm",
+            "XsBasic.Desktop.Tests.PresentationTests.DosEventAndDrawWordCorrectionsRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #RESUME",

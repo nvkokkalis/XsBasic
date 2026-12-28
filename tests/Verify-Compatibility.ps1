@@ -210,7 +210,7 @@ try {
         $cli = Join-Path $repoRoot "src\XsBasic.Cli\bin\$config\net10.0\XsBasic.Cli.exe"
         $desktop = Join-Path $repoRoot "src\XsBasic.Desktop\bin\$config\net10.0-windows\XsBasic.Desktop.exe"
         $encodings = @{}
-        foreach ($fixture in @('Phase5Language', 'Phase6Files', 'Phase6Next', 'Phase7Devices', 'Phase8Profiles', 'Phase9Corrections', 'Phase10Corrections', 'Phase11Corrections', 'Phase12Corrections')) {
+        foreach ($fixture in @('Phase5Language', 'Phase6Files', 'Phase6Next', 'Phase7Devices', 'Phase8Profiles', 'Phase9Corrections', 'Phase10Corrections', 'Phase11Corrections', 'Phase12Corrections', 'Phase13Corrections')) {
             $encodings[$fixture] = Convert-FixtureFormats $cli (Join-Path $fixtureRoot "$fixture.bas") (Join-Path $configRoot $fixture)
         }
 
@@ -269,6 +269,22 @@ try {
                     $languageCase = Join-Path $configRoot "$casePrefix-phase12-$profileName"
                     Invoke-Fixture $executable $encodings.Phase12Corrections[$format] $languageCase @('--video', $profileName) "PHASE12 OK`r`n"
                     $processRuns++
+
+                    $dosCase = Join-Path $configRoot "$casePrefix-phase13-$profileName"
+                    $dosEncoding = [Text.Encoding]::GetEncoding(437)
+                    $renamedName = $dosEncoding.GetString([byte[]](153)) + '.DAT'
+                    $extendedName = $dosEncoding.GetString([byte[]](255)) + 'X.DAT'
+                    $dosListing = if ($hostName -eq 'CLI') { $dosEncoding.GetString([byte[]](153)).PadRight(8) + '.DAT' } else { '' }
+                    Invoke-Fixture $executable $encodings.Phase13Corrections[$format] $dosCase @('--mount', "A=$dosCase", '--drive', 'A', '--video', $profileName) "PHASE13 OK`r`n" -ExpectedOutputContains $dosListing
+                    $dosFolder = Join-Path $dosCase 'P13WORK'
+                    Assert-FileBytes (Join-Path $dosFolder $renamedName) ([byte[]](69, 26))
+                    Assert-FileBytes (Join-Path $dosFolder $extendedName) ([byte[]](70, 70, 26))
+                    Assert-FileBytes (Join-Path $dosFolder 'A1.TMP') ([byte[]](65, 26))
+                    Assert-FileBytes (Join-Path $dosFolder 'Z1.TMP') ([byte[]](90, 26))
+                    if ([IO.Directory]::GetFileSystemEntries($dosFolder).Count -ne 4) {
+                        throw "Unexpected Phase 13 directory entries in $dosFolder."
+                    }
+                    $processRuns++
                 }
 
                 foreach ($profileName in @('mda', 'cga', 'ega', 'ega-mono')) {
@@ -283,7 +299,7 @@ try {
                         $processRuns++
                     }
                 }
-                Write-Host "$config $hostName $format passed language, file, device, Phase 10/11/12 and eight profile runs."
+                Write-Host "$config $hostName $format passed language, file, device, Phase 10/11/12/13 and eight profile runs."
             }
         }
 

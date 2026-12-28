@@ -64,6 +64,64 @@ PUBLIC CLASS PresentationTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD DosEventAndDrawWordCorrectionsRenderInEveryFormat() AS VOID
+        RunOnSta({ =>
+            VAR program := BasicProgramCodec.Load(Path.Combine(AppContext.BaseDirectory,"Fixtures","Phase13Corrections.bas"))
+            USING VAR display := BasicDisplayControl{}
+            FOREACH profile AS BasicVideoProfile IN <BasicVideoProfile>{BasicVideoProfile.Ega,BasicVideoProfile.Cga}
+                FOREACH format AS BasicProgramFormat IN <BasicProgramFormat>{BasicProgramFormat.Ascii,BasicProgramFormat.Tokenized,BasicProgramFormat.@@Protected}
+                    VAR folder := Directory.CreateTempSubdirectory("xsbasic-phase13-"):FullName
+                    VAR filename := Path.Combine(folder,"MAIN.BAS")
+                    TRY
+                        BasicProgramCodec.Save(program,filename,format)
+                        USING VAR spool := MemoryStream{}
+                        VAR publisher := BasicDisplayPublisher{}
+                        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null,publisher,profile}
+                        VAR driveMap := Dictionary<CHAR,STRING>{}
+                        driveMap:Add('A',folder)
+                        VAR fixtureDevices := BasicPeripheralOptions{DeviceFixtureClock{}}
+                        VAR options := BasicSessionOptions{3,128,driveMap,'A',NULL,fixtureDevices}
+                        USING VAR session := BasicSession{terminal,BasicPrinters{spool},FALSE,options}
+                        USING VAR cancellation := CancellationTokenSource{TimeSpan.FromSeconds(5)}
+                        Assert.True(session:RunFile(filename,cancellation:Token),BasicText.Decode(spool:ToArray()))
+                        Assert.True(session:ExitRequested)
+                        Assert.Equal(BasicText.Encode(e"PHASE13 OK\r\n"),spool:ToArray())
+                        VAR dataFolder := Path.Combine(folder,"P13WORK")
+                        VAR renamedName := BasicText.Decode(<BYTE>{153})+".DAT"
+                        VAR extendedName := BasicText.Decode(<BYTE>{255})+"X.DAT"
+                        Assert.Equal(<BYTE>{69,26},File.ReadAllBytes(Path.Combine(dataFolder,renamedName)))
+                        Assert.Equal(<BYTE>{70,70,26},File.ReadAllBytes(Path.Combine(dataFolder,extendedName)))
+                        Assert.Equal(<BYTE>{65,26},File.ReadAllBytes(Path.Combine(dataFolder,"A1.TMP")))
+                        Assert.Equal(<BYTE>{90,26},File.ReadAllBytes(Path.Combine(dataFolder,"Z1.TMP")))
+                        Assert.Equal(4,Directory.GetFileSystemEntries(dataFolder):Length)
+
+                        VAR frame := Assert.IsType<BasicIndexedSnapshot>(publisher:Latest)
+                        Assert.Equal(1,frame:Mode:ScreenMode)
+                        Assert.Equal((BYTE)2,frame:Pixels[80*320+90])
+                        Assert.Equal((BYTE)2,frame:Pixels[90*320+90])
+                        Assert.Equal((BYTE)1,frame:Pixels[110*320+130])
+                        Assert.Equal((BYTE)1,frame:Pixels[120*320+130])
+                        Assert.Equal((BYTE)0,frame:Pixels[150*320+200])
+                        display:Size := Size{660,500}
+                        display:PresentFrame(frame,TRUE,FALSE)
+                        USING VAR raster := DrawDisplay(display)
+                        Assert.Equal(frame:Palette[2],raster:GetPixel(191,227):ToArgb())
+                        Assert.Equal(frame:Palette[1],raster:GetPixel(271,299):ToArgb())
+                        Assert.Equal(frame:Palette[0],raster:GetPixel(411,371):ToArgb())
+                        display:Size := Size{400,240}
+                        USING VAR resizedRaster := DrawDisplay(display)
+                        Assert.Equal(frame:Palette[2],resizedRaster:GetPixel(132,109):ToArgb())
+                        Assert.Equal(frame:Palette[1],resizedRaster:GetPixel(171,144):ToArgb())
+                        Assert.Equal(frame:Palette[0],resizedRaster:GetPixel(238,178):ToArgb())
+                    FINALLY
+                        Directory.Delete(folder,TRUE)
+                    END TRY
+                NEXT
+            NEXT
+        })
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD ConditionalLoopsAndMacroCorrectionsRenderInEveryFormat() AS VOID
         RunOnSta({ =>
             VAR program := BasicProgramCodec.Load(Path.Combine(AppContext.BaseDirectory,"Fixtures","Phase12Corrections.bas"))

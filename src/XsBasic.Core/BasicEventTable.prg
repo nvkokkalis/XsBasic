@@ -18,15 +18,15 @@ INTERNAL SEALED CLASS BasicEventSlot
 END CLASS
 
 // BIMISC INITRP/GOTRP and GWSTS EVTRP use ON, STOP and REQUEST bits.
-// Preserve the original table's PEN, KEY, COM and STRIG priority order;
-// the later PLAY and TIMER classes follow the original entries.
+// Preserve the original table's PEN, KEY, COM and STRIG priority order.
+// The later ON ERROR reference specifies KEY, TIMER, PLAY after RESUME.
 INTERNAL SEALED CLASS BasicEventTable
     INTERNAL CONST PenSlot := 0 AS INT
     INTERNAL CONST FirstKey := 1 AS INT
     INTERNAL CONST FirstCom := 21 AS INT
     INTERNAL CONST FirstTrigger := 23 AS INT
-    INTERNAL CONST PlaySlot := 27 AS INT
-    INTERNAL CONST TimerSlot := 28 AS INT
+    INTERNAL CONST TimerSlot := 27 AS INT
+    INTERNAL CONST PlaySlot := 28 AS INT
     PRIVATE INITONLY _slots := BasicEventSlot[]{29} AS BasicEventSlot[]
     PRIVATE INITONLY _keyScans := BYTE[]{6} AS BYTE[]
     PRIVATE INITONLY _keyModifiers := BYTE[]{6} AS BYTE[]

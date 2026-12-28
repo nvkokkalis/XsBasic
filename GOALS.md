@@ -37,7 +37,7 @@ Phase 11 corrected early binary MERGE rejection, ASCII program EOF and encoding 
 
 Phase 12 corrects conditional GOTO loop matching, DRAW and PLAY macro arguments, physical-console pause and printer controls, and Alt+numpad CP437 entry in both Windows hosts. The integrated [Phase12Corrections.bas](tests/Fixtures/Phase12Corrections.bas) fixture checks nested and skipped loops, macro movement and pixels, MML error recovery and a BIOS-injected CP437 keyboard byte. Both hosts pass all three BAS formats under CGA and EGA with exact printer output.
 
-Phase 13 is in progress. The DOS filename increment supports extended CP437 bytes, shared 8.3 field normalization, padded wildcard matching and guest file-header names. KILL and NAME follow the original operation and terminator order, and wildcard deletion checks every match for open handles. All 782 Debug tests pass (758 Core and 24 desktop) with zero build warnings/errors. Event priority, DRAW word literals and integrated acceptance are tracked in [PLANS.md](PLANS.md).
+Phase 13 is in progress. The DOS filename increment supports extended CP437 bytes, shared 8.3 field normalization, padded wildcard matching and guest file-header names. KILL and NAME follow the original operation and terminator order, and wildcard deletion checks every match for open handles. Simultaneous KEY, TIMER and PLAY events dispatch in the later reference order after RESUME. All 784 Debug tests pass (760 Core and 24 desktop) with zero build warnings/errors. DRAW word literals and integrated acceptance are tracked in [PLANS.md](PLANS.md).
 
 ### Milestone status
 

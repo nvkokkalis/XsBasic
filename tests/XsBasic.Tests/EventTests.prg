@@ -187,27 +187,69 @@ PUBLIC CLASS EventTests
         Submit(session,"IF N%<>1 THEN ERROR 5")
     END METHOD
 
+    [Theory];
+    [InlineData(FALSE)];
+    [InlineData(TRUE)];
+    PUBLIC METHOD SimultaneousKeyTimerAndPlayRequestsDispatchInOrderAndRearm(errorHandler AS LOGIC) AS VOID
+        // The later ON ERROR reference specifies KEY, TIMER, PLAY after
+        // RESUME. The same priority table handles ordinary checkpoints.
+        VAR clockSource := PeripheralTestClock{}
+        USING VAR keyboard := BasicKeyboardQueue{}
+        USING VAR session := SessionWith(clockSource,keyboard,BasicPeripheralInput{})
+        IF errorHandler
+            Submit(session,"10 ON ERROR GOTO 500")
+            Submit(session,"20 ERROR 5")
+            Submit(session,"500 STOP")
+            Submit(session,e"510 IF O$<>\"\" THEN ERROR 5")
+            Submit(session,"520 RESUME NEXT")
+        ELSE
+            Submit(session,"20 STOP")
+        ENDIF
+        Submit(session,e"30 ON ERROR GOTO 0:IF O$<>\"KTM\" THEN ERROR 5")
+        Submit(session,e"40 PLAY \"MBMLT120O2L4C P4\":STOP")
+        Submit(session,e"50 IF O$<>\"KTMKTM\" THEN ERROR 5")
+        Submit(session,"60 KEY(1) OFF:TIMER OFF:PLAY OFF:END")
+        Submit(session,e"100 O$=O$+\"K\":RETURN")
+        Submit(session,e"200 O$=O$+\"T\":RETURN")
+        Submit(session,e"300 O$=O$+\"M\":RETURN")
+        Submit(session,"ON KEY(1) GOSUB 100:KEY(1) ON")
+        Submit(session,"ON TIMER(1) GOSUB 200:TIMER ON")
+        Submit(session,e"ON PLAY(1) GOSUB 300:PLAY ON:PLAY \"MBMLT120O2L4C P4\"")
+        Submit(session,IIF(errorHandler,"GOTO 10","GOTO 20"))
+        clockSource:Advance(1000)
+        keyboard:Post(BasicKeyStroke{0,59,0,59})
+        Submit(session,"CONT")
+        clockSource:Advance(1000)
+        keyboard:Post(BasicKeyStroke{0,59,0,59})
+        Submit(session,"CONT")
+        Submit(session,e"IF O$<>\"KTMKTM\" THEN ERROR 5")
+    END METHOD
+
     [Fact];
     PUBLIC METHOD PenSerialJoystickAndPlayEventsFollowTheSharedPriorityTable() AS VOID
         VAR clockSource := PeripheralTestClock{}
         VAR deviceInput := BasicPeripheralInput{}
         USING VAR keyboard := BasicKeyboardQueue{}
         USING VAR session := SessionWith(clockSource,keyboard,deviceInput,TRUE)
-        Submit(session,e"10 IF O$<>\"PCJM\" OR PEN(0)<>0 OR STRIG(0)<>0 THEN ERROR 5")
+        Submit(session,e"10 IF O$<>\"PKCJTM\" OR PEN(0)<>0 OR STRIG(0)<>0 THEN ERROR 5")
         Submit(session,"20 CLOSE:END")
         Submit(session,e"100 O$=O$+\"P\":PEN OFF:RETURN")
         Submit(session,e"200 O$=O$+INPUT$(1,1):RETURN")
         Submit(session,e"300 O$=O$+\"J\":RETURN")
         Submit(session,e"400 O$=O$+\"M\":RETURN")
+        Submit(session,e"500 O$=O$+\"K\":RETURN")
+        Submit(session,e"600 O$=O$+\"T\":RETURN")
         Submit(session,e"ON PEN GOSUB 100:PEN ON:OPEN \"COM1:9600,N,8,1,BIN\" AS 1")
         Submit(session,"ON COM(1) GOSUB 200:COM(1) ON:ON STRIG(0) GOSUB 300:STRIG(0) ON")
-        Submit(session,e"ON PLAY(1) GOSUB 400:PLAY ON:PLAY \"MBMLT120O2L4CD\"")
+        Submit(session,"ON KEY(1) GOSUB 500:KEY(1) ON:ON TIMER(1) GOSUB 600:TIMER ON")
+        Submit(session,e"ON PLAY(1) GOSUB 400:PLAY ON:PLAY \"MBMLT120O2L4C P4\"")
         Submit(session,e"PRINT #1,\"C\";")
         deviceInput:PostPen(20,30,3,4,TRUE)
         deviceInput:PostJoystick(0,128,128,TRUE,FALSE)
-        clockSource:Advance(500)
+        keyboard:Post(BasicKeyStroke{0,59,0,59})
+        clockSource:Advance(1000)
         Submit(session,"GOTO 10")
-        Submit(session,e"IF O$<>\"PCJM\" THEN ERROR 5")
+        Submit(session,e"IF O$<>\"PKCJTM\" THEN ERROR 5")
     END METHOD
 
     [Fact];

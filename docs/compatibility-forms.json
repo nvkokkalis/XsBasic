@@ -4263,11 +4263,12 @@
             "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized",
             "XsBasic.Tests.EventTests.GuestBiosKeysPassTrapsOnceBeforeMacroExpansion",
             "XsBasic.Desktop.Tests.PresentationTests.DeviceTransferAndBiosShadowFixtureRendersInEveryFormat",
-            "XsBasic.Tests.EventTests.BloadCompletesTheGuestKeyboardBlockBeforeTrappingKeys"
+            "XsBasic.Tests.EventTests.BloadCompletesTheGuestKeyboardBlockBeforeTrappingKeys",
+            "XsBasic.Tests.EventTests.SimultaneousKeyTimerAndPlayRequestsDispatchInOrderAndRearm"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #ON-event",
-            "GWSTS ONGOTP/SETGSB/EVTRP and BIMISC INITRP/GOTRP; later PLAY/TIMER classes"
+            "GWSTS ONGOTP/SETGSB/EVTRP and BIMISC INITRP/GOTRP; PC-BASIC ON ERROR KEY/TIMER/PLAY order after RESUME"
           ]
         },
         {
@@ -4316,11 +4317,12 @@
             "XsBasic.Tests.EventTests.PendingEventsWaitUntilTheErrorHandlerResumesAndRespectExplicitOff",
             "XsBasic.Tests.ReferenceDeviceFormTests.StoppedKeyAndSecondComEventsAreDeliveredWhenReenabled",
             "XsBasic.Tests.ReferenceDeviceFormTests.StoppedPlayAndPhysicalEventLatchesQueueUntilOn",
-            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized"
+            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized",
+            "XsBasic.Tests.EventTests.SimultaneousKeyTimerAndPlayRequestsDispatchInOrderAndRearm"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #ON-event",
-            "GWSTS ONGOTP/SETGSB/EVTRP and BIMISC INITRP/GOTRP; later PLAY/TIMER classes"
+            "GWSTS ONGOTP/SETGSB/EVTRP and BIMISC INITRP/GOTRP; PC-BASIC ON ERROR KEY/TIMER/PLAY order after RESUME"
           ]
         },
         {
@@ -4333,15 +4335,16 @@
             "XsBasic.Tests.EventTests.PendingEventsWaitUntilTheErrorHandlerResumesAndRespectExplicitOff",
             "XsBasic.Tests.ReferenceDeviceFormTests.StoppedKeyAndSecondComEventsAreDeliveredWhenReenabled",
             "XsBasic.Tests.ReferenceDeviceFormTests.StoppedPlayAndPhysicalEventLatchesQueueUntilOn",
-            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized"
+            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized",
+            "XsBasic.Tests.EventTests.SimultaneousKeyTimerAndPlayRequestsDispatchInOrderAndRearm"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #ON-event",
-            "GWSTS ONGOTP/SETGSB/EVTRP and BIMISC INITRP/GOTRP; later PLAY/TIMER classes"
+            "GWSTS ONGOTP/SETGSB/EVTRP and BIMISC INITRP/GOTRP; PC-BASIC ON ERROR KEY/TIMER/PLAY order after RESUME"
           ]
         }
       ],
-      "note": "PEN, KEY, COM and STRIG priority follows 1983 source. PLAY and TIMER follow as modeled later classes. Authentic simultaneous events and blocked-statement latches need comparison."
+      "note": "PEN, KEY, COM and STRIG priority follows 1983 source. TIMER precedes PLAY using the later ON ERROR KEY/TIMER/PLAY reference order. Authentic simultaneous events across all six classes and blocked-statement latches need comparison."
     },
     {
       "kind": "statement",
@@ -4355,7 +4358,8 @@
           "status": "verified",
           "tests": [
             "XsBasic.Tests.ErrorHandlingTests.TrapErrorAndResumeNextStatement",
-            "XsBasic.Tests.ErrorHandlingTests.HandlerCanDisableTrapAndReRaise"
+            "XsBasic.Tests.ErrorHandlingTests.HandlerCanDisableTrapAndReRaise",
+            "XsBasic.Tests.EventTests.SimultaneousKeyTimerAndPlayRequestsDispatchInOrderAndRearm"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #ON-ERROR",
@@ -5261,11 +5265,12 @@
             "XsBasic.Tests.ReferenceStateFormTests.ConditionalJumpReturnAndResumeAlternatives",
             "XsBasic.Tests.ErrorHandlingTests.TrapErrorAndResumeNextStatement",
             "XsBasic.Tests.ErrorHandlingTests.ResumeRetriesFailedStatement",
-            "XsBasic.Tests.ErrorHandlingTests.StoppedHandlerAllowsDirectInspectionAndRelocatedResume"
+            "XsBasic.Tests.ErrorHandlingTests.StoppedHandlerAllowsDirectInspectionAndRelocatedResume",
+            "XsBasic.Tests.EventTests.SimultaneousKeyTimerAndPlayRequestsDispatchInOrderAndRearm"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #RESUME",
-            "GWMAIN RESUME/ERRLIN/SAVTXT"
+            "GWMAIN RESUME/ERRLIN/SAVTXT; PC-BASIC ON ERROR pending-event order"
           ]
         },
         {

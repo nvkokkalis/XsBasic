@@ -68,6 +68,12 @@ PUBLIC CLASS ReferenceNumericFormTests
     [InlineData(e"SPACE$(0)",e"")];
     [InlineData(e"STR$(-2.5)",e"-2.5")];
     [InlineData(e"+\"AB\"",e"AB")];
+    [InlineData(e"-\"AB\"",e"AB")];
+    [InlineData(e"--\"AB\"",e"AB")];
+    [InlineData(e"ABS(\"AB\")",e"AB")];
+    [InlineData(e"ABS(\"\")",e"")];
+    [InlineData(e"INT(\"AB\")",e"AB")];
+    [InlineData(e"INT(\"\")",e"")];
     PUBLIC METHOD StringFunctionForms(source AS STRING, expected AS STRING) AS VOID
         Assert.Equal(expected,Evaluate(source):StringValue())
     END METHOD
@@ -75,7 +81,6 @@ PUBLIC CLASS ReferenceNumericFormTests
     [Theory];
     [InlineData(e"ABS(1,1/0)",2)];
     [InlineData(e"ABS()",2)];
-    [InlineData(e"ABS(\"A\")",13)];
     [InlineData(e"ASC(\"\")",5)];
     [InlineData(e"ASC(1)",13)];
     [InlineData(e"ATN(\"X\")",13)];
@@ -103,7 +108,6 @@ PUBLIC CLASS ReferenceNumericFormTests
     [InlineData(e"INSTR(1,2,\"A\")",13)];
     [InlineData(e"INSTR(\"A\",\"A\",1)",2)];
     [InlineData(e"INSTR(1,\"A\")",2)];
-    [InlineData(e"INT(\"X\")",13)];
     [InlineData(e"LEFT$(\"A\",-1)",5)];
     [InlineData(e"LEFT$(\"A\",256)",5)];
     [InlineData(e"LEFT$(1,2)",13)];
@@ -153,6 +157,9 @@ PUBLIC CLASS ReferenceNumericFormTests
     [InlineData(e"2+3*4",14.0)];
     [InlineData(e"(2+3)*4",20.0)];
     [InlineData(e"2^3^2",64.0)];
+    [InlineData(e"2^+3^2",64.0)];
+    [InlineData(e"2^++3^2",64.0)];
+    [InlineData(e"-+2^2",-4.0)];
     [InlineData(e"10-3-2",5.0)];
     [InlineData(e"8/4/2",1.0)];
     [InlineData(e"-2^2",-4.0)];
@@ -191,6 +198,69 @@ PUBLIC CLASS ReferenceNumericFormTests
         Assert.Equal(<BYTE>{0,128},BasicText.Encode(Evaluate("MKI$(&H8000)"):StringValue()))
         Assert.Equal(<BYTE>{0,0,192,129},BasicText.Encode(Evaluate("MKS$(-1.5)"):StringValue()))
         Assert.Equal(<BYTE>{0,0,0,0,0,0,192,129},BasicText.Encode(Evaluate("MKD$(-1.5#)"):StringValue()))
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD StringIdentityOperationsKeepDescriptorsAndTemporaryStorage() AS VOID
+        // GWEVAL EVAL/DOMIN and MATH1 VABS, with the later INT reference.
+        VAR vars := BasicVariables{}
+        vars:SetValue("A$",BasicValue{String{'A',32}})
+        VAR original := vars:GetValue("A$")
+        VAR available := vars:FreeMemory(FALSE)
+        FOREACH source AS STRING IN <STRING>{"ABS(A$)","INT(A$)","-A$","+A$"}
+            VAR parser := BasicParser{BasicLexer.Tokenize(source),vars,0}
+            VAR result := parser:Expression(1)
+            Assert.Equal(original:Text,result:Text)
+            Assert.Equal(original:StringDescriptorAddress,result:StringDescriptorAddress)
+            Assert.Equal(available,vars:FreeMemory(FALSE))
+        NEXT
+        VAR temporaryParser := BasicParser{BasicLexer.Tokenize("ABS(INT(-STRING$(16,66)))"),vars,0}
+        VAR temporary := temporaryParser:Expression(1)
+        Assert.Equal(String{'B',16},temporary:Text)
+        Assert.Equal(available-16,vars:FreeMemory(FALSE))
+        vars:ReleaseTemporary(temporary)
+        Assert.Equal(available,vars:FreeMemory(FALSE))
+    END METHOD
+
+    [Theory];
+    [InlineData("32768 AND",6)];
+    [InlineData("32768 OR",6)];
+    [InlineData("32768 XOR",6)];
+    [InlineData("32768 EQV",6)];
+    [InlineData("32768 IMP",6)];
+    [InlineData("32768 MOD",6)];
+    [InlineData("32768 \",6)];
+    [InlineData(e"\"X\" -",13)];
+    [InlineData(e"\"X\" *",13)];
+    [InlineData(e"\"X\" /",13)];
+    [InlineData(e"\"X\" ^",13)];
+    PUBLIC METHOD InvalidLeftOperandPrecedesRightEvaluation(source AS STRING, errorCode AS INT) AS VOID
+        // GWEVAL ANDORD, NUMREL and EXPSTK check the left operand before LPOPER.
+        USING VAR output := StringWriter{}
+        USING VAR session := BasicSession{output}
+        VAR cancel := CancellationToken.None
+        FOREACH line AS STRING IN <STRING>{"10 ON ERROR GOTO 900","20 Z=RND(-1)",;
+            "30 WRITE "+source+" RND(1)","40 WRITE RND(0)=Z:END","900 WRITE ERR,ERL:RESUME NEXT"}
+            Assert.True(session:SubmitLine(line,cancel),line)
+        NEXT
+        Assert.True(session:SubmitLine("RUN",cancel))
+        VAR expected := errorCode:ToString()+",30"+Environment.NewLine+"-1"+Environment.NewLine
+        Assert.Equal(expected,output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD IntegerCoercionAndStringOperatorErrorsHaveOriginalOrder() AS VOID
+        USING VAR output := StringWriter{}
+        USING VAR session := BasicSession{output}
+        VAR cancel := CancellationToken.None
+        FOREACH line AS STRING IN <STRING>{"10 ON ERROR GOTO 900","20 WRITE 32768 AND (1/0)",;
+            e"30 WRITE \"X\"*(1/0)",e"40 WRITE \"X\"+(1/0)",e"50 WRITE \"X\"=(1/0)",;
+            "60 WRITE 0 AND (1/0)","70 END","900 WRITE ERR,ERL:RESUME NEXT"}
+            Assert.True(session:SubmitLine(line,cancel),line)
+        NEXT
+        Assert.True(session:SubmitLine("RUN",cancel))
+        VAR nl := Environment.NewLine
+        Assert.Equal(String.Concat("6,20",nl,"13,30",nl,"11,40",nl,"11,50",nl,"11,60",nl),output:ToString())
     END METHOD
 
     [Fact];

@@ -30,7 +30,7 @@ INTERNAL STATIC CLASS BasicMath
         RETURN coefficients
     END METHOD
 
-    PRIVATE STATIC METHOD SelectedPrecision(context AS BasicNumericContext?) AS INT
+    INTERNAL STATIC METHOD SelectedPrecision(context AS BasicNumericContext?) AS INT
         RETURN IIF(context != NULL .AND. context:DoubleMath,56,24)
     END METHOD
 

@@ -7,7 +7,7 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 | Component | Responsibility |
 |---|---|
 | BasicLexer | Scan CP437 source bytes, keywords, identifiers, literals, line references, operators and comments |
-| BasicParser | Parse expressions and statement syntax using GW-BASIC precedence |
+| BasicParser / BasicArithmetic / BasicFunctions | Parse expressions using GW-BASIC precedence, prepare left operands before right-operand evaluation, perform typed operators and functions and preserve identity string descriptors |
 | BasicProgram | Maintain sorted numbered lines and last-line references |
 | BasicKeywords | Map standard reserved words and operators to byte tokens |
 | BasicProgramTokens | Encode stored lines and derive canonical source and exact-value execution tokens |

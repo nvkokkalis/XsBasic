@@ -166,6 +166,10 @@ PUBLIC CLASS BasicParser
     END METHOD
 
     PRIVATE METHOD EvaluateExpression(minimum AS INT) AS BasicValue
+        // EVAL ignores each unary plus without starting a nested expression.
+        DO WHILE Match("+")
+            NOP
+        ENDDO
         // GWEVAL EVAL tests CHRGTR's end-of-statement flag before
         // attempting to recognize an operand.
         IF AtStatementEnd()
@@ -179,7 +183,7 @@ PUBLIC CLASS BasicParser
         IF s == "("
             left := Expression(1)
             Require(")")
-        ELSEIF s == "+" .OR. s == "-"
+        ELSEIF s == "-"
             left := BasicArithmetic.Unary(s,Expression(12))
         ELSEIF s == "NOT"
             left := BasicArithmetic.Unary(s,Expression(6))
@@ -368,8 +372,9 @@ PUBLIC CLASS BasicParser
         ENDIF
         DO WHILE Precedence(Peek()) >= minimum
             VAR op := Take():ToUpperInvariant()
+            VAR prepared := BasicArithmetic.PrepareLeftOperand(left,op,_runtime:Numeric)
             VAR right := Expression(Precedence(op)+1)
-            VAR result := BasicArithmetic.Binary(left,op,right,_runtime:Numeric)
+            VAR result := BasicArithmetic.Binary(prepared,op,right,_runtime:Numeric)
             left := vars:FinishResult(result,<BasicValue>{left,right})
         ENDDO
         RETURN left

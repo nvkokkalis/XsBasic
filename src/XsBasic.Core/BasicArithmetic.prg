@@ -56,8 +56,8 @@ PUBLIC STATIC CLASS BasicArithmetic
     END METHOD
 
     PUBLIC STATIC METHOD Unary(op AS STRING, value AS BasicValue) AS BasicValue
-        // EVAL skips the unary plus token, including on string operands.
-        IF op == "+"
+        // EVAL skips unary plus and VNEG leaves string values unchanged.
+        IF op == "+" .OR. (op == "-" .AND. value:Kind == '$')
             RETURN value
         ENDIF
         VAR n := value:Numeric()
@@ -68,6 +68,28 @@ PUBLIC STATIC CLASS BasicArithmetic
             RETURN BasicValue{value:Floating:Negate()}
         ENDIF
         RETURN NumberValue(-n,IIF(n == -32768,'!','%'))
+    END METHOD
+
+    INTERNAL STATIC METHOD PrepareLeftOperand(value AS BasicValue, op AS STRING, context AS BasicNumericContext) AS BasicValue
+        // GWEVAL ANDORD/EXPSTK/NUMREL save the converted left operand
+        // before LPOPER evaluates the right operand.
+        SWITCH op
+        CASE "\"
+        CASE "MOD"
+        CASE "AND"
+        CASE "OR"
+        CASE "XOR"
+        CASE "EQV"
+        CASE "IMP"
+            RETURN NumberValue(value,'%')
+        CASE "^"
+            RETURN BasicValue{value:AsMbf(BasicMath.SelectedPrecision(context),context)}
+        CASE "-"
+        CASE "*"
+        CASE "/"
+            value:Numeric()
+        END SWITCH
+        RETURN value
     END METHOD
 
     PUBLIC STATIC METHOD Binary(a AS BasicValue, op AS STRING, b AS BasicValue) AS BasicValue

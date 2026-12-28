@@ -24,11 +24,14 @@
           "status": "verified",
           "tests": [
             "XsBasic.Tests.ReferenceNumericFormTests.NumericFunctionTypesAndValues",
-            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors"
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors",
+            "XsBasic.Tests.ReferenceNumericFormTests.StringFunctionForms",
+            "XsBasic.Tests.ReferenceNumericFormTests.StringIdentityOperationsKeepDescriptorsAndTemporaryStorage"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #ABS",
-            "MATH2.ASM FRCINT/INT/QINT and numeric coercion; GWEVAL.ASM ISFUN"
+            "MATH2.ASM FRCINT/INT/QINT and numeric coercion; GWEVAL.ASM ISFUN",
+            "MATH1.ASM VABS; GWEVAL.ASM PARCHK/LABBCK; later ABS string identity"
           ]
         }
       ]
@@ -775,11 +778,14 @@
           "status": "verified",
           "tests": [
             "XsBasic.Tests.ReferenceNumericFormTests.NumericFunctionTypesAndValues",
-            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors"
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors",
+            "XsBasic.Tests.ReferenceNumericFormTests.StringFunctionForms",
+            "XsBasic.Tests.ReferenceNumericFormTests.StringIdentityOperationsKeepDescriptorsAndTemporaryStorage"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #INT",
-            "MATH2.ASM FRCINT/INT/QINT and numeric coercion; GWEVAL.ASM ISFUN"
+            "MATH2.ASM FRCINT/INT/QINT and numeric coercion; GWEVAL.ASM ISFUN",
+            "PC-BASIC 2.0.7 #INT string result; MATH1.ASM VINT"
           ]
         }
       ]
@@ -6330,11 +6336,14 @@
             "XsBasic.Tests.MbfTests.ExactRationalArithmeticUsesAllMantissaBits",
             "XsBasic.Tests.MbfTests.SignedArithmeticMatchesIndependentRationalVectors",
             "XsBasic.Tests.MathCompatibilityTests.SingleTranscendentalsUseTheSourceCoefficientRounding",
-            "XsBasic.Tests.MathCompatibilityTests.OptionalDoubleMathPreservesMathematicalPrecision"
+            "XsBasic.Tests.MathCompatibilityTests.OptionalDoubleMathPreservesMathematicalPrecision",
+            "XsBasic.Tests.ReferenceNumericFormTests.InvalidLeftOperandPrecedesRightEvaluation",
+            "XsBasic.Tests.ReferenceNumericFormTests.IntegerCoercionAndStringOperatorErrorsHaveOriginalOrder"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #operators",
-            "GWEVAL.ASM OPTAB/FRMEVL/DOMIN/NOTER; MATH1.ASM IDIV/IMOD; GWDATA.ASM precedence table"
+            "GWEVAL.ASM OPTAB/FRMEVL/DOMIN/NOTER; MATH1.ASM IDIV/IMOD; GWDATA.ASM precedence table",
+            "GWEVAL.ASM EXPSTK/NUMREL/FINTMP/LPOPER left operand preparation"
           ]
         }
       ],
@@ -6352,11 +6361,14 @@
           "status": "verified",
           "tests": [
             "XsBasic.Tests.ReferenceNumericFormTests.OperatorFormsAndPrecedence",
-            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors"
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors",
+            "XsBasic.Tests.ReferenceNumericFormTests.StringFunctionForms",
+            "XsBasic.Tests.ReferenceNumericFormTests.StringIdentityOperationsKeepDescriptorsAndTemporaryStorage"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #operators",
-            "GWEVAL.ASM OPTAB/FRMEVL/DOMIN/NOTER; MATH1.ASM IDIV/IMOD; GWDATA.ASM precedence table"
+            "GWEVAL.ASM OPTAB/FRMEVL/DOMIN/NOTER; MATH1.ASM IDIV/IMOD; GWDATA.ASM precedence table",
+            "GWEVAL.ASM EVAL/DOMIN; MATH1.ASM VNEG; PC-BASIC 2.0.7 #string-operators"
           ]
         }
       ]
@@ -6373,11 +6385,13 @@
           "status": "verified",
           "tests": [
             "XsBasic.Tests.ReferenceNumericFormTests.OperatorFormsAndPrecedence",
-            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors"
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors",
+            "XsBasic.Tests.ReferenceNumericFormTests.InvalidLeftOperandPrecedesRightEvaluation"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #operators",
-            "GWEVAL.ASM OPTAB/FRMEVL/DOMIN/NOTER; MATH1.ASM IDIV/IMOD; GWDATA.ASM precedence table"
+            "GWEVAL.ASM OPTAB/FRMEVL/DOMIN/NOTER; MATH1.ASM IDIV/IMOD; GWDATA.ASM precedence table",
+            "GWEVAL.ASM ANDORD/LPOPER left integer conversion"
           ]
         }
       ]
@@ -6415,11 +6429,14 @@
           "status": "verified",
           "tests": [
             "XsBasic.Tests.ReferenceNumericFormTests.OperatorFormsAndPrecedence",
-            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors"
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors",
+            "XsBasic.Tests.ReferenceNumericFormTests.InvalidLeftOperandPrecedesRightEvaluation",
+            "XsBasic.Tests.ReferenceNumericFormTests.IntegerCoercionAndStringOperatorErrorsHaveOriginalOrder"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #operators",
-            "GWEVAL.ASM OPTAB/FRMEVL/DOMIN/NOTER; MATH1.ASM IDIV/IMOD; GWDATA.ASM precedence table"
+            "GWEVAL.ASM OPTAB/FRMEVL/DOMIN/NOTER; MATH1.ASM IDIV/IMOD; GWDATA.ASM precedence table",
+            "GWEVAL.ASM ANDORD/LPOPER; GWDATA.ASM OPTAB"
           ]
         }
       ]
@@ -6436,11 +6453,13 @@
           "status": "verified",
           "tests": [
             "XsBasic.Tests.ReferenceNumericFormTests.OperatorFormsAndPrecedence",
-            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors"
+            "XsBasic.Tests.ReferenceNumericFormTests.FunctionAndOperandErrors",
+            "XsBasic.Tests.ReferenceNumericFormTests.StringIdentityOperationsKeepDescriptorsAndTemporaryStorage"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #operators",
-            "GWEVAL.ASM OPTAB/FRMEVL/DOMIN/NOTER; MATH1.ASM IDIV/IMOD; GWDATA.ASM precedence table"
+            "GWEVAL.ASM OPTAB/FRMEVL/DOMIN/NOTER; MATH1.ASM IDIV/IMOD; GWDATA.ASM precedence table",
+            "PC-BASIC 2.0.7 #string-operators; GWEVAL.ASM EVAL/DOMIN"
           ]
         }
       ]
@@ -6461,7 +6480,8 @@
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #operators",
-            "GWEVAL.ASM OPTAB/FRMEVL/DOMIN/NOTER; MATH1.ASM IDIV/IMOD; GWDATA.ASM precedence table"
+            "GWEVAL.ASM OPTAB/FRMEVL/DOMIN/NOTER; MATH1.ASM IDIV/IMOD; GWDATA.ASM precedence table",
+            "GWEVAL.ASM EVAL ignores unary plus before operator precedence processing"
           ]
         }
       ]

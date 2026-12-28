@@ -50,6 +50,10 @@ PUBLIC STATIC CLASS BasicFunctions
             result := StringFunction(name,args)
         OTHERWISE
             parser:Require(")")
+            // ABS and INT leave string operands in the original descriptor.
+            IF (name == "ABS" .OR. name == "INT") .AND. args[0]:Kind == '$'
+                RETURN args[0]
+            ENDIF
             result := SingleArgument(name,args[0],parser:NumericContext)
         END SWITCH
         RETURN parser.FinishFunction(args,result)

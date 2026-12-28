@@ -3364,11 +3364,13 @@
           "status": "modeled",
           "tests": [
             "XsBasic.Tests.FunctionKeyTests.LabelsFollowWidthAndKeyDisplayWithoutMovingCursor",
-            "XsBasic.Tests.FunctionKeyTests.KeyListDisplaysControlGlyphsWithoutExecutingThem"
+            "XsBasic.Tests.FunctionKeyTests.KeyListDisplaysControlGlyphsWithoutExecutingThem",
+            "XsBasic.Tests.FunctionKeyTests.KeyDisplayMacroAndListCompleteBeforeFinalSyntaxValidation"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #KEY-list",
-            "GIOKYB key definitions; GIOSCN key labels"
+            "GIOKYB key definitions; GIOSCN key labels",
+            "GWSTS.ASM KEYON/KEYOF/KEYLST/KEYOXX operates before final syntax"
           ]
         },
         {
@@ -3376,11 +3378,13 @@
           "status": "modeled",
           "tests": [
             "XsBasic.Tests.FunctionKeyTests.LabelsFollowWidthAndKeyDisplayWithoutMovingCursor",
-            "XsBasic.Tests.FunctionKeyTests.KeyListDisplaysControlGlyphsWithoutExecutingThem"
+            "XsBasic.Tests.FunctionKeyTests.KeyListDisplaysControlGlyphsWithoutExecutingThem",
+            "XsBasic.Tests.FunctionKeyTests.KeyDisplayMacroAndListCompleteBeforeFinalSyntaxValidation"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #KEY-list",
-            "GIOKYB key definitions; GIOSCN key labels"
+            "GIOKYB key definitions; GIOSCN key labels",
+            "GWSTS.ASM KEYON/KEYOF/KEYLST/KEYOXX operates before final syntax"
           ]
         },
         {
@@ -3388,11 +3392,13 @@
           "status": "modeled",
           "tests": [
             "XsBasic.Tests.FunctionKeyTests.LabelsFollowWidthAndKeyDisplayWithoutMovingCursor",
-            "XsBasic.Tests.FunctionKeyTests.KeyListDisplaysControlGlyphsWithoutExecutingThem"
+            "XsBasic.Tests.FunctionKeyTests.KeyListDisplaysControlGlyphsWithoutExecutingThem",
+            "XsBasic.Tests.FunctionKeyTests.KeyDisplayMacroAndListCompleteBeforeFinalSyntaxValidation"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #KEY-list",
-            "GIOKYB key definitions; GIOSCN key labels"
+            "GIOKYB key definitions; GIOSCN key labels",
+            "GWSTS.ASM KEYON/KEYOF/KEYLST/KEYOXX operates before final syntax"
           ]
         }
       ]
@@ -3409,11 +3415,13 @@
           "status": "modeled",
           "tests": [
             "XsBasic.Tests.FunctionKeyTests.DefaultsAndCustomMacrosFeedBothKeyboardFunctions",
-            "XsBasic.Tests.FunctionKeyTests.MacroLimitNulTerminationAndUnassignedKeyEncoding"
+            "XsBasic.Tests.FunctionKeyTests.MacroLimitNulTerminationAndUnassignedKeyEncoding",
+            "XsBasic.Tests.FunctionKeyTests.KeyDisplayMacroAndListCompleteBeforeFinalSyntaxValidation"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #KEY-def",
-            "GIOKYB function key expansion"
+            "GIOKYB function key expansion",
+            "GWSTS.ASM KEYS/KEY1/NODSPK completes macro definition"
           ]
         }
       ]
@@ -4311,11 +4319,13 @@
           "status": "verified",
           "tests": [
             "XsBasic.Tests.ControlFlowTests.CalculatedJumpsSkipTargetsAndReturnAtStatementBoundary",
-            "XsBasic.Tests.ControlFlowTests.NestedIfElseAndCalculatedGosub"
+            "XsBasic.Tests.ControlFlowTests.NestedIfElseAndCalculatedGosub",
+            "XsBasic.Tests.EventTests.CalculatedOnSelectorsRequireParenthesesForLeadingTimerFunction"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #ON-jump",
-            "GWMAIN LOOPON/ON"
+            "GWMAIN LOOPON/ON",
+            "PC-BASIC 2.0.7 #ON-jump parenthesized event-function selectors"
           ]
         },
         {
@@ -4323,11 +4333,13 @@
           "status": "verified",
           "tests": [
             "XsBasic.Tests.ControlFlowTests.CalculatedJumpsSkipTargetsAndReturnAtStatementBoundary",
-            "XsBasic.Tests.ControlFlowTests.NestedIfElseAndCalculatedGosub"
+            "XsBasic.Tests.ControlFlowTests.NestedIfElseAndCalculatedGosub",
+            "XsBasic.Tests.EventTests.CalculatedOnSelectorsRequireParenthesesForLeadingTimerFunction"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #ON-jump",
-            "GWMAIN LOOPON/ON"
+            "GWMAIN LOOPON/ON",
+            "PC-BASIC 2.0.7 #ON-jump parenthesized event-function selectors"
           ]
         }
       ]
@@ -4349,11 +4361,13 @@
             "XsBasic.Tests.EventTests.PendingEventsWaitUntilTheErrorHandlerResumesAndRespectExplicitOff",
             "XsBasic.Tests.ReferenceDeviceFormTests.StoppedKeyAndSecondComEventsAreDeliveredWhenReenabled",
             "XsBasic.Tests.ReferenceDeviceFormTests.StoppedPlayAndPhysicalEventLatchesQueueUntilOn",
-            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized"
+            "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized",
+            "XsBasic.Tests.EventTests.CompletedEventRegistrationsSurviveTrailingSyntaxAndUndefinedTargets"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #ON-event",
-            "GWSTS ONGOTP/SETGSB/EVTRP and BIMISC INITRP/GOTRP; later PLAY/TIMER classes"
+            "GWSTS ONGOTP/SETGSB/EVTRP and BIMISC INITRP/GOTRP; later PLAY/TIMER classes",
+            "GWMAIN.ASM ONGSB0/RSTRAP; GWSTS.ASM SETGSB before terminator; shared later event registration"
           ]
         },
         {
@@ -4371,11 +4385,13 @@
             "XsBasic.Desktop.Tests.PresentationTests.DeviceTransferAndBiosShadowFixtureRendersInEveryFormat",
             "XsBasic.Tests.EventTests.BloadCompletesTheGuestKeyboardBlockBeforeTrappingKeys",
             "XsBasic.Tests.EventTests.SimultaneousKeyTimerAndPlayRequestsDispatchInOrderAndRearm",
-            "XsBasic.Desktop.Tests.PresentationTests.DosEventAndDrawWordCorrectionsRenderInEveryFormat"
+            "XsBasic.Desktop.Tests.PresentationTests.DosEventAndDrawWordCorrectionsRenderInEveryFormat",
+            "XsBasic.Tests.EventTests.CompletedEventRegistrationsSurviveTrailingSyntaxAndUndefinedTargets"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #ON-event",
-            "GWSTS ONGOTP/SETGSB/EVTRP and BIMISC INITRP/GOTRP; PC-BASIC ON ERROR KEY/TIMER/PLAY order after RESUME"
+            "GWSTS ONGOTP/SETGSB/EVTRP and BIMISC INITRP/GOTRP; PC-BASIC ON ERROR KEY/TIMER/PLAY order after RESUME",
+            "GWMAIN.ASM ONGSB0/RSTRAP; GWSTS.ASM SETGSB before terminator; shared later event registration"
           ]
         },
         {
@@ -4389,11 +4405,13 @@
             "XsBasic.Tests.ReferenceDeviceFormTests.StoppedKeyAndSecondComEventsAreDeliveredWhenReenabled",
             "XsBasic.Tests.ReferenceDeviceFormTests.StoppedPlayAndPhysicalEventLatchesQueueUntilOn",
             "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized",
-            "XsBasic.Tests.EventTests.SuspendedPeripheralReadsConsumeOnlyTheirOwnRequests"
+            "XsBasic.Tests.EventTests.SuspendedPeripheralReadsConsumeOnlyTheirOwnRequests",
+            "XsBasic.Tests.EventTests.CompletedEventRegistrationsSurviveTrailingSyntaxAndUndefinedTargets"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #ON-event",
-            "GWSTS ONGOTP/SETGSB/EVTRP and BIMISC INITRP/GOTRP; later PLAY/TIMER classes"
+            "GWSTS ONGOTP/SETGSB/EVTRP and BIMISC INITRP/GOTRP; later PLAY/TIMER classes",
+            "GWMAIN.ASM ONGSB0/RSTRAP; GWSTS.ASM SETGSB before terminator; shared later event registration"
           ]
         },
         {
@@ -4407,11 +4425,13 @@
             "XsBasic.Tests.ReferenceDeviceFormTests.StoppedKeyAndSecondComEventsAreDeliveredWhenReenabled",
             "XsBasic.Tests.ReferenceDeviceFormTests.StoppedPlayAndPhysicalEventLatchesQueueUntilOn",
             "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized",
-            "XsBasic.Tests.EventTests.SuspendedPeripheralReadsConsumeOnlyTheirOwnRequests"
+            "XsBasic.Tests.EventTests.SuspendedPeripheralReadsConsumeOnlyTheirOwnRequests",
+            "XsBasic.Tests.EventTests.CompletedEventRegistrationsSurviveTrailingSyntaxAndUndefinedTargets"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #ON-event",
-            "GWSTS ONGOTP/SETGSB/EVTRP and BIMISC INITRP/GOTRP; later PLAY/TIMER classes"
+            "GWSTS ONGOTP/SETGSB/EVTRP and BIMISC INITRP/GOTRP; later PLAY/TIMER classes",
+            "GWMAIN.ASM ONGSB0/RSTRAP; GWSTS.ASM SETGSB before terminator; shared later event registration"
           ]
         },
         {
@@ -4426,11 +4446,13 @@
             "XsBasic.Tests.ReferenceDeviceFormTests.StoppedPlayAndPhysicalEventLatchesQueueUntilOn",
             "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized",
             "XsBasic.Tests.EventTests.SimultaneousKeyTimerAndPlayRequestsDispatchInOrderAndRearm",
-            "XsBasic.Desktop.Tests.PresentationTests.DosEventAndDrawWordCorrectionsRenderInEveryFormat"
+            "XsBasic.Desktop.Tests.PresentationTests.DosEventAndDrawWordCorrectionsRenderInEveryFormat",
+            "XsBasic.Tests.EventTests.CompletedEventRegistrationsSurviveTrailingSyntaxAndUndefinedTargets"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #ON-event",
-            "GWSTS ONGOTP/SETGSB/EVTRP and BIMISC INITRP/GOTRP; PC-BASIC ON ERROR KEY/TIMER/PLAY order after RESUME"
+            "GWSTS ONGOTP/SETGSB/EVTRP and BIMISC INITRP/GOTRP; PC-BASIC ON ERROR KEY/TIMER/PLAY order after RESUME",
+            "GWMAIN.ASM ONGSB0/RSTRAP; GWSTS.ASM SETGSB before terminator; shared later event registration"
           ]
         },
         {
@@ -4445,11 +4467,13 @@
             "XsBasic.Tests.ReferenceDeviceFormTests.StoppedPlayAndPhysicalEventLatchesQueueUntilOn",
             "XsBasic.Tests.ReferenceDeviceFormTests.EventSwitchFormsAndInvalidSelectorsAreRecognized",
             "XsBasic.Tests.EventTests.SimultaneousKeyTimerAndPlayRequestsDispatchInOrderAndRearm",
-            "XsBasic.Desktop.Tests.PresentationTests.DosEventAndDrawWordCorrectionsRenderInEveryFormat"
+            "XsBasic.Desktop.Tests.PresentationTests.DosEventAndDrawWordCorrectionsRenderInEveryFormat",
+            "XsBasic.Tests.EventTests.CompletedEventRegistrationsSurviveTrailingSyntaxAndUndefinedTargets"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #ON-event",
-            "GWSTS ONGOTP/SETGSB/EVTRP and BIMISC INITRP/GOTRP; PC-BASIC ON ERROR KEY/TIMER/PLAY order after RESUME"
+            "GWSTS ONGOTP/SETGSB/EVTRP and BIMISC INITRP/GOTRP; PC-BASIC ON ERROR KEY/TIMER/PLAY order after RESUME",
+            "GWMAIN.ASM ONGSB0/RSTRAP; GWSTS.ASM SETGSB before terminator; shared later event registration"
           ]
         }
       ],
@@ -4468,11 +4492,13 @@
           "tests": [
             "XsBasic.Tests.ErrorHandlingTests.TrapErrorAndResumeNextStatement",
             "XsBasic.Tests.ErrorHandlingTests.HandlerCanDisableTrapAndReRaise",
-            "XsBasic.Tests.EventTests.SimultaneousKeyTimerAndPlayRequestsDispatchInOrderAndRearm"
+            "XsBasic.Tests.EventTests.SimultaneousKeyTimerAndPlayRequestsDispatchInOrderAndRearm",
+            "XsBasic.Tests.ErrorHandlingTests.ErrorHandlerRegistrationPrecedesFinalSyntaxAndTargetErrors"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #ON-ERROR",
-            "GWMAIN ERROR/ONERR"
+            "GWMAIN ERROR/ONERR",
+            "GWMAIN.ASM ONGOTO/RESTRP locates and installs handler before NEWSTT"
           ]
         },
         {
@@ -4480,11 +4506,13 @@
           "status": "verified",
           "tests": [
             "XsBasic.Tests.ErrorHandlingTests.TrapErrorAndResumeNextStatement",
-            "XsBasic.Tests.ErrorHandlingTests.HandlerCanDisableTrapAndReRaise"
+            "XsBasic.Tests.ErrorHandlingTests.HandlerCanDisableTrapAndReRaise",
+            "XsBasic.Tests.ErrorHandlingTests.DisablingActiveHandlerReissuesOriginalErrorBeforeFinalSyntax"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #ON-ERROR",
-            "GWMAIN ERROR/ONERR"
+            "GWMAIN ERROR/ONERR",
+            "GWMAIN.ASM RESTRP/ERRESM reissues active fault before final syntax"
           ]
         }
       ]

@@ -9,22 +9,21 @@ PUBLIC PARTIAL CLASS BasicSession
             parser:Require(")")
             _runtime:Events:SetKeySwitch(number,ReadTrapSwitch(parser))
         ELSEIF parser:Match("ON")
-            RequireEnd(parser)
             _terminal:SetKeyDisplay(TRUE)
         ELSEIF parser:Match("OFF")
-            RequireEnd(parser)
             _terminal:SetKeyDisplay(FALSE)
         ELSEIF parser:Match("LIST")
-            RequireEnd(parser)
             _terminal:ListKeys(cancellation)
         ELSE
             VAR number := ReadInteger(parser)
             parser:Require(",")
             VAR definition := parser:Expression(1):StringValue()
-            RequireEnd(parser)
             IF number >= 1 .AND. number <= 10
+                // GWSTS KEYS/KEYON/KEYOF/KEYLST complete the operation
+                // before returning to the final statement check.
                 _terminal:DefineKey(number,definition)
             ELSE
+                RequireEnd(parser)
                 _runtime:Events:DefineKey(number,definition)
             ENDIF
         ENDIF

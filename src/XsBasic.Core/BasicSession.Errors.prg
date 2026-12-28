@@ -80,7 +80,8 @@ PUBLIC PARTIAL CLASS BasicSession
         RefreshProgram(NULL)
         parser:Require("GOTO")
         VAR target := ReadJumpTarget(parser)
-        RequireEnd(parser)
+        // GWMAIN ONGOTO/RESTRP locates and installs the handler before
+        // NEWSTT validates the final character.
         IF target != 0 .AND. _program:FindLine(target) == NULL
             THROW BasicRuntimeException{8}
         ENDIF

@@ -97,6 +97,30 @@ PUBLIC CLASS FunctionKeyTests
         Assert.Equal(<BYTE>{70,49,32,88,27,254},frame:Characters:Take(6):ToArray())
     END METHOD
 
+    [Fact];
+    PUBLIC METHOD KeyDisplayMacroAndListCompleteBeforeFinalSyntaxValidation() AS VOID
+        // GWSTS KEYS, KEYON, KEYOF and KEYLST return after their side effects.
+        USING VAR keyboard := BasicKeyboardQueue{}
+        USING VAR output := StringWriter{}
+        VAR terminal := BasicTextTerminal{keyboard,output,BasicDisplayPublisher{}}
+        USING VAR session := BasicSession{terminal}
+        VAR cancel := CancellationToken.None
+        Assert.True(session:SubmitLine("KEY OFF",cancel))
+        Assert.False(session:SubmitLine("KEY ON PRINT",cancel))
+        Assert.True(terminal:KeyDisplayVisible)
+        Assert.False(session:SubmitLine(e"KEY 1,\"NEW\" PRINT",cancel))
+        Assert.Equal("1NEW",BasicText.Decode(terminal:CaptureSnapshot():Characters:Skip(24*80):Take(4):ToArray()))
+        FKey(keyboard,1)
+        Assert.Equal("NEW",terminal:ReadFixed(3,cancel))
+        Assert.False(session:SubmitLine("KEY OFF PRINT",cancel))
+        Assert.False(terminal:KeyDisplayVisible)
+        output:GetStringBuilder():Clear()
+        Assert.False(session:SubmitLine("KEY LIST PRINT",cancel))
+        Assert.StartsWith("F1 NEW"+Environment.NewLine,output:ToString())
+        Assert.Contains("F10 ",output:ToString())
+        Assert.EndsWith("Syntax error"+Environment.NewLine,output:ToString())
+    END METHOD
+
     PRIVATE STATIC METHOD FKey(keyboard AS BasicKeyboardQueue, number AS INT) AS VOID
         keyboard:Post(BasicKeyMap.FromKey(0x70+number-1,(CHAR)0,0,0))
     END METHOD

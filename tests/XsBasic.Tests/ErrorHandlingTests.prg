@@ -108,6 +108,37 @@ PUBLIC CLASS ErrorHandlingTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD ErrorHandlerRegistrationPrecedesFinalSyntaxAndTargetErrors() AS VOID
+        // GWMAIN ONGOTO/RESTRP installs a valid target before NEWSTT.
+        USING VAR output := StringWriter{}
+        USING VAR session := BasicSession{output}
+        VAR cancel := CancellationToken.None
+        FOREACH source AS STRING IN <STRING>{"10 ON ERROR GOTO 900 PRINT",;
+            "20 ON ERROR GOTO 999 PRINT","30 ERROR 5",e"40 WRITE \"DONE\":END",;
+            "900 WRITE ERR,ERL:RESUME NEXT"}
+            Assert.True(session:SubmitLine(source,cancel),source)
+        NEXT
+        Assert.True(session:SubmitLine("RUN",cancel))
+        VAR nl := Environment.NewLine
+        Assert.Equal(String.Concat("2,10",nl,"8,20",nl,"5,30",nl,e"\"DONE\"",nl),output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD DisablingActiveHandlerReissuesOriginalErrorBeforeFinalSyntax() AS VOID
+        USING VAR output := StringWriter{}
+        USING VAR session := BasicSession{output}
+        VAR cancel := CancellationToken.None
+        Assert.True(session:SubmitLine("10 ON ERROR GOTO 100",cancel))
+        Assert.True(session:SubmitLine("20 ERROR 5:END",cancel))
+        Assert.True(session:SubmitLine("100 ON ERROR GOTO 0 PRINT",cancel))
+        Assert.False(session:SubmitLine("RUN",cancel))
+        Assert.True(session:SubmitLine("WRITE ERR,ERL",cancel))
+        Assert.False(session:SubmitLine("ERROR 13",cancel))
+        VAR nl := Environment.NewLine
+        Assert.Equal(String.Concat("Illegal function call in 20",nl,"5,20",nl,"Type mismatch",nl),output:ToString())
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD FallingOffHandlerReportsNoResume() AS VOID
         USING VAR output := StringWriter{}
         VAR session := BasicSession{output}

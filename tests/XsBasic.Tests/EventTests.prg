@@ -253,6 +253,65 @@ PUBLIC CLASS EventTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD CompletedEventRegistrationsSurviveTrailingSyntaxAndUndefinedTargets() AS VOID
+        // GWMAIN ONGSB0/RSTRAP and GWSTS SETGSB install the target before
+        // checking its terminator. All six registrations use the shared path.
+        VAR clockSource := PeripheralTestClock{}
+        VAR deviceInput := BasicPeripheralInput{}
+        USING VAR keyboard := BasicKeyboardQueue{}
+        USING VAR session := SessionWith(clockSource,keyboard,deviceInput,TRUE)
+        Submit(session,e"10 IF O$<>\"PKCJTM\" THEN ERROR 5")
+        Submit(session,"20 CLOSE:END")
+        Submit(session,e"30 IF O$<>\"PKCJTM\" OR INKEY$<>\"Z\" THEN ERROR 5")
+        Submit(session,"40 END")
+        Submit(session,e"100 O$=O$+\"P\":PEN OFF:RETURN")
+        Submit(session,"200 O$=O$+INPUT$(1,1):RETURN")
+        Submit(session,e"300 O$=O$+\"J\":RETURN")
+        Submit(session,e"400 O$=O$+\"M\":RETURN")
+        Submit(session,e"500 O$=O$+\"K\":RETURN")
+        Submit(session,e"600 O$=O$+\"T\":RETURN")
+        FOREACH source AS STRING IN <STRING>{"ON PEN GOSUB 100 PRINT","ON COM(1) GOSUB 200 PRINT",;
+            "ON STRIG(0) GOSUB 300 PRINT","ON PLAY(1) GOSUB 400 PRINT",;
+            "ON KEY(1) GOSUB 500 PRINT","ON TIMER(1) GOSUB 600 PRINT"}
+            Assert.False(session:SubmitLine(source,CancellationToken.None),source)
+        NEXT
+        Assert.False(session:SubmitLine("ON KEY(1) GOSUB 999 PRINT",CancellationToken.None))
+        Submit(session,"IF ERR<>8 THEN ERROR 5")
+        Submit(session,e"PEN ON:OPEN \"COM1:9600,N,8,1,BIN\" AS 1:COM(1) ON:STRIG(0) ON")
+        Submit(session,e"KEY(1) ON:TIMER ON:PLAY ON:PLAY \"MBMLT120O2L4C P4\"")
+        Submit(session,e"PRINT #1,\"C\";")
+        deviceInput:PostPen(20,30,3,4,TRUE)
+        deviceInput:PostJoystick(0,128,128,TRUE,FALSE)
+        keyboard:Post(BasicKeyStroke{0,59,0,59})
+        clockSource:Advance(1000)
+        Submit(session,"GOTO 10")
+        Assert.False(session:SubmitLine("ON KEY(1) GOSUB 0 PRINT",CancellationToken.None))
+        Submit(session,e"KEY 1,\"Z\":STRIG(0) OFF:TIMER OFF:PLAY OFF:COM(1) OFF")
+        keyboard:Post(BasicKeyStroke{0,59,0,59})
+        Submit(session,"GOTO 30")
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD CalculatedOnSelectorsRequireParenthesesForLeadingTimerFunction() AS VOID
+        USING VAR keyboard := BasicKeyboardQueue{}
+        USING VAR session := SessionWith(PeripheralTestClock{},keyboard,BasicPeripheralInput{})
+        Submit(session,"10 ON ERROR GOTO 900")
+        Submit(session,"20 ON TIMER*0+1 GOSUB 100")
+        Submit(session,"30 ON (TIMER*0+1) GOSUB 100")
+        Submit(session,"40 ON 1+TIMER*0 GOSUB 100")
+        Submit(session,"50 ON (PLAY(0)*0+1) GOSUB 100")
+        Submit(session,"55 ON TIMER*0+1 GOTO 999")
+        Submit(session,"56 ON (TIMER*0+1) GOTO 60")
+        Submit(session,"57 ERROR 5")
+        Submit(session,"60 ON ERROR GOTO 0:IF N%<>3 OR E%<>2 THEN ERROR 5")
+        Submit(session,"70 END")
+        Submit(session,"100 N%=N%+1:RETURN")
+        Submit(session,"900 IF ERR=2 AND (ERL=20 OR ERL=55) THEN E%=E%+1:RESUME NEXT")
+        Submit(session,"910 ERROR 5")
+        Submit(session,"RUN")
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD ReturnLineRemovesTheEventFrameAndZeroTargetDisablesTheTrap() AS VOID
         USING VAR keyboard := BasicKeyboardQueue{}
         USING VAR session := SessionWith(PeripheralTestClock{},keyboard,BasicPeripheralInput{})

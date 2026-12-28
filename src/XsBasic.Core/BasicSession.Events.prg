@@ -71,11 +71,8 @@ PUBLIC PARTIAL CLASS BasicSession
         IF keyword != "KEY" .AND. keyword != "COM" .AND. keyword != "PEN" .AND. keyword != "STRIG" .AND. keyword != "PLAY" .AND. keyword != "TIMER"
             RETURN FALSE
         ENDIF
-        // TIMER itself is also a complete numeric expression in an ordinary
-        // calculated ON jump. An event registration supplies parentheses.
-        IF keyword == "TIMER" .AND. (parser:Position+1 >= parser:Tokens:Count .OR. parser:Tokens[parser:Position+1]:Text != "(")
-            RETURN FALSE
-        ENDIF
+        // A leading event keyword selects the registration grammar.
+        // Calculated ON selectors can enclose these functions in parentheses.
         parser:Take()
         LOCAL index AS INT
         LOCAL timerSeconds := 0.0 AS REAL8
@@ -113,7 +110,7 @@ PUBLIC PARTIAL CLASS BasicSession
         END SWITCH
         parser:Require("GOSUB")
         VAR target := ReadJumpTarget(parser)
-        RequireEnd(parser)
+        // GWMAIN ONGSB0/RSTRAP calls SETGSB before checking the terminator.
         RefreshProgram(NULL)
         IF target != 0 .AND. _program:FindLine(target) == NULL
             THROW BasicRuntimeException{8}

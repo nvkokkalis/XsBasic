@@ -7,7 +7,6 @@ PUBLIC PARTIAL CLASS BasicSession
         _variables:MutableString(target,FALSE)
         parser:Require("=")
         VAR source := parser:Expression(1):StringValue()
-        RequireEnd(parser)
         VAR length := _variables:MutableString(target,FALSE):Length
         VAR contents := source:Substring(0,Math.Min(source:Length,length))
         contents := IIF(rightJustified,contents:PadLeft(length),contents:PadRight(length))
@@ -37,7 +36,6 @@ PUBLIC PARTIAL CLASS BasicSession
         parser:Require(")")
         parser:Require("=")
         VAR source := parser:Expression(1):StringValue()
-        RequireEnd(parser)
         IF requested == 0
             RETURN
         ENDIF

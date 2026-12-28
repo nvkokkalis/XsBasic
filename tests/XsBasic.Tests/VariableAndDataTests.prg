@@ -48,6 +48,76 @@ PUBLIC CLASS VariableAndDataTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD CompletedAssignmentsSurviveInvalidStatementTerminators() AS VOID
+        // GWMAIN LETCN2, BIMISC SWAP, DSKCOM COPLOP and BISTRS MID$LP
+        // finish the mutation before returning to NEWSTT/GONZER.
+        USING VAR output := StringWriter{}
+        USING VAR session := BasicSession{output}
+        VAR cancel := CancellationToken.None
+        FOREACH source AS STRING IN <STRING>{"10 ON ERROR GOTO 900",;
+            e"20 A%=1:A$=\"OLD\":B%=3:C%=4",e"30 LET A%=7 \"X\"",;
+            e"40 A$=\"NEW\" 123",e"50 LSET A$=\"Q\" 123",;
+            e"60 RSET A$=\"R\" 123",e"70 MID$(A$,2,1)=\"X\" 123",;
+            "80 SWAP B%,C% 123",e"90 LET A%=\"BAD\" 123",;
+            "100 WRITE A%,A$,B%,C%:END","900 WRITE ERR,ERL:RESUME NEXT"}
+            Assert.True(session:SubmitLine(source,cancel),source)
+        NEXT
+        Assert.True(session:SubmitLine("RUN",cancel))
+        VAR nl := Environment.NewLine
+        Assert.Equal(String.Concat("2,30",nl,"2,40",nl,"2,50",nl,"2,60",nl,;
+            "2,70",nl,"2,80",nl,"13,90",nl,e"7,\" XR\",4,3",nl),output:ToString())
+        Assert.True(session:SubmitLine("ON ERROR GOTO 0",cancel))
+        Assert.False(session:SubmitLine("LET A%=9+",cancel))
+        Assert.True(session:SubmitLine("IF A%<>7 THEN ERROR 5",cancel))
+        Assert.False(session:SubmitLine(e"A%=8 \"X\"",cancel))
+        Assert.EndsWith("Syntax error"+nl,output:ToString())
+        Assert.True(session:SubmitLine("IF A%<>8 OR ERR<>0 OR ERL<>65535 THEN ERROR 5",cancel))
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD SwapAllocatesFirstOperandBeforeScanningSecondOperand() AS VOID
+        // SWAP saves the left value and existing ARYTAB before SYNCHR/PTRGET.
+        USING VAR session := BasicSession{TextWriter.Null}
+        VAR cancel := CancellationToken.None
+        Assert.True(session:SubmitLine("DIM B%(1):B%(1)=9:SWAP A%,B%(ABS(VARPTR(A%)<>0))",cancel))
+        Assert.True(session:SubmitLine("IF A%<>9 OR B%(1)<>0 THEN ERROR 5",cancel))
+        Assert.False(session:SubmitLine("SWAP U% 123",cancel))
+        Assert.True(session:SubmitLine("IF ERR<>0 OR VARPTR(U%)=0 THEN ERROR 5",cancel))
+        Assert.False(session:SubmitLine("SWAP U%,V%",cancel))
+        Assert.True(session:SubmitLine("IF ERR<>5 OR VARPTR(V%)=0 THEN ERROR 5",cancel))
+        Assert.False(session:SubmitLine("SWAP W%,Z$",cancel))
+        Assert.True(session:SubmitLine("IF ERR<>13 OR VARPTR(W%)=0 OR VARPTR(Z$)=0 THEN ERROR 5",cancel))
+        Assert.True(session:SubmitLine("B%(1)=7",cancel))
+        Assert.False(session:SubmitLine("SWAP B%(1),J%",cancel))
+        Assert.True(session:SubmitLine("IF ERR<>5 OR B%(1)<>7 OR J%<>0 THEN ERROR 5",cancel))
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD SwapPreservesDescriptorsAcrossCollectionDuringSubscriptEvaluation() AS VOID
+        USING VAR session := BasicSession{TextWriter.Null}
+        VAR cancel := CancellationToken.None
+        Assert.True(session:SubmitLine(e"G$=STRING$(40,90):A$=STRING$(8,65):DIM B$(0):B$(0)=STRING$(8,66):G$=\"\"",cancel))
+        Assert.True(session:SubmitLine("P=PEEK(VARPTR(A$)+1)+256!*PEEK(VARPTR(A$)+2)",cancel))
+        Assert.True(session:SubmitLine(e"SWAP A$,B$(0*FRE(\"\"))",cancel))
+        Assert.True(session:SubmitLine(e"IF A$<>\"BBBBBBBB\" OR B$(0)<>\"AAAAAAAA\" THEN ERROR 5",cancel))
+        Assert.True(session:SubmitLine("Q=PEEK(VARPTR(B$(0))+1)+256!*PEEK(VARPTR(B$(0))+2):IF P=Q THEN ERROR 5",cancel))
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD StringAssignmentsResolveTargetBeforeCheckingItsType() AS VOID
+        // PTRGET precedes FRCSTR/CHKSTR in DSKCOM LSETA and BISTRS LHSMID.
+        USING VAR session := BasicSession{TextWriter.Null}
+        VAR cancel := CancellationToken.None
+        Assert.False(session:SubmitLine(e"LSET N%=\"A\"",cancel))
+        Assert.True(session:SubmitLine("IF ERR<>13 OR VARPTR(N%)=0 THEN ERROR 5",cancel))
+        Assert.False(session:SubmitLine(e"MID$(M%,1)=\"A\"",cancel))
+        Assert.True(session:SubmitLine("IF ERR<>13 OR VARPTR(M%)=0 THEN ERROR 5",cancel))
+        Assert.True(session:SubmitLine("DIM Q%(0)",cancel))
+        Assert.False(session:SubmitLine(e"RSET Q%(1)=\"B\"",cancel))
+        Assert.True(session:SubmitLine("IF ERR<>9 THEN ERROR 5",cancel))
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD ReadsUnreachableDataAndRestoresByLine() AS VOID
         USING VAR output := StringWriter{}
         VAR session := BasicSession{output}

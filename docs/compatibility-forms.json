@@ -3510,11 +3510,12 @@
           "status": "verified",
           "tests": [
             "XsBasic.Tests.ReferenceStateFormTests.DefaultTypesDimensionsAndStringAssignmentAlternatives",
-            "XsBasic.Tests.VariableAndDataTests.ArrayCopiesPreserveRawIntegerAndMbfBytes"
+            "XsBasic.Tests.VariableAndDataTests.ArrayCopiesPreserveRawIntegerAndMbfBytes",
+            "XsBasic.Tests.VariableAndDataTests.CompletedAssignmentsSurviveInvalidStatementTerminators"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LET",
-            "GWMAIN LET; BIPTRG PTRGET"
+            "GWMAIN LET/LETCN2/COPNUM/NEWSTT; BIPTRG PTRGET"
           ]
         },
         {
@@ -3522,11 +3523,12 @@
           "status": "verified",
           "tests": [
             "XsBasic.Tests.ReferenceStateFormTests.DefaultTypesDimensionsAndStringAssignmentAlternatives",
-            "XsBasic.Tests.VariableAndDataTests.ArrayCopiesPreserveRawIntegerAndMbfBytes"
+            "XsBasic.Tests.VariableAndDataTests.ArrayCopiesPreserveRawIntegerAndMbfBytes",
+            "XsBasic.Tests.VariableAndDataTests.CompletedAssignmentsSurviveInvalidStatementTerminators"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LET",
-            "GWMAIN LET; BIPTRG PTRGET"
+            "GWMAIN LET/LETCN2/COPNUM/NEWSTT; BIPTRG PTRGET"
           ]
         }
       ]
@@ -3965,11 +3967,13 @@
           "status": "verified",
           "tests": [
             "XsBasic.Tests.ReferenceStateFormTests.DefaultTypesDimensionsAndStringAssignmentAlternatives",
-            "XsBasic.Tests.VariableAndDataTests.StringAssignmentsCopyLiteralsAndPreserveHeapDescriptors"
+            "XsBasic.Tests.VariableAndDataTests.StringAssignmentsCopyLiteralsAndPreserveHeapDescriptors",
+            "XsBasic.Tests.VariableAndDataTests.CompletedAssignmentsSurviveInvalidStatementTerminators",
+            "XsBasic.Tests.VariableAndDataTests.StringAssignmentsResolveTargetBeforeCheckingItsType"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LSET",
-            "DSKCOM LSET/RSET"
+            "DSKCOM LSETA/COPLOP/LRSTDN; GWMAIN NEWSTT"
           ]
         }
       ]
@@ -4015,11 +4019,13 @@
           "status": "verified",
           "tests": [
             "XsBasic.Tests.ReferenceStateFormTests.DefaultTypesDimensionsAndStringAssignmentAlternatives",
-            "XsBasic.Tests.VariableAndDataTests.StringAssignmentsCopyLiteralsAndPreserveHeapDescriptors"
+            "XsBasic.Tests.VariableAndDataTests.StringAssignmentsCopyLiteralsAndPreserveHeapDescriptors",
+            "XsBasic.Tests.VariableAndDataTests.CompletedAssignmentsSurviveInvalidStatementTerminators",
+            "XsBasic.Tests.VariableAndDataTests.StringAssignmentsResolveTargetBeforeCheckingItsType"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #MID$-statement",
-            "BISTRS LHSMID"
+            "BISTRS LHSMID/MID$LP; GWMAIN NEWSTT"
           ]
         },
         {
@@ -4027,11 +4033,13 @@
           "status": "verified",
           "tests": [
             "XsBasic.Tests.ReferenceStateFormTests.DefaultTypesDimensionsAndStringAssignmentAlternatives",
-            "XsBasic.Tests.VariableAndDataTests.StringAssignmentsCopyLiteralsAndPreserveHeapDescriptors"
+            "XsBasic.Tests.VariableAndDataTests.StringAssignmentsCopyLiteralsAndPreserveHeapDescriptors",
+            "XsBasic.Tests.VariableAndDataTests.CompletedAssignmentsSurviveInvalidStatementTerminators",
+            "XsBasic.Tests.VariableAndDataTests.StringAssignmentsResolveTargetBeforeCheckingItsType"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #MID$-statement",
-            "BISTRS LHSMID"
+            "BISTRS LHSMID/MID$LP; GWMAIN NEWSTT"
           ]
         }
       ]
@@ -5371,11 +5379,13 @@
           "status": "verified",
           "tests": [
             "XsBasic.Tests.ReferenceStateFormTests.DefaultTypesDimensionsAndStringAssignmentAlternatives",
-            "XsBasic.Tests.VariableAndDataTests.StringAssignmentsCopyLiteralsAndPreserveHeapDescriptors"
+            "XsBasic.Tests.VariableAndDataTests.StringAssignmentsCopyLiteralsAndPreserveHeapDescriptors",
+            "XsBasic.Tests.VariableAndDataTests.CompletedAssignmentsSurviveInvalidStatementTerminators",
+            "XsBasic.Tests.VariableAndDataTests.StringAssignmentsResolveTargetBeforeCheckingItsType"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #RSET",
-            "DSKCOM LSET/RSET"
+            "DSKCOM LSETA/COPLOP/LRSTDN; GWMAIN NEWSTT"
           ]
         }
       ]
@@ -5717,11 +5727,14 @@
           "status": "verified",
           "tests": [
             "XsBasic.Tests.ReferenceStateFormTests.DefaultTypesDimensionsAndStringAssignmentAlternatives",
-            "XsBasic.Tests.VariableAndDataTests.ArrayCopiesPreserveRawIntegerAndMbfBytes"
+            "XsBasic.Tests.VariableAndDataTests.ArrayCopiesPreserveRawIntegerAndMbfBytes",
+            "XsBasic.Tests.VariableAndDataTests.CompletedAssignmentsSurviveInvalidStatementTerminators",
+            "XsBasic.Tests.VariableAndDataTests.SwapAllocatesFirstOperandBeforeScanningSecondOperand",
+            "XsBasic.Tests.VariableAndDataTests.SwapPreservesDescriptorsAcrossCollectionDuringSubscriptEvaluation"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #SWAP",
-            "BIPTRG PTRGET; raw same-type transfer"
+            "BIMISC SWAP/ARYTAB/VMOVE; BIPTRG PTRGET; GWMAIN NEWSTT"
           ]
         }
       ]

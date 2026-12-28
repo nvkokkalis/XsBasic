@@ -119,11 +119,11 @@ PUBLIC PARTIAL CLASS BasicVariables
     // Both MID$ and LSET/RSET change the contents of an existing descriptor.
     // Literals in program text must first be copied into the string heap.
     INTERNAL METHOD MutableString(reference AS BasicVariableReference, copyLiteral AS LOGIC) AS STRING
+        VAR address := AddressOf(reference,TRUE)
         VAR keyText := Key(reference:Name)
         IF !keyText:EndsWith('$')
             THROW BasicRuntimeException{13}
         ENDIF
-        VAR address := AddressOf(reference,TRUE)
         VAR value := Memory:ReadValue(address,'$')
         IF copyLiteral .AND. value:ProgramStringAddress >= 0 .AND. value:Text:Length != 0
             Memory:ReplaceString(address,BasicText.Encode(value:Text),StringDescriptors())
@@ -240,22 +240,36 @@ PUBLIC PARTIAL CLASS BasicVariables
     END METHOD
 
     PUBLIC METHOD Swap(left AS BasicVariableReference, right AS BasicVariableReference) AS VOID
+        Swap(left,{ => right })
+    END METHOD
+
+    INTERNAL METHOD Swap(left AS BasicVariableReference, readRight AS Func<BasicVariableReference>) AS VOID
+        // BIMISC SWAP saves the first operand and ARYTAB before even
+        // scanning the comma or evaluating the second operand's indices.
         VAR firstAddress := AddressOf(left,TRUE)
-        VAR previousScalarEnd := Memory:ScalarEnd
-        VAR secondAddress := AddressOf(right,TRUE)
         VAR firstKey := Key(left:Name)
-        VAR secondKey := Key(right:Name)
         VAR kind := firstKey[firstKey:Length-1]
-        IF kind != secondKey[secondKey:Length-1]
-            THROW BasicRuntimeException{13}
-        ENDIF
-        // BIMISC SWAP rejects creation of the second scalar (ARYTAB moved).
-        IF previousScalarEnd != Memory:ScalarEnd
-            THROW BasicRuntimeException{5}
-        ENDIF
         VAR size := BasicValueBytes.Size(kind)
         VAR saved := BYTE[]{size}
         Array.Copy(Memory:Bytes,firstAddress,saved,0,size)
+        VAR previousScalarEnd := Memory:ScalarEnd
+        VAR right := readRight()
+        VAR secondAddress := AddressOf(right,TRUE)
+        VAR secondKey := Key(right:Name)
+        IF kind != secondKey[secondKey:Length-1]
+            THROW BasicRuntimeException{13}
+        ENDIF
+        // Reject scalar allocation anywhere during the second reference.
+        IF previousScalarEnd != Memory:ScalarEnd
+            THROW BasicRuntimeException{5}
+        ENDIF
+        firstAddress := AddressOf(left,FALSE)
+        IF kind == '$'
+            // The first descriptor remains a live string root while the
+            // second reference is evaluated. Use its updated heap pointer
+            // if that evaluation collected strings.
+            Array.Copy(Memory:Bytes,firstAddress,saved,0,size)
+        ENDIF
         Array.Copy(Memory:Bytes,secondAddress,Memory:Bytes,firstAddress,size)
         Array.Copy(saved,0,Memory:Bytes,secondAddress,size)
     END METHOD

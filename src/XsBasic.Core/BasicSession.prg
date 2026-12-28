@@ -577,10 +577,10 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
             CASE "SWAP"
                 parser:Take()
                 VAR left := parser:ReadReference()
-                parser:Require(",")
-                VAR right := parser:ReadReference()
-                RequireEnd(parser)
-                _variables:Swap(left,right)
+                _variables:Swap(left,{ =>
+                    parser:Require(",")
+                    RETURN parser:ReadReference()
+                })
             CASE "READ"
                 parser:Take()
                 ReadData(parser)
@@ -715,7 +715,8 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
         _variables:EnsureReference(reference)
         parser:Require("=")
         VAR result := parser:Expression(1)
-        RequireEnd(parser)
+        // GWMAIN LETCN2/COPNUM stores the result before NEWSTT checks
+        // the statement terminator.
         _variables:SetValue(reference,result)
     END METHOD
 

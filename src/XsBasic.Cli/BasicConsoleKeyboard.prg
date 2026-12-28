@@ -20,9 +20,11 @@ END STRUCT
 INTERNAL SEALED CLASS BasicConsoleKeyboard IMPLEMENTS IDisposable
     INTERNAL PROPERTY Queue AS BasicKeyboardQueue AUTO GET := BasicKeyboardQueue{}
     PRIVATE INITONLY _physical AS BasicPhysicalKeyboard
+    PRIVATE INITONLY _codePage AS BasicCodePage
     PRIVATE _shiftMask AS BYTE
 
-    INTERNAL CONSTRUCTOR()
+    INTERNAL CONSTRUCTOR(codePage := NULL AS BasicCodePage?)
+        _codePage := codePage ?? BasicCodePage.Default
         _physical := BasicPhysicalKeyboard{Queue}
     END CONSTRUCTOR
 
@@ -53,14 +55,14 @@ INTERNAL SEALED CLASS BasicConsoleKeyboard IMPLEMENTS IDisposable
             // character with the Alt release. Raw keypad records above
             // take precedence and consume any duplicate composition.
             IF BasicKeyMap.IsAltKey(inputRecord:VirtualKey) .AND. inputRecord:UnicodeCharacter != 0 .AND. (modifiers & BasicKeyMap.ControlModifier) == 0
-                VAR composed := BasicKeyMap.CharacterKey((CHAR)inputRecord:UnicodeCharacter,0,0)
+                VAR composed := BasicKeyMap.CharacterKey((CHAR)inputRecord:UnicodeCharacter,0,0,_codePage)
                 IF composed != NULL
                     Queue:Post(composed)
                 ENDIF
             ENDIF
             RETURN
         ENDIF
-        VAR translated := BasicKeyMap.FromKey(inputRecord:VirtualKey,(CHAR)inputRecord:UnicodeCharacter,modifiers,scan)
+        VAR translated := BasicKeyMap.FromKey(inputRecord:VirtualKey,(CHAR)inputRecord:UnicodeCharacter,modifiers,scan,_codePage)
         VAR key := translated?:WithPhysicalMetadata(flags) ?? metadata
         FOR VAR index := 1 UPTO repetitions
             PostKey(key,inputRecord:VirtualKey)
@@ -76,7 +78,7 @@ INTERNAL SEALED CLASS BasicConsoleKeyboard IMPLEMENTS IDisposable
             _physical:Reset()
             RETURN
         ENDIF
-        VAR translated := BasicKeyMap.FromKey((INT)key:Key,key:KeyChar,modifiers,scan)
+        VAR translated := BasicKeyMap.FromKey((INT)key:Key,key:KeyChar,modifiers,scan,_codePage)
         IF translated != NULL
             PostKey(translated,(INT)key:Key)
         ENDIF

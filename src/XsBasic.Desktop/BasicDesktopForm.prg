@@ -13,6 +13,7 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form IMPLEMENTS IMessageFilter
     PRIVATE INITONLY _filename AS STRING?
     PRIVATE INITONLY _keyboard := BasicKeyboardQueue{} AS BasicKeyboardQueue
     PRIVATE INITONLY _physicalKeyboard AS BasicPhysicalKeyboard
+    PRIVATE INITONLY _codePage AS BasicCodePage
     PRIVATE INITONLY _publisher := BasicDisplayPublisher{} AS BasicDisplayPublisher
     PRIVATE INITONLY _shutdown := CancellationTokenSource{} AS CancellationTokenSource
     PRIVATE INITONLY _runner AS BasicInteractiveRunner
@@ -46,14 +47,15 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form IMPLEMENTS IMessageFilter
     END CONSTRUCTOR
 
     PUBLIC CONSTRUCTOR(filename AS STRING?, printers AS BasicPrinters, profile AS BasicVideoProfile, doubleMath AS LOGIC)
-        SELF(filename,printers,profile,doubleMath,BasicSessionOptions{})
+        SELF(filename,printers,profile,doubleMath,BasicSessionOptions{codePage := printers:CodePage})
     END CONSTRUCTOR
 
     PUBLIC CONSTRUCTOR(filename AS STRING?, printers AS BasicPrinters, profile AS BasicVideoProfile, doubleMath AS LOGIC, options AS BasicSessionOptions)
         SUPER()
         _filename := filename
+        _codePage := options:CodePage
         _physicalKeyboard := BasicPhysicalKeyboard{_keyboard}
-        VAR terminal := BasicTextTerminal{_keyboard,TextWriter.Null,_publisher,profile}
+        VAR terminal := BasicTextTerminal{_keyboard,TextWriter.Null,_publisher,profile,_codePage}
         _runner := BasicInteractiveRunner{terminal,printers,doubleMath,options}
         _display:PenInput := _runner:PeripheralInput
         SELF:Text := "XsBasic"
@@ -162,7 +164,7 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form IMPLEMENTS IMessageFilter
         IF _physicalKeyboard:HandleControlKey((INT)code,physical)
             RETURN TRUE
         ENDIF
-        VAR translated := BasicKeyMap.FromKey((INT)code,(CHAR)0,_lastModifiers,_lastScanCode)
+        VAR translated := BasicKeyMap.FromKey((INT)code,(CHAR)0,_lastModifiers,_lastScanCode,_codePage)
         IF translated != NULL
             _keyboard:Post(translated:WithPhysicalMetadata(_lastTrapModifiers))
             RETURN TRUE
@@ -206,7 +208,7 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form IMPLEMENTS IMessageFilter
         IF e:Handled
             RETURN
         ENDIF
-        VAR translated := BasicKeyMap.CharacterKey(e:KeyChar,_lastScanCode,_lastModifiers)
+        VAR translated := BasicKeyMap.CharacterKey(e:KeyChar,_lastScanCode,_lastModifiers,_codePage)
         IF translated != NULL
             _keyboard:Post(translated:WithPhysicalMetadata(_lastTrapModifiers))
         ENDIF

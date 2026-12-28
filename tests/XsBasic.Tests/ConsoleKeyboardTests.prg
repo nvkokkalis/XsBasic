@@ -92,6 +92,29 @@ PUBLIC CLASS ConsoleKeyboardTests
     END METHOD
 
     [Theory];
+    [InlineData(737,128,225,"128")];
+    [InlineData(851,164,155,"164")];
+    [InlineData(869,164,155,"164")];
+    [InlineData(1253,193,220,"193")];
+    PUBLIC METHOD GreekConsoleKeysUseSelectedBytes(number AS INT, capital AS INT, accented AS INT, digits AS STRING) AS VOID
+        VAR page := BasicCodePage.Get(number)
+        USING VAR keyboard := BasicConsoleKeyboard{page}
+        VAR terminal := BasicTextTerminal{keyboard:Queue,TextWriter.Null,BasicDisplayPublisher{},BasicVideoProfile.Ega,page}
+        VAR cancel := CancellationToken.None
+        keyboard:PostRecord(KeyRecord(0x41,0x1E,16,0x0391))
+        Assert.Equal(<BYTE>{(BYTE)capital},page:Encode(terminal:Inkey(cancel)))
+        keyboard:PostRecord(KeyRecord(0x41,0x1E,9,0x03AC))
+        Assert.Equal(<BYTE>{(BYTE)accented},page:Encode(terminal:Inkey(cancel)))
+        AltDigits(keyboard,digits,TRUE)
+        keyboard:PostRecord(KeyRecord(0x12,0x38,32,0x00C7,FALSE))
+        Assert.Equal(<BYTE>{(BYTE)capital},page:Encode(terminal:Inkey(cancel)))
+        keyboard:PostRecord(KeyRecord(0x12,0x38,32,0x03AC,FALSE))
+        Assert.Equal(<BYTE>{(BYTE)accented},page:Encode(terminal:Inkey(cancel)))
+        keyboard:PostRecord(KeyRecord(0x41,0x1E,0,0x4E00))
+        Assert.Equal("",terminal:Inkey(cancel))
+    END METHOD
+
+    [Theory];
     [InlineData("130",130,TRUE)];
     [InlineData("255",255,FALSE)];
     [InlineData("65",65,FALSE)];

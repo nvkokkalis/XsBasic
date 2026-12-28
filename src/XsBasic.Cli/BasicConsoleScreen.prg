@@ -24,7 +24,7 @@ INTERNAL STRUCT BasicConsoleBufferInfo
 END STRUCT
 
 // Use the attached console handle even when STDOUT names a file or pipe.
-// The wide-character API displays the decoded CP437 glyphs directly.
+// The wide-character API displays the selected code page's Unicode glyphs.
 INTERNAL SEALED CLASS BasicConsoleScreen INHERIT TextWriter
     PRIVATE INITONLY _handle AS SafeFileHandle
     PUBLIC OVERRIDE PROPERTY Encoding AS Encoding => Encoding.Unicode

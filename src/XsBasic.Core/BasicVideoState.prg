@@ -44,6 +44,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
     PRIVATE _editorActive AS LOGIC
     PRIVATE _insertMode AS LOGIC
     PRIVATE INITONLY _functionKeys AS BasicFunctionKeys
+    PRIVATE INITONLY _codePage AS BasicCodePage
     PRIVATE _keyLabelBank AS INT
     PUBLIC PROPERTY KeyDisplayVisible AS LOGIC AUTO GET PRIVATE SET := TRUE
     PRIVATE _pages AS BasicVideoPage[]
@@ -93,9 +94,10 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
     PUBLIC PROPERTY CursorEnd AS INT AUTO GET PRIVATE SET := 7
     PUBLIC PROPERTY BellHandler AS Action? AUTO GET SET
 
-    PUBLIC CONSTRUCTOR(functionKeys AS BasicFunctionKeys, profile AS BasicVideoProfile, clock AS TimeProvider)
+    PUBLIC CONSTRUCTOR(functionKeys AS BasicFunctionKeys, profile AS BasicVideoProfile, clock AS TimeProvider, codePage := NULL AS BasicCodePage?)
         _functionKeys := functionKeys
-        _mode := profile:GetMode(0,80)
+        _codePage := codePage ?? BasicCodePage.Default
+        _mode := profile:GetMode(0,80,_codePage)
         _memory := BasicVideoMemory{_mode}
         Ports := BasicVideoPorts{SELF,_memory,clock}
         _palette := BasicPaletteState{_mode,_colorburst}
@@ -383,7 +385,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         CASE 10
             THROW BasicRuntimeException{5}
         END SWITCH
-        VAR selected := _mode:Profile:GetMode(screenMode,columns)
+        VAR selected := _mode:Profile:GetMode(screenMode,columns,_codePage)
         Border := 0
         ChangeGeometry(selected,_colorburst,0,0)
     END METHOD
@@ -443,7 +445,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         IF colorburst < 0 .OR. colorburst > 255
             THROW BasicRuntimeException{5}
         ENDIF
-        VAR selected := _mode:Profile:GetMode(mode,Width)
+        VAR selected := _mode:Profile:GetMode(mode,Width,_codePage)
         VAR changingMode := mode != _mode:ScreenMode
         IF active == Int32.MinValue
             active := IIF(changingMode,0,ActivePage)

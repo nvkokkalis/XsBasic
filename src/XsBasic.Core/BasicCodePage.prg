@@ -23,6 +23,21 @@ PUBLIC SEALED CLASS BasicCodePage
     PUBLIC STATIC PROPERTY Default AS BasicCodePage => _catalog[437]
     PUBLIC STATIC PROPERTY Available AS ImmutableArray<BasicCodePage> AUTO GET := ImmutableArray.CreateRange<BasicCodePage>(_catalog:Values)
 
+    PUBLIC STATIC METHOD CatalogText() AS STRING
+        VAR listing := StringBuilder{}
+        listing:AppendLine("Code page  Name                  Description / aliases")
+        FOREACH page AS BasicCodePage IN Available
+            listing:Append(page:Number:ToString(CultureInfo.InvariantCulture):PadLeft(5)):Append("      "):Append(page:Name:PadRight(22))
+            listing:Append(page:Description):Append(" ["):Append(String.Join(", ",page:Aliases)):Append(']')
+            IF page:Number == 437
+                listing:Append(" (default)")
+            ENDIF
+            listing:AppendLine()
+        NEXT
+        listing:AppendLine():AppendLine("Use --codepage-file <path> for a custom UCP mapping.")
+        RETURN listing:ToString()
+    END METHOD
+
     PRIVATE CONSTRUCTOR(number AS INT, name AS STRING, description AS STRING, aliases AS STRING[], mapping AS INT[], nativeEncoding AS Encoding?)
         SELF:Number := number
         SELF:Name := name

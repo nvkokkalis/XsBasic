@@ -11,7 +11,8 @@ NAMESPACE XsBasic.Cli
 // BasicStreamKeySource and keep their original line-reading behavior.
 INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicKeyboardActionSource, IBasicConsoleLineSource, IBasicBoundedConsoleLineSource, IDisposable
     PRIVATE INITONLY _gate := OBJECT{} AS OBJECT
-    PRIVATE INITONLY _keyboard := BasicConsoleKeyboard{} AS BasicConsoleKeyboard
+    PRIVATE INITONLY _keyboard AS BasicConsoleKeyboard
+    PRIVATE INITONLY _codePage AS BasicCodePage
     PRIVATE INITONLY _attached AS SafeFileHandle?
     PRIVATE INITONLY _screen AS BasicConsoleScreen?
 
@@ -22,12 +23,14 @@ INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicKe
     [DllImport("kernel32.dll",CharSet := CharSet.Unicode,SetLastError := TRUE,ExactSpelling := TRUE)];
     PRIVATE STATIC EXTERN METHOD ReadConsoleInputW(handle AS IntPtr, inputRecord OUT BasicConsoleInputRecord, count AS DWORD, actual OUT DWORD) AS LOGIC
 
-    INTERNAL CONSTRUCTOR(attached := NULL AS SafeFileHandle?, screen := NULL AS BasicConsoleScreen?)
+    INTERNAL CONSTRUCTOR(attached := NULL AS SafeFileHandle?, screen := NULL AS BasicConsoleScreen?, codePage := NULL AS BasicCodePage?)
         _attached := attached
         _screen := screen
+        _codePage := codePage ?? BasicCodePage.Default
+        _keyboard := BasicConsoleKeyboard{_codePage}
     END CONSTRUCTOR
 
-    INTERNAL STATIC METHOD OpenAttached() AS BasicConsoleKeySource?
+    INTERNAL STATIC METHOD OpenAttached(codePage := NULL AS BasicCodePage?) AS BasicConsoleKeySource?
         VAR handle := BasicAttachedConsole.OpenDevice("CONIN$",0x80000000U)
         IF handle == NULL
             RETURN NULL
@@ -36,7 +39,7 @@ INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicKe
             handle:Dispose()
             RETURN NULL
         ENDIF
-        RETURN BasicConsoleKeySource{handle}
+        RETURN BasicConsoleKeySource{handle,NULL,codePage}
     END METHOD
 
     PUBLIC METHOD Dispose() AS VOID
@@ -155,7 +158,7 @@ INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicKe
         VAR interactiveOutput := _screen != NULL .OR. !Console.IsOutputRedirected
         VAR origin := IIF(interactiveOutput,CursorPosition(),0)
         VAR width := BufferWidth()
-        VAR layout := BasicEditorLineLayout{initialText,width,origin%width}
+        VAR layout := BasicEditorLineLayout{initialText,width,origin%width,_codePage}
         VAR previousControlMode := Console.TreatControlCAsInput
         Console.TreatControlCAsInput := TRUE
         TRY
@@ -174,9 +177,9 @@ INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicKe
                 VAR currentWidth := BufferWidth()
                 IF currentWidth != width
                     width := currentWidth
-                    VAR resized := BasicEditorLineLayout{previousText,width,Math.Min(layout:FirstColumn,width-1)}
+                    VAR resized := BasicEditorLineLayout{previousText,width,Math.Min(layout:FirstColumn,width-1),_codePage}
                     origin := IIF(interactiveOutput,Math.Max(0,CursorPosition()-resized:CellOffset(cursor)),0)
-                    layout := BasicEditorLineLayout{previousText,width,origin%width}
+                    layout := BasicEditorLineLayout{previousText,width,origin%width,_codePage}
                 ENDIF
                 VAR code := BasicKeyMap.EditorCode(key)
                 SWITCH code
@@ -273,7 +276,7 @@ INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicKe
                     ENDIF
                 OTHERWISE
                     IF code >= 32
-                        VAR character := BasicText.Decode(<BYTE>{(BYTE)code})
+                        VAR character := _codePage:Decode(<BYTE>{(BYTE)code})
                         IF !insertMode .AND. cursor < text:Length .AND. text[cursor] != (CHAR)10
                             text[cursor] := character[0]
                             cursor++
@@ -285,7 +288,7 @@ INTERNAL SEALED CLASS BasicConsoleKeySource IMPLEMENTS IBasicKeySource, IBasicKe
                 END SWITCH
                 VAR candidate := text:ToString()
                 IF candidate != previousText
-                    VAR updated := BasicEditorLineLayout{candidate,width,origin%width}
+                    VAR updated := BasicEditorLineLayout{candidate,width,origin%width,_codePage}
                     IF !fits:Invoke(candidate) .OR. (interactiveOutput .AND. updated:DisplayCells:Length >= BufferHeight()*width-updated:FirstColumn)
                         text:Clear():Append(previousText)
                         cursor := previousCursor

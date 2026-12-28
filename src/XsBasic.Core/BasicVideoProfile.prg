@@ -54,39 +54,40 @@ PUBLIC SEALED CLASS BasicVideoProfile
         RETURN BasicVideoProfile{selected:Adapter,selected:Name,videoMemoryKiB*1024,selected:RefreshHz}
     END METHOD
 
-    PUBLIC METHOD GetMode(screenMode AS INT, textColumns AS INT) AS BasicDisplayMode
+    PUBLIC METHOD GetMode(screenMode AS INT, textColumns AS INT, codePage := NULL AS BasicCodePage?) AS BasicDisplayMode
+        VAR fonts := BasicCodePageFonts.ForPage(codePage ?? BasicCodePage.Default)
         IF screenMode == 0
-            RETURN TextMode(textColumns)
+            RETURN TextMode(textColumns,fonts)
         ENDIF
         IF IsMonochrome
             IF Adapter == BasicVideoAdapter.EgaMonochrome .AND. screenMode == 10 .AND. VideoMemory >= 131072
-                RETURN GraphicsMode(10,640,350,VideoMemory/131072,4,9,BasicBitmapFont.Ega8x14)
+                RETURN GraphicsMode(10,640,350,VideoMemory/131072,4,9,fonts:Ega8x14)
             ENDIF
             THROW BasicRuntimeException{5}
         ENDIF
         SWITCH screenMode
         CASE 1
-            RETURN GraphicsMode(1,320,200,1,4,16,BasicBitmapFont.Cga8x8)
+            RETURN GraphicsMode(1,320,200,1,4,16,fonts:Cga8x8)
         CASE 2
-            RETURN GraphicsMode(2,640,200,1,2,16,BasicBitmapFont.Cga8x8)
+            RETURN GraphicsMode(2,640,200,1,2,16,fonts:Cga8x8)
         END SWITCH
         IF Adapter == BasicVideoAdapter.EgaColor
             SWITCH screenMode
             CASE 7
-                RETURN GraphicsMode(7,320,200,VideoMemory/32768,16,16,BasicBitmapFont.Cga8x8)
+                RETURN GraphicsMode(7,320,200,VideoMemory/32768,16,16,fonts:Cga8x8)
             CASE 8
-                RETURN GraphicsMode(8,640,200,VideoMemory/65536,16,16,BasicBitmapFont.Cga8x8)
+                RETURN GraphicsMode(8,640,200,VideoMemory/65536,16,16,fonts:Cga8x8)
             CASE 9
                 IF VideoMemory == 65536
-                    RETURN GraphicsMode(9,640,350,1,4,16,BasicBitmapFont.Ega8x14)
+                    RETURN GraphicsMode(9,640,350,1,4,16,fonts:Ega8x14)
                 ENDIF
-                RETURN GraphicsMode(9,640,350,VideoMemory/131072,16,64,BasicBitmapFont.Ega8x14)
+                RETURN GraphicsMode(9,640,350,VideoMemory/131072,16,64,fonts:Ega8x14)
             END SWITCH
         ENDIF
         THROW BasicRuntimeException{5}
     END METHOD
 
-    PRIVATE METHOD TextMode(columns AS INT) AS BasicDisplayMode
+    PRIVATE METHOD TextMode(columns AS INT, fonts AS BasicCodePageFonts) AS BasicDisplayMode
         IF columns != 40 .AND. columns != 80
             THROW BasicRuntimeException{5}
         ENDIF
@@ -95,17 +96,17 @@ PUBLIC SEALED CLASS BasicVideoProfile
             IF columns != 80
                 THROW BasicRuntimeException{5}
             ENDIF
-            RETURN BasicDisplayMode{SELF,0,720,350,80,1,16,16,BasicBitmapFont.Mda9x14}
+            RETURN BasicDisplayMode{SELF,0,720,350,80,1,16,16,fonts:Mda9x14}
         CASE BasicVideoAdapter.EgaMonochrome
             IF columns != 80
                 THROW BasicRuntimeException{5}
             ENDIF
-            RETURN BasicDisplayMode{SELF,0,720,350,80,4,16,3,BasicBitmapFont.Ega9x14}
+            RETURN BasicDisplayMode{SELF,0,720,350,80,4,16,3,fonts:Ega9x14}
         CASE BasicVideoAdapter.Cga
             // SCREEN's BASIC-visible text page count is one on CGA.
-            RETURN BasicDisplayMode{SELF,0,columns*8,200,columns,1,16,16,BasicBitmapFont.Cga8x8}
+            RETURN BasicDisplayMode{SELF,0,columns*8,200,columns,1,16,16,fonts:Cga8x8}
         OTHERWISE
-            RETURN BasicDisplayMode{SELF,0,columns*8,350,columns,4,16,16,BasicBitmapFont.Ega8x14}
+            RETURN BasicDisplayMode{SELF,0,columns*8,350,columns,4,16,16,fonts:Ega8x14}
         END SWITCH
     END METHOD
 

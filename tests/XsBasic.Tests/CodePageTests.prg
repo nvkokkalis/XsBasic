@@ -64,11 +64,31 @@ PUBLIC CLASS CodePageTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD HostSelectionAndListingUseTheSameCatalog() AS VOID
+        VAR listing := BasicCodePage.CatalogText()
+        Assert.Contains("(default)",listing)
+        Assert.Contains("--codepage-file",listing)
+        FOREACH page AS BasicCodePage IN BasicCodePage.Available
+            Assert.Contains(page:Name,listing)
+            VAR selected := BasicHostOptions{<STRING>{"--codepage",page:Name}}
+            Assert.Same(page,selected:SessionOptions:CodePage)
+        NEXT
+        Assert.True(BasicHostOptions{<STRING>{"--list-codepages"}}:ListCodePages)
+        Assert.Same(BasicCodePage.Get(737),BasicHostOptions{<STRING>{"--codepage=437g"}}:SessionOptions:CodePage)
+        Assert.Throws<ArgumentException>({ => BasicHostOptions{<STRING>{"--codepage"}} })
+        Assert.Throws<ArgumentException>({ => BasicHostOptions{<STRING>{"--codepage=932"}} })
+        Assert.Throws<ArgumentException>({ => BasicHostOptions{<STRING>{"--codepage","737","--codepage-file","test.ucp"}} })
+        Assert.Throws<ArgumentException>({ => BasicHostOptions{<STRING>{"--list-codepages","program.bas"}} })
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD CustomMappingsPreserveAliasesAndUndefinedBytes() AS VOID
         VAR filename := Path.Combine(Path.GetTempPath(),Guid.NewGuid():ToString("N")+".ucp")
         TRY
             File.WriteAllText(filename,e"# Greek example\n01:263A\n80:0391\n81:0391\n82:03B1\n",Encoding.UTF8)
             VAR page := BasicCodePage.LoadMap(filename)
+            VAR selected := BasicHostOptions{<STRING>{"--codepage-file",filename}}:SessionOptions:CodePage
+            Assert.Equal(<BYTE>{0x80},selected:Encode(e"\u0391"))
             VAR bytes := <BYTE>{1,0x80,0x81,0x82,0x83}
             VAR text := page:Decode(bytes)
             Assert.Equal(5,text:Length)
@@ -86,6 +106,58 @@ PUBLIC CLASS CodePageTests
         FINALLY
             File.Delete(filename)
         END TRY
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD LocalizedFontsUsePublishedMasksAndPreserveAscii() AS VOID
+        VAR page := BasicCodePage.Get(737)
+        Assert.Equal(0xFC,BasicVideoProfile.Cga:GetMode(0,80,page):Font:RowMask(0x82,0))
+        Assert.Equal(0xFE,BasicVideoProfile.Ega:GetMode(0,80,page):Font:RowMask(0x82,2))
+        Assert.Equal(0xFE,BasicVideoProfile.Mda:GetMode(0,80,page):Font:RowMask(0x82,2))
+        Assert.Equal(0x1FC,BasicVideoProfile.EgaMono:GetMode(0,80,page):Font:RowMask(0x82,2))
+        FOREACH selected AS BasicCodePage IN BasicCodePage.Available
+            FOREACH profile AS BasicVideoProfile IN <BasicVideoProfile>{BasicVideoProfile.Cga,BasicVideoProfile.Ega,BasicVideoProfile.Mda,BasicVideoProfile.EgaMono}
+                VAR original := profile:GetMode(0,80):Font
+                VAR localized := profile:GetMode(0,80,selected):Font
+                FOR VAR code := 0 UPTO 127
+                    FOR VAR row := 0 UPTO original:Height-1
+                        Assert.Equal(original:RowMask((BYTE)code,row),localized:RowMask((BYTE)code,row))
+                    NEXT
+                NEXT
+            NEXT
+        NEXT
+        // Thai is outside the Oldschool Plus alphabet and uses Unifont.
+        VAR thai := BasicVideoProfile.Cga:GetMode(0,80,BasicCodePage.Get(874)):Font
+        VAR ink := 0
+        FOR VAR row := 0 UPTO thai:Height-1
+            ink := ink | thai:RowMask(0xA1,row)
+        NEXT
+        Assert.NotEqual(0,ink)
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD GreekEgaFontRamAndGraphicsUseTheSameSelectedGlyph() AS VOID
+        VAR page := BasicCodePage.Get(737)
+        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null,BasicVideoProfile.Ega,page}
+        USING VAR session := BasicSession{terminal}
+        VAR cancel := CancellationToken.None
+        Assert.True(session:SubmitLine("SCREEN 0:KEY OFF:DEF SEG=&HA000:OUT &H3C4,2:OUT &H3C5,4:OUT &H3C4,4:OUT &H3C5,7:OUT &H3CE,4:OUT &H3CF,2:OUT &H3CE,5:OUT &H3CF,0:OUT &H3CE,6:OUT &H3CF,4",cancel))
+        Assert.True(session:SubmitLine("IF PEEK(&H82*32+2)<>&HFE THEN ERROR 5",cancel))
+        Assert.True(session:SubmitLine("POKE &H82*32+2,&H80",cancel))
+        Assert.True(session:SubmitLine("OUT &H3C4,2:OUT &H3C5,3:OUT &H3C4,4:OUT &H3C5,3:OUT &H3CE,5:OUT &H3CF,&H10:OUT &H3CE,6:OUT &H3CF,&HE",cancel))
+        Assert.True(session:SubmitLine(e"PRINT \"\u0393\";",cancel))
+        VAR frame := terminal:CaptureSnapshot()
+        Assert.Equal((BYTE)0x82,frame:Characters[0])
+        Assert.Equal(0x80,frame:Font:RowMask(0x82,2))
+        Assert.True(session:SubmitLine(e"SCREEN 9:KEY OFF:CLS:COLOR 15:PRINT \"\u0393\";",cancel))
+        VAR graphic := Assert.IsType<BasicIndexedSnapshot>(terminal:CaptureDisplaySnapshot())
+        Assert.Equal(0xFE,graphic:Mode:Font:RowMask(0x82,2))
+        FOR VAR column := 0 UPTO 7
+            Assert.Equal((BYTE)IIF(column < 7,15,0),graphic:Pixels[2*graphic:Mode:PixelWidth+column])
+        NEXT
+        Assert.Equal(0x82,terminal:ScreenValue(1,1,FALSE))
+        Assert.True(session:SubmitLine("SCREEN 0",cancel))
+        Assert.Equal(0xFE,terminal:CaptureSnapshot():Font:RowMask(0x82,2))
     END METHOD
 
     [Fact];

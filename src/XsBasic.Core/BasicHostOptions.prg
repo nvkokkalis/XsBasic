@@ -11,6 +11,7 @@ PUBLIC SEALED CLASS BasicHostOptions
     PUBLIC PROPERTY PrinterPath AS STRING? AUTO GET PRIVATE SET
     PUBLIC PROPERTY VideoProfile AS BasicVideoProfile AUTO GET PRIVATE SET := BasicVideoProfile.Ega
     PUBLIC PROPERTY DoubleMath AS LOGIC AUTO GET PRIVATE SET
+    PUBLIC PROPERTY ListCodePages AS LOGIC AUTO GET PRIVATE SET
     PUBLIC PROPERTY SessionOptions AS BasicSessionOptions AUTO GET PRIVATE SET
 
     PUBLIC CONSTRUCTOR(args AS STRING[], autoSound := FALSE AS LOGIC)
@@ -31,11 +32,39 @@ PUBLIC SEALED CLASS BasicHostOptions
         VAR serialEndpoints := Dictionary<INT,Func<BasicSerialSettings,INT,IBasicSerialEndpoint>>{}
         VAR soundMode := "auto"
         VAR soundSpecified := FALSE
+        VAR codePage := BasicCodePage.Default
+        VAR codePageSpecified := FALSE
         VAR joysticks := FALSE
         LOCAL shellService := NULL AS IBasicShellService?
         DO WHILE index < args:Length
             VAR argument := args[index]
-            IF argument == "--double" .OR. String.Equals(argument,"/D",StringComparison.OrdinalIgnoreCase)
+            IF argument == "--list-codepages"
+                IF args:Length != 1
+                    THROW ArgumentException{"Use --list-codepages by itself."}
+                ENDIF
+                ListCodePages := TRUE
+            ELSEIF argument == "--codepage" .OR. argument:StartsWith("--codepage=",StringComparison.Ordinal) .OR. ;
+                argument == "--codepage-file" .OR. argument:StartsWith("--codepage-file=",StringComparison.Ordinal)
+                IF codePageSpecified
+                    THROW ArgumentException{"Select one code page using --codepage or --codepage-file."}
+                ENDIF
+                VAR custom := argument:StartsWith("--codepage-file",StringComparison.Ordinal)
+                VAR separator := argument:IndexOf('=')
+                IF separator >= 0
+                    argument := argument:Substring(separator+1)
+                ELSE
+                    index++
+                    IF index == args:Length
+                        THROW ArgumentException{"Missing code-page identifier or mapping file."}
+                    ENDIF
+                    argument := args[index]
+                ENDIF
+                IF String.IsNullOrWhiteSpace(argument)
+                    THROW ArgumentException{"Missing code-page identifier or mapping file."}
+                ENDIF
+                codePage := IIF(custom,BasicCodePage.LoadMap(argument),BasicCodePage.Parse(argument))
+                codePageSpecified := TRUE
+            ELSEIF argument == "--double" .OR. String.Equals(argument,"/D",StringComparison.OrdinalIgnoreCase)
                 IF DoubleMath
                     THROW ArgumentException{"Use --double or /D once."}
                 ENDIF
@@ -162,7 +191,7 @@ PUBLIC SEALED CLASS BasicHostOptions
             ELSEIF ProgramPath == NULL .AND. !argument:StartsWith("--",StringComparison.Ordinal)
                 ProgramPath := argument
             ELSE
-                THROW ArgumentException{"Usage: XsBasic [program.bas] [--double] [--video ega|ega-mono|cga|mda] [--video-memory 64|128|256] [--printer spool.prn] [--max-files n] [--max-reclen n] [--max-memory n[,m]] [--mount A=directory] [--drive A] [--shell cmd.exe] [--serial-buffer-size n] [--com1 loopback|port:COMn] [--com2 loopback|port:COMn] [--sound auto|on|off] [--joysticks]"}
+                THROW ArgumentException{"Usage: XsBasic [program.bas] [--codepage id | --codepage-file mapping.ucp] [--double] [--video ega|ega-mono|cga|mda] [--video-memory 64|128|256] [--printer spool.prn] [--max-files n] [--max-reclen n] [--max-memory n[,m]] [--mount A=directory] [--drive A] [--shell cmd.exe] [--serial-buffer-size n] [--com1 loopback|port:COMn] [--com2 loopback|port:COMn] [--sound auto|on|off] [--joysticks] or XsBasic --list-codepages"}
             ENDIF
             index++
         ENDDO
@@ -178,7 +207,7 @@ PUBLIC SEALED CLASS BasicHostOptions
         IF joysticks
             joystickFactory := { => BasicWindowsJoystickSource{} }
         ENDIF
-        SessionOptions := BasicSessionOptions{fileCount,recordLength,mounts,defaultDrive,shellService,BasicPeripheralOptions{NULL,NULL,serialBufferSize,serialEndpoints,audioFactory,NULL,joystickFactory},maximumMemory}
+        SessionOptions := BasicSessionOptions{fileCount,recordLength,mounts,defaultDrive,shellService,BasicPeripheralOptions{NULL,NULL,serialBufferSize,serialEndpoints,audioFactory,NULL,joystickFactory},maximumMemory,codePage}
         IF ProgramPath != NULL .AND. PrinterPath != NULL
             VAR programFile := ProgramPath
             TRY

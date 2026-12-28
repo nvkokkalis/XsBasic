@@ -76,14 +76,14 @@ PUBLIC STATIC CLASS BasicKeyMap
         RETURN -1
     END METHOD
 
-    PUBLIC STATIC METHOD FromKey(virtualKey AS INT, character AS CHAR, modifiers AS BYTE, scanCode AS BYTE) AS BasicKeyStroke?
+    PUBLIC STATIC METHOD FromKey(virtualKey AS INT, character AS CHAR, modifiers AS BYTE, scanCode AS BYTE, codePage := NULL AS BasicCodePage?) AS BasicKeyStroke?
         VAR shifted := (modifiers & ShiftModifier) != 0
         VAR controlled := (modifiers & ControlModifier) != 0
         VAR alternate := (modifiers & AltModifier) != 0
         VAR physical := IIF(scanCode == 0,PhysicalScanCode(virtualKey),scanCode)
         IF controlled .AND. alternate
             // AltGr may produce a printable character on international layouts.
-            RETURN IIF(character >= (CHAR)32,CharacterKey(character,physical,modifiers),NULL)
+            RETURN IIF(character >= (CHAR)32,CharacterKey(character,physical,modifiers,codePage),NULL)
         ENDIF
         IF virtualKey >= 0x70 .AND. virtualKey <= 0x79
             VAR offset := IIF(alternate,45,IIF(controlled,35,IIF(shifted,25,0)))
@@ -133,12 +133,12 @@ PUBLIC STATIC CLASS BasicKeyMap
             END SWITCH
             RETURN NULL
         ENDIF
-        RETURN IIF(character == (CHAR)0,NULL,CharacterKey(character,physical,modifiers))
+        RETURN IIF(character == (CHAR)0,NULL,CharacterKey(character,physical,modifiers,codePage))
     END METHOD
 
-    PUBLIC STATIC METHOD CharacterKey(character AS CHAR, scanCode AS BYTE, modifiers AS BYTE) AS BasicKeyStroke?
+    PUBLIC STATIC METHOD CharacterKey(character AS CHAR, scanCode AS BYTE, modifiers AS BYTE, codePage := NULL AS BasicCodePage?) AS BasicKeyStroke?
         TRY
-            VAR bytes := BasicText.Encode(character:ToString())
+            VAR bytes := (codePage ?? BasicCodePage.Default):Encode(character:ToString())
             RETURN BasicKeyStroke{bytes[0],scanCode,modifiers,0}
         CATCH AS BasicRuntimeException
             RETURN NULL

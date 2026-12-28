@@ -11,8 +11,13 @@ FUNCTION Start(args AS STRING[]) AS INT
     Application.SetCompatibleTextRenderingDefault(FALSE)
     TRY
         VAR options := BasicHostOptions{args,TRUE}
+        IF options:ListCodePages
+            USING VAR catalog := BasicCodePageCatalogForm{}
+            catalog:ShowDialog()
+            RETURN 0
+        ENDIF
         USING VAR printerStream := options:OpenPrinterStream()
-        VAR window := BasicDesktopForm{options:ProgramPath,BasicPrinters{printerStream},options:VideoProfile,options:DoubleMath,options:SessionOptions}
+        VAR window := BasicDesktopForm{options:ProgramPath,BasicPrinters{printerStream,options:SessionOptions:CodePage},options:VideoProfile,options:DoubleMath,options:SessionOptions}
         TRY
             Application.Run(window)
         FINALLY

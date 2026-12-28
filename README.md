@@ -37,12 +37,38 @@ After building the solution, open the desktop terminal or the CLI from the repos
 
 Enter BASIC commands or numbered program lines in the desktop window. Use arrow keys, Home, End, Insert, Delete and Backspace to edit logical screen lines. Use Ctrl+Enter to continue the logical line, and Tab in insert mode to insert blanks through the next tab stop. Enter submits the logical line under the cursor. `EDIT 100` edits a stored line, `KEY ON` displays the function-key shortcuts, and `KEY LIST` lists their definitions. The CLI's physical console editor also supports continued line bodies and prefilled multi-line EDIT. Use Pause to suspend execution, Ctrl+Break or Ctrl+C to interrupt it, and SYSTEM to exit. You can also pass an ASCII, tokenized or protected BAS path when launching either executable. The desktop runs it and returns to the interactive prompt when the program finishes. The CLI runs the file and exits with a success or error status. Pass `/D` or `--double` to either host to enable double-precision transcendental functions and exponentiation. The default uses the original single-precision routines.
 
-Hold Alt and enter a decimal CP437 code on the numeric keypad, then release Alt to enter the character. For example, Alt+130 enters é. Both Windows hosts support Ctrl+NumLock for pause, Ctrl+PrintScreen to toggle printer echo and Shift+PrintScreen to copy the visible screen to the virtual printer.
+Hold Alt and enter a decimal code from the selected code page on the numeric keypad, then release Alt to enter the character. For example, Alt+130 enters é with the default CP437, and Alt+128 enters Α with CP737. Both Windows hosts support Ctrl+NumLock for pause, Ctrl+PrintScreen to toggle printer echo and Shift+PrintScreen to copy the visible screen to the virtual printer.
 
 ```powershell
 .\src\XsBasic.Desktop\bin\Debug\net10.0-windows\XsBasic.Desktop.exe .\program.bas
 .\src\XsBasic.Cli\bin\Debug\net10.0\XsBasic.Cli.exe .\program.bas
 ```
+
+### International code pages
+
+Both hosts accept `--codepage <id-or-name>` (also `--codepage=<id-or-name>`). The default is CP437. The interpreter supports 57 built-in ASCII-compatible single-byte encodings, including DOS, Windows, ISO, KOI8 and Macintosh code pages.
+
+| Greek code page | Encoding |
+|---|---|
+| 737 (`437G`) | MS-DOS Greek |
+| 851 | IBM DOS Greek 1 |
+| 869 | DOS Greek 2 |
+| 1253 | Windows Greek |
+| 28597 (`ELOT-928`) | ISO-8859-7 |
+| 10006 | Macintosh Greek |
+
+Use the shared catalog to discover all supported identifiers, encoding names and aliases. The CLI writes the list to stdout, and the desktop displays a scrollable native dialog.
+
+```powershell
+.\src\XsBasic.Cli\bin\Debug\net10.0\XsBasic.Cli.exe --list-codepages
+.\src\XsBasic.Desktop\bin\Debug\net10.0-windows\XsBasic.Desktop.exe --list-codepages
+.\src\XsBasic.Cli\bin\Debug\net10.0\XsBasic.Cli.exe --codepage 737 .\greek.bas
+.\src\XsBasic.Desktop\bin\Debug\net10.0-windows\XsBasic.Desktop.exe --codepage 869
+```
+
+For a custom single-byte encoding, use `--codepage-file mapping.ucp`. The mapping is a text file with entries such as `80:0391` and `81:03B1` (a two-digit hexadecimal byte and a four-digit BMP Unicode value). Blank lines and `#` comments are accepted. ASCII bytes are implicit and standard IBM control glyph entries are accepted. Unmapped high bytes and duplicate Unicode mappings preserve their original byte identities when stored in strings and files.
+
+The selected page applies to BAS program literals, `LIST`, strings, data files, virtual printers, communications, DOS filenames and redirected CLI input/output. Unicode keyboard input maps to the page's guest bytes. Native text and graphics use localized IBM-style bitmap glyphs with a Unicode raster fallback. The page remains fixed for the session, and all BAS formats retain their historical byte layout. Choose the code page that matches the original program or data file. Multibyte encodings and bidirectional shaping require a separate extension.
 
 ### Program files and editing
 
@@ -51,7 +77,7 @@ Hold Alt and enter a decimal CP437 code on the numeric keypad, then release Alt 
 | Command | Behavior |
 |---|---|
 | `SAVE "DEMO"` | Tokenized program (`FF`) |
-| `SAVE "DEMO",A` | CP437 text program with DOS line endings |
+| `SAVE "DEMO",A` | Text program in the selected code page with DOS line endings |
 | `SAVE "DEMO",P` | Protected program (`FE`) |
 | `LOAD "DEMO"` | Replace the current program |
 | `LOAD "DEMO",R` or `RUN "DEMO",R` | Load and immediately execute while retaining open data files |
@@ -62,7 +88,7 @@ Hold Alt and enter a decimal CP437 code on the numeric keypad, then release Alt 
 
 Use `AUTO 10,10` to enter consecutive numbered lines. An asterisk marks an existing line, which can be preserved by pressing Enter without adding text. Ctrl+C or Ctrl+Break exits automatic entry. `DELETE`, `EDIT .`, `LLIST`, `TRON` and `TROFF` provide program management and debugging. Loaded protected programs can run and be saved in protected format. Their source listing, source editing and unprotected saves are restricted.
 
-`LPRINT`, `LLIST` and `LPOS` use a virtual printer. Supply `--printer` to append the LPT1 CP437 output to an explicit spool file.
+`LPRINT`, `LLIST` and `LPOS` use a virtual printer. Supply `--printer` to append LPT1 output in the selected code page to an explicit spool file.
 
 ```powershell
 .\src\XsBasic.Desktop\bin\Debug\net10.0-windows\XsBasic.Desktop.exe .\program.bas --printer .\output.prn
@@ -83,11 +109,11 @@ Both hosts accept `--com1 loopback` and `--com2 loopback` for virtual communicat
 
 `FILES`, `CHDIR`, `MKDIR`, `RMDIR`, `NAME` and `KILL` operate on the session's DOS drives. `ENVIRON` and `ENVIRON$` manage the session environment, and `EXTERR`, `ERDEV` and `ERDEV$` expose modeled DOS and device errors.
 
-DOS filenames use CP437 bytes and 8.3 wildcard fields. `?` matches a position, including space padding, and `*` matches the remaining positions in its name or extension field. For example, `A?.DAT` matches `A.DAT` and `AB.DAT`. `KILL` checks all matched files for open BASIC handles before deleting them. As in the original command ordering, a successful `KILL` or `NAME` can change the filesystem and then report a syntax error for trailing text.
+DOS filenames use the selected code page's bytes and 8.3 wildcard fields. `?` matches a position, including space padding, and `*` matches the remaining positions in its name or extension field. For example, `A?.DAT` matches `A.DAT` and `AB.DAT`. `KILL` checks all matched files for open BASIC handles before deleting them. As in the original command ordering, a successful `KILL` or `NAME` can change the filesystem and then report a syntax error for trailing text.
 
 Both hosts accept `--shell "$env:ComSpec"` to enable `SHELL` using the Windows command interpreter. `SHELL "command"` executes a command and returns to BASIC. `SHELL` opens an interactive subshell, and `EXIT` returns to BASIC. The child uses the session's working directory and environment and runs with the host's filesystem access. Child output uses BASIC standard output, including CLI redirection, and Ctrl+Break cancels the running child. With redirected BASIC input, one-shot commands preserve the BASIC input stream. Use command-level input redirection for the child, or interactive `SHELL` to supply subshell commands from the stream. The default configuration leaves `SHELL` disabled.
 
-The CLI supports CP437 standard input and output redirection and append through the host shell. Redirected output has its own output column and unlimited width. `EOF(0)` tests redirected input without consuming the next character, and Ctrl+Z marks its logical end. Physical exhaustion during program input or a blocking read past the logical end exits the CLI with status 1 and closes open files. An untrapped Ctrl+Break with redirected stdout also exits. Explicit `KYBD:` and `SCRN:` files use the attached Windows console when available, or independent guest keyboard and video state otherwise. Diagnostics reach both stdout and the screen.
+The CLI supports standard input and output redirection in the selected code page and append through the host shell. Redirected output has its own output column and unlimited width. `EOF(0)` tests redirected input without consuming the next character, and Ctrl+Z marks its logical end. Physical exhaustion during program input or a blocking read past the logical end exits the CLI with status 1 and closes open files. An untrapped Ctrl+Break with redirected stdout also exits. Explicit `KYBD:` and `SCRN:` files use the attached Windows console when available, or independent guest keyboard and video state otherwise. Diagnostics reach both stdout and the screen.
 
 `BEEP`, `SOUND` and `PLAY` use the modeled single-voice PC speaker and its background queue. Use `--sound auto`, `--sound on` or `--sound off` in either host. Auto enables Windows PCM playback in the desktop and an interactive CLI, with silent timing for redirected scripts. `PLAY(n)` reports background queue state independently of the audio output device.
 

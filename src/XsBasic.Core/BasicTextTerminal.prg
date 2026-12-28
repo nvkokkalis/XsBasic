@@ -112,7 +112,7 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
         ENDIF
         _keyboard := BasicKeyboardDevice{keyboard ?? attachedKeyboard ?? streamInput,SELF:CodePage}
         _inputKeyboard := IIF(attachedKeyboard == NULL,_keyboard,BasicKeyboardDevice{streamInput,SELF:CodePage})
-        _video := BasicVideoState{_keyboard:FunctionKeys,profile,clock ?? TimeProvider.System}
+        _video := BasicVideoState{_keyboard:FunctionKeys,profile,clock ?? TimeProvider.System,SELF:CodePage}
         _publisher := publisher
         Graphics:ProgressHandler := SELF:PublishGraphics
         PublishSnapshot(TRUE)

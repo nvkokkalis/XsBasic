@@ -13,7 +13,7 @@ PUBLIC SEALED CLASS BasicBitmapFont
             THROW ArgumentOutOfRangeException{"glyph dimensions"}
         ENDIF
         IF masks:Length != 256*height
-            THROW ArgumentException{"A CP437 font requires 256 complete glyphs."}
+            THROW ArgumentException{"A code-page font requires 256 complete glyphs."}
         ENDIF
         VAR maximum := (1 << width)-1
         FOREACH mask AS INT IN masks
@@ -34,7 +34,7 @@ PUBLIC SEALED CLASS BasicBitmapFont
     END METHOD
 
     INTERNAL METHOD FindGlyph(masks AS INT[]) AS BYTE
-        // Start at space, then test the rest of the CP437 character set.
+        // Start at space, then test the remaining byte-indexed glyphs.
         FOR VAR index := 0 UPTO 255
             VAR code := (index+32)%256
             VAR matches := TRUE
@@ -76,7 +76,7 @@ PUBLIC SEALED CLASS BasicBitmapFont
         RETURN BasicBitmapFont{width,height,masks}
     END METHOD
 
-    PRIVATE STATIC METHOD ExpandNine(font AS BasicBitmapFont) AS BasicBitmapFont
+    INTERNAL STATIC METHOD ExpandNine(font AS BasicBitmapFont) AS BasicBitmapFont
         VAR masks := INT[]{256*font:Height}
         FOR VAR code := 0 UPTO 255
             FOR VAR scanline := 0 UPTO font:Height-1

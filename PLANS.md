@@ -289,7 +289,7 @@ Keep the native Windows window as the complete interactive text/graphics termina
 
 - [x] Add an immutable 57-page catalog, supplemental DOS mapping resources, reversible encoding and validated custom UCP maps. Provide per-session configuration and retain the CP437 default.
 - [x] Thread the code page through program tokens, string storage and operations, files, DOS paths, environment and devices.
-- [ ] Select localized bitmap fonts for every adapter and mode, integrate both hosts' keyboard and console paths, and expose `--codepage`, `--codepage-file` and `--list-codepages`.
+- [x] Select localized bitmap fonts for every adapter and mode, integrate both hosts' keyboard and console paths, and expose `--codepage`, `--codepage-file` and `--list-codepages`.
 - [ ] Verify and commit each increment. Extend Debug/Release integrated acceptance with Greek and representative international program files, byte-exact I/O and native glyph presentation. Update the compatibility inventory and reference evidence.
 
 ## Architecture improvement throughout
@@ -309,6 +309,8 @@ For each independently testable implementation step:
 Keep failing or incomplete steps open with the observed blocker and next action. Record completed work and verification commands below.
 
 ## Progress and decisions
+
+- 2026-12-29 — Phase 16 localized fonts and host integration. Both startup paths use the shared catalog for selection and listing, including custom UCP files. The CLI uses the chosen encoding for redirected streams and Unicode console input, and the desktop maps Unicode key events and raw Alt+numpad bytes through the session. Imported the Oldschool Plus CGA/EGA/MDA strikes and licensed Unifont fallback, with published row-mask checks, preserved CP437 ASCII masks for every page, code-page EGA font RAM and native bitmap presentation under all four profiles. The CLI lists 57 pages and emits the independent CP737 bytes 80 98 E1 AA through redirected PRINT. An actual desktop process opens the catalog window and exits successfully when closed. Debug builds with zero warnings/errors and passes 888 tests (852 Core and 36 desktop). Integrated international file fixtures and final Debug/Release acceptance are next.
 
 - 2026-12-29 — Phase 16 session and program propagation increment. Each program and session retains its immutable code page. Source and execution tokens, descriptor storage, numeric binary strings, field readers, program codecs, device I/O, DOS names, file headers and terminal editing use the selected mapping. Tests exercise CHR$/ASC and string storage for every byte in all 57 pages, Greek program files in every historical format, simultaneous CP437/737 sessions, Greek random and sequential files, environment values and filename case/wildcard behavior. The full Debug suite passes 872 tests (845 Core and 27 desktop) with zero build warnings/errors. Host startup selection and localized display fonts are next.
 

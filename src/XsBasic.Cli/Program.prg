@@ -7,12 +7,17 @@ USING XsBasic.Cli
 FUNCTION Start(args AS STRING[]) AS INT
     TRY
         VAR options := BasicHostOptions{args,!Console.IsInputRedirected .AND. !Console.IsOutputRedirected}
+        IF options:ListCodePages
+            Console.Out:Write(BasicCodePage.CatalogText())
+            RETURN 0
+        ENDIF
+        VAR page := options:SessionOptions:CodePage
         USING VAR printerStream := options:OpenPrinterStream()
-        VAR printers := BasicPrinters{printerStream}
+        VAR printers := BasicPrinters{printerStream,page}
         USING VAR screenOutput := BasicAttachedConsole.OpenScreen()
-        USING VAR consoleKeys := IIF(Console.IsInputRedirected,BasicConsoleKeySource.OpenAttached(),BasicConsoleKeySource{NULL,screenOutput})
-        USING VAR redirectedInput := IIF(Console.IsInputRedirected,StreamReader{Console.OpenStandardInput(),BasicText.DosEncoding,FALSE,1024,TRUE},NULL)
-        USING VAR redirectedOutput := IIF(Console.IsOutputRedirected,StreamWriter{Console.OpenStandardOutput(),BasicText.DosEncoding,1024,TRUE},NULL)
+        USING VAR consoleKeys := IIF(Console.IsInputRedirected,BasicConsoleKeySource.OpenAttached(page),BasicConsoleKeySource{NULL,screenOutput,page})
+        USING VAR redirectedInput := IIF(Console.IsInputRedirected,StreamReader{Console.OpenStandardInput(),page:DosEncoding,FALSE,1024,TRUE},NULL)
+        USING VAR redirectedOutput := IIF(Console.IsOutputRedirected,StreamWriter{Console.OpenStandardOutput(),page:DosEncoding,1024,TRUE},NULL)
         LOCAL input AS TextReader
         LOCAL output AS TextWriter
         input := (TextReader)redirectedInput ?? Console.In
@@ -20,7 +25,7 @@ FUNCTION Start(args AS STRING[]) AS INT
         IF redirectedOutput != NULL
             redirectedOutput:AutoFlush := TRUE
         ENDIF
-        VAR terminal := BasicTextTerminal{input,output,options:VideoProfile,consoleKeys,Console.IsInputRedirected,IIF(Console.IsOutputRedirected,screenOutput,NULL),Console.IsOutputRedirected,TRUE}
+        VAR terminal := BasicTextTerminal{input,output,options:VideoProfile,consoleKeys,Console.IsInputRedirected,IIF(Console.IsOutputRedirected,screenOutput,NULL),Console.IsOutputRedirected,TRUE,page}
         IF options:ProgramPath != NULL
             USING VAR session := BasicSession{terminal,printers,options:DoubleMath,options:SessionOptions}
             USING VAR cancellation := CancellationTokenSource{}

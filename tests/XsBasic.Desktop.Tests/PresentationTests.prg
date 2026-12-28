@@ -37,6 +37,98 @@ END CLASS
 
 PUBLIC CLASS PresentationTests
     [Fact];
+    PUBLIC METHOD NativeCodePageCatalogAndGreekKeyboardUseTheSelectedMapping() AS VOID
+        RunOnSta({ =>
+            USING VAR catalog := BasicCodePageCatalogForm{}
+            Assert.Equal(BasicCodePage.CatalogText(),catalog:CatalogText)
+            VAR page := BasicCodePage.Get(737)
+            USING VAR form := BasicDesktopForm{NULL,BasicPrinters{NULL,page},BasicVideoProfile.Ega}
+            VAR handle := form:Handle
+            VAR keypressHandler := typeof(BasicDesktopForm):GetMethod("OnKeyPress",BindingFlags.Instance | BindingFlags.NonPublic)
+            Assert.NotNull(keypressHandler)
+            keypressHandler:Invoke(form,<OBJECT>{KeyPressEventArgs{(CHAR)0x03AC}})
+            FOREACH digit AS INT IN <INT>{1,2,8}
+                VAR scan := BasicKeyMap.PhysicalScanCode(0x60+digit)
+                VAR details := 0x20000001 | ((INT)scan << 16)
+                VAR down := Message.Create(handle,0x104,IntPtr{0x60+digit},IntPtr{details})
+                Assert.True(form:PreFilterMessage(REF down))
+                VAR released := Message.Create(handle,0x105,IntPtr{0x60+digit},IntPtr{(INT64)((DWORD)details | 0xC0000000U)})
+                Assert.True(form:PreFilterMessage(REF released))
+            NEXT
+            VAR altRelease := Message.Create(handle,0x105,IntPtr{0x12},IntPtr{(INT64)0xE0380001U})
+            Assert.True(form:PreFilterMessage(REF altRelease))
+            VAR field := typeof(BasicDesktopForm):GetField("_keyboard",BindingFlags.Instance | BindingFlags.NonPublic)
+            Assert.NotNull(field)
+            VAR keyboard := Assert.IsType<BasicKeyboardQueue>(field:GetValue(form))
+            VAR terminal := BasicTextTerminal{keyboard,TextWriter.Null,BasicDisplayPublisher{},BasicVideoProfile.Ega,page}
+            Assert.Equal(e"\u03AC",terminal:Inkey(CancellationToken.None))
+            Assert.Equal(e"\u0391",terminal:Inkey(CancellationToken.None))
+        })
+    END METHOD
+
+    [Theory];
+    [InlineData("cga",0,0,0xFC)];
+    [InlineData("cga",1,0,0xFC)];
+    [InlineData("ega",0,2,0xFE)];
+    [InlineData("ega",7,0,0xFC)];
+    [InlineData("ega",9,2,0xFE)];
+    [InlineData("mda",0,2,0xFE)];
+    [InlineData("ega-mono",0,2,0x1FC)];
+    [InlineData("ega-mono",10,2,0xFE)];
+    PUBLIC METHOD GreekGlyphsReachTheNativeBitmap(profileName AS STRING, screenMode AS INT, row AS INT, mask AS INT) AS VOID
+        RunOnSta({ =>
+            VAR profile := BasicVideoProfile.Parse(profileName)
+            USING VAR display := BasicDisplayControl{}
+            VAR cancel := CancellationToken.None
+            FOREACH number AS INT IN <INT>{737,851,869,1253}
+                VAR page := BasicCodePage.Get(number)
+                VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null,profile,page}
+                USING VAR session := BasicSession{terminal}
+                Assert.True(session:SubmitLine("SCREEN "+screenMode:ToString(CultureInfo.InvariantCulture)+e":KEY OFF:PRINT \"\u0393\";",cancel))
+                VAR frame := terminal:CaptureDisplaySnapshot()
+                VAR code := page:Encode(e"\u0393")[0]
+                VAR expectedMask := IIF(profile:Adapter == BasicVideoAdapter.Mda .AND. code >= 0xC0 .AND. code <= 0xDF,mask | ((mask >> 1) & 1),mask)
+                Assert.Equal(expectedMask,frame:Mode:Font:RowMask(code,row))
+                VAR text := frame ASTYPE BasicTextSnapshot
+                LOCAL foreground AS INT
+                LOCAL background AS INT
+                IF text != NULL
+                    Assert.Equal(code,text:Characters[0])
+                    foreground := text:ForegroundColor(text:Attributes[0])
+                    background := text:BackgroundColor(text:Attributes[0])
+                ELSE
+                    VAR graphic := Assert.IsType<BasicIndexedSnapshot>(frame)
+                    foreground := graphic:Palette[graphic:Pixels[row*frame:Mode:PixelWidth]]
+                    background := graphic:Palette[0]
+                ENDIF
+                Assert.NotEqual(background,foreground)
+                display:Size := Size{1440,1080}
+                display:PresentFrame(frame,TRUE,FALSE)
+                USING VAR raster := DrawDisplay(display)
+                AssertRenderedGlyph(raster,frame:Mode,row,expectedMask,foreground,background)
+                display:Size := Size{1080,810}
+                USING VAR resized := DrawDisplay(display)
+                AssertRenderedGlyph(resized,frame:Mode,row,expectedMask,foreground,background)
+            NEXT
+        })
+    END METHOD
+
+    PRIVATE STATIC METHOD AssertRenderedGlyph(raster AS Bitmap, mode AS BasicDisplayMode, row AS INT, mask AS INT, foreground AS INT, background AS INT) AS VOID
+        VAR borderSize := Math.Max(1,Math.Min(raster:Width,raster:Height)/50)
+        VAR scale := Math.Min((REAL8)(raster:Width-2*borderSize)/mode:AspectWidth,(REAL8)(raster:Height-2*borderSize)/mode:AspectHeight)
+        VAR viewportWidth := (INT)Math.Floor(scale*mode:AspectWidth)
+        VAR viewportHeight := (INT)Math.Floor(scale*mode:AspectHeight)
+        VAR top := (raster:Height-viewportHeight)/2
+        VAR left := (raster:Width-viewportWidth)/2
+        VAR y := top+(INT)Math.Floor((row+0.5)*viewportHeight/mode:PixelHeight)
+        FOR VAR column := 0 UPTO mode:CellWidth-1
+            VAR x := left+(INT)Math.Floor((column+0.5)*viewportWidth/mode:PixelWidth)
+            VAR expected := IIF((mask & (1 << (mode:CellWidth-1-column))) != 0,foreground,background)
+            Assert.Equal(expected,raster:GetPixel(x,y):ToArgb())
+        NEXT
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD NativeAltKeypadMessagesAreConsumedBeforeUnicodeTranslation() AS VOID
         RunOnSta({ =>
             USING VAR form := BasicDesktopForm{NULL}

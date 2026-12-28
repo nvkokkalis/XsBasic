@@ -50,7 +50,7 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 | BasicSession.ControlFlow / BasicSession.Errors | Dispatch conditional and loop control, error traps and execution continuation |
 | BasicTextTerminal | Coordinate standard streams, named screen and keyboard devices, editing and video state |
 | BasicRedirectedOutput / BasicStreamKeySource | Maintain independent redirected output formatting and the shared cancellable input cursor |
-| BasicVideoProfile | Select the standard adapter's supported screen modes, memory and display geometry |
+| BasicVideoProfile / BasicCodePageFonts | Select the adapter's modes, memory, geometry and immutable code-page raster glyphs |
 | BasicVideoState | Own page selection, screen geometry, cursor, colors and mutation revisions |
 | BasicVideoMemory | Own packed adapter memory, CGA banks, EGA planes and text/font storage |
 | BasicVideoPage | View adapter memory and own per-page cursor and logical-line metadata |
@@ -66,7 +66,7 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 | BasicDisplaySnapshot | Immutable text or indexed-pixel frame data |
 | BasicFrameRenderer | Convert snapshots to native-size ARGB rasters |
 | BasicDisplayPublisher | Atomically publish immutable frames, coalescing screen mutations at 30 Hz |
-| BasicKeyboardQueue / BasicPhysicalKeyboard | Transfer CP437 keystrokes and physical keyboard controls through a cancellable queue. Share pause/resume and printer control behavior across Windows hosts. |
+| BasicKeyboardQueue / BasicPhysicalKeyboard | Transfer guest keyboard bytes and physical keyboard controls through a cancellable queue. Share pause/resume and printer control behavior across Windows hosts. |
 | BasicKeyboardDevice / BasicKeyboardBuffer / IBasicKeySource | Share logical keystrokes, physical scan status and the BIOS ring between guest memory, raw input functions and the line editor |
 | BasicKeyMap | Translate host keys and modifiers into IBM scan codes and e-ASCII values |
 | BasicFunctionKeys | Store session-owned soft-key definitions and provide status-label and editor shortcut mappings |
@@ -79,6 +79,7 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 | BasicConsoleScreen / BasicConsoleKeySource (CLI) | Own attached-console output, cursor position, physical keyboard and editable line bodies |
 | BasicDisplayControl (Desktop) | Own the reusable GDI bitmap and present frames at the display aspect ratio |
 | BasicDesktopForm (Desktop) | Own the interpreter worker, input events, UI refresh timer and shutdown lifecycle |
+| BasicCodePageCatalogForm (Desktop) | Present the shared startup code-page catalog in a scrollable dialog |
 | BasicProgramCodec | Validate and read/write ASCII, FF tokenized and FE protected programs |
 | BasicProtectedProgram | Implement the historical protected-file transformation within the codec |
 

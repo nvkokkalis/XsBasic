@@ -3270,11 +3270,15 @@
             "XsBasic.Tests.SequentialFileTests.WriteInputAndLineInputRoundTripCp437Fields",
             "XsBasic.Tests.SequentialFileTests.UsingFixedBytesAndPartialInputErrorsKeepTheirFileState",
             "XsBasic.Tests.SerialTests.FillingTheReceiveQueueReportsOneInputErrorAndKeepsTheBytes",
-            "XsBasic.Tests.SerialTests.ReceiveFaultPrecedesConsumptionOfAnAsciiBackedUpByte"
+            "XsBasic.Tests.SerialTests.ReceiveFaultPrecedesConsumptionOfAnAsciiBackedUpByte",
+            "XsBasic.Tests.ReferenceFileFormTests.FileInputResolvesDestinationsBeforeReadingAndRetainsCompletedLine",
+            "XsBasic.Tests.RandomFileTests.InvalidInputDestinationsLeaveRandomBufferAtTheSameByte",
+            "XsBasic.Tests.SequentialFileTests.InvalidKeyboardFileInputDestinationsLeaveQueuedCharacters",
+            "XsBasic.Tests.SerialTests.InvalidSerialInputDestinationsPreserveReceiveQueue"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #INPUT-file",
-            "GIO86 sequential input; GWMAIN SCNVAL",
+            "GIO86 sequential input; GWMAIN LOPDAT/PTRGET/SCNVAL; DSKCOM FILIND",
             "GIOCOM COMSIN/COMRND; Microsoft communications guide F.4 and PC-BASIC read-time overflow rules"
           ]
         }
@@ -3609,11 +3613,13 @@
             "XsBasic.Tests.ReferenceTerminalFormTests.InputPromptSeparatorAndLeadingSemicolonForms",
             "XsBasic.Tests.ScreenEditorTests.InsertTabMovesFollowingTextAndPreservesTheInputPrompt",
             "XsBasic.Tests.ScreenEditorTests.OverwriteLineFeedAppendsAtThePhysicalRowEnd",
-            "XsBasic.Tests.ReferenceTerminalFormTests.PhysicalEditorReflectsLogicalLfAndUsesTheBasicScreenRowBudget"
+            "XsBasic.Tests.ReferenceTerminalFormTests.PhysicalEditorReflectsLogicalLfAndUsesTheBasicScreenRowBudget",
+            "XsBasic.Tests.InputTests.LineInputValidatesDestinationBeforeReadingAndAssignsBeforeTerminator",
+            "XsBasic.Tests.InputTests.LineInputRetainsCompletedLineAfterTrappedSyntaxError"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LINE-INPUT",
-            "GWMAIN QINLIN; later reference LINE INPUT",
+            "GWMAIN LINE/QTINP/PTRGET/CHKSTR/SINLIN/LETCN2; later reference LINE INPUT",
             "SCNDRV LTABIL and LFED30; Microsoft screen editor guide section 4.3",
             "SCNEDT INLRET and the shared logical-row budget for console editing"
           ]
@@ -3626,11 +3632,13 @@
             "XsBasic.Tests.ReferenceTerminalFormTests.InputPromptSeparatorAndLeadingSemicolonForms",
             "XsBasic.Tests.ScreenEditorTests.InsertTabMovesFollowingTextAndPreservesTheInputPrompt",
             "XsBasic.Tests.ScreenEditorTests.OverwriteLineFeedAppendsAtThePhysicalRowEnd",
-            "XsBasic.Tests.ReferenceTerminalFormTests.PhysicalEditorReflectsLogicalLfAndUsesTheBasicScreenRowBudget"
+            "XsBasic.Tests.ReferenceTerminalFormTests.PhysicalEditorReflectsLogicalLfAndUsesTheBasicScreenRowBudget",
+            "XsBasic.Tests.InputTests.LineInputValidatesDestinationBeforeReadingAndAssignsBeforeTerminator",
+            "XsBasic.Tests.InputTests.LineInputRetainsCompletedLineAfterTrappedSyntaxError"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LINE-INPUT",
-            "GWMAIN QINLIN; later reference LINE INPUT",
+            "GWMAIN LINE/QTINP/PTRGET/CHKSTR/SINLIN/LETCN2; later reference LINE INPUT",
             "SCNDRV LTABIL and LFED30; Microsoft screen editor guide section 4.3",
             "SCNEDT INLRET and the shared logical-row budget for console editing"
           ]
@@ -3652,12 +3660,16 @@
             "XsBasic.Tests.SequentialFileTests.FileWidthNumericPrefixesAndNestedFixedInput",
             "XsBasic.Tests.ReferenceFileFormTests.LineInputStopsAtTheStringLimitWithoutDiscardingTheRemainingLine",
             "XsBasic.Tests.SerialTests.FillingTheReceiveQueueReportsOneInputErrorAndKeepsTheBytes",
-            "XsBasic.Tests.SerialTests.ReceiveFaultPrecedesConsumptionOfAnAsciiBackedUpByte"
+            "XsBasic.Tests.SerialTests.ReceiveFaultPrecedesConsumptionOfAnAsciiBackedUpByte",
+            "XsBasic.Tests.ReferenceFileFormTests.FileInputResolvesDestinationsBeforeReadingAndRetainsCompletedLine",
+            "XsBasic.Tests.RandomFileTests.InvalidInputDestinationsLeaveRandomBufferAtTheSameByte",
+            "XsBasic.Tests.SequentialFileTests.InvalidKeyboardFileInputDestinationsLeaveQueuedCharacters",
+            "XsBasic.Tests.SerialTests.InvalidSerialInputDestinationsPreserveReceiveQueue"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LINE-INPUT-file",
             "GIO86 sequential input",
-            "DSKCOM STRCHR/QUIT2B",
+            "DSKCOM DLINE/PTRGET/FRCSTR/INPDOR/STRCHR/QUIT2B; GWMAIN LETCON/NEWSTT",
             "GIOCOM COMSIN/COMRND; Microsoft communications guide F.4 and PC-BASIC read-time overflow rules"
           ]
         }

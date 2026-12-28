@@ -16,26 +16,23 @@ PUBLIC PARTIAL CLASS BasicSession
                 parser:Require(";")
             ENDIF
         ENDIF
+        IF wholeLine
+            // GWMAIN LINE/QTINP resolves the destination after displaying
+            // the prompt and before SINLIN reads any keyboard input.
+            cancellation.ThrowIfCancellationRequested()
+            WriteText(prompt)
+            VAR reference := parser:ReadReference()
+            PrepareInputTarget(reference,TRUE)
+            VAR line := ReadInputLine(cancellation,suppressNewline)
+            _variables:SetValue(reference,BasicValue{line})
+            RETURN
+        ENDIF
         VAR start := parser:Position
         DO WHILE TRUE
             cancellation.ThrowIfCancellationRequested()
             WriteText(prompt+IIF(question,"? ",""))
-            VAR line := _terminal:ReadLine(cancellation,suppressNewline)
-            cancellation.ThrowIfCancellationRequested()
-            IF line == NULL
-                THROW BasicRuntimeException{62}
-            ENDIF
-            IF !suppressNewline
-                NewLine()
-            ENDIF
-            line := line:Substring(0,Math.Min(255,line:Length))
+            VAR line := ReadInputLine(cancellation,suppressNewline)
             parser:Position := start
-            IF wholeLine
-                VAR reference := parser:ReadReference()
-                RequireEnd(parser)
-                _variables:SetValue(reference,BasicValue{line})
-                RETURN
-            ENDIF
             // GWMAIN INPUT validates count and types before evaluating subscripts or assigning.
             VAR kinds := InputKinds(parser)
             VAR values := List<BasicValue>{}
@@ -71,6 +68,30 @@ PUBLIC PARTIAL CLASS BasicSession
             NEXT
             RETURN
         ENDDO
+    END METHOD
+
+    PRIVATE METHOD ReadInputLine(cancellation AS CancellationToken, suppressNewline AS LOGIC) AS STRING
+        VAR line := _terminal:ReadLine(cancellation,suppressNewline)
+        cancellation.ThrowIfCancellationRequested()
+        IF line == NULL
+            THROW BasicRuntimeException{62}
+        ENDIF
+        IF !suppressNewline
+            NewLine()
+        ENDIF
+        RETURN line:Substring(0,Math.Min(255,line:Length))
+    END METHOD
+
+    PRIVATE METHOD PrepareInputTarget(reference AS BasicVariableReference, wholeLine AS LOGIC) AS CHAR
+        // GWMAIN LOPDAT and DSKCOM DLINE call PTRGET before the read.
+        // Allocation and subscript errors precede type checks and I/O.
+        _variables:EnsureReference(reference)
+        VAR key := _variables:Key(reference:Name)
+        VAR kind := key[key:Length-1]
+        IF wholeLine .AND. kind != '$'
+            THROW BasicRuntimeException{13}
+        ENDIF
+        RETURN kind
     END METHOD
 
     PRIVATE METHOD InputKinds(parser AS BasicParser) AS List<CHAR>

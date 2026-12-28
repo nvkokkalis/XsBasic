@@ -37,6 +37,47 @@ PUBLIC CLASS ReferenceFileFormTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD FileInputResolvesDestinationsBeforeReadingAndRetainsCompletedLine() AS VOID
+        // GWMAIN LOPDAT and DSKCOM DLINE evaluate PTRGET before FILIND
+        // or INPDOR. A destination exists even if the subsequent read fails.
+        VAR folder := Directory.CreateTempSubdirectory("xsbasic-input-target-"):FullName
+        VAR numericPath := Path.Combine(folder,"NUM.DAT")
+        VAR linePath := Path.Combine(folder,"LINE.DAT")
+        VAR eofPath := Path.Combine(folder,"EOF.DAT")
+        TRY
+            File.WriteAllBytes(numericPath,BasicText.Encode(e"11,22\r\n"+((CHAR)26):ToString()))
+            File.WriteAllBytes(linePath,BasicText.Encode(e"FIRST\r\nSECOND\r\n"+((CHAR)26):ToString()))
+            File.WriteAllBytes(eofPath,<BYTE>{26})
+            USING VAR session := SessionIn(folder,TextWriter.Null)
+            VAR cancel := CancellationToken.None
+            Submit(session,e"OPEN \"I\",1,\"NUM.DAT\":DIM A%(0),S$(0):P=LOC(1)")
+            Assert.False(session:SubmitLine("INPUT #1,A%(1)",cancel))
+            Submit(session,"IF ERR<>9 OR LOC(1)<>P THEN ERROR 5")
+            Assert.False(session:SubmitLine("INPUT #1,M%(0,0,0,0,0)",cancel))
+            Submit(session,"IF ERR<>7 OR LOC(1)<>P THEN ERROR 5")
+            Submit(session,"INPUT #1,B%,C%:IF B%<>11 OR C%<>22 OR EOF(1)<>-1 THEN ERROR 5")
+            Submit(session,e"CLOSE #1:OPEN \"I\",1,\"LINE.DAT\":P=LOC(1)")
+            Assert.False(session:SubmitLine("LINE INPUT #1,S$(1)",cancel))
+            Submit(session,"IF ERR<>9 OR LOC(1)<>P THEN ERROR 5")
+            Assert.False(session:SubmitLine("LINE INPUT #1,N%",cancel))
+            Submit(session,"IF ERR<>13 OR VARPTR(N%)=0 OR LOC(1)<>P THEN ERROR 5")
+            Assert.False(session:SubmitLine("LINE INPUT #1,X$ 123",cancel))
+            Submit(session,e"LINE INPUT #1,Y$:IF X$<>\"FIRST\" OR Y$<>\"SECOND\" OR EOF(1)<>-1 THEN ERROR 5")
+            Submit(session,e"CLOSE #1:OPEN \"I\",1,\"EOF.DAT\"")
+            Assert.False(session:SubmitLine("INPUT #1,Z%",cancel))
+            Submit(session,"IF ERR<>62 OR VARPTR(Z%)=0 OR Z%<>0 THEN ERROR 5")
+            Assert.False(session:SubmitLine("LINE INPUT #1,Z$",cancel))
+            Submit(session,e"IF ERR<>62 OR VARPTR(Z$)=0 OR Z$<>\"\" THEN ERROR 5")
+            Submit(session,"CLOSE")
+        FINALLY
+            File.Delete(numericPath)
+            File.Delete(linePath)
+            File.Delete(eofPath)
+            Directory.Delete(folder)
+        END TRY
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD WriteEmitsSeparatorsBeforeTheFollowingOperand() AS VOID
         VAR folder := Directory.CreateTempSubdirectory("xsbasic-write-"):FullName
         VAR dataPath := Path.Combine(folder,"PART.DAT")

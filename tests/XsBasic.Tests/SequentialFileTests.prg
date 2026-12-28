@@ -58,6 +58,25 @@ PUBLIC CLASS SequentialFileTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD InvalidKeyboardFileInputDestinationsLeaveQueuedCharacters() AS VOID
+        USING VAR keyboard := BasicKeyboardQueue{}
+        FOREACH character AS BYTE IN BasicText.Encode(e"11,22\r"+((CHAR)26):ToString())
+            keyboard:PostCharacter(character)
+        NEXT
+        VAR terminal := BasicTextTerminal{keyboard,TextWriter.Null,BasicDisplayPublisher{}}
+        USING VAR session := BasicSession{terminal}
+        USING VAR cancel := CancellationTokenSource{TimeSpan.FromSeconds(3)}
+        Assert.True(session:SubmitLine(e"OPEN \"KYBD:\" FOR INPUT AS 1:DIM A%(0),S$(0)",cancel:Token))
+        Assert.False(session:SubmitLine("INPUT #1,A%(1)",cancel:Token))
+        Assert.True(session:SubmitLine("IF ERR<>9 THEN ERROR 5",cancel:Token))
+        Assert.True(session:SubmitLine("INPUT #1,B%:IF B%<>11 THEN ERROR 5",cancel:Token))
+        Assert.False(session:SubmitLine("LINE INPUT #1,S$(1)",cancel:Token))
+        Assert.True(session:SubmitLine("IF ERR<>9 THEN ERROR 5",cancel:Token))
+        Assert.True(session:SubmitLine(e"LINE INPUT #1,T$:IF T$<>\"22\" OR EOF(1)<>-1 THEN ERROR 5",cancel:Token))
+        Assert.True(session:SubmitLine("CLOSE",cancel:Token))
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD SectorAccountingAppendAndFixedReadsUseTheSameBytes() AS VOID
         VAR filename := Path.Combine(Path.GetTempPath(),Guid.NewGuid():ToString("N")+".DAT")
         TRY

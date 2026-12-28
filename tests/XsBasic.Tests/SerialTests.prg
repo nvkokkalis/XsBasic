@@ -185,6 +185,20 @@ PUBLIC CLASS SerialTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD InvalidSerialInputDestinationsPreserveReceiveQueue() AS VOID
+        USING VAR session := SessionWith(<STRING>{"--com1","loopback","/C:8"})
+        USING VAR cancel := CancellationTokenSource{TimeSpan.FromSeconds(3)}
+        Submit(session,e"OPEN \"COM1:9600,N,8,1,BIN\" AS 1:DIM A%(0),S$(0):PRINT #1,\"11,22\"+CHR$(13);")
+        Assert.False(session:SubmitLine("INPUT #1,A%(1)",cancel:Token))
+        Submit(session,"IF ERR<>9 OR LOC(1)<>6 THEN ERROR 5")
+        Assert.True(session:SubmitLine("INPUT #1,B%:IF B%<>11 OR LOC(1)<>3 THEN ERROR 5",cancel:Token))
+        Assert.False(session:SubmitLine("LINE INPUT #1,S$(1)",cancel:Token))
+        Submit(session,"IF ERR<>9 OR LOC(1)<>3 THEN ERROR 5")
+        Assert.True(session:SubmitLine(e"LINE INPUT #1,T$:IF T$<>\"22\" OR LOC(1)<>0 THEN ERROR 5",cancel:Token))
+        Submit(session,"CLOSE")
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD OverflowAndCancelledSerialReadsRetainTheFileAndQueuedData() AS VOID
         USING VAR session := SessionWith(<STRING>{"--com1","loopback","/C:2"})
         Submit(session,e"OPEN \"COM1:9600,N,8,1,BIN\" AS 1")

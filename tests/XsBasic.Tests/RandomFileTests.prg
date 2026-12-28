@@ -68,6 +68,27 @@ PUBLIC CLASS RandomFileTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD InvalidInputDestinationsLeaveRandomBufferAtTheSameByte() AS VOID
+        VAR filename := Path.Combine(Path.GetTempPath(),Guid.NewGuid():ToString("N")+".DAT")
+        TRY
+            File.WriteAllBytes(filename,BasicText.Encode(e"11,22\r\nZ"))
+            USING VAR session := BasicSession{TextWriter.Null}
+            VAR cancel := CancellationToken.None
+            SetFilename(session,filename)
+            Assert.True(session:SubmitLine("OPEN F$ AS #1 LEN=8:GET #1,1:DIM A%(0),S$(0)",cancel))
+            Assert.False(session:SubmitLine("INPUT #1,A%(1)",cancel))
+            Assert.True(session:SubmitLine("IF ERR<>9 THEN ERROR 5",cancel))
+            Assert.True(session:SubmitLine("INPUT #1,B%:IF B%<>11 THEN ERROR 5",cancel))
+            Assert.False(session:SubmitLine("LINE INPUT #1,S$(1)",cancel))
+            Assert.True(session:SubmitLine("IF ERR<>9 THEN ERROR 5",cancel))
+            Assert.True(session:SubmitLine(e"LINE INPUT #1,T$:IF T$<>\"22\" THEN ERROR 5",cancel))
+            Assert.True(session:SubmitLine("CLOSE",cancel))
+        FINALLY
+            File.Delete(filename)
+        END TRY
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD RandomRecordsSupportSequentialBufferIoAndAccessModes() AS VOID
         VAR filename := Path.Combine(Path.GetTempPath(),Guid.NewGuid():ToString("N")+".DAT")
         TRY

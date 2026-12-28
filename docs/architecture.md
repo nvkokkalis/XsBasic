@@ -44,6 +44,7 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 | BasicRuntime | Own session evaluation services, function invocation, random state, numeric context, error state, execution stack, file table and DOS state |
 | BasicSession.Program | Parse program-file commands, apply replacement/merge/run transitions and coordinate listing destinations |
 | BasicSession.Files / BasicSession.Chain / BasicSession.Dos | Parse file and DOS commands, apply FIELD and file-retention policies, transfer COMMON values and dispatch shell execution |
+| BasicSession.Input | Prepare input destinations before numbered-file and LINE INPUT reads, share cancellable console-line handling and perform ordinary INPUT's two-pass field validation |
 | BasicSession.Memory | Parse memory commands and enforce protected-program and execution-image rules |
 | BasicSession.ControlFlow / BasicSession.Errors | Dispatch conditional and loop control, error traps and execution continuation |
 | BasicTextTerminal | Coordinate standard streams, named screen and keyboard devices, editing and video state |

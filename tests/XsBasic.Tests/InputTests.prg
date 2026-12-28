@@ -35,6 +35,52 @@ PUBLIC CLASS InputTests
         Assert.Equal("Text:   one, two: three  "+Environment.NewLine,output:ToString())
     END METHOD
 
+    [Theory];
+    [InlineData(FALSE)];
+    [InlineData(TRUE)];
+    PUBLIC METHOD LineInputValidatesDestinationBeforeReadingAndAssignsBeforeTerminator(queuedKeyboard AS LOGIC) AS VOID
+        // GWMAIN LINE calls QTINP, PTRGET and CHKSTR before SINLIN, then
+        // LETCN2 assigns the complete line before NEWSTT checks its end.
+        USING VAR input := StringReader{e"FIRST\r\nSECOND\r\n"}
+        USING VAR keyboard := BasicKeyboardQueue{}
+        USING VAR output := StringWriter{}
+        IF queuedKeyboard
+            FOREACH character AS BYTE IN BasicText.Encode(e"FIRST\rSECOND\r")
+                keyboard:PostCharacter(character)
+            NEXT
+        ENDIF
+        VAR terminal := IIF(queuedKeyboard,BasicTextTerminal{keyboard,output,BasicDisplayPublisher{}},BasicTextTerminal{input,output})
+        USING VAR session := BasicSession{terminal}
+        USING VAR cancel := CancellationTokenSource{TimeSpan.FromSeconds(3)}
+        Assert.False(session:SubmitLine(e"LINE INPUT \"Number\";N%",cancel:Token))
+        Assert.Contains("Number",output:ToString())
+        Assert.True(session:SubmitLine("IF ERR<>13 OR VARPTR(N%)=0 THEN ERROR 5",cancel:Token))
+        Assert.True(session:SubmitLine("DIM A$(0)",cancel:Token))
+        Assert.False(session:SubmitLine(e"LINE INPUT \"Array\";A$(1)",cancel:Token))
+        Assert.Contains("Array",output:ToString())
+        Assert.True(session:SubmitLine("IF ERR<>9 THEN ERROR 5",cancel:Token))
+        Assert.False(session:SubmitLine("LINE INPUT M$(0,0,0,0,0)",cancel:Token))
+        Assert.True(session:SubmitLine("IF ERR<>7 THEN ERROR 5",cancel:Token))
+        Assert.True(session:SubmitLine(e"LINE INPUT B$:IF B$<>\"FIRST\" THEN ERROR 5",cancel:Token))
+        Assert.False(session:SubmitLine("LINE INPUT C$ 123",cancel:Token))
+        Assert.True(session:SubmitLine(e"IF C$<>\"SECOND\" OR ERR<>0 THEN ERROR 5",cancel:Token))
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD LineInputRetainsCompletedLineAfterTrappedSyntaxError() AS VOID
+        USING VAR input := StringReader{e"FIRST\nSECOND\n"}
+        USING VAR output := StringWriter{}
+        USING VAR session := BasicSession{input,output}
+        VAR cancel := CancellationToken.None
+        Assert.True(session:SubmitLine("10 ON ERROR GOTO 100",cancel))
+        Assert.True(session:SubmitLine("20 LINE INPUT A$ 123",cancel))
+        Assert.True(session:SubmitLine("30 LINE INPUT B$:WRITE A$,B$:END",cancel))
+        Assert.True(session:SubmitLine("100 WRITE ERR,ERL:RESUME NEXT",cancel))
+        Assert.True(session:SubmitLine("RUN",cancel))
+        VAR nl := Environment.NewLine
+        Assert.Equal(nl+"2,20"+nl+nl+e"\"FIRST\",\"SECOND\""+nl,output:ToString())
+    END METHOD
+
     [Fact];
     PUBLIC METHOD FailedInputDoesNotAssignValues() AS VOID
         USING VAR input := StringReader{e"2,no\n"}

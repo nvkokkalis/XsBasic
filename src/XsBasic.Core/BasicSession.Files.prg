@@ -119,14 +119,7 @@ PUBLIC PARTIAL CLASS BasicSession
         parser:Require(",")
         REPEAT
             VAR reference := parser:ReadReference()
-            VAR key := _variables:Key(reference:Name)
-            VAR kind := key[key:Length-1]
-            IF wholeLine .AND. kind != '$'
-                THROW BasicRuntimeException{13}
-            ENDIF
-            IF wholeLine
-                RequireEnd(parser)
-            ENDIF
+            VAR kind := PrepareInputTarget(reference,wholeLine)
             _variables:SetValue(reference,BasicFileFieldReader.Read(dataFile,kind,wholeLine,_runtime:Numeric,cancellation))
         UNTIL wholeLine .OR. !parser:Match(",")
         RequireEnd(parser)

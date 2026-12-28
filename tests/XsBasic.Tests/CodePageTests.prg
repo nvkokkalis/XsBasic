@@ -1,6 +1,9 @@
 USING System
+USING System.Collections.Generic
 USING System.IO
 USING System.Text
+USING System.Threading
+USING System.Threading.Tasks
 USING Xunit
 USING XsBasic.Core
 NAMESPACE XsBasic.Tests
@@ -82,6 +85,120 @@ PUBLIC CLASS CodePageTests
             Assert.Throws<ArgumentException>({ => BasicCodePage.LoadMap(filename) })
         FINALLY
             File.Delete(filename)
+        END TRY
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD ByteFunctionsAndGuestStringsWorkInEveryCodePage() AS VOID
+        VAR cancellation := CancellationToken.None
+        FOREACH page AS BasicCodePage IN BasicCodePage.Available
+            USING VAR output := StringWriter{}
+            VAR terminal := BasicTextTerminal{TextReader.Null,output,BasicVideoProfile.Ega,page}
+            USING VAR session := BasicSession{terminal}
+            Assert.True(session:SubmitLine("10 FOR I%=0 TO 255",cancellation))
+            Assert.True(session:SubmitLine("20 A$=CHR$(I%):IF ASC(A$)<>I% OR LEN(A$)<>1 THEN ERROR 5",cancellation))
+            Assert.True(session:SubmitLine("30 IF ASC(MID$(A$+A$,2,1))<>I% THEN ERROR 5",cancellation))
+            Assert.True(session:SubmitLine("40 NEXT I%",cancellation))
+            Assert.True(session:SubmitLine("50 IF CVI(MKI$(-12345))<>-12345 OR CVS(MKS$(1.25))<>1.25 THEN ERROR 5",cancellation))
+            Assert.True(session:SubmitLine("60 IF CHR$(128)>=CHR$(255) OR INSTR(CHR$(128)+CHR$(255),CHR$(255))<>2 THEN ERROR 5",cancellation))
+            Assert.True(session:SubmitLine("RUN",cancellation),page:Name+" "+output:ToString())
+        NEXT
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD GreekProgramFilesPreserveLiteralBytesInEveryFormat() AS VOID
+        VAR page := BasicCodePage.Get(737)
+        VAR greek := e"\u0391\u03B1\u03AC\u03C2"
+        VAR greekBytes := <BYTE>{0x80,0x98,0xE1,0xAA}
+        VAR folder := Path.Combine(Path.GetTempPath(),Guid.NewGuid():ToString("N"))
+        Directory.CreateDirectory(folder)
+        TRY
+            VAR program := BasicProgram{page}
+            Assert.True(program:TryEdit(e"10 LPRINT \""+greek+e"\""))
+            VAR asciiBytes := List<BYTE>{Encoding.ASCII:GetBytes(e"10 LPRINT \"")}
+            asciiBytes:AddRange(greekBytes)
+            asciiBytes:AddRange(<BYTE>{34,13,10,26})
+            VAR expectedSpool := List<BYTE>{greekBytes}
+            expectedSpool:AddRange(<BYTE>{13,10})
+            FOREACH format AS BasicProgramFormat IN <BasicProgramFormat>{BasicProgramFormat.Ascii,BasicProgramFormat.Tokenized,BasicProgramFormat.@@Protected}
+                VAR filename := Path.Combine(folder,format:ToString()+".bas")
+                BasicProgramCodec.Save(program,filename,format)
+                IF format == BasicProgramFormat.Ascii
+                    Assert.Equal(asciiBytes:ToArray(),File.ReadAllBytes(filename))
+                ELSE
+                    Assert.Equal(IIF(format == BasicProgramFormat.Tokenized,(BYTE)0xFF,(BYTE)0xFE),File.ReadAllBytes(filename)[0])
+                ENDIF
+                VAR loaded := BasicProgramCodec.Load(filename,page)
+                Assert.Same(page,loaded:CodePage)
+                IF format != BasicProgramFormat.@@Protected
+                    Assert.Equal(program:GetLine(10):Source,loaded:GetLine(10):Source)
+                ENDIF
+                VAR printers := BasicPrinters{NULL,page}
+                VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null,BasicVideoProfile.Ega,page}
+                USING VAR session := BasicSession{terminal,printers}
+                Assert.True(session:RunFile(filename,CancellationToken.None))
+                Assert.Equal(expectedSpool:ToArray(),printers:GetPort(1):GetBytes())
+            NEXT
+        FINALLY
+            Directory.Delete(folder,TRUE)
+        END TRY
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD ConcurrentSessionsKeepTheirOwnCodePages() AS VOID
+        VAR page := BasicCodePage.Get(737)
+        USING VAR greekOutput := StringWriter{}
+        USING VAR defaultOutput := StringWriter{}
+        VAR greekTerminal := BasicTextTerminal{StringReader{e"\u0391\u03B1"},greekOutput,BasicVideoProfile.Ega,page}
+        USING VAR greekSession := BasicSession{greekTerminal}
+        USING VAR defaultSession := BasicSession{defaultOutput}
+        VAR first := Task.Run<LOGIC>({ => greekSession:SubmitLine("PRINT CHR$(128);",CancellationToken.None) })
+        VAR second := Task.Run<LOGIC>({ => defaultSession:SubmitLine("PRINT CHR$(128);",CancellationToken.None) })
+        Task.WaitAll(<Task>{first,second})
+        Assert.True(first:Result)
+        Assert.True(second:Result)
+        Assert.Equal(e"\u0391",greekOutput:ToString())
+        Assert.Equal(e"\u00C7",defaultOutput:ToString())
+        Assert.Equal(e"\u0391\u03B1",greekTerminal:ReadFixed(2,CancellationToken.None))
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD GreekDosFilesAndDataUseSelectedPageAndCaseTable() AS VOID
+        VAR page := BasicCodePage.Get(737)
+        VAR greek := e"\u0391\u03B1\u03AC\u03C2"
+        VAR greekBytes := <BYTE>{0x80,0x98,0xE1,0xAA}
+        VAR root := Path.Combine(Path.GetTempPath(),Guid.NewGuid():ToString("N"))
+        Directory.CreateDirectory(root)
+        TRY
+            VAR mapped := Dictionary<CHAR,STRING>{}
+            mapped:Add('A',root)
+            USING VAR output := StringWriter{}
+            VAR terminal := BasicTextTerminal{TextReader.Null,output,BasicVideoProfile.Ega,page}
+            VAR options := BasicSessionOptions{mounts := mapped,defaultDrive := 'A',codePage := page}
+            USING VAR session := BasicSession{terminal,BasicPrinters{NULL,page},FALSE,options}
+            VAR cancel := CancellationToken.None
+            VAR fileName := e"\u03B1\u03AC.DAT"
+            VAR uppercaseName := e"\u0391\u0386.DAT"
+            Assert.True(session:SubmitLine(e"OPEN \""+fileName+e"\" FOR OUTPUT AS #1",cancel))
+            Assert.True(session:SubmitLine("IF PEEK(VARPTR(#1)+2)<>128 OR PEEK(VARPTR(#1)+3)<>234 THEN ERROR 5",cancel))
+            Assert.True(session:SubmitLine(e"PRINT#1,\""+greek+e"\":CLOSE",cancel))
+            VAR textBytes := List<BYTE>{greekBytes}
+            textBytes:AddRange(<BYTE>{13,10,26})
+            Assert.Equal(textBytes:ToArray(),File.ReadAllBytes(Path.Combine(root,uppercaseName)))
+            Assert.True(session:SubmitLine(e"OPEN \""+fileName+e"\" FOR INPUT AS #1:LINE INPUT#1,A$:CLOSE",cancel))
+            Assert.True(session:SubmitLine(e"IF A$<>\""+greek+e"\" THEN ERROR 5",cancel))
+            Assert.True(session:SubmitLine(e"OPEN \"REC.DAT\" AS #1 LEN=4:FIELD #1,4 AS R$:LSET R$=A$:PUT #1,1:CLOSE",cancel))
+            Assert.Equal(greekBytes,File.ReadAllBytes(Path.Combine(root,"REC.DAT")))
+            Assert.True(session:SubmitLine(e"ENVIRON \"TEST="+greek+e"\"",cancel))
+            Assert.True(session:SubmitLine(e"IF ENVIRON$(\"TEST\")<>A$ THEN ERROR 5",cancel))
+            Assert.True(session:SubmitLine(e"FILES \""+e"\u03B1*.DAT\"",cancel))
+            Assert.Contains(e"\u0391\u0386",output:ToString())
+            Assert.True(session:SubmitLine(e"NAME \""+fileName+e"\" AS \"\u03B2.DAT\"",cancel))
+            Assert.True(File.Exists(Path.Combine(root,e"\u0392.DAT")))
+            Assert.True(session:SubmitLine(e"KILL \"\u03B2.DAT\"",cancel))
+            Assert.False(File.Exists(Path.Combine(root,e"\u0392.DAT")))
+        FINALLY
+            Directory.Delete(root,TRUE)
         END TRY
     END METHOD
 END CLASS

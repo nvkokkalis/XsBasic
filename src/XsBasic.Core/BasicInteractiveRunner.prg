@@ -17,7 +17,7 @@ PUBLIC SEALED CLASS BasicInteractiveRunner IMPLEMENTS IDisposable
     END METHOD
 
     PUBLIC CONSTRUCTOR(terminal AS BasicTextTerminal)
-        SELF(terminal,BasicPrinters{})
+        SELF(terminal,BasicPrinters{NULL,terminal:CodePage})
     END CONSTRUCTOR
 
     PUBLIC CONSTRUCTOR(terminal AS BasicTextTerminal, printers AS BasicPrinters)
@@ -25,7 +25,7 @@ PUBLIC SEALED CLASS BasicInteractiveRunner IMPLEMENTS IDisposable
     END CONSTRUCTOR
 
     PUBLIC CONSTRUCTOR(terminal AS BasicTextTerminal, printers AS BasicPrinters, doubleMath AS LOGIC)
-        SELF(terminal,printers,doubleMath,BasicSessionOptions{})
+        SELF(terminal,printers,doubleMath,BasicSessionOptions{codePage := terminal:CodePage})
     END CONSTRUCTOR
 
     PUBLIC CONSTRUCTOR(terminal AS BasicTextTerminal, printers AS BasicPrinters, doubleMath AS LOGIC, options AS BasicSessionOptions)

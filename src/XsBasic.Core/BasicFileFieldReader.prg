@@ -18,7 +18,7 @@ INTERNAL STATIC CLASS BasicFileFieldReader
                     // DSKCOM STRCHR transfers the full 255-byte string
                     // immediately. The next input sees the next file byte.
                     IF bytes:Count == 255
-                        RETURN BasicValue{BasicText.Decode(bytes:ToArray())}
+                        RETURN BasicValue{dataFile:CodePage:Decode(bytes:ToArray())}
                     ENDIF
                 ENDIF
                 character := dataFile:ReadByte(cancellation,FALSE)
@@ -26,7 +26,7 @@ INTERNAL STATIC CLASS BasicFileFieldReader
             IF character == 13
                 ConsumeLineFeed(dataFile,cancellation)
             ENDIF
-            RETURN BasicValue{BasicText.Decode(bytes:ToArray())}
+            RETURN BasicValue{dataFile:CodePage:Decode(bytes:ToArray())}
         ENDIF
 
         DO WHILE character == 32 .OR. character == 9 .OR. character == 10
@@ -59,11 +59,11 @@ INTERNAL STATIC CLASS BasicFileFieldReader
             ENDIF
             character := dataFile:ReadByte(cancellation,FALSE)
         ENDDO
-        VAR spelling := BasicText.Decode(bytes:ToArray())
+        VAR spelling := dataFile:CodePage:Decode(bytes:ToArray())
         IF kind == '$'
             RETURN BasicValue{IIF(quoted,spelling,spelling:TrimEnd(' '))}
         ENDIF
-        RETURN BasicFieldReader.FileNumber(spelling,kind,context)
+        RETURN BasicFieldReader.FileNumber(spelling,kind,context,dataFile:CodePage)
     END METHOD
 
     PRIVATE STATIC METHOD ConsumeSeparator(dataFile AS BasicDataFile, cancellation AS CancellationToken) AS VOID

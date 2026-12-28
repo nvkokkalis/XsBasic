@@ -12,23 +12,20 @@ PUBLIC ENUM BasicProgramFormat
 END ENUM
 
 PUBLIC STATIC CLASS BasicProgramCodec
-    PUBLIC STATIC METHOD Load(path AS STRING) AS BasicProgram
-        RETURN Load(path,NULL)
+    PUBLIC STATIC METHOD Load(path AS STRING, codePage := NULL AS BasicCodePage?) AS BasicProgram
+        RETURN Load(File.ReadAllBytes(path),NULL,codePage)
     END METHOD
 
-    INTERNAL STATIC METHOD Load(path AS STRING, context AS BasicNumericContext?) AS BasicProgram
-        RETURN Load(File.ReadAllBytes(path),context)
-    END METHOD
-
-    INTERNAL STATIC METHOD Load(bytes AS BYTE[], context AS BasicNumericContext?) AS BasicProgram
+    INTERNAL STATIC METHOD Load(bytes AS BYTE[], context AS BasicNumericContext?, codePage := NULL AS BasicCodePage?) AS BasicProgram
+        VAR page := codePage ?? BasicCodePage.Default
         IF bytes:Length > 0
             IF bytes[0] == 0xFF
-                RETURN ReadBinary(bytes,bytes)
+                RETURN ReadBinary(bytes,bytes,page)
             ELSEIF bytes[0] == 0xFE
-                RETURN ReadBinary(BasicProtectedProgram.Decode(bytes),bytes)
+                RETURN ReadBinary(BasicProtectedProgram.Decode(bytes),bytes,page)
             ENDIF
         ENDIF
-        RETURN ReadAscii(bytes,BasicProgram{},context)
+        RETURN ReadAscii(bytes,BasicProgram{page},context)
     END METHOD
 
     INTERNAL STATIC METHOD Merge(program AS BasicProgram, path AS STRING, context := NULL AS BasicNumericContext?) AS BasicProgram
@@ -45,7 +42,7 @@ PUBLIC STATIC CLASS BasicProgramCodec
     END METHOD
 
     PRIVATE STATIC METHOD ReadAscii(bytes AS BYTE[], program AS BasicProgram, context AS BasicNumericContext?) AS BasicProgram
-        VAR source := BasicText.Decode(bytes)
+        VAR source := program:CodePage:Decode(bytes)
         VAR eof := source:IndexOf((CHAR)26)
         IF eof >= 0
             source := source:Substring(0,eof)
@@ -100,8 +97,8 @@ PUBLIC STATIC CLASS BasicProgramCodec
         LoadLine(program,line:ToString(),context)
     END METHOD
 
-    PRIVATE STATIC METHOD ReadBinary(bytes AS BYTE[], originalBytes AS BYTE[]) AS BasicProgram
-        VAR program := BasicProgram{}
+    PRIVATE STATIC METHOD ReadBinary(bytes AS BYTE[], originalBytes AS BYTE[], page AS BasicCodePage) AS BasicProgram
+        VAR program := BasicProgram{page}
         LOCAL position := 1 AS INT
         LOCAL previous := -1 AS INT
         DO WHILE TRUE
@@ -117,7 +114,7 @@ PUBLIC STATIC CLASS BasicProgramCodec
             IF number <= previous .OR. number > 65529
                 THROW BasicRuntimeException{54}
             ENDIF
-            VAR body := BasicProgramTokens.Read(bytes,position,OUT VAR following)
+            VAR body := BasicProgramTokens.Read(bytes,position,OUT VAR following,page)
             program:StoreLine(BasicProgramLine{number,body})
             previous := number
             position := following
@@ -224,7 +221,7 @@ PUBLIC STATIC CLASS BasicProgramCodec
             ENDIF
         NEXT
         contents:Append((CHAR)26)
-        RETURN BasicText.Encode(contents:ToString())
+        RETURN program:CodePage:Encode(contents:ToString())
     END METHOD
 
     INTERNAL STATIC METHOD FileListing(entry AS BasicProgramLine) AS STRING

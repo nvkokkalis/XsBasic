@@ -32,7 +32,7 @@ PUBLIC PARTIAL CLASS BasicSession
                 ExecuteChain(parser,cancellation)
             CASE "NEW"
                 RequireEnd(parser)
-                ApplyProgramTransition(BasicProgram{},BasicProgramTransition.LoadProgram)
+                ApplyProgramTransition(BasicProgram{CodePage},BasicProgramTransition.LoadProgram)
             CASE "LIST"
             CASE "LLIST"
                 ListProgram(parser,keyword == "LLIST",cancellation)
@@ -80,7 +80,7 @@ PUBLIC PARTIAL CLASS BasicSession
 
     PRIVATE METHOD LoadProgramFile(spec AS BasicFileSpec, cancellation AS CancellationToken) AS BasicProgram
         TRY
-            RETURN BasicProgramCodec.Load(_runtime:Files:ReadProgram(spec,cancellation),_runtime:Numeric)
+            RETURN BasicProgramCodec.Load(_runtime:Files:ReadProgram(spec,cancellation),_runtime:Numeric,CodePage)
         CATCH ex AS UnauthorizedAccessException
             THROW FileError(ex)
         CATCH AS ArgumentException

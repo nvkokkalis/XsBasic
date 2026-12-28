@@ -6,16 +6,18 @@ NAMESPACE XsBasic.Core
 // byte-sized column counter (GIO86 UPDPOS) and unlimited width.
 INTERNAL SEALED CLASS BasicRedirectedOutput IMPLEMENTS IBasicOutputDevice
     PRIVATE INITONLY _writer AS TextWriter
+    PRIVATE INITONLY _codePage AS BasicCodePage
     PRIVATE _column AS INT
     PUBLIC PROPERTY Width AS INT => 255
     PUBLIC PROPERTY Column AS INT => _column
 
-    INTERNAL CONSTRUCTOR(writer AS TextWriter)
+    INTERNAL CONSTRUCTOR(writer AS TextWriter, codePage := NULL AS BasicCodePage?)
         _writer := writer
+        _codePage := codePage ?? BasicCodePage.Default
     END CONSTRUCTOR
 
     PUBLIC METHOD WriteText(text AS STRING) AS VOID
-        VAR bytes := BasicText.Encode(text)
+        VAR bytes := _codePage:Encode(text)
         _writer:Write(text)
         FOREACH character AS BYTE IN bytes
             IF character >= 32

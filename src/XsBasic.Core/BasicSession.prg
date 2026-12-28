@@ -6,7 +6,7 @@ USING System.Threading
 NAMESPACE XsBasic.Core
 
 PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
-    PRIVATE _program := BasicProgram{} AS BasicProgram
+    PRIVATE _program AS BasicProgram
     PRIVATE INITONLY _variables AS BasicVariables
     PRIVATE INITONLY _terminal AS BasicTextTerminal
     PRIVATE INITONLY _runtime AS BasicRuntime
@@ -27,6 +27,7 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
     PUBLIC PROPERTY ExitRequested AS LOGIC AUTO GET PRIVATE SET
     INTERNAL PROPERTY HostExitCode AS INT AUTO GET PRIVATE SET
     PUBLIC PROPERTY PeripheralInput AS BasicPeripheralInput => _runtime:Peripherals:Input
+    PUBLIC PROPERTY CodePage AS BasicCodePage => _runtime:CodePage
 
     PUBLIC METHOD CanTrapBreak(modifiers AS BYTE) AS LOGIC
         RETURN !_runtime:DirectMode .AND. _runtime:Events:CanTrapBreak(modifiers)
@@ -57,7 +58,7 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
     END CONSTRUCTOR
 
     PUBLIC CONSTRUCTOR(terminal AS BasicTextTerminal)
-        SELF(terminal,BasicPrinters{})
+        SELF(terminal,BasicPrinters{NULL,terminal:CodePage})
     END CONSTRUCTOR
 
     PUBLIC CONSTRUCTOR(terminal AS BasicTextTerminal, printers AS BasicPrinters)
@@ -65,10 +66,11 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
     END CONSTRUCTOR
 
     PUBLIC CONSTRUCTOR(terminal AS BasicTextTerminal, printers AS BasicPrinters, doubleMath AS LOGIC)
-        SELF(terminal,printers,doubleMath,BasicSessionOptions{})
+        SELF(terminal,printers,doubleMath,BasicSessionOptions{codePage := terminal:CodePage})
     END CONSTRUCTOR
 
     PUBLIC CONSTRUCTOR(terminal AS BasicTextTerminal, printers AS BasicPrinters, doubleMath AS LOGIC, options AS BasicSessionOptions)
+        _program := BasicProgram{options:CodePage}
         _variables := BasicVariables{options}
         _dataCursor := BasicDataCursor{options:ProgramOrigin}
         _terminal := terminal
@@ -94,10 +96,10 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
             IF TryEditProgram(source,FALSE,OUT NULL)
                 RETURN TRUE
             ENDIF
-            IF BasicText.Encode(source):Length > BasicLexer.SourceLimit
+            IF CodePage:Encode(source):Length > BasicLexer.SourceLimit
                 THROW BasicRuntimeException{23}
             ENDIF
-            _direct := BasicProgramTokens.FromSource(source,_runtime:Numeric):Tokens
+            _direct := BasicProgramTokens.FromSource(source,_runtime:Numeric,CodePage):Tokens
             ExecuteFrom(BasicAddress{-1,0},cancellation)
             FinishPrinterReady()
             RETURN TRUE

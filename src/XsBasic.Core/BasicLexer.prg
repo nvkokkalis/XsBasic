@@ -11,8 +11,9 @@ PUBLIC STATIC CLASS BasicLexer
     // KRNSAV reports overflow when the remaining count reaches zero.
     INTERNAL CONST EncodedLimit := 314 AS INT
 
-    PUBLIC STATIC METHOD Tokenize(source AS STRING) AS List<BasicToken>
-        VAR bytes := BasicText.Encode(source)
+    PUBLIC STATIC METHOD Tokenize(source AS STRING, codePage := NULL AS BasicCodePage?) AS List<BasicToken>
+        VAR page := codePage ?? BasicCodePage.Default
+        VAR bytes := page:Encode(source)
         VAR result := List<BasicToken>{}
         LOCAL position := 0 AS INT
         LOCAL lineReference := FALSE AS LOGIC
@@ -21,7 +22,7 @@ PUBLIC STATIC CLASS BasicLexer
                 position++
                 LOOP
             ENDIF
-            VAR token := ReadToken(bytes,REF position,TRUE,lineReference)
+            VAR token := ReadToken(bytes,REF position,TRUE,lineReference,page)
             result:Add(token)
             IF token:Kind == BasicTokenKind.Keyword .OR. (token:Kind == BasicTokenKind.Operator .AND. IsLetter(At(bytes,token:Position)))
                 lineReference := BasicKeywords.HasLineReference(token:Text)
@@ -34,7 +35,7 @@ PUBLIC STATIC CLASS BasicLexer
                     position++
                 ENDDO
                 IF position > start
-                    result:Add(BasicToken{BasicTokenKind.Comment,Slice(bytes,start,position),start,position-start})
+                    result:Add(BasicToken{BasicTokenKind.Comment,Slice(bytes,start,position,page),start,position-start})
                 ENDIF
                 EXIT
             ENDIF
@@ -42,7 +43,7 @@ PUBLIC STATIC CLASS BasicLexer
                 VAR start := position
                 position := DataEnd(bytes,position,TRUE)
                 IF position > start
-                    result:Add(BasicToken{BasicTokenKind.DataText,Slice(bytes,start,position),start,position-start})
+                    result:Add(BasicToken{BasicTokenKind.DataText,Slice(bytes,start,position,page),start,position-start})
                 ENDIF
             ENDIF
         ENDDO
@@ -85,10 +86,10 @@ PUBLIC STATIC CLASS BasicLexer
         RETURN position
     END METHOD
 
-    INTERNAL STATIC METHOD Slice(bytes AS BYTE[], first AS INT, following AS INT) AS STRING
+    INTERNAL STATIC METHOD Slice(bytes AS BYTE[], first AS INT, following AS INT, codePage := NULL AS BasicCodePage?) AS STRING
         VAR contents := BYTE[]{following-first}
         Array.Copy(bytes,first,contents,0,contents:Length)
-        RETURN BasicText.Decode(contents)
+        RETURN (codePage ?? BasicCodePage.Default):Decode(contents)
     END METHOD
 
     INTERNAL STATIC METHOD DataEnd(bytes AS BYTE[], position AS INT, sourceMode AS LOGIC) AS INT
@@ -105,7 +106,7 @@ PUBLIC STATIC CLASS BasicLexer
         RETURN position
     END METHOD
 
-    INTERNAL STATIC METHOD ReadToken(bytes AS BYTE[], position REF INT, sourceMode AS LOGIC, lineReference AS LOGIC) AS BasicToken
+    INTERNAL STATIC METHOD ReadToken(bytes AS BYTE[], position REF INT, sourceMode AS LOGIC, lineReference AS LOGIC, codePage := NULL AS BasicCodePage?) AS BasicToken
         VAR start := position
         VAR value := At(bytes,start)
         LOCAL kind := BasicTokenKind.Unknown AS BasicTokenKind
@@ -120,17 +121,17 @@ PUBLIC STATIC CLASS BasicLexer
                 ENDIF
             ENDDO
             kind := BasicTokenKind.StringLiteral
-            spelling := Slice(bytes,start,position)
+            spelling := Slice(bytes,start,position,codePage)
         ELSEIF IsDigit(value) .OR. value == 46 .OR. value == 38
             position := NumberEnd(bytes,start,lineReference)
             kind := BasicTokenKind.NumberLiteral
-            spelling := WithoutNumberSpaces(Slice(bytes,start,position)):ToUpperInvariant()
+            spelling := WithoutNumberSpaces(Slice(bytes,start,position,codePage)):ToUpperInvariant()
         ELSEIF IsLetter(value)
             position++
             DO WHILE NameCharacter(At(bytes,position))
                 position++
             ENDDO
-            VAR bare := Slice(bytes,start,position):ToUpperInvariant()
+            VAR bare := Slice(bytes,start,position,codePage):ToUpperInvariant()
             IF sourceMode .AND. bare == "GO" .AND. IsSpace(At(bytes,position))
                 VAR following := SkipSpace(bytes,position)
                 // GWMAIN CHKRES recognizes the partial GO TO/GO SUB
@@ -154,7 +155,7 @@ PUBLIC STATIC CLASS BasicLexer
             IF IsSuffix(At(bytes,position))
                 position++
             ENDIF
-            spelling := Slice(bytes,start,position):ToUpperInvariant()
+            spelling := Slice(bytes,start,position,codePage):ToUpperInvariant()
             kind := BasicTokenKind.Identifier
             IF sourceMode
                 IF IsWordOperator(spelling)
@@ -169,7 +170,7 @@ PUBLIC STATIC CLASS BasicLexer
             ENDIF
         ELSE
             position++
-            spelling := Slice(bytes,start,position)
+            spelling := Slice(bytes,start,position,codePage)
             IF sourceMode .AND. value == 63
                 kind := BasicTokenKind.Keyword
                 spelling := "PRINT"

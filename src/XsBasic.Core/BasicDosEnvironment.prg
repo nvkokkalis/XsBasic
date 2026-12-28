@@ -4,12 +4,14 @@ USING System.Collections.Generic
 NAMESPACE XsBasic.Core
 
 // GW-BASIC ENVIRON modifies a private ordered DOS environment table. Keep
-// inherited host values for child processes and project them to CP437 only
+// inherited host values for child processes and project them to guest bytes
 // when BASIC asks for an ENVIRON$ string.
 INTERNAL SEALED CLASS BasicDosEnvironment
     PRIVATE INITONLY _entries := List<KeyValuePair<STRING,STRING>>{} AS List<KeyValuePair<STRING,STRING>>
+    PRIVATE INITONLY _codePage AS BasicCodePage
 
-    INTERNAL CONSTRUCTOR()
+    INTERNAL CONSTRUCTOR(codePage := NULL AS BasicCodePage?)
+        _codePage := codePage ?? BasicCodePage.Default
         FOREACH entry AS DictionaryEntry IN Environment.GetEnvironmentVariables()
             VAR name := (STRING)entry:Key
             IF ValidName(name)
@@ -71,12 +73,12 @@ INTERNAL SEALED CLASS BasicDosEnvironment
         RETURN ToBasicString(entry:Key+"="+entry:Value)
     END METHOD
 
-    PRIVATE STATIC METHOD ToBasicString(text AS STRING) AS STRING
-        VAR bytes := BasicText.EncodeHostText(text)
+    PRIVATE METHOD ToBasicString(text AS STRING) AS STRING
+        VAR bytes := _codePage:EncodeHostText(text)
         IF bytes:Length > 255
             Array.Resize<BYTE>(REF bytes,255)
         ENDIF
-        RETURN BasicText.Decode(bytes)
+        RETURN _codePage:Decode(bytes)
     END METHOD
 
     INTERNAL METHOD ChildEnvironment() AS Dictionary<STRING,STRING>

@@ -14,6 +14,7 @@ PUBLIC CLASS BasicParser
     PRIVATE INITONLY _cancellation AS CancellationToken
     INTERNAL PROPERTY ProgramBodyAddress AS INT AUTO GET SET := -1
     INTERNAL PROPERTY NumericContext AS BasicNumericContext => _runtime:Numeric
+    INTERNAL PROPERTY CodePage AS BasicCodePage => _runtime:CodePage
     INTERNAL PROPERTY Cancellation AS CancellationToken => _cancellation
     PUBLIC CONSTRUCTOR(tokens AS List<BasicToken>, vars AS BasicVariables, position AS INT)
         SELF(tokens,BasicRuntime{vars},position)
@@ -324,7 +325,7 @@ PUBLIC CLASS BasicParser
                     VAR bytes := BYTE[]{3}
                     bytes[0] := (BYTE)BasicValueBytes.Size(key[key:Length-1])
                     BasicValueBytes.WriteWord(bytes,1,pointer)
-                    left := vars:MaterializeTemporary(BasicValue{BasicText.Decode(bytes)})
+                    left := vars:MaterializeTemporary(BasicValue{CodePage:Decode(bytes)})
                 ELSE
                     left := BasicValue{BasicValueBytes.SignedWord(pointer),'%'}
                 ENDIF
@@ -374,7 +375,7 @@ PUBLIC CLASS BasicParser
             VAR op := Take():ToUpperInvariant()
             VAR prepared := BasicArithmetic.PrepareLeftOperand(left,op,_runtime:Numeric)
             VAR right := Expression(Precedence(op)+1)
-            VAR result := BasicArithmetic.Binary(prepared,op,right,_runtime:Numeric)
+            VAR result := BasicArithmetic.Binary(prepared,op,right,_runtime:Numeric,CodePage)
             left := vars:FinishResult(result,<BasicValue>{left,right})
         ENDDO
         RETURN left

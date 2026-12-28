@@ -6,6 +6,7 @@ NAMESPACE XsBasic.Core
 // printer stream, or to the session's in-memory spool by default.
 PUBLIC SEALED CLASS BasicPrinterSpool IMPLEMENTS IBasicOutputDevice
     PRIVATE INITONLY _stream AS Stream
+    PRIVATE INITONLY _codePage AS BasicCodePage
     PRIVATE _lastWasCr AS LOGIC
     PRIVATE _faulted AS LOGIC
     PUBLIC PROPERTY Width AS INT AUTO GET PRIVATE SET := 80
@@ -17,11 +18,12 @@ PUBLIC SEALED CLASS BasicPrinterSpool IMPLEMENTS IBasicOutputDevice
         SELF(MemoryStream{})
     END CONSTRUCTOR
 
-    PUBLIC CONSTRUCTOR(destination AS Stream)
+    PUBLIC CONSTRUCTOR(destination AS Stream, codePage := NULL AS BasicCodePage?)
         IF !destination:CanWrite
             THROW ArgumentException{"The printer spool stream must be writable."}
         ENDIF
         _stream := destination
+        _codePage := codePage ?? BasicCodePage.Default
     END CONSTRUCTOR
 
     PUBLIC METHOD SetWidth(columns AS INT) AS VOID
@@ -33,7 +35,7 @@ PUBLIC SEALED CLASS BasicPrinterSpool IMPLEMENTS IBasicOutputDevice
 
     PUBLIC METHOD WriteText(text AS STRING) AS VOID
         _faulted := FALSE
-        FOREACH character AS BYTE IN BasicText.Encode(text)
+        FOREACH character AS BYTE IN _codePage:Encode(text)
             WriteFileByte(character,Width,FALSE,FALSE)
         NEXT
     END METHOD
@@ -111,13 +113,15 @@ END CLASS
 
 PUBLIC SEALED CLASS BasicPrinters
     PRIVATE INITONLY _ports AS BasicPrinterSpool[]
+    PUBLIC PROPERTY CodePage AS BasicCodePage AUTO GET
 
     PUBLIC CONSTRUCTOR()
         SELF(NULL)
     END CONSTRUCTOR
 
-    PUBLIC CONSTRUCTOR(firstDestination AS Stream?)
-        _ports := <BasicPrinterSpool>{IIF(firstDestination == NULL,BasicPrinterSpool{},BasicPrinterSpool{firstDestination}),BasicPrinterSpool{},BasicPrinterSpool{}}
+    PUBLIC CONSTRUCTOR(firstDestination AS Stream?, codePage := NULL AS BasicCodePage?)
+        SELF:CodePage := codePage ?? BasicCodePage.Default
+        _ports := <BasicPrinterSpool>{BasicPrinterSpool{firstDestination ?? MemoryStream{},SELF:CodePage},BasicPrinterSpool{MemoryStream{},SELF:CodePage},BasicPrinterSpool{MemoryStream{},SELF:CodePage}}
     END CONSTRUCTOR
 
     PUBLIC METHOD GetPort(number AS INT) AS BasicPrinterSpool

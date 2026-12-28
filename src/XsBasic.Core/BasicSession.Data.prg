@@ -28,7 +28,7 @@ PUBLIC PARTIAL CLASS BasicSession
             LOCAL value AS BasicValue
             LOCAL complete AS LOGIC
             TRY
-                value := BasicFieldReader.ParsePrefix(item:Text,kind,item:StringAddress,_runtime:Numeric,OUT complete)
+                value := BasicFieldReader.ParsePrefix(item:Text,kind,item:StringAddress,_runtime:Numeric,OUT complete,CodePage)
             CATCH ex AS BasicRuntimeException
                 IF ex:Code == 2 .OR. ex:Code == 13
                     THROW BasicRuntimeException{2,item:LineNumber}

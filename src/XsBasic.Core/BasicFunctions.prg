@@ -28,7 +28,7 @@ PUBLIC STATIC CLASS BasicFunctions
                 args:Add(parser:Expression(1))
             ENDIF
             parser:Require(")")
-            result := StringFunction(name,args)
+            result := StringFunction(name,args,parser:CodePage)
         CASE "INSTR"
             // BISTRS INSTR chooses its two- or three-argument form by
             // the first argument's type, before evaluating later operands.
@@ -41,20 +41,20 @@ PUBLIC STATIC CLASS BasicFunctions
             parser:Require(",")
             args:Add(parser:Expression(1))
             parser:Require(")")
-            result := StringFunction(name,args)
+            result := StringFunction(name,args,parser:CodePage)
         CASE "STRING$"
             ByteArgument(args[0],0)
             parser:Require(",")
             args:Add(parser:Expression(1))
             parser:Require(")")
-            result := StringFunction(name,args)
+            result := StringFunction(name,args,parser:CodePage)
         OTHERWISE
             parser:Require(")")
             // ABS and INT leave string operands in the original descriptor.
             IF (name == "ABS" .OR. name == "INT") .AND. args[0]:Kind == '$'
                 RETURN args[0]
             ENDIF
-            result := SingleArgument(name,args[0],parser:NumericContext)
+            result := SingleArgument(name,args[0],parser:NumericContext,parser:CodePage)
         END SWITCH
         RETURN parser.FinishFunction(args,result)
     END METHOD
@@ -67,19 +67,19 @@ PUBLIC STATIC CLASS BasicFunctions
         RETURN n
     END METHOD
 
-    PRIVATE STATIC METHOD FirstByte(value AS BasicValue) AS BYTE
-        VAR bytes := BasicText.Encode(value:StringValue())
+    PRIVATE STATIC METHOD FirstByte(value AS BasicValue, page AS BasicCodePage) AS BYTE
+        VAR bytes := page:Encode(value:StringValue())
         IF bytes:Length == 0
             THROW BasicRuntimeException{"Illegal function call"}
         ENDIF
         RETURN bytes[0]
     END METHOD
 
-    PRIVATE STATIC METHOD StringFunction(name AS STRING, args AS List<BasicValue>) AS BasicValue
+    PRIVATE STATIC METHOD StringFunction(name AS STRING, args AS List<BasicValue>, page AS BasicCodePage) AS BasicValue
         IF name == "STRING$"
             VAR repeatCount := ByteArgument(args[0],0)
-            VAR code := IIF(args[1]:Kind == '$',FirstByte(args[1]),(BYTE)ByteArgument(args[1],0))
-            RETURN BasicValue{String{BasicText.Decode(<BYTE>{code})[0],repeatCount}}
+            VAR code := IIF(args[1]:Kind == '$',FirstByte(args[1],page),(BYTE)ByteArgument(args[1],0))
+            RETURN BasicValue{String{page:DecodeCharacter(code),repeatCount}}
         ENDIF
         IF name == "INSTR"
             VAR offset := IIF(args:Count == 3,ByteArgument(args[0],1),1)
@@ -104,30 +104,30 @@ PUBLIC STATIC CLASS BasicFunctions
         RETURN BasicValue{text:Substring(count-1,Math.Min(length,text:Length-count+1))}
     END METHOD
 
-    PRIVATE STATIC METHOD SingleArgument(name AS STRING, value AS BasicValue, context AS BasicNumericContext) AS BasicValue
+    PRIVATE STATIC METHOD SingleArgument(name AS STRING, value AS BasicValue, context AS BasicNumericContext, page AS BasicCodePage) AS BasicValue
         SWITCH name
         CASE "LEN"
-            RETURN BasicValue{BasicText.Encode(value:StringValue()):Length,'%'}
+            RETURN BasicValue{page:Encode(value:StringValue()):Length,'%'}
         CASE "ASC"
-            RETURN BasicValue{FirstByte(value),'%'}
+            RETURN BasicValue{FirstByte(value,page),'%'}
         CASE "CHR$"
-            RETURN BasicValue{BasicText.Decode(<BYTE>{(BYTE)ByteArgument(value,0)})}
+            RETURN BasicValue{page:Decode(<BYTE>{(BYTE)ByteArgument(value,0)})}
         CASE "SPACE$"
             RETURN BasicValue{String{' ',ByteArgument(value,0)}}
         CASE "STR$"
             RETURN BasicValue{value:NumberText()}
         CASE "VAL"
-            RETURN BasicFieldReader.Val(value:StringValue(),context)
+            RETURN BasicFieldReader.Val(value:StringValue(),context,page)
         CASE "MKI$"
-            RETURN BasicValue{BasicText.Decode(BasicValueBytes.EncodeNumeric(value,'%',context))}
+            RETURN BasicValue{page:Decode(BasicValueBytes.EncodeNumeric(value,'%',context))}
         CASE "MKS$"
-            RETURN BasicValue{BasicText.Decode(BasicValueBytes.EncodeNumeric(value,'!',context))}
+            RETURN BasicValue{page:Decode(BasicValueBytes.EncodeNumeric(value,'!',context))}
         CASE "MKD$"
-            RETURN BasicValue{BasicText.Decode(BasicValueBytes.EncodeNumeric(value,'#',context))}
+            RETURN BasicValue{page:Decode(BasicValueBytes.EncodeNumeric(value,'#',context))}
         CASE "CVI"
         CASE "CVS"
         CASE "CVD"
-            VAR bytes := BasicText.Encode(value:StringValue())
+            VAR bytes := page:Encode(value:StringValue())
             VAR kind := IIF(name == "CVI",'%',IIF(name == "CVS",'!','#'))
             VAR required := BasicValueBytes.Size(kind)
             IF bytes:Length < required

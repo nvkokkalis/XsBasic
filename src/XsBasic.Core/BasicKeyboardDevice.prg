@@ -12,14 +12,17 @@ INTERNAL SEALED CLASS BasicKeyboardDevice
     PRIVATE INITONLY _gate := OBJECT{} AS OBJECT
     PRIVATE _biosFlags AS BYTE
     PRIVATE _biosSecondaryFlags AS BYTE
-    PUBLIC PROPERTY FunctionKeys AS BasicFunctionKeys AUTO GET := BasicFunctionKeys{}
+    PUBLIC PROPERTY FunctionKeys AS BasicFunctionKeys AUTO GET
+    INTERNAL PROPERTY CodePage AS BasicCodePage AUTO GET
     PUBLIC PROPERTY ActionHandler AS Action<BasicKeyboardAction>? AUTO GET SET
     INTERNAL PROPERTY TrapKey AS Func<BasicKeyStroke,LOGIC>? AUTO GET SET
     INTERNAL PROPERTY LastScanCode AS BYTE AUTO GET PRIVATE SET
 
-    PUBLIC CONSTRUCTOR(source AS IBasicKeySource)
+    PUBLIC CONSTRUCTOR(source AS IBasicKeySource, codePage := NULL AS BasicCodePage?)
         _source := source
         _actionSource := source ASTYPE IBasicKeyboardActionSource
+        SELF:CodePage := codePage ?? BasicCodePage.Default
+        FunctionKeys := BasicFunctionKeys{SELF:CodePage}
     END CONSTRUCTOR
 
     PUBLIC METHOD Read(cancellation AS CancellationToken) AS BasicKeyStroke?
@@ -50,7 +53,7 @@ INTERNAL SEALED CLASS BasicKeyboardDevice
         IF key != NULL .AND. key:IsExtended .AND. (key:Modifiers & BasicKeyMap.AltModifier) != 0 .AND. key:ExtendedCode == key:ScanCode
             VAR shortcut := BasicFunctionKeys.AltKeyword(key:ScanCode)
             IF shortcut != NULL
-                RETURN ExpandBytes(BasicText.Encode(shortcut),cancellation)
+                RETURN ExpandBytes(CodePage:Encode(shortcut),cancellation)
             ENDIF
         ENDIF
         RETURN key
@@ -82,7 +85,7 @@ INTERNAL SEALED CLASS BasicKeyboardDevice
             RETURN ""
         ENDIF
         // GIOKYB INKEY/INKMAP returns a single byte or NUL and e-ASCII code.
-        RETURN BasicText.Decode(IIF(key:IsExtended,<BYTE>{0,key:ExtendedCode},<BYTE>{key:CharacterCode}))
+        RETURN CodePage:Decode(IIF(key:IsExtended,<BYTE>{0,key:ExtendedCode},<BYTE>{key:CharacterCode}))
     END METHOD
 
     PUBLIC METHOD ReadFixed(count AS INT, cancellation AS CancellationToken) AS STRING
@@ -95,7 +98,7 @@ INTERNAL SEALED CLASS BasicKeyboardDevice
             // INFMAP maps navigation and other extended keystrokes to NUL.
             bytes[index] := IIF(key:IsExtended,(BYTE)0,key:CharacterCode)
         NEXT
-        RETURN BasicText.Decode(bytes)
+        RETURN CodePage:Decode(bytes)
     END METHOD
 
     PUBLIC METHOD WaitUntilReady(cancellation AS CancellationToken) AS VOID

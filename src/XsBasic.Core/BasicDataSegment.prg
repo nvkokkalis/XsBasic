@@ -76,7 +76,7 @@ INTERNAL SEALED CLASS BasicDataSegment
         // POKE/BLOAD can alter the stored records. Check the actual links
         // against token boundaries and the allocated program extent before
         // accepting a new execution projection.
-        VAR projected := BasicProgram{}
+        VAR projected := BasicProgram{Options:CodePage}
         projected:IsProtected := previous:IsProtected
         projected:LastLineNumber := previous:LastLineNumber
         VAR address := ProgramOrigin+1
@@ -100,7 +100,7 @@ INTERNAL SEALED CLASS BasicDataSegment
                 IF number <= previousNumber .OR. number > 65529
                     THROW BasicRuntimeException{2}
                 ENDIF
-                VAR body := BasicProgramTokens.Read(Bytes,address+4,OUT VAR nextRecord)
+                VAR body := BasicProgramTokens.Read(Bytes,address+4,OUT VAR nextRecord,Options:CodePage)
                 IF nextRecord != following
                     THROW BasicRuntimeException{2}
                 ENDIF
@@ -184,7 +184,7 @@ INTERNAL SEALED CLASS BasicDataSegment
         VAR contents := BYTE[]{length}
         Array.Copy(Bytes,pointer,contents,0,length)
         VAR programAddress := IIF(pointer > ProgramOrigin .AND. pointer+length <= ProgramEnd,pointer,-1)
-        RETURN BasicValue{BasicText.Decode(contents),programAddress,address}
+        RETURN BasicValue{Options:CodePage:Decode(contents),programAddress,address}
     END METHOD
 
     PUBLIC METHOD WriteValue(address AS INT, kind AS CHAR, value AS BasicValue, stringDescriptors AS List<INT>, context := NULL AS BasicNumericContext?) AS VOID
@@ -192,7 +192,7 @@ INTERNAL SEALED CLASS BasicDataSegment
             BasicValueBytes.WriteNumeric(Bytes,address,kind,value,context)
             RETURN
         ENDIF
-        VAR contents := BasicText.Encode(value:StringValue())
+        VAR contents := Options:CodePage:Encode(value:StringValue())
         VAR pointer := value:ProgramStringAddress
         IF pointer <= ProgramOrigin .OR. pointer+contents:Length > ProgramEnd
             pointer := 0
@@ -231,7 +231,7 @@ INTERNAL SEALED CLASS BasicDataSegment
             RETURN
         ENDIF
         IF pointer > ProgramOrigin .AND. pointer+length <= ProgramEnd
-            WriteValue(address,'$',BasicValue{BasicText.Decode(contents)},descriptors)
+            WriteValue(address,'$',BasicValue{Options:CodePage:Decode(contents)},descriptors)
         ELSEIF pointer <= ProgramOrigin .OR. pointer > ArrayEnd
             Array.Copy(contents,0,Bytes,pointer,length)
         ELSE
@@ -289,7 +289,7 @@ INTERNAL SEALED CLASS BasicDataSegment
             sourceBytes := Bytes
         ELSE
             // Program literals and computed results have independent values.
-            sourceBytes := BasicText.Encode(source:StringValue())
+            sourceBytes := Options:CodePage:Encode(source:StringValue())
         ENDIF
         // DSKCOM BLKFIL/COPLOP and BISTRS MID$LP copy forward, including
         // across overlapping fields. RSET pads first and LSET pads last.

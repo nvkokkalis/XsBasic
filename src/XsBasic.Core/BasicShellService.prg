@@ -83,7 +83,7 @@ INTERNAL SEALED CLASS BasicWindowsShell IMPLEMENTS IBasicShellService
                 VAR wroteOutput := FALSE
                 DO WHILE output:TryTake(OUT VAR chunk)
                     cancellation.ThrowIfCancellationRequested()
-                    terminal:WriteText(BasicText.Decode(BasicText.EncodeHostText(chunk:Text)))
+                    terminal:WriteText(terminal:CodePage:Decode(terminal:CodePage:EncodeHostText(chunk:Text)))
                     IF chunk:ErrorStream .AND. !missingCommand
                         errorTail:Append(chunk:Text)
                         missingCommand := errorTail:ToString():Contains("is not recognized as an internal or external command",StringComparison.OrdinalIgnoreCase)

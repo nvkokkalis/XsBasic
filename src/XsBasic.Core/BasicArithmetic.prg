@@ -96,7 +96,7 @@ PUBLIC STATIC CLASS BasicArithmetic
         RETURN Binary(a,op,b,NULL)
     END METHOD
 
-    INTERNAL STATIC METHOD Binary(a AS BasicValue, op AS STRING, b AS BasicValue, context AS BasicNumericContext?) AS BasicValue
+    INTERNAL STATIC METHOD Binary(a AS BasicValue, op AS STRING, b AS BasicValue, context AS BasicNumericContext?, codePage := NULL AS BasicCodePage?) AS BasicValue
         IF a:Kind == '$' .AND. b:Kind == '$'
             IF op == "+"
                 IF a:Text:Length+b:Text:Length > 255
@@ -104,7 +104,7 @@ PUBLIC STATIC CLASS BasicArithmetic
                 ENDIF
                 RETURN BasicValue{a:Text+b:Text}
             ENDIF
-            RETURN BasicValue{IIF(Compare(BasicText.Compare(a:Text,b:Text),op),-1,0),'%'}
+            RETURN BasicValue{IIF(Compare((codePage ?? BasicCodePage.Default):Compare(a:Text,b:Text),op),-1,0),'%'}
         ENDIF
         VAR x := a:Numeric()
         VAR y := b:Numeric()

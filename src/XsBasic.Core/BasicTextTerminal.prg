@@ -22,6 +22,7 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
     PRIVATE _consoleEditText AS STRING?
     PRIVATE _consoleEditOffset AS INT
 
+    PUBLIC PROPERTY CodePage AS BasicCodePage AUTO GET
     PUBLIC PROPERTY Mode AS BasicDisplayMode => _video:Mode
     INTERNAL PROPERTY Graphics AS BasicGraphicsState => _video:Graphics
     PUBLIC PROPERTY ActivePage AS INT => _video:ActivePage
@@ -56,43 +57,44 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
         SELF(BasicStreamKeySource{input},output,NULL,NULL,BasicVideoProfile.Ega)
     END CONSTRUCTOR
 
-    PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter, profile AS BasicVideoProfile)
-        SELF(BasicStreamKeySource{input},output,NULL,NULL,profile)
+    PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter, profile AS BasicVideoProfile, codePage := NULL AS BasicCodePage?)
+        SELF(BasicStreamKeySource{input,codePage},output,NULL,NULL,profile,codePage := codePage)
     END CONSTRUCTOR
 
-    PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter, profile AS BasicVideoProfile, clock AS TimeProvider)
-        SELF(BasicStreamKeySource{input},output,NULL,NULL,profile,clock)
+    PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter, profile AS BasicVideoProfile, clock AS TimeProvider, codePage := NULL AS BasicCodePage?)
+        SELF(BasicStreamKeySource{input,codePage},output,NULL,NULL,profile,clock,codePage := codePage)
     END CONSTRUCTOR
 
     PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter, publisher AS BasicDisplayPublisher)
         SELF(BasicStreamKeySource{input},output,NULL,publisher,BasicVideoProfile.Ega)
     END CONSTRUCTOR
 
-    PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter, publisher AS BasicDisplayPublisher, profile AS BasicVideoProfile)
-        SELF(BasicStreamKeySource{input},output,NULL,publisher,profile)
+    PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter, publisher AS BasicDisplayPublisher, profile AS BasicVideoProfile, codePage := NULL AS BasicCodePage?)
+        SELF(BasicStreamKeySource{input,codePage},output,NULL,publisher,profile,codePage := codePage)
     END CONSTRUCTOR
 
     PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter, keyboard AS IBasicKeySource)
         SELF(BasicStreamKeySource{input},output,keyboard,NULL,BasicVideoProfile.Ega)
     END CONSTRUCTOR
 
-    PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter, keyboard AS IBasicKeySource, profile AS BasicVideoProfile)
-        SELF(BasicStreamKeySource{input},output,keyboard,NULL,profile)
+    PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter, keyboard AS IBasicKeySource, profile AS BasicVideoProfile, codePage := NULL AS BasicCodePage?)
+        SELF(BasicStreamKeySource{input,codePage},output,keyboard,NULL,profile,codePage := codePage)
     END CONSTRUCTOR
 
     PUBLIC CONSTRUCTOR(keyboard AS IBasicKeySource, output AS TextWriter, publisher AS BasicDisplayPublisher)
         SELF(NULL,output,keyboard,publisher,BasicVideoProfile.Ega)
     END CONSTRUCTOR
 
-    PUBLIC CONSTRUCTOR(keyboard AS IBasicKeySource, output AS TextWriter, publisher AS BasicDisplayPublisher, profile AS BasicVideoProfile)
-        SELF(NULL,output,keyboard,publisher,profile)
+    PUBLIC CONSTRUCTOR(keyboard AS IBasicKeySource, output AS TextWriter, publisher AS BasicDisplayPublisher, profile AS BasicVideoProfile, codePage := NULL AS BasicCodePage?)
+        SELF(NULL,output,keyboard,publisher,profile,codePage := codePage)
     END CONSTRUCTOR
 
-    PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter, profile AS BasicVideoProfile, consoleKeyboard AS IBasicKeySource?, inputRedirected AS LOGIC, screenOutput := NULL AS TextWriter?, outputRedirected := FALSE AS LOGIC, hostRedirection := FALSE AS LOGIC)
-        SELF(BasicStreamKeySource{input},output,IIF(inputRedirected,NULL,consoleKeyboard),NULL,profile,NULL,IIF(inputRedirected,consoleKeyboard,NULL),screenOutput,outputRedirected,hostRedirection .AND. inputRedirected)
+    PUBLIC CONSTRUCTOR(input AS TextReader, output AS TextWriter, profile AS BasicVideoProfile, consoleKeyboard AS IBasicKeySource?, inputRedirected AS LOGIC, screenOutput := NULL AS TextWriter?, outputRedirected := FALSE AS LOGIC, hostRedirection := FALSE AS LOGIC, codePage := NULL AS BasicCodePage?)
+        SELF(BasicStreamKeySource{input,codePage},output,IIF(inputRedirected,NULL,consoleKeyboard),NULL,profile,NULL,IIF(inputRedirected,consoleKeyboard,NULL),screenOutput,outputRedirected,hostRedirection .AND. inputRedirected,codePage)
     END CONSTRUCTOR
 
-    PRIVATE CONSTRUCTOR(streamInput AS BasicStreamKeySource?, output AS TextWriter, keyboard AS IBasicKeySource?, publisher AS BasicDisplayPublisher?, profile AS BasicVideoProfile, clock := NULL AS TimeProvider?, attachedKeyboard := NULL AS IBasicKeySource?, screenOutput := NULL AS TextWriter?, outputRedirected := FALSE AS LOGIC, hostInputRedirected := FALSE AS LOGIC)
+    PRIVATE CONSTRUCTOR(streamInput AS BasicStreamKeySource?, output AS TextWriter, keyboard AS IBasicKeySource?, publisher AS BasicDisplayPublisher?, profile AS BasicVideoProfile, clock := NULL AS TimeProvider?, attachedKeyboard := NULL AS IBasicKeySource?, screenOutput := NULL AS TextWriter?, outputRedirected := FALSE AS LOGIC, hostInputRedirected := FALSE AS LOGIC, codePage := NULL AS BasicCodePage?)
+        SELF:CodePage := codePage ?? BasicCodePage.Default
         _streamInput := streamInput
         _consoleEcho := streamInput != NULL .AND. keyboard != NULL
         _consoleLines := keyboard ASTYPE IBasicConsoleLineSource
@@ -100,16 +102,16 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
         _output := output
         _hostInputRedirected := hostInputRedirected
         IF outputRedirected
-            _redirectedOutput := BasicRedirectedOutput{output}
+            _redirectedOutput := BasicRedirectedOutput{output,SELF:CodePage}
         ENDIF
         _screenOutput := screenOutput ?? IIF(outputRedirected,TextWriter.Null,output)
         // A pipe is independent of the physical keyboard, even when the
         // process has no attached console to supply keyboard events.
         IF hostInputRedirected .AND. attachedKeyboard == NULL
-            attachedKeyboard := BasicStreamKeySource{TextReader.Null}
+            attachedKeyboard := BasicStreamKeySource{TextReader.Null,SELF:CodePage}
         ENDIF
-        _keyboard := BasicKeyboardDevice{keyboard ?? attachedKeyboard ?? streamInput}
-        _inputKeyboard := IIF(attachedKeyboard == NULL,_keyboard,BasicKeyboardDevice{streamInput})
+        _keyboard := BasicKeyboardDevice{keyboard ?? attachedKeyboard ?? streamInput,SELF:CodePage}
+        _inputKeyboard := IIF(attachedKeyboard == NULL,_keyboard,BasicKeyboardDevice{streamInput,SELF:CodePage})
         _video := BasicVideoState{_keyboard:FunctionKeys,profile,clock ?? TimeProvider.System}
         _publisher := publisher
         Graphics:ProgressHandler := SELF:PublishGraphics
@@ -222,11 +224,11 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
         TRY
             VAR bounded := _editableConsoleLines ASTYPE IBasicBoundedConsoleLineSource
             IF bounded != NULL
-                VAR prefix := BasicText.Decode(line:Bytes:GetRange(0,prefixLength):ToArray())
+                VAR prefix := CodePage:Decode(line:Bytes:GetRange(0,prefixLength):ToArray())
                 VAR rows := BottomRow-TopRow+1
                 RETURN bounded:ReadBoundedBody(initialText,cursorOffset,limit,cancellation,SELF:ReadPhysicalEditorKey,;
                     suppressEnter,keepCursorOnEnter,{ body, cursor => ReflectConsoleBody(line,prefixLength,body,cursor) },;
-                    { body => BasicEditorLineLayout.BuildRows(BasicText.Encode(prefix+body),Width,0):Count <= rows })
+                    { body => BasicEditorLineLayout.BuildRows(CodePage:Encode(prefix+body),Width,0):Count <= rows })
             ENDIF
             IF _editableConsoleLines != NULL
                 RETURN _editableConsoleLines:ReadEditedBody(initialText,cursorOffset,limit,cancellation,SELF:ReadPhysicalEditorKey,suppressEnter,keepCursorOnEnter,{ body, cursor => ReflectConsoleBody(line,prefixLength,body,cursor) })
@@ -252,7 +254,7 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
         VAR oldLength := line:Bytes:Count-prefixLength
         line:Bytes:RemoveRange(prefixLength,oldLength)
         line:Attributes:RemoveRange(prefixLength,oldLength)
-        FOREACH character AS BYTE IN BasicText.Encode(body)
+        FOREACH character AS BYTE IN CodePage:Encode(body)
             line:Bytes:Add(character)
             line:Attributes:Add(_video:EditorAttribute)
         NEXT
@@ -317,7 +319,7 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
                     FOR VAR column := 0 UPTO Width-1
                         bytes[column] := (BYTE)_video:VisibleScreenValue(row,column+1,FALSE)
                     NEXT
-                    printer:WriteText(BasicText.Decode(bytes))
+                    printer:WriteText(CodePage:Decode(bytes))
                     printer:NewLine()
                 NEXT
                 printer:FinishReady()
@@ -330,7 +332,7 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
 
     PRIVATE METHOD EchoEditorByte(character AS BYTE) AS VOID
         IF _printerEcho
-            EchoToPrinter(BasicText.Decode(<BYTE>{character}))
+            EchoToPrinter(CodePage:Decode(<BYTE>{character}))
         ENDIF
     END METHOD
 
@@ -419,11 +421,11 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
                 glyphs[index] := BasicFunctionKeys.ListGlyph(definition[index])
             NEXT
             IF HasRedirectedOutput
-                _redirectedOutput:WriteText(BasicText.Decode(glyphs))
+                _redirectedOutput:WriteText(CodePage:Decode(glyphs))
             ELSE
-                _output:Write(BasicText.Decode(glyphs))
+                _output:Write(CodePage:DecodeDisplay(glyphs))
                 _video:WriteGlyphBytes(glyphs)
-                EchoToPrinter(BasicText.Decode(glyphs))
+                EchoToPrinter(CodePage:Decode(glyphs))
             ENDIF
             NewLine()
         NEXT
@@ -445,19 +447,19 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
         IF _video:ScreenFileNeedsWrap(character,fileWidth)
             WriteScreen(e"\r\n")
         ENDIF
-        WriteScreen(BasicText.Decode(<BYTE>{character}))
+        WriteScreen(CodePage:Decode(<BYTE>{character}))
     END METHOD
 
     PRIVATE METHOD WriteTerminalText(text AS STRING, writer AS TextWriter) AS VOID
-        VAR bytes := BasicText.Encode(text)
-        writer:Write(text)
+        VAR bytes := CodePage:Encode(text)
+        writer:Write(CodePage:DecodeDisplay(bytes))
         _video:WriteBytes(bytes)
         EchoToPrinter(text)
         PublishSnapshot(FALSE)
     END METHOD
 
     INTERNAL METHOD WriteRawConsole(bytes AS BYTE[]) AS VOID
-        _screenOutput:Write(BasicText.Decode(bytes))
+        _screenOutput:Write(CodePage:DecodeDisplay(bytes))
         _video:WriteRawConsole(bytes)
         PublishSnapshot(FALSE)
     END METHOD

@@ -8,8 +8,8 @@ INTERNAL SEALED CLASS BasicPaintPattern
     PUBLIC PROPERTY Width AS INT AUTO GET
     PUBLIC PROPERTY Height AS INT AUTO GET
 
-    PUBLIC CONSTRUCTOR(mode AS BasicDisplayMode, definition AS STRING)
-        VAR bytes := BasicText.Encode(definition)
+    PUBLIC CONSTRUCTOR(mode AS BasicDisplayMode, definition AS STRING, codePage := NULL AS BasicCodePage?)
+        VAR bytes := (codePage ?? BasicCodePage.Default):Encode(definition)
         IF bytes:Length == 0
             THROW BasicRuntimeException{5}
         ENDIF

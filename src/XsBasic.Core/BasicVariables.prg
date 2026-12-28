@@ -134,7 +134,7 @@ PUBLIC PARTIAL CLASS BasicVariables
 
     PRIVATE METHOD DetachStringLiteral(target AS BasicValue) AS VOID
         IF target:ProgramStringAddress >= 0 .AND. target:Text:Length != 0
-            Memory:ReplaceString(target:StringDescriptorAddress,BasicText.Encode(target:Text),StringDescriptors())
+            Memory:ReplaceString(target:StringDescriptorAddress,Memory:Options:CodePage:Encode(target:Text),StringDescriptors())
         ENDIF
     END METHOD
 

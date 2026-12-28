@@ -11,12 +11,14 @@ INTERNAL SEALED CLASS BasicProgramTokens
     INTERNAL PROPERTY Source AS STRING AUTO GET
     INTERNAL PROPERTY Tokens AS List<BasicToken> AUTO GET
     PRIVATE INITONLY _encodedOffsets AS Dictionary<INT,INT>
+    PRIVATE INITONLY _codePage AS BasicCodePage
 
-    PRIVATE CONSTRUCTOR(bytes AS BYTE[], source AS STRING, tokens AS List<BasicToken>, offsets AS Dictionary<INT,INT>)
+    PRIVATE CONSTRUCTOR(bytes AS BYTE[], source AS STRING, tokens AS List<BasicToken>, offsets AS Dictionary<INT,INT>, codePage AS BasicCodePage)
         SELF:Bytes := bytes
         SELF:Source := source
         SELF:Tokens := tokens
         _encodedOffsets := offsets
+        _codePage := codePage
     END CONSTRUCTOR
 
     INTERNAL METHOD EncodedOffsetAt(sourcePosition AS INT) AS INT
@@ -60,11 +62,12 @@ INTERNAL SEALED CLASS BasicProgramTokens
                 diagnostics:Add("Undefined line "+target:ToString(CultureInfo.InvariantCulture)+" in "+oldNumber:ToString(CultureInfo.InvariantCulture))
             ENDIF
         NEXT
-        RETURN IIF(modified,Read(changed,0,OUT NULL),SELF)
+        RETURN IIF(modified,Read(changed,0,OUT NULL,_codePage),SELF)
     END METHOD
 
-    INTERNAL STATIC METHOD FromSource(source AS STRING, context := NULL AS BasicNumericContext?) AS BasicProgramTokens
-        IF BasicText.Encode(source):Length > BasicLexer.SourceLimit
+    INTERNAL STATIC METHOD FromSource(source AS STRING, context := NULL AS BasicNumericContext?, codePage := NULL AS BasicCodePage?) AS BasicProgramTokens
+        VAR page := codePage ?? BasicCodePage.Default
+        IF page:Encode(source):Length > BasicLexer.SourceLimit
             THROW BasicRuntimeException{23}
         ENDIF
         VAR encoded := List<BYTE>{}
@@ -72,12 +75,12 @@ INTERNAL SEALED CLASS BasicProgramTokens
         IF endOfText >= 0
             source := source:Substring(0,endOfText)
         ENDIF
-        VAR tokens := BasicLexer.Tokenize(source)
+        VAR tokens := BasicLexer.Tokenize(source,page)
         LOCAL position := 0 AS INT
         LOCAL index := 0 AS INT
         DO WHILE index < tokens:Count
             VAR token := tokens[index]
-            encoded:AddRange(BasicText.Encode(source:Substring(position,token:Position-position)))
+            encoded:AddRange(page:Encode(source:Substring(position,token:Position-position)))
             position := token:Position+token:Length
             VAR spelling := token:Text:ToUpperInvariant()
             SWITCH token:Kind
@@ -96,20 +99,20 @@ INTERNAL SEALED CLASS BasicProgramTokens
                         IF BasicLexer.IsSpace((BYTE)character)
                             encoded:Add((BYTE)character)
                         ELSE
-                            EncodeKeyword(encoded,character:ToString())
+                            EncodeKeyword(encoded,character:ToString(),page)
                         ENDIF
                     NEXT
                 ELSE
-                    EncodeKeyword(encoded,spelling)
+                    EncodeKeyword(encoded,spelling,page)
                 ENDIF
             CASE BasicTokenKind.Identifier
-                encoded:AddRange(BasicText.Encode(spelling))
+                encoded:AddRange(page:Encode(spelling))
             CASE BasicTokenKind.DataText
             CASE BasicTokenKind.Comment
             CASE BasicTokenKind.StringLiteral
-                encoded:AddRange(BasicText.Encode(token:Text))
+                encoded:AddRange(page:Encode(token:Text))
             OTHERWISE
-                FOREACH character AS BYTE IN BasicText.Encode(token:Text)
+                FOREACH character AS BYTE IN page:Encode(token:Text)
                     // CRUNCH ignores high-bit characters outside literals
                     // and normalizes miscellaneous control characters.
                     IF character < 128
@@ -119,17 +122,17 @@ INTERNAL SEALED CLASS BasicProgramTokens
             END SWITCH
             index++
         ENDDO
-        encoded:AddRange(BasicText.Encode(source:Substring(position)))
+        encoded:AddRange(page:Encode(source:Substring(position)))
         IF encoded:Count > BasicLexer.EncodedLimit
             THROW BasicRuntimeException{23}
         ENDIF
         encoded:Add(0)
-        RETURN Read(encoded:ToArray(),0,OUT NULL)
+        RETURN Read(encoded:ToArray(),0,OUT NULL,page)
     END METHOD
 
-    PRIVATE STATIC METHOD EncodeKeyword(bytes AS List<BYTE>, spelling AS STRING) AS VOID
+    PRIVATE STATIC METHOD EncodeKeyword(bytes AS List<BYTE>, spelling AS STRING, page AS BasicCodePage) AS VOID
         IF spelling == "TAB" .OR. spelling == "SPC"
-            bytes:AddRange(BasicText.Encode(spelling))
+            bytes:AddRange(page:Encode(spelling))
             RETURN
         ENDIF
         IF BasicKeywords.TryGetCode(spelling,OUT VAR code)
@@ -152,10 +155,10 @@ INTERNAL SEALED CLASS BasicProgramTokens
             bytes:Add((BYTE)(baseCode & 255))
             bytes:Add((BYTE)spelling[spelling:Length-1])
         ELSEIF spelling:Length == 2 .AND. "<>=":Contains(spelling[0]) .AND. "<>=":Contains(spelling[1])
-            EncodeKeyword(bytes,spelling:Substring(0,1))
-            EncodeKeyword(bytes,spelling:Substring(1,1))
+            EncodeKeyword(bytes,spelling:Substring(0,1),page)
+            EncodeKeyword(bytes,spelling:Substring(1,1),page)
         ELSE
-            bytes:AddRange(BasicText.Encode(spelling))
+            bytes:AddRange(page:Encode(spelling))
         ENDIF
     END METHOD
 
@@ -202,7 +205,8 @@ INTERNAL SEALED CLASS BasicProgramTokens
         RETURN (INT)bytes[position]+((INT)bytes[position+1] << 8)
     END METHOD
 
-    INTERNAL STATIC METHOD Read(bytes AS BYTE[], start AS INT, following OUT INT) AS BasicProgramTokens
+    INTERNAL STATIC METHOD Read(bytes AS BYTE[], start AS INT, following OUT INT, codePage := NULL AS BasicCodePage?) AS BasicProgramTokens
+        VAR page := codePage ?? BasicCodePage.Default
         VAR listing := StringBuilder{}
         VAR tokens := List<BasicToken>{}
         VAR offsets := Dictionary<INT,INT>{}
@@ -216,7 +220,7 @@ INTERNAL SEALED CLASS BasicProgramTokens
                 VAR body := BYTE[]{position-start}
                 Array.Copy(bytes,start,body,0,body:Length)
                 following := position+1
-                RETURN BasicProgramTokens{body,listing:ToString(),tokens,offsets}
+                RETURN BasicProgramTokens{body,listing:ToString(),tokens,offsets,page}
             ENDIF
             IF code == 0x3A
                 IF HasByte(bytes,position+1,0xA1)
@@ -272,7 +276,7 @@ INTERNAL SEALED CLASS BasicProgramTokens
                     VAR nextPosition := BasicLexer.SkipSpace(bytes,position)
                     VAR nextCode := (INT)BasicLexer.At(bytes,nextPosition)
                     IF nextCode >= 0xE6 .AND. nextCode <= 0xE8 .AND. nextCode != code
-                        AppendRawRange(bytes,position,nextPosition,start,listing,offsets,REF previous)
+                        AppendRawRange(bytes,position,nextPosition,start,listing,offsets,REF previous,page)
                         BasicKeywords.TryGetName(nextCode,OUT VAR second)
                         offsets[listing:Length] := nextPosition-start
                         listing:Append(second)
@@ -301,18 +305,18 @@ INTERNAL SEALED CLASS BasicProgramTokens
                     ENDIF
                     IF position > rawStart
                         VAR sourceStart := listing:Length
-                        AppendRawRange(bytes,rawStart,position,start,listing,offsets,REF previous)
+                        AppendRawRange(bytes,rawStart,position,start,listing,offsets,REF previous,page)
                         VAR rawText := listing:ToString(sourceStart,listing:Length-sourceStart)
                         AddToken(tokens,IIF(keywordText == "DATA",BasicTokenKind.DataText,BasicTokenKind.Comment),rawText,sourceStart,rawText:Length,rawStart-start)
                     ENDIF
                 ENDIF
             ELSEIF BasicLexer.IsSpace((BYTE)code)
-                AppendRawRange(bytes,position,position+1,start,listing,offsets,REF previous)
+                AppendRawRange(bytes,position,position+1,start,listing,offsets,REF previous,page)
                 position++
             ELSE
                 VAR rawStart := position
-                VAR rawToken := BasicLexer.ReadToken(bytes,REF position,FALSE,lineReference)
-                AppendRawRange(bytes,rawStart,position,start,listing,offsets,REF previous)
+                VAR rawToken := BasicLexer.ReadToken(bytes,REF position,FALSE,lineReference,page)
+                AppendRawRange(bytes,rawStart,position,start,listing,offsets,REF previous,page)
                 VAR sourceStart := listing:Length-(position-rawStart)
                 AddToken(tokens,rawToken:Kind,rawToken:Text,sourceStart,position-rawStart,rawStart-start)
                 IF rawToken:Kind == BasicTokenKind.Identifier .OR. rawToken:Text == ":"
@@ -329,9 +333,9 @@ INTERNAL SEALED CLASS BasicProgramTokens
         tokens:Add(token)
     END METHOD
 
-    PRIVATE STATIC METHOD AppendRawRange(bytes AS BYTE[], first AS INT, following AS INT, lineStart AS INT, listing AS StringBuilder, offsets AS Dictionary<INT,INT>, previous REF INT) AS VOID
+    PRIVATE STATIC METHOD AppendRawRange(bytes AS BYTE[], first AS INT, following AS INT, lineStart AS INT, listing AS StringBuilder, offsets AS Dictionary<INT,INT>, previous REF INT, page AS BasicCodePage) AS VOID
         FOR VAR index := first UPTO following-1
-            AppendRaw(listing,bytes[index],REF previous)
+            AppendRaw(listing,bytes[index],REF previous,page)
             offsets[listing:Length-1] := index-lineStart
         NEXT
     END METHOD
@@ -340,12 +344,12 @@ INTERNAL SEALED CLASS BasicProgramTokens
         RETURN position < bytes:Length .AND. bytes[position] == code
     END METHOD
 
-    PRIVATE STATIC METHOD AppendRaw(listing AS StringBuilder, code AS BYTE, previous REF INT) AS VOID
+    PRIVATE STATIC METHOD AppendRaw(listing AS StringBuilder, code AS BYTE, previous REF INT, page AS BasicCodePage) AS VOID
         VAR alphanumeric := (code >= 48 .AND. code <= 57) .OR. (code >= 65 .AND. code <= 90) .OR. (code >= 97 .AND. code <= 122) .OR. code == 46
         IF alphanumeric .AND. previous == -1
             listing:Append(' ')
         ENDIF
-        listing:Append(BasicText.Decode(<BYTE>{code}))
+        listing:Append(page:DecodeCharacter(code))
         previous := IIF(alphanumeric,1,0)
     END METHOD
 

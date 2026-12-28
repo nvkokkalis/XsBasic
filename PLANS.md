@@ -288,7 +288,7 @@ Keep the native Windows window as the complete interactive text/graphics termina
 ### Phase 16 — International single-byte code pages
 
 - [x] Add an immutable 57-page catalog, supplemental DOS mapping resources, reversible encoding and validated custom UCP maps. Provide per-session configuration and retain the CP437 default.
-- [ ] Thread the code page through program tokens, string storage and operations, files, DOS paths, environment and devices.
+- [x] Thread the code page through program tokens, string storage and operations, files, DOS paths, environment and devices.
 - [ ] Select localized bitmap fonts for every adapter and mode, integrate both hosts' keyboard and console paths, and expose `--codepage`, `--codepage-file` and `--list-codepages`.
 - [ ] Verify and commit each increment. Extend Debug/Release integrated acceptance with Greek and representative international program files, byte-exact I/O and native glyph presentation. Update the compatibility inventory and reference evidence.
 
@@ -309,6 +309,8 @@ For each independently testable implementation step:
 Keep failing or incomplete steps open with the observed blocker and next action. Record completed work and verification commands below.
 
 ## Progress and decisions
+
+- 2026-12-29 — Phase 16 session and program propagation increment. Each program and session retains its immutable code page. Source and execution tokens, descriptor storage, numeric binary strings, field readers, program codecs, device I/O, DOS names, file headers and terminal editing use the selected mapping. Tests exercise CHR$/ASC and string storage for every byte in all 57 pages, Greek program files in every historical format, simultaneous CP437/737 sessions, Greek random and sequential files, environment values and filename case/wildcard behavior. The full Debug suite passes 872 tests (845 Core and 27 desktop) with zero build warnings/errors. Host startup selection and localized display fonts are next.
 
 - 2026-12-29 — Phase 16 code-page catalog increment. The installed .NET 10 provider offers 53 single-byte encodings with an ASCII-compatible lower half. Added four documented DOS mappings (851, 853, 856 and 868), Greek aliases, custom UCP validation and a reversible stream codec for undefined and alias bytes. All 57 listed pages round-trip every byte, including through StreamReader and StreamWriter. Debug builds with zero warnings/errors and passes 868 tests (841 Core and 27 desktop). The next step is session and program propagation.
 

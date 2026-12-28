@@ -115,7 +115,7 @@ INTERNAL SEALED CLASS BasicMacroReader
         // MACLNG SCNVAR recognizes the three raw VARPTR$ bytes before
         // fetching, skipping spaces or uppercasing textual variable names.
         IF _position+3 <= _source:Length
-            VAR pointerBytes := BasicText.Encode(_source:Substring(_position,3))
+            VAR pointerBytes := _runtime:CodePage:Encode(_source:Substring(_position,3))
             IF pointerBytes[0] < 9
                 _position += 3
                 VAR kind := BasicVariableLayout.Kind(pointerBytes[0])
@@ -135,7 +135,7 @@ INTERNAL SEALED CLASS BasicMacroReader
             ENDIF
             referenceText:Append(Take())
         ENDDO
-        VAR parser := BasicParser{BasicLexer.Tokenize(referenceText:ToString()),_runtime,0,_cancellation}
+        VAR parser := BasicParser{BasicLexer.Tokenize(referenceText:ToString(),_runtime:CodePage),_runtime,0,_cancellation}
         TRY
             VAR reference := parser:ReadReference()
             IF parser:Position != parser:Tokens:Count

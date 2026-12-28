@@ -14,23 +14,24 @@ PUBLIC SEALED CLASS BasicEditorLineLayout
     PUBLIC PROPERTY DisplayCells AS STRING AUTO GET
     PUBLIC PROPERTY RowCount AS INT => _rows:Count
 
-    PUBLIC CONSTRUCTOR(text AS STRING, width AS INT, firstColumn AS INT)
+    PUBLIC CONSTRUCTOR(text AS STRING, width AS INT, firstColumn AS INT, codePage := NULL AS BasicCodePage?)
         IF width < 1 .OR. firstColumn < 0 .OR. firstColumn >= width
             THROW ArgumentOutOfRangeException{"width"}
         ENDIF
         SELF:Width := width
         SELF:FirstColumn := firstColumn
-        VAR bytes := BasicText.Encode(text)
+        VAR page := codePage ?? BasicCodePage.Default
+        VAR bytes := page:Encode(text)
         _rows := BuildRows(bytes,width,firstColumn)
         _positions := INT[]{bytes:Length+1}
         VAR cells := StringBuilder{}
         FOREACH row AS BasicLineLayoutRow IN _rows
             FOR VAR index := 0 UPTO row:Count-1
                 _positions[row:Offset+index] := cells:Length
-                VAR character := text[row:Offset+index]
+                VAR character := bytes[row:Offset+index]
                 // A stored control byte is a single editor cell. Avoid
                 // issuing a second host control operation while redrawing.
-                cells:Append(IIF(character < (CHAR)32,' ',character))
+                cells:Append(IIF(character < 32,' ',page:GlyphCharacter(character)))
             NEXT
             IF row:Terminator == BasicLineTerminator.LineFeed
                 _positions[row:Offset+row:Count] := cells:Length

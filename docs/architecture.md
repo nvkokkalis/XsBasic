@@ -6,7 +6,7 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 
 | Component | Responsibility |
 |---|---|
-| BasicLexer | Scan CP437 source bytes, keywords, identifiers, literals, line references, operators and comments |
+| BasicLexer | Scan source bytes in the selected single-byte code page, keywords, identifiers, literals, line references, operators and comments |
 | BasicParser / BasicArithmetic / BasicFunctions | Parse expressions using GW-BASIC precedence, prepare left operands before right-operand evaluation, perform typed operators and functions and preserve identity string descriptors |
 | BasicProgram | Maintain sorted numbered lines and last-line references |
 | BasicKeywords | Map standard reserved words and operators to byte tokens |
@@ -17,17 +17,17 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 | BasicMath / BasicDoubleMath | Evaluate original single-precision mathematical routines and the optional 56-bit transcendental mode |
 | BasicDecimalOutput | Share historical decimal bracketing and digit extraction across free and USING formats |
 | BasicVariables | Resolve names, defaults, suffixes, descriptor allocation, ordered raw-value swaps and temporary-string lifetimes, including literal detachment and storage reuse |
-| BasicDataCursor / BasicFieldReader | Scan DATA at physical program positions and share CP437 field and numeric-prefix conversion with independent field-completeness validation |
+| BasicDataCursor / BasicFieldReader | Scan DATA at physical program positions and share code-page field and numeric-prefix conversion with independent field-completeness validation |
 | BasicExecutionStack | Order FOR, WHILE and subroutine frames, account for persistent and transient guest stack space and relocate retained addresses |
 | BasicParameterStorage | Maintain guest active/building parameter tables and saved caller blocks, expose local descriptors and string roots |
 | BasicErrorState / BasicFaultFrame / BasicAddress | Retain ERR/ERL, the configured handler, saved retry address, reported error location and relocatable terminator-validation position |
 | BasicEventTable / BasicSession.Events | Own trap definitions, switches, pending requests, device polling, priority and event dispatch through stored statement boundaries |
 | BasicArrayStorage / BasicValueBytes | View contiguous array payloads and encode BASIC numeric values |
 | BasicDataSegment | Own the linked program, variable and array tables, string heap, allocation limits and validated live-byte string mutations |
-| BasicSessionOptions | Define static file workspace, record-buffer capacity and per-session program origin |
+| BasicSessionOptions | Define static file workspace, record-buffer capacity, per-session program origin and the immutable code page |
 | BasicPeripheralOptions / BasicPeripheralServices / BasicClock | Configure and own per-session devices, including an injectable monotonic guest clock |
 | BasicDosFileSystem / BasicDosErrors | Resolve DOS paths and devices within a session and translate host I/O errors |
-| BasicDosName / BasicWindowsFileNames | Normalize CP437 DOS names, pack 8.3 fields and filters, and resolve real host aliases |
+| BasicDosName / BasicWindowsFileNames | Normalize DOS names in the selected code page, pack 8.3 fields and filters, and resolve real host aliases |
 | BasicDosEnvironment | Own the inherited and BASIC-modified environment entries with historical lookup and enumeration |
 | BasicFileTable / BasicDataFile / BasicDiskHandle | Own numbered file slots, logical data transfers and shared host file leases |
 | BasicFileControlBlock | Own the documented guest file-header layout and shared physical/record buffer addresses |
@@ -82,7 +82,7 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 | BasicProgramCodec | Validate and read/write ASCII, FF tokenized and FE protected programs |
 | BasicProtectedProgram | Implement the historical protected-file transformation within the codec |
 
-The interpreter scans CP437 source upon entry and evaluates statement syntax when reached during execution. Numbered lines are inserted, replaced or deleted in a sorted program store. Stored line bodies use GW-BASIC byte tokens as their authoritative representation. BasicProgramTokens decodes those bytes into canonical listing text and execution tokens in the same pass, retaining token and literal byte offsets without parsing the listing again. Direct commands use the same source-to-token path with a transient command buffer. The source line and expanded token body have separate limits. A program counter identifies the line and token position, permitting branches, nested loops and return to a statement within a line.
+The interpreter scans source in the program's selected single-byte code page upon entry and evaluates statement syntax when reached during execution. Numbered lines are inserted, replaced or deleted in a sorted program store. Stored line bodies use GW-BASIC byte tokens as their authoritative representation. BasicProgramTokens decodes those bytes into canonical listing text and execution tokens in the same pass, retaining token and literal byte offsets without parsing the listing again. Direct commands use the same source-to-token path with a transient command buffer. The source line and expanded token body have separate limits. A program counter identifies the line and token position, permitting branches, nested loops and return to a statement within a line.
 
 Program-range commands share inclusive bounds and the last edited/listed line. Renumbering validates a complete old-to-new line mapping, updates the byte payloads of reference tokens and replaces the sorted program. Retained execution addresses are relocated using the same mapping. BasicAddress distinguishes an entry into a stored line from a resume within its tokens, allowing tracing to follow actual line entries.
 

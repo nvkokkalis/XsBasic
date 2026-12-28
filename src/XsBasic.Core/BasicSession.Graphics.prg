@@ -87,7 +87,7 @@ PUBLIC PARTIAL CLASS BasicSession
             VAR seed := ReadGraphicsPoint(parser,graphics:CurrentPoint)
             VAR arguments := ReadDrawingArguments(parser,3)
             VAR border := IIF(arguments[1] == NULL,Int32.MinValue,BasicArithmetic.IntegerValue(arguments[1]))
-            graphics:Paint(seed,arguments[0],border,arguments[2],cancellation)
+            graphics:Paint(seed,arguments[0],border,arguments[2],cancellation,CodePage)
         CASE "DRAW"
             VAR source := parser:Expression(1):StringValue()
             graphics:Draw(source,_runtime,cancellation)

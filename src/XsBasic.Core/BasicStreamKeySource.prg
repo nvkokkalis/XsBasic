@@ -9,6 +9,7 @@ NAMESPACE XsBasic.Core
 // A pending read keeps INKEY$ nonblocking even when a pipe has no data yet.
 INTERNAL SEALED CLASS BasicStreamKeySource IMPLEMENTS IBasicKeySource
     PRIVATE INITONLY _reader AS TextReader
+    PRIVATE INITONLY _codePage AS BasicCodePage
     PRIVATE INITONLY _immediate AS LOGIC
     PRIVATE _pending AS Task<INT>?
     PRIVATE _lookahead := -1 AS INT
@@ -17,8 +18,9 @@ INTERNAL SEALED CLASS BasicStreamKeySource IMPLEMENTS IBasicKeySource
     INTERNAL PROPERTY IsEof AS LOGIC => _eof
     INTERNAL PROPERTY PhysicalEnd AS LOGIC AUTO GET PRIVATE SET
 
-    PUBLIC CONSTRUCTOR(reader AS TextReader)
+    PUBLIC CONSTRUCTOR(reader AS TextReader, codePage := NULL AS BasicCodePage?)
         _reader := reader
+        _codePage := codePage ?? BasicCodePage.Default
         _immediate := reader IS StringReader .OR. Object.ReferenceEquals(reader,TextReader.Null)
     END CONSTRUCTOR
 
@@ -35,16 +37,16 @@ INTERNAL SEALED CLASS BasicStreamKeySource IMPLEMENTS IBasicKeySource
         DO WHILE TRUE
             VAR key := Read(cancellation)
             IF key == NULL
-                RETURN IIF(entered:Count == 0,NULL,BasicText.Decode(entered:ToArray()))
+                RETURN IIF(entered:Count == 0,NULL,_codePage:Decode(entered:ToArray()))
             ENDIF
             SWITCH (INT)key:CharacterCode
             CASE 3
                 THROW OperationCanceledException{cancellation}
             CASE 13
                 _skipLineFeed := TRUE
-                RETURN BasicText.Decode(entered:ToArray())
+                RETURN _codePage:Decode(entered:ToArray())
             CASE 10
-                RETURN BasicText.Decode(entered:ToArray())
+                RETURN _codePage:Decode(entered:ToArray())
             OTHERWISE
                 IF entered:Count < 255
                     entered:Add(key:CharacterCode)
@@ -109,11 +111,11 @@ INTERNAL SEALED CLASS BasicStreamKeySource IMPLEMENTS IBasicKeySource
         ENDDO
     END METHOD
 
-    PRIVATE STATIC METHOD ToKey(code AS INT) AS BasicKeyStroke?
+    PRIVATE METHOD ToKey(code AS INT) AS BasicKeyStroke?
         IF code < 0
             RETURN NULL
         ENDIF
-        VAR bytes := BasicText.Encode(((CHAR)code):ToString())
+        VAR bytes := _codePage:Encode(((CHAR)code):ToString())
         RETURN BasicKeyStroke{bytes[0]}
     END METHOD
 

@@ -55,7 +55,7 @@ INTERNAL SEALED CLASS BasicScreenEditor
                         _video:FinishEditorLine(line)
                     ENDIF
                     VAR count := Math.Clamp(line:Bytes:Count-_inputStart,0,255)
-                    VAR entered := BasicText.Decode(line:Bytes:GetRange(Math.Min(_inputStart,line:Bytes:Count),count):ToArray())
+                    VAR entered := _keyboard:CodePage:Decode(line:Bytes:GetRange(Math.Min(_inputStart,line:Bytes:Count),count):ToArray())
                     RETURN IIF(commandInput,entered:TrimEnd(' ',(CHAR)10),entered)
                 CASE 8 // Destructive backspace within the logical line.
                     IF offset > line:Bytes:Count

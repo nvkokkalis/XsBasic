@@ -67,7 +67,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
 
     INTERNAL METHOD WriteText(text AS STRING, cancellation AS CancellationToken) AS VOID
         RequireWrite()
-        FOREACH character AS BYTE IN BasicText.Encode(text)
+        FOREACH character AS BYTE IN CodePage:Encode(text)
             cancellation.ThrowIfCancellationRequested()
             WriteSequentialByte(character,cancellation)
         NEXT
@@ -309,7 +309,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
             ENDIF
             result[index] := (BYTE)character
         NEXT
-        RETURN BasicText.Decode(result)
+        RETURN CodePage:Decode(result)
     END METHOD
 
     INTERNAL METHOD AtEof(cancellation AS CancellationToken) AS LOGIC
@@ -328,7 +328,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile
         VAR alreadyBuffered := _lookahead >= 0
         VAR character := ReadByte(cancellation,FALSE)
         IF Spec:Device == BasicFileDevice.Keyboard .AND. !alreadyBuffered .AND. character >= 0
-            _terminal:WriteScreen(BasicText.Decode(<BYTE>{(BYTE)character}))
+            _terminal:WriteScreen(CodePage:Decode(<BYTE>{(BYTE)character}))
         ENDIF
         Pushback(character)
         RETURN character < 0

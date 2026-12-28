@@ -1,14 +1,14 @@
 USING System
-USING System.Text
 NAMESPACE XsBasic.Core
 
-// DOS names are single-byte CP437 fields. Keep filename case conversion
+// DOS names are single-byte fields. Keep filename case conversion
 // independent of Windows Unicode casing and preserve unpaired OEM bytes.
 INTERNAL STATIC CLASS BasicDosName
-    INTERNAL STATIC METHOD Normalize(name AS STRING) AS STRING?
+    INTERNAL STATIC METHOD Normalize(name AS STRING, codePage := NULL AS BasicCodePage?) AS STRING?
+        VAR page := codePage ?? BasicCodePage.Default
         VAR pieces := name:Trim(' '):Split('.')
-        VAR stem := NormalizePart(pieces[0]:Substring(0,Math.Min(8,pieces[0]:Length)),FALSE)
-        VAR extension := IIF(pieces:Length < 2,"",NormalizePart(pieces[1]:Substring(0,Math.Min(3,pieces[1]:Length)),FALSE))
+        VAR stem := NormalizePart(pieces[0]:Substring(0,Math.Min(8,pieces[0]:Length)),FALSE,page)
+        VAR extension := IIF(pieces:Length < 2,"",NormalizePart(pieces[1]:Substring(0,Math.Min(3,pieces[1]:Length)),FALSE,page))
         IF String.IsNullOrEmpty(stem) .OR. extension == NULL
             RETURN NULL
         ENDIF
@@ -17,17 +17,18 @@ INTERNAL STATIC CLASS BasicDosName
 
     // An existing name is a usable DOS alias only if it already fits 8.3.
     // Truncation belongs to guest lookup/creation, not host alias discovery.
-    INTERNAL STATIC METHOD Existing(name AS STRING) AS STRING?
-        VAR normalized := Normalize(name)
-        RETURN IIF(normalized != NULL .AND. normalized == Uppercase(name),normalized,NULL)
+    INTERNAL STATIC METHOD Existing(name AS STRING, codePage := NULL AS BasicCodePage?) AS STRING?
+        VAR normalized := Normalize(name,codePage)
+        RETURN IIF(normalized != NULL .AND. normalized == Uppercase(name,codePage),normalized,NULL)
     END METHOD
 
-    INTERNAL STATIC METHOD Uppercase(value AS STRING) AS STRING?
-        RETURN IIF(TryUppercaseBytes(value,OUT VAR bytes),BasicText.Decode(bytes),NULL)
+    INTERNAL STATIC METHOD Uppercase(value AS STRING, codePage := NULL AS BasicCodePage?) AS STRING?
+        VAR page := codePage ?? BasicCodePage.Default
+        RETURN IIF(TryUppercaseBytes(value,OUT VAR bytes,page),page:Decode(bytes),NULL)
     END METHOD
 
-    PRIVATE STATIC METHOD NormalizePart(value AS STRING, wildcard AS LOGIC) AS STRING?
-        IF !TryUppercaseBytes(value,OUT VAR bytes)
+    PRIVATE STATIC METHOD NormalizePart(value AS STRING, wildcard AS LOGIC, page AS BasicCodePage) AS STRING?
+        IF !TryUppercaseBytes(value,OUT VAR bytes,page)
             RETURN NULL
         ENDIF
         FOREACH character AS BYTE IN bytes
@@ -38,28 +39,27 @@ INTERNAL STATIC CLASS BasicDosName
                 RETURN NULL
             ENDIF
         NEXT
-        RETURN BasicText.Decode(bytes)
+        RETURN page:Decode(bytes)
     END METHOD
 
-    PRIVATE STATIC METHOD TryUppercaseBytes(value AS STRING, bytes OUT BYTE[]) AS LOGIC
-        bytes := Array.Empty<BYTE>()
-        TRY
-            bytes := BasicText.DosEncoding:GetBytes(value)
-            IF BasicText.Decode(bytes) != value
-                RETURN FALSE
-            ENDIF
-            FOR VAR index := 0 UPTO bytes:Length-1
-                bytes[index] := UppercaseByte(bytes[index])
-            NEXT
-            RETURN TRUE
-        CATCH AS EncoderFallbackException
+    PRIVATE STATIC METHOD TryUppercaseBytes(value AS STRING, bytes OUT BYTE[], page AS BasicCodePage) AS LOGIC
+        IF !page:TryEncode(value,OUT bytes)
             RETURN FALSE
-        END TRY
+        ENDIF
+        FOR VAR index := 0 UPTO bytes:Length-1
+            bytes[index] := UppercaseByte(bytes[index],page)
+        NEXT
+        RETURN TRUE
     END METHOD
 
-    PRIVATE STATIC METHOD UppercaseByte(value AS BYTE) AS BYTE
+    PRIVATE STATIC METHOD UppercaseByte(value AS BYTE, page AS BasicCodePage) AS BYTE
         IF value >= (BYTE)'a' .AND. value <= (BYTE)'z'
             RETURN (BYTE)(value-32)
+        ENDIF
+        IF page:Number != 437
+            VAR character := page:DecodeCharacter(value)
+            VAR upper := Char.ToUpperInvariant(character)
+            RETURN IIF(upper != character .AND. page:TryEncodeCharacter(upper,OUT VAR code),code,value)
         ENDIF
         // Model the available uppercase Latin pairs in CP437. Authentic DOS
         // country-specific filename case tables may also remove accents.
@@ -86,7 +86,8 @@ INTERNAL STATIC CLASS BasicDosName
 
     // DOS 3.3 function 29h expands '*' to question marks through the end
     // of its field. Both filename fields are padded with spaces to 8 and 3.
-    INTERNAL STATIC METHOD Pattern(value AS STRING) AS STRING
+    INTERNAL STATIC METHOD Pattern(value AS STRING, codePage := NULL AS BasicCodePage?) AS STRING
+        VAR page := codePage ?? BasicCodePage.Default
         IF value == "." .OR. value == ".."
             RETURN value:PadRight(11)
         ENDIF
@@ -94,8 +95,8 @@ INTERNAL STATIC CLASS BasicDosName
         IF pieces:Length > 2
             THROW BasicRuntimeException{64}
         ENDIF
-        VAR stem := NormalizePart(pieces[0],TRUE)
-        VAR extension := IIF(pieces:Length == 2,NormalizePart(pieces[1],TRUE),"")
+        VAR stem := NormalizePart(pieces[0],TRUE,page)
+        VAR extension := IIF(pieces:Length == 2,NormalizePart(pieces[1],TRUE,page),"")
         IF stem == NULL .OR. extension == NULL
             THROW BasicRuntimeException{64}
         ENDIF

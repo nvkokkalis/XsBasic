@@ -80,7 +80,7 @@ PUBLIC PARTIAL CLASS BasicSession
         IF device:Column != 0
             NewLine()
         ENDIF
-        WriteText(BasicText.Decode(BasicText.EncodeHostText(listing:DirectoryName)))
+        WriteText(CodePage:Decode(CodePage:EncodeHostText(listing:DirectoryName)))
         NewLine()
         FOREACH entry AS BasicDosEntry IN listing:Entries
             cancellation.ThrowIfCancellationRequested()
@@ -96,7 +96,7 @@ PUBLIC PARTIAL CLASS BasicSession
             IF device:Column > 0 .AND. device:Width != 255 .AND. device:Column+formatted:Length >= device:Width
                 NewLine()
             ENDIF
-            WriteText(BasicText.Decode(BasicText.EncodeHostText(formatted))+" ")
+            WriteText(CodePage:Decode(CodePage:EncodeHostText(formatted))+" ")
             IF device:Width != 255 .AND. device:Column+14 >= device:Width
                 NewLine()
             ENDIF

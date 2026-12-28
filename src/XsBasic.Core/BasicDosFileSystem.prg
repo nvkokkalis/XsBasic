@@ -57,10 +57,12 @@ INTERNAL SEALED PARTIAL CLASS BasicDosFileSystem
     PRIVATE INITONLY _defaultDrive AS CHAR
     PRIVATE INITONLY _errors AS BasicDosErrors
     PRIVATE INITONLY _options AS BasicPeripheralOptions
+    PRIVATE INITONLY _codePage AS BasicCodePage
 
     INTERNAL CONSTRUCTOR(options AS BasicSessionOptions, errors AS BasicDosErrors)
         _errors := errors
         _options := options:Peripherals
+        _codePage := options:CodePage
         VAR current := BasicWindowsFileNames.Canonical(Directory.GetCurrentDirectory())
         VAR root := Path.GetPathRoot(current) ?? current
         VAR nativeDrive := IIF(root:Length >= 2 .AND. root[1] == ':',Char.ToUpperInvariant(root[0]),'C')
@@ -248,7 +250,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDosFileSystem
                     current := exact
                     LOOP
                 ENDIF
-                VAR shortName := BasicDosName.Normalize(component)
+                VAR shortName := BasicDosName.Normalize(component,_codePage)
                 IF shortName != NULL
                     VAR alternate := Path.Combine(current,shortName)
                     IF Directory.Exists(alternate) .OR. File.Exists(alternate) .OR. !nativeAbsolute

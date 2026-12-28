@@ -56,7 +56,7 @@ INTERNAL SEALED CLASS BasicDataCursor
                 IF current > boundary
                     LOOP
                 ENDIF
-                VAR raw := BasicFieldReader.Read(memory:Bytes,System.Math.Max(start,current),boundary,kind,OUT VAR following,OUT VAR contentAddress)
+                VAR raw := BasicFieldReader.Read(memory:Bytes,System.Math.Max(start,current),boundary,kind,OUT VAR following,OUT VAR contentAddress,memory:Options:CodePage)
                 RETURN BasicDataItem{entry:Number,raw,contentAddress,following}
             NEXT
         NEXT

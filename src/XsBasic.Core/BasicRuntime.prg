@@ -6,14 +6,15 @@ PUBLIC SEALED PARTIAL CLASS BasicRuntime
     PUBLIC PROPERTY Variables AS BasicVariables AUTO GET
     PUBLIC PROPERTY Terminal AS BasicTextTerminal AUTO GET
     PUBLIC PROPERTY Printers AS BasicPrinters AUTO GET
+    PUBLIC PROPERTY CodePage AS BasicCodePage => Variables:Memory:Options:CodePage
     INTERNAL PROPERTY GuestMemory AS BasicGuestMemory AUTO GET
     INTERNAL PROPERTY Numeric AS BasicNumericContext AUTO GET
-    INTERNAL PROPERTY Program AS BasicProgram AUTO GET SET := BasicProgram{}
+    INTERNAL PROPERTY Program AS BasicProgram AUTO GET SET
     INTERNAL PROPERTY ProgramProtected AS LOGIC AUTO GET SET
     INTERNAL PROPERTY DirectMode AS LOGIC AUTO GET SET := TRUE
     INTERNAL PROPERTY Errors AS BasicErrorState AUTO GET := BasicErrorState{}
     INTERNAL PROPERTY DosErrors AS BasicDosErrors AUTO GET := BasicDosErrors{}
-    INTERNAL PROPERTY DosEnvironment AS BasicDosEnvironment AUTO GET := BasicDosEnvironment{}
+    INTERNAL PROPERTY DosEnvironment AS BasicDosEnvironment AUTO GET
     INTERNAL PROPERTY Files AS BasicFileTable AUTO GET
     INTERNAL PROPERTY Peripherals AS BasicPeripheralServices AUTO GET
     INTERNAL PROPERTY Ports AS BasicPortBus AUTO GET
@@ -24,17 +25,22 @@ PUBLIC SEALED PARTIAL CLASS BasicRuntime
     INTERNAL PROPERTY ExecutionStack AS BasicExecutionStack AUTO GET
 
     PUBLIC CONSTRUCTOR(variables AS BasicVariables)
-        SELF(variables,BasicTextTerminal{TextReader.Null,TextWriter.Null})
+        SELF(variables,BasicTextTerminal{TextReader.Null,TextWriter.Null,BasicVideoProfile.Ega,variables:Memory:Options:CodePage})
     END CONSTRUCTOR
 
     PUBLIC CONSTRUCTOR(variables AS BasicVariables, terminal AS BasicTextTerminal)
-        SELF(variables,terminal,BasicPrinters{})
+        SELF(variables,terminal,BasicPrinters{NULL,variables:Memory:Options:CodePage})
     END CONSTRUCTOR
 
     PUBLIC CONSTRUCTOR(variables AS BasicVariables, terminal AS BasicTextTerminal, printers AS BasicPrinters)
         SELF:Variables := variables
         SELF:Terminal := terminal
         SELF:Printers := printers
+        IF !Object.ReferenceEquals(terminal:CodePage,CodePage) .OR. !Object.ReferenceEquals(printers:CodePage,CodePage)
+            THROW ArgumentException{"The session, terminal and printers must use the same code page."}
+        ENDIF
+        Program := BasicProgram{CodePage}
+        DosEnvironment := BasicDosEnvironment{CodePage}
         ExecutionStack := BasicExecutionStack{variables:Memory}
         Numeric := BasicNumericContext{terminal,Errors}
         Peripherals := BasicPeripheralServices{variables:Memory:Options:Peripherals,DosErrors}
@@ -42,7 +48,7 @@ PUBLIC SEALED PARTIAL CLASS BasicRuntime
             VAR source := variables:Memory:Options:Peripherals:ClockSource
             Ports := BasicPortBus{terminal,Peripherals,printers,DosErrors,source}
             GuestMemory := BasicGuestMemory{variables,terminal:Video,Ports}
-            Events := BasicEventTable{source}
+            Events := BasicEventTable{source,CodePage}
             ExecutionStack:EventFrameRemoved := { index => Events:ReturnFromHandler(index) }
             terminal:Keyboard:TrapKey := { key => !DirectMode .AND. Events:HandleKey(key) }
             Peripherals:Sound:QueueDecreased := { previous,current =>

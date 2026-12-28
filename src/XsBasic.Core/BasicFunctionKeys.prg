@@ -6,11 +6,13 @@ NAMESPACE XsBasic.Core
 // by NUL, leaving at most 15 macro bytes per standard function key.
 INTERNAL SEALED CLASS BasicFunctionKeys
     PRIVATE INITONLY _definitions := List<BYTE[]>{} AS List<BYTE[]>
+    PRIVATE INITONLY _codePage AS BasicCodePage
 
-    PUBLIC CONSTRUCTOR()
+    PUBLIC CONSTRUCTOR(codePage := NULL AS BasicCodePage?)
+        _codePage := codePage ?? BasicCodePage.Default
         VAR defaults := <STRING>{"LIST",e"RUN\r",e"LOAD\"",e"SAVE\"",e"CONT\r",e",\"LPT1:\"\r",e"TRON\r",e"TROFF\r","KEY ",e"SCREEN 0,0,0\r"}
         FOREACH definition AS STRING IN defaults
-            _definitions:Add(BasicText.Encode(definition))
+            _definitions:Add(_codePage:Encode(definition))
         NEXT
     END CONSTRUCTOR
 
@@ -22,7 +24,7 @@ INTERNAL SEALED CLASS BasicFunctionKeys
         IF number < 1 .OR. number > 10
             THROW BasicRuntimeException{5}
         ENDIF
-        VAR bytes := BasicText.Encode(definition)
+        VAR bytes := _codePage:Encode(definition)
         VAR length := Math.Min(15,bytes:Length)
         VAR terminator := Array.IndexOf(bytes,(BYTE)0)
         IF terminator >= 0

@@ -61,8 +61,9 @@ INTERNAL SEALED CLASS BasicFileControlBlock
         SetByte(BasicFileByteField.Device,DeviceCode(spec))
         IF spec:Device == BasicFileDevice.Disk
             SetByte(BasicFileByteField.FcbDrive,IIF(spec:Drive == ' ',0,(INT)spec:Drive-(INT)'A'+1))
-            VAR name := BasicWindowsFileNames.ShortName(spec:HostPath) ?? BasicDosName.Normalize(Path.GetFileName(spec:HostPath)) ?? ""
-            Array.Copy(BasicText.Encode(BasicDosName.Padded(name)),0,Bytes,Pointer+2,11)
+            VAR page := _memory:Options:CodePage
+            VAR name := BasicWindowsFileNames.ShortName(spec:HostPath,page) ?? BasicDosName.Normalize(Path.GetFileName(spec:HostPath),page) ?? ""
+            Array.Copy(page:Encode(BasicDosName.Padded(name)),0,Bytes,Pointer+2,11)
         ENDIF
     END METHOD
 

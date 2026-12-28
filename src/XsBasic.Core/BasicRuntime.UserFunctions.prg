@@ -13,7 +13,7 @@ PUBLIC SEALED PARTIAL CLASS BasicRuntime
     PUBLIC METHOD DefineFunction(name AS STRING, parameters AS STRING[], body AS List<BasicToken>) AS VOID
         VAR slot := Variables:FunctionSlot(name)
         VAR prefix := IIF(parameters:Length == 0,"=","("+String.Join(",",parameters)+")=")
-        VAR definition := BasicLexer.Tokenize(prefix)
+        VAR definition := BasicLexer.Tokenize(prefix,CodePage)
         definition:AddRange(body)
         _hostedFunctions[slot] := definition
         BasicValueBytes.WriteWord(Variables:Memory:Bytes,slot,HostedFunctionPointer)

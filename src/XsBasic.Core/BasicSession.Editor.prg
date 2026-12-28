@@ -70,11 +70,11 @@ PUBLIC PARTIAL CLASS BasicSession
 
     PRIVATE METHOD AcceptAutoLine(source AS STRING) AS VOID
         VAR existingPrompt := _program:FindLine(_autoLine) != NULL
-        IF !BasicProgram.TryReadNumberedLine(source,OUT VAR number,OUT VAR body)
+        IF !BasicProgram.TryReadNumberedLine(source,OUT VAR number,OUT VAR body,CodePage)
             // Headless callers may supply just the body, as redirected input
             // does. The native editor submits the full editable logical line.
             source := AutoPrompt+source
-            IF !BasicProgram.TryReadNumberedLine(source,OUT number,OUT body)
+            IF !BasicProgram.TryReadNumberedLine(source,OUT number,OUT body,CodePage)
                 THROW BasicRuntimeException{2}
             ENDIF
         ENDIF

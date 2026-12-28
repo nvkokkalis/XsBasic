@@ -4,7 +4,7 @@ NAMESPACE XsBasic.Core
 // GWMAIN SCNVAL uses the destination type to choose STRLT2, FIN or
 // FINDBL. DATA and console INPUT differ in their cursor/terminator rules.
 INTERNAL STATIC CLASS BasicFieldReader
-    INTERNAL STATIC METHOD Read(bytes AS BYTE[], start AS INT, boundary AS INT, kind AS CHAR, following OUT INT, contentAddress OUT INT) AS STRING
+    INTERNAL STATIC METHOD Read(bytes AS BYTE[], start AS INT, boundary AS INT, kind AS CHAR, following OUT INT, contentAddress OUT INT, codePage := NULL AS BasicCodePage?) AS STRING
         VAR position := start
         DO WHILE position < boundary .AND. BasicLexer.IsSpace(bytes[position])
             position++
@@ -24,11 +24,11 @@ INTERNAL STATIC CLASS BasicFieldReader
             position++
         ENDDO
         following := position+1
-        RETURN BasicLexer.Slice(bytes,start,position)
+        RETURN BasicLexer.Slice(bytes,start,position,codePage)
     END METHOD
 
-    INTERNAL STATIC METHOD Parse(raw AS STRING, kind AS CHAR, stringAddress AS INT, context AS BasicNumericContext?) AS BasicValue
-        VAR value := ParsePrefix(raw,kind,stringAddress,context,OUT VAR complete)
+    INTERNAL STATIC METHOD Parse(raw AS STRING, kind AS CHAR, stringAddress AS INT, context AS BasicNumericContext?, codePage := NULL AS BasicCodePage?) AS BasicValue
+        VAR value := ParsePrefix(raw,kind,stringAddress,context,OUT VAR complete,codePage)
         IF !complete
             THROW BasicRuntimeException{2}
         ENDIF
@@ -37,7 +37,7 @@ INTERNAL STATIC CLASS BasicFieldReader
 
     // SCNVAL/DOASIG convert and assign a READ value before STRDN2 checks
     // its terminator. Console INPUT examines both results before assigning.
-    INTERNAL STATIC METHOD ParsePrefix(raw AS STRING, kind AS CHAR, stringAddress AS INT, context AS BasicNumericContext?, complete OUT LOGIC) AS BasicValue
+    INTERNAL STATIC METHOD ParsePrefix(raw AS STRING, kind AS CHAR, stringAddress AS INT, context AS BasicNumericContext?, complete OUT LOGIC, codePage := NULL AS BasicCodePage?) AS BasicValue
         VAR spelling := raw:TrimStart(' ',(CHAR)9,(CHAR)10)
         IF kind == '$'
             complete := TRUE
@@ -53,29 +53,29 @@ INTERNAL STATIC CLASS BasicFieldReader
             // unquoted string. A missing closing quote retains its spaces.
             RETURN BasicValue{spelling:TrimEnd(' '),stringAddress}
         ENDIF
-        RETURN NumericPrefix(spelling,kind == '#',context,OUT complete)
+        RETURN NumericPrefix(spelling,kind == '#',context,OUT complete,codePage)
     END METHOD
 
-    INTERNAL STATIC METHOD Val(spelling AS STRING, context AS BasicNumericContext?) AS BasicValue
+    INTERNAL STATIC METHOD Val(spelling AS STRING, context AS BasicNumericContext?, codePage := NULL AS BasicCodePage?) AS BasicValue
         IF spelling:Contains((CHAR)28) .OR. spelling:Contains((CHAR)29) .OR. spelling:Contains((CHAR)31)
             RETURN BasicValue{0,'#'}
         ENDIF
         IF spelling:Length == 0
             RETURN BasicValue{0,'%'}
         ENDIF
-        RETURN NumericPrefix(spelling,TRUE,context,OUT NULL)
+        RETURN NumericPrefix(spelling,TRUE,context,OUT NULL,codePage)
     END METHOD
 
-    INTERNAL STATIC METHOD FileNumber(spelling AS STRING, kind AS CHAR, context AS BasicNumericContext?) AS BasicValue
+    INTERNAL STATIC METHOD FileNumber(spelling AS STRING, kind AS CHAR, context AS BasicNumericContext?, codePage := NULL AS BasicCodePage?) AS BasicValue
         TRY
-            RETURN NumericPrefix(spelling,kind == '#',context,OUT NULL)
+            RETURN NumericPrefix(spelling,kind == '#',context,OUT NULL,codePage)
         CATCH ex AS BasicRuntimeException WHEN ex:Code == 2
             RETURN BasicValue{0,kind}
         END TRY
     END METHOD
 
-    PRIVATE STATIC METHOD NumericPrefix(spelling AS STRING, forceDouble AS LOGIC, context AS BasicNumericContext?, complete OUT LOGIC) AS BasicValue
-        VAR tokens := BasicLexer.Tokenize(spelling)
+    PRIVATE STATIC METHOD NumericPrefix(spelling AS STRING, forceDouble AS LOGIC, context AS BasicNumericContext?, complete OUT LOGIC, codePage AS BasicCodePage?) AS BasicValue
+        VAR tokens := BasicLexer.Tokenize(spelling,codePage)
         VAR position := 0
         VAR sign := ""
         IF tokens:Count > 0 .AND. (tokens[0]:Text == "+" .OR. tokens[0]:Text == "-")

@@ -4,7 +4,7 @@ USING System.Threading
 NAMESPACE XsBasic.Core
 
 INTERNAL SEALED PARTIAL CLASS BasicGraphicsState
-    PUBLIC METHOD Paint(seed AS BasicPixelPoint, fillValue AS BasicValue?, border AS INT, background AS BasicValue?, cancellation AS CancellationToken) AS VOID
+    PUBLIC METHOD Paint(seed AS BasicPixelPoint, fillValue AS BasicValue?, border AS INT, background AS BasicValue?, cancellation AS CancellationToken, codePage := NULL AS BasicCodePage?) AS VOID
         RequireGraphics()
         IF background != NULL .AND. background:Kind != '$'
             THROW BasicRuntimeException{5}
@@ -15,10 +15,10 @@ INTERNAL SEALED PARTIAL CLASS BasicGraphicsState
             RETURN
         ENDIF
 
-        VAR pattern := BasicPaintPattern{Mode,fillValue:StringValue()}
+        VAR pattern := BasicPaintPattern{Mode,fillValue:StringValue(),codePage}
         LOCAL backgroundPattern := NULL AS BasicPaintPattern?
         IF background != NULL
-            backgroundPattern := BasicPaintPattern{Mode,background:StringValue()}
+            backgroundPattern := BasicPaintPattern{Mode,background:StringValue(),codePage}
             pattern:ValidateBackground(backgroundPattern)
         ENDIF
         border := AttributeValue(IIF(border == Int32.MinValue,_video:Foreground,border))

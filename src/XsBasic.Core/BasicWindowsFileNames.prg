@@ -25,9 +25,9 @@ INTERNAL STATIC CLASS BasicWindowsFileNames
         RETURN result
     END METHOD
 
-    INTERNAL STATIC METHOD ShortName(pathName AS STRING) AS STRING?
+    INTERNAL STATIC METHOD ShortName(pathName AS STRING, codePage := NULL AS BasicCodePage?) AS STRING?
         VAR name := Path.GetFileName(pathName)
-        VAR dos := BasicDosName.Existing(name)
+        VAR dos := BasicDosName.Existing(name,codePage)
         IF dos != NULL
             RETURN dos
         ENDIF
@@ -36,7 +36,7 @@ INTERNAL STATIC CLASS BasicWindowsFileNames
             VAR count := GetShortPathNameW(pathName,buffer,(DWORD)buffer:Capacity)
             IF count > 0 .AND. count < buffer:Capacity
                 name := Path.GetFileName(buffer:ToString())
-                RETURN BasicDosName.Existing(name)
+                RETURN BasicDosName.Existing(name,codePage)
             ENDIF
         ENDIF
         RETURN NULL

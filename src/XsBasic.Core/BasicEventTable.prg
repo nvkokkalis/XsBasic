@@ -31,6 +31,7 @@ INTERNAL SEALED CLASS BasicEventTable
     PRIVATE INITONLY _keyScans := BYTE[]{6} AS BYTE[]
     PRIVATE INITONLY _keyModifiers := BYTE[]{6} AS BYTE[]
     PRIVATE INITONLY _source AS TimeProvider
+    PRIVATE INITONLY _codePage AS BasicCodePage
     PRIVATE INITONLY _started AS INT64
     PRIVATE INITONLY _breakGate := OBJECT{} AS OBJECT
     PRIVATE _breakMasks := BYTE[]{0} AS BYTE[]
@@ -38,8 +39,9 @@ INTERNAL SEALED CLASS BasicEventTable
     PRIVATE _timerDeadline AS INT64
     PRIVATE _playThreshold AS INT
 
-    INTERNAL CONSTRUCTOR(source AS TimeProvider)
+    INTERNAL CONSTRUCTOR(source AS TimeProvider, codePage := NULL AS BasicCodePage?)
         _source := source
+        _codePage := codePage ?? BasicCodePage.Default
         _started := source:GetTimestamp()
         FOR VAR index := 0 UPTO _slots:Length-1
             _slots[index] := BasicEventSlot{}
@@ -125,7 +127,7 @@ INTERNAL SEALED CLASS BasicEventTable
         IF number < 1 .OR. number > 255
             THROW BasicRuntimeException{5}
         ENDIF
-        VAR bytes := BasicText.Encode(definition)
+        VAR bytes := _codePage:Encode(definition)
         IF bytes:Length > 2
             THROW BasicRuntimeException{5}
         ENDIF

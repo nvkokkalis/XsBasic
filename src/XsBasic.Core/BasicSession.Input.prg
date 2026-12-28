@@ -38,14 +38,14 @@ PUBLIC PARTIAL CLASS BasicSession
             VAR values := List<BasicValue>{}
             LOCAL offset := 0 AS INT
             TRY
-                VAR bytes := BasicText.Encode(line)
+                VAR bytes := CodePage:Encode(line)
                 FOREACH kind AS CHAR IN kinds
                     IF offset > bytes:Length
                         THROW BasicRuntimeException{2}
                     ENDIF
-                    VAR raw := BasicFieldReader.Read(bytes,offset,bytes:Length,kind,OUT VAR nextOffset,OUT NULL)
+                    VAR raw := BasicFieldReader.Read(bytes,offset,bytes:Length,kind,OUT VAR nextOffset,OUT NULL,CodePage)
                     offset := nextOffset
-                    VAR value := BasicFieldReader.Parse(raw,kind,-1,NULL)
+                    VAR value := BasicFieldReader.Parse(raw,kind,-1,NULL,CodePage)
                     values:Add(IIF(kind == '$',value,BasicArithmetic.NumberValue(value,kind)))
                 NEXT
                 IF offset <= bytes:Length

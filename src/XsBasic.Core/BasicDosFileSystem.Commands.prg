@@ -119,7 +119,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDosFileSystem
             THROW _errors:Record(58,80,12,4)
         ENDIF
         VAR parent := Path.GetDirectoryName(destination:HostPath)
-        VAR name := BasicDosName.Normalize(Path.GetFileName(destination:HostPath))
+        VAR name := BasicDosName.Normalize(Path.GetFileName(destination:HostPath),_codePage)
         IF name == NULL
             THROW BasicRuntimeException{64}
         ENDIF
@@ -142,7 +142,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDosFileSystem
         VAR drive := GetDrive(folder:Drive)
         VAR relative := Path.GetRelativePath(drive:Root,folder:HostPath)
         relative := relative:Replace('/',(CHAR)92)
-        VAR name := folder:Drive:ToString()+":\"+IIF(relative == ".","",BasicDosName.Uppercase(relative) ?? relative:ToUpperInvariant())
+        VAR name := folder:Drive:ToString()+":\"+IIF(relative == ".","",BasicDosName.Uppercase(relative,_codePage) ?? relative:ToUpperInvariant())
         _errors:Clear()
         RETURN BasicDosListing{name,entries,freeBytes}
     END METHOD
@@ -174,12 +174,12 @@ INTERNAL SEALED PARTIAL CLASS BasicDosFileSystem
             ENDIF
             IF File.Exists(exact:HostPath) .OR. (includeDirectories .AND. Directory.Exists(exact:HostPath))
                 VAR actualName := Path.GetFileName(exact:HostPath)
-                VAR name := BasicWindowsFileNames.ShortName(exact:HostPath) ?? BasicDosName.Uppercase(actualName) ?? actualName:ToUpperInvariant()
+                VAR name := BasicWindowsFileNames.ShortName(exact:HostPath,_codePage) ?? BasicDosName.Uppercase(actualName,_codePage) ?? actualName:ToUpperInvariant()
                 entries:Add(BasicDosEntry{name,exact:HostPath,Directory.Exists(exact:HostPath)})
                 RETURN entries
             ENDIF
         ENDIF
-        VAR pattern := BasicDosName.Pattern(patternText)
+        VAR pattern := BasicDosName.Pattern(patternText,_codePage)
         IF includeDirectories .AND. !SamePath(folder:HostPath,GetDrive(folder:Drive):Root)
             IF BasicDosName.Matches(pattern,".")
                 entries:Add(BasicDosEntry{".",folder:HostPath,TRUE})
@@ -198,7 +198,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDosFileSystem
             IF isDirectory .AND. !includeDirectories
                 LOOP
             ENDIF
-            VAR name := BasicWindowsFileNames.ShortName(pathName)
+            VAR name := BasicWindowsFileNames.ShortName(pathName,_codePage)
             IF name != NULL .AND. BasicDosName.Matches(pattern,name)
                 entries:Add(BasicDosEntry{name,BasicWindowsFileNames.Canonical(pathName),isDirectory})
             ENDIF
@@ -206,7 +206,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDosFileSystem
         IF entries:Count == 0
             THROW _errors:Record(53,2,8,4)
         ENDIF
-        entries:Sort({ left,right => BasicText.Compare(left:Name,right:Name) })
+        entries:Sort({ left,right => _codePage:Compare(left:Name,right:Name) })
         RETURN entries
     END METHOD
 

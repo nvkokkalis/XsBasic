@@ -15,8 +15,8 @@ PUBLIC SEALED CLASS BasicProgramLine
     END METHOD
     INTERNAL PROPERTY Listing AS STRING => Number:ToString(CultureInfo.InvariantCulture)+IIF(Source:StartsWith((CHAR)9),""," ")+Source
 
-    PUBLIC CONSTRUCTOR(number AS INT, source AS STRING)
-        SELF(number,BasicProgramTokens.FromSource(source))
+    PUBLIC CONSTRUCTOR(number AS INT, source AS STRING, codePage := NULL AS BasicCodePage?)
+        SELF(number,BasicProgramTokens.FromSource(source,NULL,codePage))
     END CONSTRUCTOR
 
     INTERNAL CONSTRUCTOR(number AS INT, body AS BasicProgramTokens)
@@ -31,8 +31,13 @@ END CLASS
 
 PUBLIC CLASS BasicProgram
     PRIVATE _lines := SortedDictionary<INT,BasicProgramLine>{} AS SortedDictionary<INT,BasicProgramLine>
+    PUBLIC PROPERTY CodePage AS BasicCodePage AUTO GET
     PUBLIC PROPERTY LastLineNumber AS INT AUTO GET INTERNAL SET
     PUBLIC PROPERTY IsProtected AS LOGIC AUTO GET INTERNAL SET
+
+    PUBLIC CONSTRUCTOR(codePage := NULL AS BasicCodePage?)
+        SELF:CodePage := codePage ?? BasicCodePage.Default
+    END CONSTRUCTOR
 
     PUBLIC PROPERTY Lines AS IEnumerable<BasicProgramLine>
         GET
@@ -74,11 +79,11 @@ PUBLIC CLASS BasicProgram
 
     INTERNAL METHOD TryEdit(source AS STRING, context AS BasicNumericContext?, automatic AS LOGIC, emptyBody OUT LOGIC) AS LOGIC
         emptyBody := FALSE
-        IF !TryReadNumberedLine(source,OUT VAR number,OUT VAR body)
+        IF !TryReadNumberedLine(source,OUT VAR number,OUT VAR body,CodePage)
             RETURN FALSE
         ENDIF
         RequireReadable()
-        IF BasicText.Encode(source):Length > BasicLexer.SourceLimit
+        IF CodePage:Encode(source):Length > BasicLexer.SourceLimit
             THROW BasicRuntimeException{23}
         ENDIF
         // MAINBX removes one space except for the special line-zero case.
@@ -88,7 +93,7 @@ PUBLIC CLASS BasicProgram
         // MAINBX/EDENT call CRUNCH and CHRGTR before testing for a blank
         // numbered line. Discarded high-bit bytes and normalized controls
         // can leave an empty body even when the source was nonempty.
-        VAR tokens := BasicProgramTokens.FromSource(body,context)
+        VAR tokens := BasicProgramTokens.FromSource(body,context,CodePage)
         emptyBody := tokens:Tokens:Count == 0
         LastLineNumber := number
         IF emptyBody
@@ -101,16 +106,17 @@ PUBLIC CLASS BasicProgram
         RETURN TRUE
     END METHOD
 
-    INTERNAL STATIC METHOD TryReadNumberedLine(source AS STRING, number OUT INT, body OUT STRING) AS LOGIC
+    INTERNAL STATIC METHOD TryReadNumberedLine(source AS STRING, number OUT INT, body OUT STRING, codePage := NULL AS BasicCodePage?) AS LOGIC
         number := 0
         body := ""
         IF !IsNumberedLine(source)
             RETURN FALSE
         ENDIF
-        VAR bytes := BasicText.Encode(source)
+        VAR page := codePage ?? BasicCodePage.Default
+        VAR bytes := page:Encode(source)
         VAR start := BasicLexer.SkipSpace(bytes,0)
         VAR following := BasicLexer.DigitsEnd(bytes,start)
-        VAR digits := BasicLexer.WithoutNumberSpaces(BasicLexer.Slice(bytes,start,following))
+        VAR digits := BasicLexer.WithoutNumberSpaces(BasicLexer.Slice(bytes,start,following,page))
         IF !Int32.TryParse(digits,NumberStyles.None,CultureInfo.InvariantCulture,OUT number) .OR. number > 65529
             THROW BasicRuntimeException{2}
         ENDIF
@@ -129,7 +135,7 @@ PUBLIC CLASS BasicProgram
     END METHOD
 
     INTERNAL METHOD CopyProgram() AS BasicProgram
-        VAR result := BasicProgram{}
+        VAR result := BasicProgram{CodePage}
         FOREACH entry AS BasicProgramLine IN ExecutionLines
             result:StoreLine(entry)
         NEXT

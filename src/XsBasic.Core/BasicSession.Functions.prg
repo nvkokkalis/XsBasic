@@ -68,7 +68,7 @@ PUBLIC PARTIAL CLASS BasicSession
             ENDIF
             LOCAL seed AS BasicValue
             TRY
-                seed := BasicFieldReader.Parse(line,'%',-1,NULL)
+                seed := BasicFieldReader.Parse(line,'%',-1,NULL,CodePage)
             // GWMAIN INPRAG repeats for unconsumed input. FRCINT runs
             // after this check and reports overflow instead of reprompting.
             CATCH ex AS BasicRuntimeException WHEN ex:Code == 2

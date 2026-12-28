@@ -25,6 +25,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable, IBasicOutput
     INTERNAL PROPERTY SectorAddress AS INT => _header:SectorAddress
     INTERNAL PROPERTY RecordAddress AS INT => _header:RecordAddress
     INTERNAL PROPERTY Bytes AS BYTE[] => _header:Bytes
+    INTERNAL PROPERTY CodePage AS BasicCodePage => _terminal:CodePage
     PRIVATE PROPERTY BinaryEncoding AS LOGIC => _header:ReadByte(BasicFileByteField.FileEncoding) == 1
 
     INTERNAL CONSTRUCTOR(memory AS BasicDataSegment, number AS INT, spec AS BasicFileSpec, mode AS BasicFileMode, requestedAccess AS FileAccess, recordLength AS INT, disk AS BasicDiskHandle?, terminal AS BasicTextTerminal, printers AS BasicPrinters, errors AS BasicDosErrors, characterDevice := NULL AS IBasicCharacterDevice?, serialConnection := NULL AS BasicSerialConnection?)
@@ -216,7 +217,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable, IBasicOutput
             THROW BasicRuntimeException{5}
         ENDIF
         _errors:Begin(Spec)
-        control:SendControl(BasicText.Encode(command),cancellation)
+        control:SendControl(CodePage:Encode(command),cancellation)
         _errors:Clear()
     END METHOD
 
@@ -226,7 +227,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDataFile IMPLEMENTS IDisposable, IBasicOutput
             THROW BasicRuntimeException{5}
         ENDIF
         _errors:Begin(Spec)
-        VAR result := BasicText.Decode(control:ReceiveControl(cancellation))
+        VAR result := CodePage:Decode(control:ReceiveControl(cancellation))
         _errors:Clear()
         RETURN result
     END METHOD

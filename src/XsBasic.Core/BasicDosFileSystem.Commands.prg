@@ -81,10 +81,29 @@ INTERNAL SEALED PARTIAL CLASS BasicDosFileSystem
         RETURN spec
     END METHOD
 
-    INTERNAL METHOD Rename(oldName AS STRING, newName AS STRING) AS VOID
+    INTERNAL METHOD ResolveRenameSource(oldName AS STRING) AS BasicFileSpec
+        IF oldName:Trim(' '):Length == 0
+            THROW BasicRuntimeException{64}
+        ENDIF
         VAR source := Resolve(oldName,BasicFileMode.@@Input)
+        IF source:Device != BasicFileDevice.Disk
+            THROW BasicRuntimeException{64}
+        ENDIF
+        IF !File.Exists(source:HostPath)
+            THROW _errors:Record(53,2,8,4)
+        ENDIF
+        IF BasicDiskHandle.IsOpen(source:HostPath)
+            THROW BasicRuntimeException{55}
+        ENDIF
+        RETURN source
+    END METHOD
+
+    INTERNAL METHOD Rename(source AS BasicFileSpec, newName AS STRING) AS VOID
+        IF newName:Trim(' '):Length == 0
+            THROW BasicRuntimeException{64}
+        ENDIF
         VAR destination := Resolve(newName,BasicFileMode.Output)
-        IF source:Device != BasicFileDevice.Disk .OR. destination:Device != BasicFileDevice.Disk
+        IF destination:Device != BasicFileDevice.Disk
             THROW BasicRuntimeException{64}
         ENDIF
         IF source:Drive != destination:Drive .OR. !SamePath(Path.GetPathRoot(source:HostPath),Path.GetPathRoot(destination:HostPath))
@@ -113,10 +132,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDosFileSystem
 
     INTERNAL METHOD Kill(filter AS STRING, cancellation AS CancellationToken) AS VOID
         VAR entries := FindEntries(filter,FALSE,cancellation,OUT NULL)
-        FOREACH entry AS BasicDosEntry IN entries
-            cancellation.ThrowIfCancellationRequested()
-            BasicDiskHandle.DeleteFile(entry:HostPath)
-        NEXT
+        BasicDiskHandle.DeleteFiles(entries:Select({entry => entry:HostPath}),cancellation)
         _errors:Clear()
     END METHOD
 

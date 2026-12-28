@@ -20,10 +20,20 @@ PUBLIC PARTIAL CLASS BasicSession
         ENDIF
         VAR text := parser:Expression(1):StringValue()
         IF keyword == "NAME"
+            // GIODSK NAME searches the old file and checks for open handles
+            // before scanning AS and the new name. The rename precedes EOS.
+            VAR source := fileSystem:ResolveRenameSource(text)
             parser:Require("AS")
             VAR newName := parser:Expression(1):StringValue()
+            fileSystem:Rename(source,newName)
             RequireEnd(parser)
-            fileSystem:Rename(text,newName)
+            RETURN
+        ENDIF
+        IF keyword == "KILL"
+            // KILL returns to the statement dispatcher after deletion, so
+            // malformed trailing tokens can report error 2 after success.
+            fileSystem:Kill(text,cancellation)
+            RequireEnd(parser)
             RETURN
         ENDIF
         RequireEnd(parser)
@@ -34,8 +44,6 @@ PUBLIC PARTIAL CLASS BasicSession
             fileSystem:MakeDirectory(text)
         CASE "RMDIR"
             fileSystem:RemoveDirectory(text)
-        CASE "KILL"
-            fileSystem:Kill(text,cancellation)
         CASE "ENVIRON"
             _runtime:DosEnvironment:SetEntry(text)
         END SWITCH

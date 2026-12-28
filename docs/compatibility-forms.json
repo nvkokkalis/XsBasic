@@ -3444,11 +3444,14 @@
           "tests": [
             "XsBasic.Tests.DosServiceTests.DrivesDirectoriesWildcardsAndNamesUseSessionPaths",
             "XsBasic.Tests.DosServiceTests.Cp437DiskNamesPreserveExtendedBytesAndHostAliases",
-            "XsBasic.Tests.DosServiceTests.DosWildcardsMatchSpacePaddedFieldsAndExpandStars"
+            "XsBasic.Tests.DosServiceTests.DosWildcardsMatchSpacePaddedFieldsAndExpandStars",
+            "XsBasic.Tests.DosServiceTests.DosMutationPrecedesTrailingSyntaxAndChecksTheOldNameFirst",
+            "XsBasic.Tests.DosServiceTests.WildcardKillChecksEveryOpenMatchBeforeDeleting"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #KILL",
-            "GIODSK FILFCB; MS-DOS 3.3 function 29h and later DOS file sharing reference"
+            "GIODSK FILFCB; MS-DOS 3.3 function 29h",
+            "GIODSK KILL/NAMFIL/CHKFOP and PC-BASIC KILL trailing syntax side effects; hosted wildcard lease preflight"
           ]
         }
       ],
@@ -4088,11 +4091,13 @@
           "status": "modeled",
           "tests": [
             "XsBasic.Tests.DosServiceTests.DrivesDirectoriesWildcardsAndNamesUseSessionPaths",
-            "XsBasic.Tests.DosServiceTests.Cp437DiskNamesPreserveExtendedBytesAndHostAliases"
+            "XsBasic.Tests.DosServiceTests.Cp437DiskNamesPreserveExtendedBytesAndHostAliases",
+            "XsBasic.Tests.DosServiceTests.DosMutationPrecedesTrailingSyntaxAndChecksTheOldNameFirst"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #NAME",
-            "Later DOS NAME and cross-drive errors; IBM DOS 3.30 OEM filename characters"
+            "Later DOS NAME and cross-drive errors; IBM DOS 3.30 OEM filename characters",
+            "GIODSK NAME/NAMFIL/CHKFOP source search before AS and rename before statement terminator"
           ]
         }
       ],

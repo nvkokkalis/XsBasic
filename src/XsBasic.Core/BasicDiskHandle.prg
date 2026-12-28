@@ -233,20 +233,30 @@ INTERNAL SEALED CLASS BasicDiskHandle IMPLEMENTS IDisposable
         END TRY
     END METHOD
 
-    INTERNAL STATIC METHOD DeleteFile(filename AS STRING) AS VOID
+    INTERNAL STATIC METHOD DeleteFiles(filenames AS IEnumerable<STRING>, cancellation AS CancellationToken) AS VOID
         Monitor.Enter(_gate)
         TRY
-            filename := BasicWindowsFileNames.Canonical(filename)
-            IF IsOpen(filename)
-                THROW BasicRuntimeException{55}
-            ENDIF
-            IF !File.Exists(filename)
-                THROW FileNotFoundException{"File not found",filename}
-            ENDIF
-            IF (File.GetAttributes(filename) & (FileAttributes.Hidden | FileAttributes.System | FileAttributes.ReadOnly)) != 0
-                THROW UnauthorizedAccessException{"File is protected by its DOS attributes."}
-            ENDIF
-            File.Delete(filename)
+            // Check every canonical match for an open BASIC file before
+            // deleting the first one. Hold the lease gate across both passes.
+            VAR paths := List<STRING>{}
+            FOREACH filename AS STRING IN filenames
+                cancellation.ThrowIfCancellationRequested()
+                VAR canonical := BasicWindowsFileNames.Canonical(filename)
+                IF IsOpen(canonical)
+                    THROW BasicRuntimeException{55}
+                ENDIF
+                paths:Add(canonical)
+            NEXT
+            FOREACH filename AS STRING IN paths
+                cancellation.ThrowIfCancellationRequested()
+                IF !File.Exists(filename)
+                    THROW FileNotFoundException{"File not found",filename}
+                ENDIF
+                IF (File.GetAttributes(filename) & (FileAttributes.Hidden | FileAttributes.System | FileAttributes.ReadOnly)) != 0
+                    THROW UnauthorizedAccessException{"File is protected by its DOS attributes."}
+                ENDIF
+                File.Delete(filename)
+            NEXT
         FINALLY
             Monitor.Exit(_gate)
         END TRY

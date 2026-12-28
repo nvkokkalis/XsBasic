@@ -202,6 +202,83 @@ PUBLIC CLASS DosServiceTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD DosMutationPrecedesTrailingSyntaxAndChecksTheOldNameFirst() AS VOID
+        // GIODSK KILL and NAME return after the DOS operation. NAME checks
+        // source existence and CHKFOP before consuming AS and the new name.
+        VAR root := Directory.CreateTempSubdirectory("xsbasic-dos-order-"):FullName
+        TRY
+            FOREACH filename AS STRING IN <STRING>{"DROP.DAT","OLD.DAT","OPEN.DAT","TARGET.DAT","DIRECT.DAT"}
+                File.WriteAllBytes(Path.Combine(root,filename),<BYTE>{65,26})
+            NEXT
+            USING VAR output := StringWriter{}
+            VAR options := BasicHostOptions{<STRING>{"--mount","A="+root,"--drive","A"}}:SessionOptions
+            USING VAR session := BasicSession{BasicTextTerminal{TextReader.Null,output},BasicPrinters{},FALSE,options}
+            FOREACH source AS STRING IN <STRING>{;
+                "10 ON ERROR GOTO 900",;
+                e"20 KILL \"DROP.DAT\" 123",;
+                e"30 KILL \"MISSING.DAT\" 123",;
+                e"40 NAME \"MISSING.DAT\"",;
+                e"50 NAME \"OLD.DAT\" AS \"NEW.DAT\" 123",;
+                e"60 OPEN \"OPEN.DAT\" FOR INPUT AS 1",;
+                e"70 NAME \"OPEN.DAT\"",;
+                e"80 KILL \"OPEN.DAT\" 123",;
+                "90 CLOSE",;
+                e"100 NAME \"\" AS \"IGNORED.DAT\"",;
+                e"110 NAME \"NEW.DAT\" AS \"\"",;
+                e"120 NAME \"NEW.DAT\" AS \"TARGET.DAT\" 123",;
+                e"130 NAME \"MISSING.DAT\" AS 123",;
+                "140 END",;
+                "900 WRITE ERR,ERL:RESUME NEXT"}
+                Submit(session,source)
+            NEXT
+            Submit(session,"RUN")
+            VAR expected := <STRING>{"2,20","53,30","53,40","2,50","55,70","55,80","64,100","64,110","58,120","53,130"}
+            Assert.Equal(String.Join(Environment.NewLine,expected)+Environment.NewLine,output:ToString())
+            Assert.False(File.Exists(Path.Combine(root,"DROP.DAT")))
+            Assert.False(File.Exists(Path.Combine(root,"OLD.DAT")))
+            Assert.False(File.Exists(Path.Combine(root,"IGNORED.DAT")))
+            FOREACH filename AS STRING IN <STRING>{"NEW.DAT","OPEN.DAT","TARGET.DAT"}
+                Assert.Equal(<BYTE>{65,26},File.ReadAllBytes(Path.Combine(root,filename)))
+            NEXT
+
+            Submit(session,"ON ERROR GOTO 0")
+            output:GetStringBuilder():Clear()
+            Assert.False(session:SubmitLine(e"KILL \"DIRECT.DAT\" 123",CancellationToken.None))
+            Assert.Contains("Syntax error",output:ToString())
+            Assert.False(File.Exists(Path.Combine(root,"DIRECT.DAT")))
+        FINALLY
+            Directory.Delete(root,TRUE)
+        END TRY
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD WildcardKillChecksEveryOpenMatchBeforeDeleting() AS VOID
+        // The DOS conflict check precedes deletion. An earlier directory
+        // match must survive an open later match, including another session.
+        VAR root := Directory.CreateTempSubdirectory("xsbasic-dos-open-match-"):FullName
+        VAR first := Path.Combine(root,"A1.TMP")
+        VAR last := Path.Combine(root,"Z1.TMP")
+        TRY
+            File.WriteAllBytes(first,<BYTE>{65,26})
+            File.WriteAllBytes(last,<BYTE>{90,26})
+            VAR options := BasicHostOptions{<STRING>{"--mount","A="+root,"--drive","A"}}:SessionOptions
+            USING VAR session := BasicSession{BasicTextTerminal{TextReader.Null,TextWriter.Null},BasicPrinters{},FALSE,options}
+            USING VAR other := BasicSession{BasicTextTerminal{TextReader.Null,TextWriter.Null},BasicPrinters{},FALSE,options}
+            Submit(other,e"OPEN \"Z1.TMP\" FOR INPUT AS #1")
+            Assert.False(session:SubmitLine(e"KILL \"*.TMP\"",CancellationToken.None))
+            Submit(session,"IF ERR<>55 THEN ERROR 5")
+            Assert.Equal(<BYTE>{65,26},File.ReadAllBytes(first))
+            Assert.True(File.Exists(last))
+            Submit(other,e"IF INPUT$(1,#1)<>\"Z\" THEN ERROR 5 ELSE CLOSE")
+            Submit(session,e"KILL \"*.TMP\"")
+            Assert.False(File.Exists(first))
+            Assert.False(File.Exists(last))
+        FINALLY
+            Directory.Delete(root,TRUE)
+        END TRY
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD EnvironmentIsOrderedCaseSensitiveAndSessionOwned() AS VOID
         VAR name := "XsBasicTest"+Guid.NewGuid():ToString("N")
         VAR second := name+"B"

@@ -2960,11 +2960,13 @@
           "tests": [
             "XsBasic.Tests.RandomFileTests.FieldDescriptorsShareGuestBytesAndSurviveCollection",
             "XsBasic.Tests.ReferenceFileFormTests.RandomEofTracksBackedUpBytesLogicalEndAndSuccessfulPut",
-            "XsBasic.Tests.ReferenceFileFormTests.FileErrorFormsAndBareDirectoryListingPreserveOtherHandles"
+            "XsBasic.Tests.ReferenceFileFormTests.FileErrorFormsAndBareDirectoryListingPreserveOtherHandles",
+            "XsBasic.Tests.RandomFileTests.FieldResolvesTargetBeforeTypeAndBufferWidthChecks"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #FIELD",
-            "DSKCOM FIELD; GIODSK FD_DAT/FD_OPS"
+            "DSKCOM FIELD; GIODSK FD_DAT/FD_OPS",
+            "DSKCOM.ASM FIELD/LOPFLD PTRGET/FRCSTR before buffer width"
           ]
         }
       ]
@@ -3034,11 +3036,13 @@
           "tests": [
             "XsBasic.Tests.RandomFileTests.RandomRecordsSupportSequentialBufferIoAndAccessModes",
             "XsBasic.Tests.RandomFileTests.FieldDescriptorsShareGuestBytesAndSurviveCollection",
-            "XsBasic.Tests.ReferenceFileFormTests.RandomEofTracksBackedUpBytesLogicalEndAndSuccessfulPut"
+            "XsBasic.Tests.ReferenceFileFormTests.RandomEofTracksBackedUpBytesLogicalEndAndSuccessfulPut",
+            "XsBasic.Tests.RandomFileTests.CompletedRecordTransfersPrecedeFinalSyntaxValidation"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #GET-files",
-            "GIO86 DPUTG/ADRGET; GIODSK DSKRND/PGSUB1; later 25-bit records"
+            "GIO86 DPUTG/ADRGET; GIODSK DSKRND/PGSUB1; later 25-bit records",
+            "GIO86.ASM DPUTG/RELRN1 transfers before final statement check"
           ]
         }
       ],
@@ -3063,13 +3067,15 @@
             "XsBasic.Tests.ReferenceDeviceFormTests.AsciiSerialEofWaitsForInputAndKeepsTheBackedUpByte",
             "XsBasic.Tests.SerialTests.FillingTheReceiveQueueReportsOneInputErrorAndKeepsTheBytes",
             "XsBasic.Tests.SerialTests.ReceiveFaultPrecedesConsumptionOfAnAsciiBackedUpByte",
-            "XsBasic.Desktop.Tests.PresentationTests.ContinuedProgramsAndSerialRecoveryRenderInEveryFormat"
+            "XsBasic.Desktop.Tests.PresentationTests.ContinuedProgramsAndSerialRecoveryRenderInEveryFormat",
+            "XsBasic.Tests.ReferenceDeviceFormTests.ExplicitSerialTransferRetainsBytesAfterFinalSyntaxError"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #GET-serial",
             "GIOCOM COMRND/COMSIN/COMEOF",
             "GIOCOM COMSIN/COMRND; Microsoft communications guide F.4 and PC-BASIC read-time overflow rules",
-            "Phase11Corrections.bas and independently encoded Phase11Continuation.hex exercise receive retry, CHAIN and CGA/EGA output"
+            "Phase11Corrections.bas and independently encoded Phase11Continuation.hex exercise receive retry, CHAIN and CGA/EGA output",
+            "GIO86.ASM DPUTG/RELRN1; GIOCOM.ASM COMRND"
           ]
         }
       ],
@@ -3089,11 +3095,14 @@
             "XsBasic.Tests.ReferenceGraphicsFormTests.EveryGraphicsModeHasReferenceSpriteBytesAndPageIsolation",
             "XsBasic.Tests.SpriteTests.CgaSpriteHeaderAndBytePaddedRows",
             "XsBasic.Tests.SpriteTests.EgaSpriteUsesSequentialPlaneBytesAndArrayOrder",
-            "XsBasic.Tests.SpriteTests.SpriteValidationAndViewportCoordinates"
+            "XsBasic.Tests.SpriteTests.SpriteValidationAndViewportCoordinates",
+            "XsBasic.Tests.SpriteTests.SpriteBoundsAreValidatedBeforeScanningLaterArguments",
+            "XsBasic.Tests.SpriteTests.CompletedSpriteTransfersPrecedeFinalSyntaxValidation"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #GET-graphics",
-            "ADVGRP GET/XCHGX/XCHGY; Microsoft KB 51412"
+            "ADVGRP GET/XCHGX/XCHGY; Microsoft KB 51412",
+            "ADVGRP.ASM GPUTG/CHKRNG/GTARRY/GOPGIN"
           ]
         }
       ]
@@ -5058,11 +5067,13 @@
           "tests": [
             "XsBasic.Tests.RandomFileTests.RandomRecordsSupportSequentialBufferIoAndAccessModes",
             "XsBasic.Tests.RandomFileTests.FieldDescriptorsShareGuestBytesAndSurviveCollection",
-            "XsBasic.Tests.ReferenceFileFormTests.RandomEofTracksBackedUpBytesLogicalEndAndSuccessfulPut"
+            "XsBasic.Tests.ReferenceFileFormTests.RandomEofTracksBackedUpBytesLogicalEndAndSuccessfulPut",
+            "XsBasic.Tests.RandomFileTests.CompletedRecordTransfersPrecedeFinalSyntaxValidation"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #PUT-files",
-            "GIO86 DPUTG; GIODSK DSKRND/PUTSUB/PGSUB1"
+            "GIO86 DPUTG; GIODSK DSKRND/PUTSUB/PGSUB1",
+            "GIO86.ASM DPUTG/RELRN1 transfers before final statement check"
           ]
         }
       ],
@@ -5082,12 +5093,14 @@
             "XsBasic.Tests.SerialTests.SerialGetPutAndDirectIoShareTheReceiveBufferAndFieldStorage",
             "XsBasic.Tests.ReferenceDeviceFormTests.SerialGetPutDefaultToTheFieldRecordLength",
             "XsBasic.Tests.SerialTests.FormattedSerialOutputAndLineInputUseThePortWidthAndLfOption",
-            "XsBasic.Tests.SerialTests.ReceiveStatusKeepsFaultsAcrossPollsAndRearmsAfterDraining"
+            "XsBasic.Tests.SerialTests.ReceiveStatusKeepsFaultsAcrossPollsAndRearmsAfterDraining",
+            "XsBasic.Tests.ReferenceDeviceFormTests.ExplicitSerialTransferRetainsBytesAfterFinalSyntaxError"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #PUT-serial",
             "GIOCOM COMRND/COMSOT",
-            "Shared receive queue full transition and synchronous transmit overflow"
+            "Shared receive queue full transition and synchronous transmit overflow",
+            "GIO86.ASM DPUTG/RELRN1; GIOCOM.ASM COMRND"
           ]
         }
       ],
@@ -5106,11 +5119,14 @@
           "tests": [
             "XsBasic.Tests.ReferenceGraphicsFormTests.EveryGraphicsModeHasReferenceSpriteBytesAndPageIsolation",
             "XsBasic.Tests.SpriteTests.CrossModePutConsumesTheOriginalHeaderBitCount",
-            "XsBasic.Tests.SpriteTests.SpriteValidationAndViewportCoordinates"
+            "XsBasic.Tests.SpriteTests.SpriteValidationAndViewportCoordinates",
+            "XsBasic.Tests.SpriteTests.SpriteBoundsAreValidatedBeforeScanningLaterArguments",
+            "XsBasic.Tests.SpriteTests.CompletedSpriteTransfersPrecedeFinalSyntaxValidation"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #PUT-graphics",
-            "ADVGRP PUT/PUT2/PGINIT; Microsoft KB 51412"
+            "ADVGRP PUT/PUT2/PGINIT; Microsoft KB 51412",
+            "ADVGRP.ASM GPUTG/CHKRNG/PUT1/PUT2/GOPGIN"
           ]
         },
         {
@@ -5119,11 +5135,14 @@
           "tests": [
             "XsBasic.Tests.ReferenceGraphicsFormTests.EveryGraphicsModeHasReferenceSpriteBytesAndPageIsolation",
             "XsBasic.Tests.SpriteTests.CrossModePutConsumesTheOriginalHeaderBitCount",
-            "XsBasic.Tests.SpriteTests.SpriteValidationAndViewportCoordinates"
+            "XsBasic.Tests.SpriteTests.SpriteValidationAndViewportCoordinates",
+            "XsBasic.Tests.SpriteTests.SpriteBoundsAreValidatedBeforeScanningLaterArguments",
+            "XsBasic.Tests.SpriteTests.CompletedSpriteTransfersPrecedeFinalSyntaxValidation"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #PUT-graphics",
-            "ADVGRP PUT/PUT2/PGINIT; Microsoft KB 51412"
+            "ADVGRP PUT/PUT2/PGINIT; Microsoft KB 51412",
+            "ADVGRP.ASM GPUTG/CHKRNG/PUT1/PUT2/GOPGIN"
           ]
         },
         {
@@ -5132,11 +5151,14 @@
           "tests": [
             "XsBasic.Tests.ReferenceGraphicsFormTests.EveryGraphicsModeHasReferenceSpriteBytesAndPageIsolation",
             "XsBasic.Tests.SpriteTests.CrossModePutConsumesTheOriginalHeaderBitCount",
-            "XsBasic.Tests.SpriteTests.SpriteValidationAndViewportCoordinates"
+            "XsBasic.Tests.SpriteTests.SpriteValidationAndViewportCoordinates",
+            "XsBasic.Tests.SpriteTests.SpriteBoundsAreValidatedBeforeScanningLaterArguments",
+            "XsBasic.Tests.SpriteTests.CompletedSpriteTransfersPrecedeFinalSyntaxValidation"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #PUT-graphics",
-            "ADVGRP PUT/PUT2/PGINIT; Microsoft KB 51412"
+            "ADVGRP PUT/PUT2/PGINIT; Microsoft KB 51412",
+            "ADVGRP.ASM GPUTG/CHKRNG/PUT1/PUT2/GOPGIN"
           ]
         }
       ]

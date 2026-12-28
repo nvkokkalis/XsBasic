@@ -86,7 +86,7 @@ INTERNAL SEALED PARTIAL CLASS BasicGraphicsState
         Changed()
     END METHOD
 
-    PRIVATE METHOD RequireSpritePoint(x AS INT, y AS INT) AS VOID
+    INTERNAL METHOD RequireSpritePoint(x AS INT, y AS INT) AS VOID
         IF !_viewport:Contains(x,y)
             THROW BasicRuntimeException{5}
         ENDIF

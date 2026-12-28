@@ -43,6 +43,59 @@ PUBLIC CLASS RandomFileTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD FieldResolvesTargetBeforeTypeAndBufferWidthChecks() AS VOID
+        // DSKCOM FIELD calls PTRGET followed by FRCSTR and the width check.
+        VAR filename := Path.Combine(Path.GetTempPath(),Guid.NewGuid():ToString("N")+".DAT")
+        TRY
+            USING VAR session := BasicSession{TextWriter.Null}
+            VAR cancel := CancellationToken.None
+            SetFilename(session,filename)
+            Assert.True(session:SubmitLine("OPEN F$ AS #1 LEN=4:DIM A%(0):FIELD #1,4 AS R$",cancel))
+            Assert.False(session:SubmitLine("FIELD #1,2 AS Z%",cancel))
+            Assert.True(session:SubmitLine("IF ERR<>13 OR VARPTR(Z%)=0 THEN ERROR 5",cancel))
+            Assert.False(session:SubmitLine("FIELD #1,2 AS A%(1)",cancel))
+            Assert.True(session:SubmitLine("IF ERR<>9 THEN ERROR 5",cancel))
+            Assert.False(session:SubmitLine("FIELD #1,5 AS W$",cancel))
+            Assert.True(session:SubmitLine("IF ERR<>50 OR VARPTR(W$)=0 OR LEN(W$)<>0 THEN ERROR 5",cancel))
+            Assert.False(session:SubmitLine("FIELD #1,2 AS X$,4 AS Y$",cancel))
+            Assert.True(session:SubmitLine("IF ERR<>50 OR LEN(X$)<>2 OR LEN(Y$)<>0 OR VARPTR(Y$)=0 THEN ERROR 5",cancel))
+            Assert.True(session:SubmitLine(e"LSET R$=\"ABCD\":IF X$<>\"AB\" THEN ERROR 5",cancel))
+            Assert.True(session:SubmitLine("CLOSE",cancel))
+        FINALLY
+            File.Delete(filename)
+        END TRY
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD CompletedRecordTransfersPrecedeFinalSyntaxValidation() AS VOID
+        // GIO86 DPUTG requires the comma before the record expression,
+        // then transfers before returning to NEWSTT.
+        VAR filename := Path.Combine(Path.GetTempPath(),Guid.NewGuid():ToString("N")+".DAT")
+        TRY
+            USING VAR output := StringWriter{}
+            USING VAR session := BasicSession{output}
+            VAR cancel := CancellationToken.None
+            FOREACH source AS STRING IN <STRING>{"10 ON ERROR GOTO 900",;
+                e"20 OPEN \"R\",1,\""+filename+e"\",4:FIELD #1,4 AS R$",e"30 LSET R$=\"ABCD\"",;
+                "40 PUT #1,1 PRINT","50 IF LOC(1)<>1 OR LOF(1)<>4 THEN ERROR 5",;
+                e"60 LSET R$=\"WXYZ\"","70 GET #1,1 PRINT",e"80 IF R$<>\"ABCD\" OR LOC(1)<>1 THEN ERROR 5",;
+                e"90 LSET R$=\"WXYZ\"","100 PUT #1 PRINT","110 IF LOF(1)<>4 OR LOC(1)<>1 THEN ERROR 5",;
+                "120 GET #1 PRINT",e"130 IF R$<>\"WXYZ\" OR LOC(1)<>1 THEN ERROR 5",;
+                "140 PUT #1,2","150 GET #1,3 PRINT","160 IF R$<>STRING$(4,0) OR LOC(1)<>3 OR EOF(1)<>-1 THEN ERROR 5",;
+                "170 GET #1,0 PRINT","180 IF LOC(1)<>3 THEN ERROR 5","190 CLOSE:END",;
+                "900 WRITE ERR,ERL:RESUME NEXT"}
+                Assert.True(session:SubmitLine(source,cancel),source)
+            NEXT
+            Assert.True(session:SubmitLine("RUN",cancel))
+            VAR nl := Environment.NewLine
+            Assert.Equal(String.Concat("2,40",nl,"2,70",nl,"2,100",nl,"2,120",nl,"2,150",nl,"63,170",nl),output:ToString())
+            Assert.Equal(BasicText.Encode("ABCDWXYZ"),File.ReadAllBytes(filename))
+        FINALLY
+            File.Delete(filename)
+        END TRY
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD OverlappingFieldCopiesFollowForwardAndPaddingOrder() AS VOID
         // DSKCOM COPLOP and BLKFIL copy live bytes forward, with RSET
         // leading blanks written before the copy and LSET blanks after it.

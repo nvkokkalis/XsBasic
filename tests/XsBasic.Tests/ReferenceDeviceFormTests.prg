@@ -195,4 +195,21 @@ PUBLIC CLASS ReferenceDeviceFormTests
         Submit(session,e"LSET R$=\"  \":GET #2:IF R$<>\"CD\" OR EOF(2)<>-1 THEN ERROR 5")
         Submit(session,"CLOSE #2")
     END METHOD
+
+    [Fact];
+    PUBLIC METHOD ExplicitSerialTransferRetainsBytesAfterFinalSyntaxError() AS VOID
+        VAR options := BasicHostOptions{<STRING>{"--com2","loopback","/C:16"}}:SessionOptions
+        USING VAR session := BasicSession{BasicTextTerminal{TextReader.Null,TextWriter.Null},BasicPrinters{},FALSE,options}
+        VAR cancel := CancellationToken.None
+        Submit(session,e"OPEN \"R\",#2,\"COM2:9600,N,8,1,BIN\",4:FIELD #2,4 AS R$")
+        Submit(session,e"LSET R$=\"ABCD\"")
+        Assert.False(session:SubmitLine("PUT #2,2 PRINT",cancel))
+        Submit(session,"IF LOC(2)<>2 THEN ERROR 5")
+        Submit(session,e"LSET R$=\"WXYZ\"")
+        Assert.False(session:SubmitLine("GET #2,2 PRINT",cancel))
+        Submit(session,e"IF R$<>\"ABYZ\" OR LOC(2)<>0 THEN ERROR 5")
+        Assert.False(session:SubmitLine("PUT #2 PRINT",cancel))
+        Submit(session,"IF LOC(2)<>0 THEN ERROR 5")
+        Submit(session,"CLOSE #2")
+    END METHOD
 END CLASS

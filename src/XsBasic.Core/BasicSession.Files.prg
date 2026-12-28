@@ -133,10 +133,11 @@ PUBLIC PARTIAL CLASS BasicSession
             VAR width := (INT)ReadByteArgument(parser)
             parser:Require("AS")
             VAR reference := parser:ReadReference()
+            // DSKCOM FIELD resolves PTRGET before FRCSTR and field size checks.
+            _variables:EnsureReference(reference)
             IF !_variables:Key(reference:Name):EndsWith('$')
                 THROW BasicRuntimeException{13}
             ENDIF
-            _variables:EnsureReference(reference)
             IF offset+width > dataFile:RecordLength
                 THROW BasicRuntimeException{50}
             ENDIF
@@ -150,10 +151,12 @@ PUBLIC PARTIAL CLASS BasicSession
         VAR dataFile := _runtime:Files:GetFile(ReadFileNumber(parser),54)
         dataFile:RequireRandom()
         LOCAL recordNumber := 0 AS INT64
-        IF parser:Match(",")
+        IF !AtEnd(parser)
+            parser:Require(",")
             recordNumber := ReadRecordNumber(parser,BasicDataFile.MaximumRecord)
         ENDIF
-        RequireEnd(parser)
+        // GIO86 DPUTG dispatches a complete explicit record transfer
+        // before returning to NEWSTT for its final terminator.
         dataFile:TransferRecord(writing,recordNumber,parser:Cancellation)
     END METHOD
 

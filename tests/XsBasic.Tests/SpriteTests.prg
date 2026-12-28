@@ -55,6 +55,49 @@ PUBLIC CLASS SpriteTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD SpriteBoundsAreValidatedBeforeScanningLaterArguments() AS VOID
+        // ADVGRP GPUTG checks CHKRNG immediately after each coordinate.
+        USING VAR session := BasicSession{TextWriter.Null}
+        VAR cancel := CancellationToken.None
+        Assert.True(session:SubmitLine("SCREEN 1:KEY OFF:DIM A%(5):VIEW(10,10)-(20,20):Z=RND(-1)",cancel))
+        Assert.False(session:SubmitLine("GET(-1,0)-(RND(1),0),A%",cancel))
+        Assert.True(session:SubmitLine("IF ERR<>5 OR RND(0)<>Z OR POINT(0)<>-1 OR POINT(1)<>0 THEN ERROR 5",cancel))
+        Assert.False(session:SubmitLine(e"GET(-1,0)-(1+\"X\",0),A%",cancel))
+        Assert.True(session:SubmitLine("IF ERR<>5 THEN ERROR 5",cancel))
+        Assert.False(session:SubmitLine("GET(0,0)-(-2,1) A%",cancel))
+        Assert.True(session:SubmitLine("IF ERR<>5 OR POINT(0)<>-2 OR POINT(1)<>1 THEN ERROR 5",cancel))
+        Assert.False(session:SubmitLine("PUT(-1,2),A%,BAD",cancel))
+        Assert.True(session:SubmitLine("IF ERR<>5 OR POINT(0)<>-1 OR POINT(1)<>2 THEN ERROR 5",cancel))
+    END METHOD
+
+    [Theory];
+    [InlineData(1,2,192)];
+    [InlineData(7,1,-32640)];
+    PUBLIC METHOD CompletedSpriteTransfersPrecedeFinalSyntaxValidation(screenMode AS INT, widthBits AS INT, firstWord AS INT) AS VOID
+        VAR profile := IIF(screenMode == 1,BasicVideoProfile.Cga,BasicVideoProfile.Ega)
+        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null,profile}
+        USING VAR session := BasicSession{terminal}
+        VAR cancel := CancellationToken.None
+        // Trap errors inside BASIC so printed diagnostics cannot alter the
+        // graphics pixels being measured.
+        FOREACH source AS STRING IN <STRING>{"10 ON ERROR GOTO 900",;
+            "20 SCREEN "+screenMode:ToString()+":KEY OFF:DIM A%(5):A%(4)=12345:PSET(10,10),3",;
+            "30 GET(10,10)-(10,10),A% PRINT",;
+            "40 IF A%(0)<>"+widthBits:ToString()+" OR A%(1)<>1 OR A%(2)<>"+firstWord:ToString()+" OR A%(4)<>12345 THEN ERROR 5",;
+            "50 PUT(20,20),A%,PSET PRINT","60 PUT(21,20),A% PRINT","70 PUT(22,20),A%,BAD",;
+            "80 IF POINT(20,20)<>3 OR POINT(21,20)<>0 OR POINT(22,20)<>0 THEN ERROR 5",;
+            "90 IF N%<>4 THEN ERROR 5","100 END",;
+            "900 IF ERR=2 AND (ERL=30 OR ERL=50 OR ERL=60 OR ERL=70) THEN N%=N%+1:RESUME NEXT",;
+            "910 ERROR 5"}
+            Assert.True(session:SubmitLine(source,cancel),source)
+        NEXT
+        Assert.True(session:SubmitLine("RUN",cancel))
+        VAR frame := (BasicIndexedSnapshot)terminal:CaptureDisplaySnapshot()
+        Assert.Equal((BYTE)3,frame:Pixels[20*320+20])
+        Assert.Equal((BYTE)0,frame:Pixels[20*320+21])
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD CrossModePutConsumesTheOriginalHeaderBitCount() AS VOID
         VAR session := BasicSession{TextWriter.Null}
         VAR cancel := CancellationToken.None

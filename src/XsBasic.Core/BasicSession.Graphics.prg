@@ -9,18 +9,23 @@ PUBLIC PARTIAL CLASS BasicSession
         SWITCH keyword
         CASE "GET"
             VAR first := ReadGraphicsPoint(parser,graphics:CurrentPoint)
+            graphics:RequireSpritePoint(first:X,first:Y)
             parser:Require("-")
             VAR last := ReadGraphicsPoint(parser,first)
+            graphics:RequireSpritePoint(last:X,last:Y)
             parser:Require(",")
             VAR storage := _variables:ExistingArray(ReadVariableName(parser))
-            RequireEnd(parser)
+            // ADVGRP GPUTG validates each point through CHKRNG and
+            // transfers the sprite before returning to NEWSTT.
             graphics:GetSprite(first,last,storage,cancellation)
         CASE "PUT"
             VAR location := ReadGraphicsPoint(parser,graphics:CurrentPoint)
+            graphics:RequireSpritePoint(location:X,location:Y)
             parser:Require(",")
             VAR storage := _variables:ExistingArray(ReadVariableName(parser))
             VAR action := BasicSpriteAction.Xor
-            IF parser:Match(",")
+            IF !AtEnd(parser)
+                parser:Require(",")
                 SWITCH parser:Take():ToUpperInvariant()
                 CASE "PSET"
                     action := BasicSpriteAction.Pset
@@ -36,7 +41,6 @@ PUBLIC PARTIAL CLASS BasicSession
                     THROW BasicRuntimeException{2}
                 END SWITCH
             ENDIF
-            RequireEnd(parser)
             graphics:PutSprite(location,storage,action,cancellation)
         CASE "PSET"
         CASE "PRESET"

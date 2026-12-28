@@ -67,7 +67,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDosFileSystem
     END METHOD
 
     PRIVATE METHOD ResolveDirectoryName(text AS STRING) AS BasicFileSpec
-        IF DeviceName(text:Trim(),BasicFileMode.Output) != BasicFileDevice.Disk
+        IF DeviceName(text:Trim(' '),BasicFileMode.Output) != BasicFileDevice.Disk
             THROW BasicRuntimeException{64}
         ENDIF
         RETURN ResolvePath(text,FALSE,TRUE)
@@ -100,7 +100,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDosFileSystem
             THROW _errors:Record(58,80,12,4)
         ENDIF
         VAR parent := Path.GetDirectoryName(destination:HostPath)
-        VAR name := DosName(Path.GetFileName(destination:HostPath))
+        VAR name := BasicDosName.Normalize(Path.GetFileName(destination:HostPath))
         IF name == NULL
             THROW BasicRuntimeException{64}
         ENDIF
@@ -125,13 +125,14 @@ INTERNAL SEALED PARTIAL CLASS BasicDosFileSystem
         VAR freeBytes := DriveInfo{Path.GetPathRoot(folder:HostPath)}:AvailableFreeSpace
         VAR drive := GetDrive(folder:Drive)
         VAR relative := Path.GetRelativePath(drive:Root,folder:HostPath)
-        VAR name := folder:Drive:ToString()+":\"+IIF(relative == ".","",relative:Replace('/',(CHAR)92):ToUpperInvariant())
+        relative := relative:Replace('/',(CHAR)92)
+        VAR name := folder:Drive:ToString()+":\"+IIF(relative == ".","",BasicDosName.Uppercase(relative) ?? relative:ToUpperInvariant())
         _errors:Clear()
         RETURN BasicDosListing{name,entries,freeBytes}
     END METHOD
 
     PRIVATE METHOD FindEntries(filter AS STRING, includeDirectories AS LOGIC, cancellation AS CancellationToken, folder OUT BasicFileSpec) AS List<BasicDosEntry>
-        filter := filter:Trim()
+        filter := filter:Trim(' ')
         IF filter:Length == 0
             THROW BasicRuntimeException{64}
         ENDIF
@@ -140,7 +141,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDosFileSystem
             separator := 1
         ENDIF
         VAR directoryName := IIF(separator < 0,".",filter:Substring(0,separator+1))
-        VAR patternText := filter:Substring(separator+1):ToUpperInvariant()
+        VAR patternText := filter:Substring(separator+1)
         IF patternText:Length == 0
             IF !includeDirectories
                 THROW BasicRuntimeException{64}
@@ -156,25 +157,18 @@ INTERNAL SEALED PARTIAL CLASS BasicDosFileSystem
                 THROW BasicRuntimeException{64}
             ENDIF
             IF File.Exists(exact:HostPath) .OR. (includeDirectories .AND. Directory.Exists(exact:HostPath))
-                VAR name := BasicWindowsFileNames.ShortName(exact:HostPath) ?? Path.GetFileName(exact:HostPath):ToUpperInvariant()
+                VAR actualName := Path.GetFileName(exact:HostPath)
+                VAR name := BasicWindowsFileNames.ShortName(exact:HostPath) ?? BasicDosName.Uppercase(actualName) ?? actualName:ToUpperInvariant()
                 entries:Add(BasicDosEntry{name,exact:HostPath,Directory.Exists(exact:HostPath)})
                 RETURN entries
             ENDIF
         ENDIF
-        VAR parts := patternText:Split('.')
-        IF patternText != "." .AND. patternText != ".." .AND. parts:Length > 2
-            THROW BasicRuntimeException{64}
-        ENDIF
-        FOREACH character AS CHAR IN patternText
-            IF character < ' ' .OR. character > '~' .OR. e"\"+,/:;<=>\\[]|":Contains(character)
-                THROW BasicRuntimeException{64}
-            ENDIF
-        NEXT
+        VAR pattern := BasicDosName.Pattern(patternText)
         IF includeDirectories .AND. !SamePath(folder:HostPath,GetDrive(folder:Drive):Root)
-            IF patternText == "*.*" .OR. patternText == "."
+            IF BasicDosName.Matches(pattern,".")
                 entries:Add(BasicDosEntry{".",folder:HostPath,TRUE})
             ENDIF
-            IF patternText == "*.*" .OR. patternText == ".."
+            IF BasicDosName.Matches(pattern,"..")
                 entries:Add(BasicDosEntry{"..",Path.GetDirectoryName(folder:HostPath) ?? folder:HostPath,TRUE})
             ENDIF
         ENDIF
@@ -189,49 +183,15 @@ INTERNAL SEALED PARTIAL CLASS BasicDosFileSystem
                 LOOP
             ENDIF
             VAR name := BasicWindowsFileNames.ShortName(pathName)
-            IF name != NULL .AND. MatchesName(patternText,name)
+            IF name != NULL .AND. BasicDosName.Matches(pattern,name)
                 entries:Add(BasicDosEntry{name,BasicWindowsFileNames.Canonical(pathName),isDirectory})
             ENDIF
         NEXT
         IF entries:Count == 0
             THROW _errors:Record(53,2,8,4)
         ENDIF
-        entries:Sort({ left,right => StringComparer.OrdinalIgnoreCase:Compare(left:Name,right:Name) })
+        entries:Sort({ left,right => BasicText.Compare(left:Name,right:Name) })
         RETURN entries
     END METHOD
 
-    PRIVATE STATIC METHOD MatchesName(patternText AS STRING, name AS STRING) AS LOGIC
-        VAR patternParts := patternText:Split('.')
-        VAR nameParts := name:Split('.')
-        RETURN MatchesPart(patternParts[0],nameParts[0]) .AND. MatchesPart(IIF(patternParts:Length > 1,patternParts[1],""),IIF(nameParts:Length > 1,nameParts[1],""))
-    END METHOD
-
-    // Match each DOS name component independently. Stars can match zero or
-    // more characters, and cannot span the directory or extension separator.
-    PRIVATE STATIC METHOD MatchesPart(patternText AS STRING, name AS STRING) AS LOGIC
-        VAR patternIndex := 0
-        VAR nameIndex := 0
-        VAR star := -1
-        VAR retry := 0
-        DO WHILE nameIndex < name:Length
-            IF patternIndex < patternText:Length .AND. (patternText[patternIndex] == '?' .OR. patternText[patternIndex] == name[nameIndex])
-                patternIndex++
-                nameIndex++
-            ELSEIF patternIndex < patternText:Length .AND. patternText[patternIndex] == '*'
-                star := patternIndex
-                patternIndex++
-                retry := nameIndex
-            ELSEIF star >= 0
-                patternIndex := star+1
-                retry++
-                nameIndex := retry
-            ELSE
-                RETURN FALSE
-            ENDIF
-        ENDDO
-        DO WHILE patternIndex < patternText:Length .AND. patternText[patternIndex] == '*'
-            patternIndex++
-        ENDDO
-        RETURN patternIndex == patternText:Length
-    END METHOD
 END CLASS

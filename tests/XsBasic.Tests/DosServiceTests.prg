@@ -98,6 +98,110 @@ PUBLIC CLASS DosServiceTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD Cp437DiskNamesPreserveExtendedBytesAndHostAliases() AS VOID
+        // DOS 3.3 supports OEM filename bytes. The hosted CP437 case table
+        // preserves unpaired extended bytes, including FFh (Unicode NBSP).
+        VAR root := Directory.CreateTempSubdirectory("xsbasic-dos-cp437-"):FullName
+        VAR accented := BasicText.Decode(<BYTE>{0x90})+".DAT"
+        VAR renamed := BasicText.Decode(<BYTE>{0x99})+".DAT"
+        VAR leading := BasicText.Decode(<BYTE>{0xff})+"X.DAT"
+        VAR trailing := "X"+BasicText.Decode(<BYTE>{0xff})
+        VAR graphicsName := BasicText.Decode(<BYTE>{0xb0})+".DAT"
+        VAR directoryName := BasicText.Decode(<BYTE>{0xb1})
+        VAR longName := "native long file.dat"
+        TRY
+            USING VAR output := StringWriter{}
+            VAR options := BasicHostOptions{<STRING>{"--mount","A="+root,"--drive","A"}}:SessionOptions
+            USING VAR session := BasicSession{BasicTextTerminal{TextReader.Null,output},BasicPrinters{},FALSE,options}
+            VAR cancel := CancellationToken.None
+            Submit(session,e"OPEN CHR$(130)+\".DAT\" FOR OUTPUT AS #1:PRINT #1,\"E\";")
+            Submit(session,"IF PEEK(VARPTR(#1)+2)<>144 OR PEEK(VARPTR(#1)+3)<>32 OR PEEK(VARPTR(#1)+10)<>68 THEN ERROR 5")
+            Submit(session,"CLOSE")
+            Assert.True(File.Exists(Path.Combine(root,accented)))
+            Submit(session,e"OPEN CHR$(144)+\".DAT\" FOR INPUT AS #1:IF INPUT$(1,#1)<>\"E\" THEN ERROR 5 ELSE CLOSE")
+            Submit(session,e"OPEN CHR$(255)+\"X.DAT\" FOR OUTPUT AS #1:CLOSE")
+            Submit(session,e"OPEN \"X\"+CHR$(255) FOR OUTPUT AS #1:CLOSE")
+            Assert.True(File.Exists(Path.Combine(root,leading)))
+            Assert.True(File.Exists(Path.Combine(root,trailing)))
+            Assert.False(File.Exists(Path.Combine(root,"X.DAT")))
+            Assert.False(File.Exists(Path.Combine(root,"X")))
+
+            File.WriteAllBytes(Path.Combine(root,graphicsName),<BYTE>{71,26})
+            VAR fileSystem := BasicDosFileSystem{options,BasicDosErrors{}}
+            Assert.Equal(<STRING>{accented,graphicsName,leading},fileSystem:Files("*.DAT",cancel):Entries:Select({entry => entry:Name}):ToArray())
+            output:GetStringBuilder():Clear()
+            Submit(session,e"FILES CHR$(130)+\".?AT\"")
+            Assert.Contains(BasicText.Decode(<BYTE>{0x90})+"       .DAT",output:ToString())
+            Submit(session,e"NAME CHR$(130)+\".DAT\" AS CHR$(148)+\".DAT\"")
+            Assert.False(File.Exists(Path.Combine(root,accented)))
+            Assert.True(File.Exists(Path.Combine(root,renamed)))
+            Submit(session,e"KILL CHR$(148)+\".???\"")
+            Assert.False(File.Exists(Path.Combine(root,renamed)))
+
+            Submit(session,"MKDIR CHR$(177):CHDIR CHR$(177)")
+            Submit(session,e"OPEN CHR$(131)+\".TXT\" FOR OUTPUT AS #1:CLOSE")
+            Assert.True(File.Exists(Path.Combine(root,directoryName,BasicText.Decode(<BYTE>{0x83})+".TXT")))
+            output:GetStringBuilder():Clear()
+            Submit(session,"FILES")
+            Assert.Contains("A:\"+directoryName,output:ToString())
+            Submit(session,e"CHDIR \"..\"")
+
+            VAR nativePath := Path.Combine(root,longName)
+            File.WriteAllBytes(nativePath,<BYTE>{78,26})
+            Submit(session,e"OPEN \"native long file.dat\" FOR INPUT AS #1:IF INPUT$(1,#1)<>\"N\" THEN ERROR 5 ELSE CLOSE")
+            VAR nativeAlias := BasicWindowsFileNames.ShortName(nativePath)
+            IF nativeAlias != NULL
+                Submit(session,e"OPEN \""+nativeAlias+e"\" FOR INPUT AS #1:IF INPUT$(1,#1)<>\"N\" THEN ERROR 5 ELSE CLOSE")
+            ENDIF
+            Assert.False(session:SubmitLine(e"OPEN CHR$(127)+\".DAT\" FOR OUTPUT AS #1",cancel))
+            Submit(session,"IF ERR<>64 THEN ERROR 5")
+            Submit(session,"10 A%=73")
+            Submit(session,e"SAVE CHR$(176)+\"PG\",A")
+            Assert.True(File.Exists(Path.Combine(root,BasicText.Decode(<BYTE>{0xb0})+"PG.BAS")))
+            Submit(session,"NEW")
+            Submit(session,e"LOAD CHR$(176)+\"PG\",R")
+            Submit(session,"IF A%<>73 THEN ERROR 5")
+        FINALLY
+            Directory.Delete(root,TRUE)
+        END TRY
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD DosWildcardsMatchSpacePaddedFieldsAndExpandStars() AS VOID
+        // MS-DOS 3.3 function 29h expands the rest of each starred field;
+        // question marks can also match its trailing space padding.
+        VAR root := Directory.CreateTempSubdirectory("xsbasic-dos-wildcard-"):FullName
+        TRY
+            FOREACH filename AS STRING IN <STRING>{"A","A.DAT","A.X","AB.DAT","ABC.DAT","AZ.DAT","OTHER.DAT"}
+                File.WriteAllBytes(Path.Combine(root,filename),<BYTE>{65,26})
+            NEXT
+            VAR options := BasicHostOptions{<STRING>{"--mount","A="+root,"--drive","A"}}:SessionOptions
+            VAR fileSystem := BasicDosFileSystem{options,BasicDosErrors{}}
+            VAR cancel := CancellationToken.None
+            Assert.Equal(<STRING>{"A.DAT","AB.DAT","AZ.DAT"},fileSystem:Files("A?.DAT",cancel):Entries:Select({entry => entry:Name}):ToArray())
+            Assert.Equal(<STRING>{"A.DAT","AB.DAT","ABC.DAT","AZ.DAT"},fileSystem:Files("A*Z.DAT",cancel):Entries:Select({entry => entry:Name}):ToArray())
+            Assert.Equal(<STRING>{"A","A.DAT","A.X"},fileSystem:Files("A.???",cancel):Entries:Select({entry => entry:Name}):ToArray())
+            Assert.Equal(<STRING>{"A","A.DAT","A.X"},fileSystem:Files("A.*X",cancel):Entries:Select({entry => entry:Name}):ToArray())
+            Assert.Equal(<STRING>{"A"},fileSystem:Files("*",cancel):Entries:Select({entry => entry:Name}):ToArray())
+            Assert.Equal(7,fileSystem:Files("*.*",cancel):Entries:Count)
+
+            USING VAR session := BasicSession{BasicTextTerminal{TextReader.Null,TextWriter.Null},BasicPrinters{},FALSE,options}
+            Submit(session,e"KILL \"A?.DAT\"")
+            Assert.False(File.Exists(Path.Combine(root,"A.DAT")))
+            Assert.False(File.Exists(Path.Combine(root,"AB.DAT")))
+            Assert.False(File.Exists(Path.Combine(root,"AZ.DAT")))
+            Assert.True(File.Exists(Path.Combine(root,"ABC.DAT")))
+            Submit(session,e"KILL \"A*Z.DAT\"")
+            Assert.False(File.Exists(Path.Combine(root,"ABC.DAT")))
+            Assert.True(File.Exists(Path.Combine(root,"OTHER.DAT")))
+            Assert.True(File.Exists(Path.Combine(root,"A.X")))
+            Assert.True(File.Exists(Path.Combine(root,"A")))
+        FINALLY
+            Directory.Delete(root,TRUE)
+        END TRY
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD EnvironmentIsOrderedCaseSensitiveAndSessionOwned() AS VOID
         VAR name := "XsBasicTest"+Guid.NewGuid():ToString("N")
         VAR second := name+"B"

@@ -97,7 +97,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDosFileSystem
     END METHOD
 
     INTERNAL METHOD Resolve(text AS STRING, mode AS BasicFileMode, programExtension := FALSE AS LOGIC) AS BasicFileSpec
-        text := text:Trim()
+        text := text:Trim(' ')
         IF text:Length == 0
             THROW BasicRuntimeException{52}
         ENDIF
@@ -193,7 +193,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDosFileSystem
     END METHOD
 
     INTERNAL METHOD ResolvePath(text AS STRING, programExtension AS LOGIC, isDirectory AS LOGIC) AS BasicFileSpec
-        text := text:Trim()
+        text := text:Trim(' ')
         IF String.IsNullOrEmpty(text)
             THROW BasicRuntimeException{64}
         ENDIF
@@ -248,7 +248,7 @@ INTERNAL SEALED PARTIAL CLASS BasicDosFileSystem
                     current := exact
                     LOOP
                 ENDIF
-                VAR shortName := DosName(component)
+                VAR shortName := BasicDosName.Normalize(component)
                 IF shortName != NULL
                     VAR alternate := Path.Combine(current,shortName)
                     IF Directory.Exists(alternate) .OR. File.Exists(alternate) .OR. !nativeAbsolute
@@ -282,18 +282,4 @@ INTERNAL SEALED PARTIAL CLASS BasicDosFileSystem
         RETURN IIF(programExtension .AND. !Path.GetFileName(name):Contains('.'),name+".BAS",name)
     END METHOD
 
-    INTERNAL STATIC METHOD DosName(name AS STRING) AS STRING?
-        VAR pieces := name:Trim():ToUpperInvariant():Split('.')
-        VAR stem := pieces[0]:Substring(0,Math.Min(8,pieces[0]:Length))
-        VAR extension := IIF(pieces:Length < 2,"",pieces[1]:Substring(0,Math.Min(3,pieces[1]:Length)))
-        IF stem:Length == 0
-            RETURN NULL
-        ENDIF
-        FOREACH character AS CHAR IN stem+extension
-            IF character < ' ' .OR. character > '~' .OR. e"\"*+.,/:;<=>?\\[]|":Contains(character)
-                RETURN NULL
-            ENDIF
-        NEXT
-        RETURN stem+IIF(extension:Length > 0,"."+extension,"")
-    END METHOD
 END CLASS

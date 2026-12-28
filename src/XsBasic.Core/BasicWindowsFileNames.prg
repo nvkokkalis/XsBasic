@@ -27,8 +27,8 @@ INTERNAL STATIC CLASS BasicWindowsFileNames
 
     INTERNAL STATIC METHOD ShortName(pathName AS STRING) AS STRING?
         VAR name := Path.GetFileName(pathName)
-        VAR dos := BasicDosFileSystem.DosName(name)
-        IF dos != NULL .AND. String.Equals(name,dos,StringComparison.OrdinalIgnoreCase)
+        VAR dos := BasicDosName.Existing(name)
+        IF dos != NULL
             RETURN dos
         ENDIF
         IF OperatingSystem.IsWindows()
@@ -36,10 +36,7 @@ INTERNAL STATIC CLASS BasicWindowsFileNames
             VAR count := GetShortPathNameW(pathName,buffer,(DWORD)buffer:Capacity)
             IF count > 0 .AND. count < buffer:Capacity
                 name := Path.GetFileName(buffer:ToString())
-                dos := BasicDosFileSystem.DosName(name)
-                IF dos != NULL .AND. String.Equals(name,dos,StringComparison.OrdinalIgnoreCase)
-                    RETURN dos
-                ENDIF
+                RETURN BasicDosName.Existing(name)
             ENDIF
         ENDIF
         RETURN NULL

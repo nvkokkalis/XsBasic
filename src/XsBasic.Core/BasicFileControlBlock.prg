@@ -61,9 +61,8 @@ INTERNAL SEALED CLASS BasicFileControlBlock
         SetByte(BasicFileByteField.Device,DeviceCode(spec))
         IF spec:Device == BasicFileDevice.Disk
             SetByte(BasicFileByteField.FcbDrive,IIF(spec:Drive == ' ',0,(INT)spec:Drive-(INT)'A'+1))
-            VAR name := BasicDosFileSystem.DosName(Path.GetFileName(spec:HostPath)) ?? ""
-            VAR padded := Path.GetFileNameWithoutExtension(name):PadRight(8)+Path.GetExtension(name):TrimStart('.'):PadRight(3)
-            Array.Copy(BasicText.Encode(padded),0,Bytes,Pointer+2,11)
+            VAR name := BasicWindowsFileNames.ShortName(spec:HostPath) ?? BasicDosName.Normalize(Path.GetFileName(spec:HostPath)) ?? ""
+            Array.Copy(BasicText.Encode(BasicDosName.Padded(name)),0,Bytes,Pointer+2,11)
         ENDIF
     END METHOD
 

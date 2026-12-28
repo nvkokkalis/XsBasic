@@ -19,8 +19,8 @@ PUBLIC SEALED CLASS BasicPeripheralOptions
         VAR devices := Dictionary<STRING,Func<IBasicCharacterDevice>>{StringComparer.OrdinalIgnoreCase}
         IF characterDevices != NULL
             FOREACH entry AS KeyValuePair<STRING,Func<IBasicCharacterDevice>> IN characterDevices
-                VAR name := BasicDosFileSystem.DosName(entry:Key)
-                IF name == NULL .OR. name:Contains('.') .OR. !String.Equals(entry:Key,name,StringComparison.OrdinalIgnoreCase) .OR. !devices:TryAdd(name,entry:Value)
+                VAR name := BasicDosName.Existing(entry:Key)
+                IF name == NULL .OR. name:Contains('.') .OR. name:Any({character => character > '~'}) .OR. !devices:TryAdd(name,entry:Value)
                     THROW ArgumentException{"Register each DOS character device once, using an 8-character device name."}
                 ENDIF
             NEXT

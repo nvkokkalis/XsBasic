@@ -2002,11 +2002,12 @@
           "syntax": "CHDIR dir_spec",
           "status": "modeled",
           "tests": [
-            "XsBasic.Tests.DosServiceTests.DrivesDirectoriesWildcardsAndNamesUseSessionPaths"
+            "XsBasic.Tests.DosServiceTests.DrivesDirectoriesWildcardsAndNamesUseSessionPaths",
+            "XsBasic.Tests.DosServiceTests.Cp437DiskNamesPreserveExtendedBytesAndHostAliases"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #CHDIR",
-            "Later DOS directory and drive resolution reference"
+            "Later DOS directory and drive resolution reference; IBM DOS 3.30 OEM filename characters"
           ]
         }
       ],
@@ -2938,11 +2939,13 @@
           "status": "modeled",
           "tests": [
             "XsBasic.Tests.DosServiceTests.DrivesDirectoriesWildcardsAndNamesUseSessionPaths",
-            "XsBasic.Tests.ReferenceFileFormTests.FileErrorFormsAndBareDirectoryListingPreserveOtherHandles"
+            "XsBasic.Tests.ReferenceFileFormTests.FileErrorFormsAndBareDirectoryListingPreserveOtherHandles",
+            "XsBasic.Tests.DosServiceTests.Cp437DiskNamesPreserveExtendedBytesAndHostAliases",
+            "XsBasic.Tests.DosServiceTests.DosWildcardsMatchSpacePaddedFieldsAndExpandStars"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #FILES",
-            "Later FILES wildcard/drive reference; hosted DOS-name projection"
+            "GIODSK FILFCB; MS-DOS 3.3 function 29h padded FCB fields and asterisk expansion; hosted CP437 filename case mapping"
           ]
         }
       ],
@@ -3439,11 +3442,13 @@
           "syntax": "KILL filter_spec",
           "status": "modeled",
           "tests": [
-            "XsBasic.Tests.DosServiceTests.DrivesDirectoriesWildcardsAndNamesUseSessionPaths"
+            "XsBasic.Tests.DosServiceTests.DrivesDirectoriesWildcardsAndNamesUseSessionPaths",
+            "XsBasic.Tests.DosServiceTests.Cp437DiskNamesPreserveExtendedBytesAndHostAliases",
+            "XsBasic.Tests.DosServiceTests.DosWildcardsMatchSpacePaddedFieldsAndExpandStars"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #KILL",
-            "Later DOS wildcard and file sharing reference"
+            "GIODSK FILFCB; MS-DOS 3.3 function 29h and later DOS file sharing reference"
           ]
         }
       ],
@@ -3800,7 +3805,8 @@
             "XsBasic.Tests.ProgramDeviceTransferTests.AsciiDeviceProgramsKeepTheirLogicalEofAndStopAtIt",
             "XsBasic.Tests.ProgramDeviceTransferTests.AsciiProgramLoadingOverridesTheSerialFileCode",
             "XsBasic.Tests.ProgramCodecTests.DosContinuedLinesAreOneLogicalRecord",
-            "XsBasic.Tests.ProgramCodecTests.AsciiLogicalLineLimitCountsDecodedContinuationBytes"
+            "XsBasic.Tests.ProgramCodecTests.AsciiLogicalLineLimitCountsDecodedContinuationBytes",
+            "XsBasic.Tests.DosServiceTests.Cp437DiskNamesPreserveExtendedBytesAndHostAliases"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #LOAD",
@@ -4028,11 +4034,12 @@
           "syntax": "MKDIR dir_spec",
           "status": "modeled",
           "tests": [
-            "XsBasic.Tests.DosServiceTests.DrivesDirectoriesWildcardsAndNamesUseSessionPaths"
+            "XsBasic.Tests.DosServiceTests.DrivesDirectoriesWildcardsAndNamesUseSessionPaths",
+            "XsBasic.Tests.DosServiceTests.Cp437DiskNamesPreserveExtendedBytesAndHostAliases"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #MKDIR",
-            "Later DOS MKDIR and directory errors"
+            "Later DOS MKDIR and directory errors; IBM DOS 3.30 OEM filename characters"
           ]
         }
       ],
@@ -4080,11 +4087,12 @@
           "syntax": "NAME old_name AS new_name",
           "status": "modeled",
           "tests": [
-            "XsBasic.Tests.DosServiceTests.DrivesDirectoriesWildcardsAndNamesUseSessionPaths"
+            "XsBasic.Tests.DosServiceTests.DrivesDirectoriesWildcardsAndNamesUseSessionPaths",
+            "XsBasic.Tests.DosServiceTests.Cp437DiskNamesPreserveExtendedBytesAndHostAliases"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #NAME",
-            "Later DOS NAME and cross-drive errors"
+            "Later DOS NAME and cross-drive errors; IBM DOS 3.30 OEM filename characters"
           ]
         }
       ],
@@ -4393,11 +4401,12 @@
             "XsBasic.Tests.FileOpenTests.ShareAndAccessModesAreValidatedBeforeOpening",
             "XsBasic.Tests.FileOpenTests.MountedPathsAndInternalProgramFileOperationsShareTheResolver",
             "XsBasic.Tests.ReferenceFileFormTests.RandomEofTracksBackedUpBytesLogicalEndAndSuccessfulPut",
-            "XsBasic.Tests.SerialTests.SerialParametersAndBufferOptionsFollowTheReferenceDefaults"
+            "XsBasic.Tests.SerialTests.SerialParametersAndBufferOptionsFollowTheReferenceDefaults",
+            "XsBasic.Tests.DosServiceTests.Cp437DiskNamesPreserveExtendedBytesAndHostAliases"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #OPEN",
-            "GIO86 OPEN and file mode dispatch; MSDOSU static workspace; later access/share options"
+            "GIO86 OPEN and file mode dispatch; MSDOSU static workspace; later access/share options; IBM DOS 3.30 OEM filename characters"
           ]
         },
         {
@@ -5446,7 +5455,8 @@
             "XsBasic.Tests.ProgramDeviceTransferTests.AsciiSaveForcesAsciiEncodingAndDeviceEof",
             "XsBasic.Tests.ProgramCodecTests.AsciiListingSerializesSoftBreaksAndRoundTripsLogicalBytes",
             "XsBasic.Tests.ProgramCommandTests.FileAndPrinterListingsExpandSoftBreaksWhileScreenListingsRetainThem",
-            "XsBasic.Tests.ProgramDeviceTransferTests.SerialAsciiSaveRoundTripsContinuedLines"
+            "XsBasic.Tests.ProgramDeviceTransferTests.SerialAsciiSaveRoundTripsContinuedLines",
+            "XsBasic.Tests.DosServiceTests.Cp437DiskNamesPreserveExtendedBytesAndHostAliases"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #SAVE",

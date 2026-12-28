@@ -144,7 +144,7 @@ PUBLIC PARTIAL CLASS BasicSession
             _variables:BindField(reference,dataFile:RecordAddress+offset,width)
             offset += width
         ENDDO
-        RequireEnd(parser)
+        // DSKCOM LOPFLD returns to NEWSTT after the last completed binding.
     END METHOD
 
     PRIVATE METHOD ExecuteRecordTransfer(parser AS BasicParser, writing AS LOGIC) AS VOID

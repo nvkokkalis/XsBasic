@@ -210,7 +210,7 @@ try {
         $cli = Join-Path $repoRoot "src\XsBasic.Cli\bin\$config\net10.0\XsBasic.Cli.exe"
         $desktop = Join-Path $repoRoot "src\XsBasic.Desktop\bin\$config\net10.0-windows\XsBasic.Desktop.exe"
         $encodings = @{}
-        foreach ($fixture in @('Phase5Language', 'Phase6Files', 'Phase6Next', 'Phase7Devices', 'Phase8Profiles', 'Phase9Corrections', 'Phase10Corrections', 'Phase11Corrections', 'Phase12Corrections', 'Phase13Corrections', 'Phase14Corrections')) {
+        foreach ($fixture in @('Phase5Language', 'Phase6Files', 'Phase6Next', 'Phase7Devices', 'Phase8Profiles', 'Phase9Corrections', 'Phase10Corrections', 'Phase11Corrections', 'Phase12Corrections', 'Phase13Corrections', 'Phase14Corrections', 'Phase15Corrections')) {
             $encodings[$fixture] = Convert-FixtureFormats $cli (Join-Path $fixtureRoot "$fixture.bas") (Join-Path $configRoot $fixture)
         }
 
@@ -292,6 +292,13 @@ try {
                     Assert-FileBytes (Join-Path $evaluationCase 'LINE14.DAT') ([byte[]]([Text.Encoding]::ASCII.GetBytes("FIRST`r`nSECOND`r`n") + @(26)))
                     Assert-FileBytes (Join-Path $evaluationCase 'REC14.DAT') ([byte[]](65,66,65,66,65,66,71,72,32,32,32,32,32,32,71,72,130,255,130,255,130,255,71,72))
                     $processRuns++
+
+                    $recoveryCase = Join-Path $configRoot "$casePrefix-phase15-$profileName"
+                    $keyListOutput = if ($hostName -eq 'CLI') { 'F1 NEW' } else { '' }
+                    Invoke-Fixture $executable $encodings.Phase15Corrections[$format] $recoveryCase @('--mount', "A=$recoveryCase", '--drive', 'A', '--video', $profileName) "PHASE15 OK`r`n" -ExpectedOutputContains $keyListOutput
+                    Assert-FileBytes (Join-Path $recoveryCase 'NUM15.DAT') ([byte[]]([Text.Encoding]::ASCII.GetBytes("-&H10,+&O10,&H10,-16`r`n") + @(26)))
+                    Assert-FileBytes (Join-Path $recoveryCase 'REC15.DAT') ([Text.Encoding]::ASCII.GetBytes('ABCD'))
+                    $processRuns++
                 }
 
                 foreach ($profileName in @('mda', 'cga', 'ega', 'ega-mono')) {
@@ -306,7 +313,7 @@ try {
                         $processRuns++
                     }
                 }
-                Write-Host "$config $hostName $format passed language, file, device, Phase 10/11/12/13/14 and eight profile runs."
+                Write-Host "$config $hostName $format passed language, file, device, Phase 10/11/12/13/14/15 and eight profile runs."
             }
         }
 
@@ -374,6 +381,18 @@ SYSTEM
 '@
         $inputExpected = "XsBasic`r`nOk`r`nN`r`nType mismatch`r`nOk`r`nSTILL`r`nOk`r`nOk`r`nARR`r`nSubscript out of range`r`nOk`r`nALSO STILL`r`nOk`r`n`r`nSyntax error`r`nOk`r`n`"THIS IS INPUT`"`r`nOk`r`n"
         Invoke-Interpreter $cli @('--sound', 'off') $redirectCase -InputText ($inputCommands + "`r`n") -ExpectedOutputBytes ([Text.Encoding]::ASCII.GetBytes($inputExpected)) | Out-Null
+        $processRuns++
+        $radixCommands = @'
+10 INPUT A%,B%
+20 WRITE A%,B%
+30 SYSTEM
+RUN
+2,-&H10
+3,+&O10
+&H10,&O10
+'@
+        $radixExpected = "XsBasic`r`nOk`r`n? `r`n?Redo from start`r`n? `r`n?Redo from start`r`n? `r`n16,8`r`n"
+        Invoke-Interpreter $cli @('--sound', 'off') $redirectCase -InputText ($radixCommands + "`r`n") -ExpectedOutputBytes ([Text.Encoding]::ASCII.GetBytes($radixExpected)) | Out-Null
         $processRuns++
         Write-Host "$config CP437 pipes, independent screen state and forced EOF exit passed."
     }

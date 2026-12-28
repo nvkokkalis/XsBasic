@@ -67,6 +67,28 @@ PUBLIC CLASS RandomFileTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD ResumeRechecksCompletedFieldWithoutReevaluatingItsWidth() AS VOID
+        // DSKCOM LOPFLD returns after binding. NEWSTT records the bad
+        // terminator, so RESUME preserves the random sequence and binding.
+        VAR filename := Path.Combine(Path.GetTempPath(),Guid.NewGuid():ToString("N")+".DAT")
+        TRY
+            USING VAR output := StringWriter{}
+            USING VAR session := BasicSession{output}
+            VAR cancel := CancellationToken.None
+            FOREACH source AS STRING IN <STRING>{"10 ON ERROR GOTO 900",;
+                e"20 OPEN \"R\",1,\""+filename+e"\",4","30 A=RND(-1):B=RND(1):A=RND(-1)",;
+                "40 FIELD #1,1+0*RND(1) AS S$ PRINT","50 WRITE LEN(S$),RND(0)=B,N%:CLOSE:END",;
+                "900 N%=N%+1","910 IF N%=1 THEN RESUME","920 RESUME NEXT"}
+                Assert.True(session:SubmitLine(source,cancel),source)
+            NEXT
+            Assert.True(session:SubmitLine("RUN",cancel))
+            Assert.Equal("1,-1,2"+Environment.NewLine,output:ToString())
+        FINALLY
+            File.Delete(filename)
+        END TRY
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD CompletedRecordTransfersPrecedeFinalSyntaxValidation() AS VOID
         // GIO86 DPUTG requires the comma before the record expression,
         // then transfers before returning to NEWSTT.

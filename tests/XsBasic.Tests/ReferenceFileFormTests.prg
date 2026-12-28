@@ -78,6 +78,23 @@ PUBLIC CLASS ReferenceFileFormTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD NumberedFileInputTreatsSignedRadixPrefixesAsZero() AS VOID
+        // DSKCOM NUMIMK enters FIN or FINDBL, whose radix path precedes signs.
+        VAR folder := Directory.CreateTempSubdirectory("xsbasic-number-prefix-"):FullName
+        VAR dataPath := Path.Combine(folder,"NUM.DAT")
+        TRY
+            File.WriteAllBytes(dataPath,BasicText.Encode(e"-&H10,+&O10,&H10,-16,12X\r\n"+((CHAR)26):ToString()))
+            USING VAR session := SessionIn(folder,TextWriter.Null)
+            Submit(session,e"OPEN \"I\",1,\"NUM.DAT\":INPUT #1,A%,B#,C%,D%,E%")
+            Submit(session,"IF A%<>0 OR B#<>0 OR C%<>16 OR D%<>-16 OR E%<>12 OR EOF(1)<>-1 THEN ERROR 5")
+            Submit(session,"CLOSE")
+        FINALLY
+            File.Delete(dataPath)
+            Directory.Delete(folder)
+        END TRY
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD WriteEmitsSeparatorsBeforeTheFollowingOperand() AS VOID
         VAR folder := Directory.CreateTempSubdirectory("xsbasic-write-"):FullName
         VAR dataPath := Path.Combine(folder,"PART.DAT")

@@ -38,6 +38,9 @@ PUBLIC CLASS ReferenceNumericFormTests
     [InlineData(e"LEN(STRING$(255,65))",255.0,'%')];
     [InlineData(e"VAL(\"123.5X\")",123.5,'#')];
     [InlineData(e"VAL(\"&O10\")",8.0,'%')];
+    [InlineData(e"VAL(\"-&H10\")",0.0,'#')];
+    [InlineData(e"VAL(\" +&O10\")",0.0,'#')];
+    [InlineData(e"VAL(\"&HFFFF\")",-1.0,'%')];
     [InlineData(e"ATN(0)",0.0,'!')];
     [InlineData(e"COS(0)",1.0,'!')];
     [InlineData(e"SIN(0)",0.0,'!')];
@@ -160,6 +163,8 @@ PUBLIC CLASS ReferenceNumericFormTests
     [InlineData(e"2^+3^2",64.0)];
     [InlineData(e"2^++3^2",64.0)];
     [InlineData(e"-+2^2",-4.0)];
+    [InlineData(e"-&H10",-16.0)];
+    [InlineData(e"+&O10",8.0)];
     [InlineData(e"10-3-2",5.0)];
     [InlineData(e"8/4/2",1.0)];
     [InlineData(e"-2^2",-4.0)];
@@ -279,7 +284,7 @@ PUBLIC CLASS ReferenceNumericFormTests
     [Fact];
     PUBLIC METHOD RandomizePromptRetriesInvalidTextAndReportsOverflow() AS VOID
         VAR output := StringWriter{}
-        VAR random := BasicSession{BasicTextTerminal{StringReader{e"INVALID\n123\n"},output}}
+        VAR random := BasicSession{BasicTextTerminal{StringReader{e"INVALID\n-&H10\n123\n"},output}}
         Assert.True(random:SubmitLine("RANDOMIZE",CancellationToken.None))
         // Two advances of the MATH1 recurrence, starting with 007B52h.
         Assert.True(random:SubmitLine("IF MKS$(RND)<>CHR$(92)+CHR$(52)+CHR$(125)+CHR$(128) THEN ERROR 5",CancellationToken.None))

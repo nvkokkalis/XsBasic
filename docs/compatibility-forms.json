@@ -1629,7 +1629,8 @@
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #VAL",
-            "BISTRS.ASM INSTR/LEN1/ASC2/VAL"
+            "BISTRS.ASM INSTR/LEN1/ASC2/VAL",
+            "BISTRS.ASM VAL calls FINDBL; MATH1.ASM FN30/FN40 radix prefix before sign"
           ]
         }
       ]
@@ -2363,11 +2364,14 @@
           "tests": [
             "XsBasic.Tests.ReferenceStateFormTests.DataEmptyFieldsRestoreAndParameterlessFunctions",
             "XsBasic.Tests.VariableAndDataTests.DataUsesDestinationPrecisionAndPhysicalCursorSurvivesRenumber",
-            "XsBasic.Tests.VariableAndDataTests.BadDataReportsDataLine"
+            "XsBasic.Tests.VariableAndDataTests.BadDataReportsDataLine",
+            "XsBasic.Tests.VariableAndDataTests.ReadAssignsConvertedPrefixesBeforeReportingMalformedData",
+            "XsBasic.Tests.VariableAndDataTests.FailedDataFieldAssignmentRetainsThePreviousDataCursor"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #DATA",
-            "GWMAIN DATSNE/SCNVAL/RESFIN"
+            "GWMAIN DATSNE/SCNVAL/RESFIN",
+            "GWMAIN.ASM SCNVAL/DOASIG/STRDN2/DATSNE assigns before DATA terminator validation"
           ]
         }
       ]
@@ -3230,11 +3234,13 @@
             "XsBasic.Tests.InputTests.InputRetriesAndAssignsAfterValidation",
             "XsBasic.Tests.InputTests.InputPreservesQuotedCommasAndSequentialSubscripts",
             "XsBasic.Tests.InputTests.DoubleInputUsesFindblAndQuotedFieldsRequireAValidTerminator",
-            "XsBasic.Tests.ReferenceTerminalFormTests.InputPromptSeparatorAndLeadingSemicolonForms"
+            "XsBasic.Tests.ReferenceTerminalFormTests.InputPromptSeparatorAndLeadingSemicolonForms",
+            "XsBasic.Tests.InputTests.InputRejectsSignedRadixFieldsAndAcceptsUnsignedLiterals"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #INPUT",
-            "GWMAIN INPUT/SCNVAL/QINLIN"
+            "GWMAIN INPUT/SCNVAL/QINLIN",
+            "MATH1.ASM FN30/FN40; GWMAIN.ASM VARLOP/SCNVAL verifies complete fields"
           ]
         },
         {
@@ -3244,11 +3250,13 @@
             "XsBasic.Tests.InputTests.InputRetriesAndAssignsAfterValidation",
             "XsBasic.Tests.InputTests.InputPreservesQuotedCommasAndSequentialSubscripts",
             "XsBasic.Tests.InputTests.DoubleInputUsesFindblAndQuotedFieldsRequireAValidTerminator",
-            "XsBasic.Tests.ReferenceTerminalFormTests.InputPromptSeparatorAndLeadingSemicolonForms"
+            "XsBasic.Tests.ReferenceTerminalFormTests.InputPromptSeparatorAndLeadingSemicolonForms",
+            "XsBasic.Tests.InputTests.InputRejectsSignedRadixFieldsAndAcceptsUnsignedLiterals"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #INPUT",
-            "GWMAIN INPUT/SCNVAL/QINLIN"
+            "GWMAIN INPUT/SCNVAL/QINLIN",
+            "MATH1.ASM FN30/FN40; GWMAIN.ASM VARLOP/SCNVAL verifies complete fields"
           ]
         },
         {
@@ -3260,12 +3268,14 @@
             "XsBasic.Tests.InputTests.DoubleInputUsesFindblAndQuotedFieldsRequireAValidTerminator",
             "XsBasic.Tests.ReferenceTerminalFormTests.InputPromptSeparatorAndLeadingSemicolonForms",
             "XsBasic.Tests.ScreenEditorTests.InsertTabMovesFollowingTextAndPreservesTheInputPrompt",
-            "XsBasic.Tests.ScreenEditorTests.OverwriteLineFeedAppendsAtThePhysicalRowEnd"
+            "XsBasic.Tests.ScreenEditorTests.OverwriteLineFeedAppendsAtThePhysicalRowEnd",
+            "XsBasic.Tests.InputTests.InputRejectsSignedRadixFieldsAndAcceptsUnsignedLiterals"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #INPUT",
             "GWMAIN INPUT/SCNVAL/QINLIN",
-            "SCNDRV LTABIL and LFED30; Microsoft screen editor guide section 4.3"
+            "SCNDRV LTABIL and LFED30; Microsoft screen editor guide section 4.3",
+            "MATH1.ASM FN30/FN40; GWMAIN.ASM VARLOP/SCNVAL verifies complete fields"
           ]
         },
         {
@@ -3275,11 +3285,13 @@
             "XsBasic.Tests.InputTests.InputRetriesAndAssignsAfterValidation",
             "XsBasic.Tests.InputTests.InputPreservesQuotedCommasAndSequentialSubscripts",
             "XsBasic.Tests.InputTests.DoubleInputUsesFindblAndQuotedFieldsRequireAValidTerminator",
-            "XsBasic.Tests.ReferenceTerminalFormTests.InputPromptSeparatorAndLeadingSemicolonForms"
+            "XsBasic.Tests.ReferenceTerminalFormTests.InputPromptSeparatorAndLeadingSemicolonForms",
+            "XsBasic.Tests.InputTests.InputRejectsSignedRadixFieldsAndAcceptsUnsignedLiterals"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #INPUT",
-            "GWMAIN INPUT/SCNVAL/QINLIN"
+            "GWMAIN INPUT/SCNVAL/QINLIN",
+            "MATH1.ASM FN30/FN40; GWMAIN.ASM VARLOP/SCNVAL verifies complete fields"
           ]
         }
       ]
@@ -3303,13 +3315,15 @@
             "XsBasic.Tests.RandomFileTests.InvalidInputDestinationsLeaveRandomBufferAtTheSameByte",
             "XsBasic.Tests.SequentialFileTests.InvalidKeyboardFileInputDestinationsLeaveQueuedCharacters",
             "XsBasic.Tests.SerialTests.InvalidSerialInputDestinationsPreserveReceiveQueue",
-            "XsBasic.Desktop.Tests.PresentationTests.EvaluationOrderAndStringCorrectionsRenderInEveryFormat"
+            "XsBasic.Desktop.Tests.PresentationTests.EvaluationOrderAndStringCorrectionsRenderInEveryFormat",
+            "XsBasic.Tests.ReferenceFileFormTests.NumberedFileInputTreatsSignedRadixPrefixesAsZero"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #INPUT-file",
             "GIO86 sequential input; GWMAIN LOPDAT/PTRGET/SCNVAL; DSKCOM FILIND",
             "GIOCOM COMSIN/COMRND; Microsoft communications guide F.4 and PC-BASIC read-time overflow rules",
-            "Phase14Corrections.bas verifies reference-derived behavior across CGA/EGA and all BAS formats"
+            "Phase14Corrections.bas verifies reference-derived behavior across CGA/EGA and all BAS formats",
+            "DSKCOM.ASM NUMIMK; MATH1.ASM FN30/FN40 numeric prefixes"
           ]
         }
       ]
@@ -5105,7 +5119,8 @@
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #RANDOMIZE",
-            "GWMAIN.ASM RANDOM/INPRAG/STRNDS; MATH1.ASM RNDMN2"
+            "GWMAIN.ASM RANDOM/INPRAG/STRNDS; MATH1.ASM RNDMN2",
+            "MATH1.ASM FN30/FN40 signed radix input; GWMAIN.ASM INPRAG prompt validation"
           ]
         },
         {
@@ -5154,11 +5169,14 @@
           "tests": [
             "XsBasic.Tests.ReferenceStateFormTests.DataEmptyFieldsRestoreAndParameterlessFunctions",
             "XsBasic.Tests.VariableAndDataTests.ReadCommitsDataCursorOnlyAfterEntireStatement",
-            "XsBasic.Tests.VariableAndDataTests.BadDataReportsDataLine"
+            "XsBasic.Tests.VariableAndDataTests.BadDataReportsDataLine",
+            "XsBasic.Tests.VariableAndDataTests.ReadAssignsConvertedPrefixesBeforeReportingMalformedData",
+            "XsBasic.Tests.VariableAndDataTests.FailedDataFieldAssignmentRetainsThePreviousDataCursor"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #READ",
-            "GWMAIN SCNVAL/RESFIN"
+            "GWMAIN SCNVAL/RESFIN",
+            "GWMAIN.ASM SCNVAL/DOASIG/STRDN2/RESFIN; MATH1.ASM FN30/FN40"
           ]
         }
       ]

@@ -18,6 +18,17 @@ PUBLIC CLASS InputTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD InputRejectsSignedRadixFieldsAndAcceptsUnsignedLiterals() AS VOID
+        USING VAR input := StringReader{e"2,-&H10\n3,+&O10\n&H10,&O10\n"}
+        USING VAR output := StringWriter{}
+        USING VAR session := BasicSession{input,output}
+        Assert.True(session:SubmitLine("INPUT A%,B%:WRITE A%,B%",CancellationToken.None))
+        VAR nl := Environment.NewLine
+        Assert.Equal(String.Concat("? ",nl,"?Redo from start",nl,"? ",nl,;
+            "?Redo from start",nl,"? ",nl,"16,8",nl),output:ToString())
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD InputPreservesQuotedCommasAndSequentialSubscripts() AS VOID
         USING VAR input := StringReader{e"2,\" a,b \"\n"}
         USING VAR output := StringWriter{}

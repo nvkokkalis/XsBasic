@@ -244,6 +244,42 @@ PUBLIC CLASS VariableAndDataTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD ReadAssignsConvertedPrefixesBeforeReportingMalformedData() AS VOID
+        // GWMAIN DOASIG stores the result before STRDN2 checks the terminator.
+        USING VAR output := StringWriter{}
+        USING VAR session := BasicSession{output}
+        VAR cancel := CancellationToken.None
+        FOREACH source AS STRING IN <STRING>{"10 ON ERROR GOTO 900","20 A%=99:B%=88",;
+            "30 READ A%","40 WRITE A%","50 RESTORE 210","60 READ B%","70 WRITE B%",;
+            "80 RESTORE 220",e"90 S$=\"OLD\":READ S$","100 WRITE S$","110 RESTORE 230",;
+            "120 N%=7:READ N%","130 WRITE N%","140 RESTORE 240:READ H%,O%,D%:WRITE H%,O%,D%",;
+            "150 RESTORE 250:V%=9","160 READ V%","170 WRITE V%:END","200 DATA 12X","210 DATA XYZ",;
+            e"220 DATA \"NEW\"TAIL","230 DATA -&H10","240 DATA &H10,&O10,-16","250 DATA 40000X",;
+            "900 WRITE ERR,ERL:RESUME NEXT"}
+            Assert.True(session:SubmitLine(source,cancel),source)
+        NEXT
+        Assert.True(session:SubmitLine("RUN",cancel))
+        VAR nl := Environment.NewLine
+        Assert.Equal(String.Concat("2,200",nl,"12",nl,"2,210",nl,"0",nl,"2,220",nl,e"\"NEW\"",nl,;
+            "2,230",nl,"0",nl,"16,8,-16",nl,"6,160",nl,"9",nl),output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD FailedDataFieldAssignmentRetainsThePreviousDataCursor() AS VOID
+        USING VAR output := StringWriter{}
+        USING VAR session := BasicSession{output}
+        VAR cancel := CancellationToken.None
+        FOREACH source AS STRING IN <STRING>{"10 ON ERROR GOTO 900","20 A%=99:B%=88",;
+            "30 READ A%,B%","40 WRITE A%,B%:END","200 DATA 7,12X",;
+            "900 WRITE ERR,ERL:READ C%,D$:WRITE C%,D$:RESUME NEXT"}
+            Assert.True(session:SubmitLine(source,cancel),source)
+        NEXT
+        Assert.True(session:SubmitLine("RUN",cancel))
+        VAR nl := Environment.NewLine
+        Assert.Equal(String.Concat("2,200",nl,e"7,\"12X\"",nl,"7,12",nl),output:ToString())
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD RestoreCompletesBeforeTerminatorAndErrorChecksByteRangeFirst() AS VOID
         // BIMISC RESFIN updates DATPTR before returning to NEWSTT.
         // GWMAIN ERRORS checks GETBYT range, terminator and zero in order.

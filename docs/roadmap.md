@@ -209,3 +209,5 @@ Phase 14 integrated acceptance is complete. [Phase14Corrections.bas](../tests/Fi
 ## Phase 15 expression, error recovery and transfer corrections
 
 [ReferenceNumericFormTests](../tests/XsBasic.Tests/ReferenceNumericFormTests.prg) verifies the later ABS and INT string forms and GWEVAL EVAL/DOMIN/ANDORD/EXPSTK/NUMREL ordering. Tests cover retained string descriptors and temporary storage, unary signs and left-associative powers, invalid left operands before random or faulting right expressions, and eager logical evaluation. All 834 Debug tests pass.
+
+[VariableAndDataTests](../tests/XsBasic.Tests/VariableAndDataTests.prg), [InputTests](../tests/XsBasic.Tests/InputTests.prg) and [ReferenceFileFormTests](../tests/XsBasic.Tests/ReferenceFileFormTests.prg) verify MATH1 FN30/FN40 and GWMAIN DOASIG/STRDN2. Malformed DATA retains its converted prefix and reports the DATA line, including quoted strings. Signed radix expressions are valid in BASIC, while numeric input fields follow FIN/FINDBL's radix and sign order. The CLI verifies INPUT retry, zero-valued signed-radix file and VAL prefixes, exact file bytes and completed READ assignments. All 843 Debug tests pass.

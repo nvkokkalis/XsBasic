@@ -16,7 +16,7 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 | BasicMath / BasicDoubleMath | Evaluate original single-precision mathematical routines and the optional 56-bit transcendental mode |
 | BasicDecimalOutput | Share historical decimal bracketing and digit extraction across free and USING formats |
 | BasicVariables | Resolve names, defaults, suffixes, descriptor allocation, ordered raw-value swaps and temporary-string lifetimes, including literal detachment and storage reuse |
-| BasicDataCursor / BasicFieldReader | Scan DATA at physical program positions and share CP437 field and numeric-prefix parsing |
+| BasicDataCursor / BasicFieldReader | Scan DATA at physical program positions and share CP437 field and numeric-prefix conversion with independent field-completeness validation |
 | BasicExecutionStack | Order FOR, WHILE and subroutine frames, account for persistent and transient guest stack space and relocate retained addresses |
 | BasicParameterStorage | Maintain guest active/building parameter tables and saved caller blocks, expose local descriptors and string roots |
 | BasicErrorState / BasicFaultFrame | Retain ERR/ERL, the configured handler, saved retry address and reported error location |

@@ -26,8 +26,9 @@ PUBLIC PARTIAL CLASS BasicSession
             VAR kind := _variables:GetValue(reference):Kind
             VAR item := _dataCursor:Read(_program,_variables:Memory,position,kind)
             LOCAL value AS BasicValue
+            LOCAL complete AS LOGIC
             TRY
-                value := BasicFieldReader.Parse(item:Text,kind,item:StringAddress,_runtime:Numeric)
+                value := BasicFieldReader.ParsePrefix(item:Text,kind,item:StringAddress,_runtime:Numeric,OUT complete)
             CATCH ex AS BasicRuntimeException
                 IF ex:Code == 2 .OR. ex:Code == 13
                     THROW BasicRuntimeException{2,item:LineNumber}
@@ -35,6 +36,9 @@ PUBLIC PARTIAL CLASS BasicSession
                 THROW
             END TRY
             _variables:SetValue(reference,value)
+            IF !complete
+                THROW BasicRuntimeException{2,item:LineNumber}
+            ENDIF
             position := item:Following
         UNTIL !parser:Match(",")
         RequireEnd(parser)

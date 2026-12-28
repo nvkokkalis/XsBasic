@@ -27,8 +27,9 @@ PUBLIC SEALED CLASS BasicSessionOptions
     PUBLIC PROPERTY DefaultDrive AS CHAR AUTO GET
     PUBLIC PROPERTY ShellService AS IBasicShellService? AUTO GET
     PUBLIC PROPERTY Peripherals AS BasicPeripheralOptions AUTO GET
+    PUBLIC PROPERTY CodePage AS BasicCodePage AUTO GET
 
-    PUBLIC CONSTRUCTOR(maxFiles := DefaultFileCount AS INT, maxRecordLength := DefaultRecordLength AS INT, mounts := NULL AS IReadOnlyDictionary<CHAR,STRING>?, defaultDrive := ' ' AS CHAR, shellService := NULL AS IBasicShellService?, peripherals := NULL AS BasicPeripheralOptions?, maximumMemory := DefaultMemoryLimit AS INT)
+    PUBLIC CONSTRUCTOR(maxFiles := DefaultFileCount AS INT, maxRecordLength := DefaultRecordLength AS INT, mounts := NULL AS IReadOnlyDictionary<CHAR,STRING>?, defaultDrive := ' ' AS CHAR, shellService := NULL AS IBasicShellService?, peripherals := NULL AS BasicPeripheralOptions?, maximumMemory := DefaultMemoryLimit AS INT, codePage := NULL AS BasicCodePage?)
         IF maxFiles < 0 .OR. maxFiles > 255
             THROW ArgumentException{"Maximum file number must be between 0 and 255."}
         ENDIF
@@ -62,6 +63,7 @@ PUBLIC SEALED CLASS BasicSessionOptions
         SELF:DefaultDrive := Char.ToUpperInvariant(defaultDrive)
         SELF:ShellService := shellService
         SELF:Peripherals := peripherals ?? BasicPeripheralOptions{}
+        SELF:CodePage := codePage ?? BasicCodePage.Default
         IF SELF:DefaultDrive != ' ' .AND. (SELF:DefaultDrive < 'A' .OR. SELF:DefaultDrive > 'Z')
             THROW ArgumentException{"The default DOS drive must be a letter A through Z."}
         ENDIF

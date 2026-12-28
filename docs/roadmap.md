@@ -2,6 +2,8 @@
 
 [GOALS.md](../GOALS.md) defines scope. [PLANS.md](../PLANS.md) is the implementation roadmap. Phases 0–6 implement the language, terminal, graphics, program formats, guest storage, data files and DOS services in both hosts. Phase 7 adds clocks, devices, sound, physical input, event trapping and modeled peripheral ports. Phases 8–15 complete the reference-based form audit and successive compatibility corrections. All 865 tests pass in Debug and Release with zero build warnings/errors. The [per-form inventory](compatibility-forms.json) links the reference evidence and executable test methods. Questions requiring authentic hardware or an executable are recorded in the [comparison backlog](authentic-comparison.md).
 
+Phase 16 adds selectable international code pages. The [code-page catalog tests](../tests/XsBasic.Tests/CodePageTests.prg) verify all 256 bytes for 57 built-in pages, published Greek character positions and custom mapping validation. Session, file, terminal and host integration are in progress.
+
 | Feature family | Required coverage | Status |
 |---|---|---|
 | Lexing | Keywords, identifiers, literals, comments, DATA, colon boundaries, line numbers and limits | Shared CP437 source scanner and byte-token execution projection, canonical listing, exact MBF payloads, whitespace in numbers and line references, and independent source/expanded-buffer limits tested. |

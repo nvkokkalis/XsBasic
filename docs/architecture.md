@@ -12,6 +12,7 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 | BasicKeywords | Map standard reserved words and operators to byte tokens |
 | BasicProgramTokens | Encode stored lines and derive canonical source and exact-value execution tokens |
 | BasicValue | Represent integer, single, double and string values |
+| BasicCodePage | Own immutable ASCII-compatible byte-to-Unicode mappings, strict reversible encoding, host replacement conversion and the supported code-page catalog |
 | BasicNumericInput / BasicNumericContext | Accumulate historical decimal values, choose precision and route recoverable numeric diagnostics or trapped faults |
 | BasicMath / BasicDoubleMath | Evaluate original single-precision mathematical routines and the optional 56-bit transcendental mode |
 | BasicDecimalOutput | Share historical decimal bracketing and digit extraction across free and USING formats |

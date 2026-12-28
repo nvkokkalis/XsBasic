@@ -14,8 +14,10 @@
     <EmbeddedResource Include="Resources\Fonts\ega8x14.bin" LogicalName="XsBasic.Core.Fonts.Ega8x14" />
     <EmbeddedResource Include="Resources\Fonts\cga8x8.bin" LogicalName="XsBasic.Core.Fonts.Cga8x8" />
     <EmbeddedResource Include="Resources\Fonts\mda9x14.bin" LogicalName="XsBasic.Core.Fonts.Mda9x14" />
+    <EmbeddedResource Include="Resources\CodePages\*.ucp" LogicalName="XsBasic.Core.CodePages.%(Filename)" />
     <None Update="Resources\Fonts\README.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" TargetPath="Fonts\README.md" />
     <None Update="Resources\Fonts\LICENSE-CC-BY-SA-4.0.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" TargetPath="Fonts\LICENSE-CC-BY-SA-4.0.txt" />
+    <None Update="Resources\CodePages\README.md;Resources\CodePages\*.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" TargetPath="CodePages\%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

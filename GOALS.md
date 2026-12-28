@@ -58,3 +58,11 @@ Exact historical behavior still requires comparison with an authentic GW-BASIC 3
 ### Completion criteria
 
 Every in-scope syntax form is reviewed and has reference evidence and passing tests, including documented modeled behavior. Resolve discrepancies established by the available references. Record precisely which historical questions still require an authentic executable or physical hardware, together with the current tested behavior and a reproducible future check. Programs execute through the CLI and desktop using the same core, with compatible text and pixel screens, input, errors, numeric values, program/data bytes, events and device state. All three program formats work with reference-based protection semantics. Build and test actual X# projects, maintain clean modular architecture and commit each verified implementation step. Completion is reference-verified compatibility within the stated boundaries.
+
+## Milestone 2 — International single-byte code pages
+
+Extend the interpreter with selectable session code pages, including DOS Greek 737, 851 and 869, Windows Greek 1253, ISO-8859-7 and Macintosh Greek. Support the ASCII-compatible single-byte encodings provided by .NET 10 and supplemental DOS mappings, with a custom single-byte UCP mapping option. CP437 remains the standard compatibility default.
+
+Both hosts must expose the same selection and code-page catalog, preserve BASIC's byte-based strings and program/data formats, accept localized Unicode keyboard input, display the selected glyphs in text and graphics modes, and resolve DOS filenames through the selected encoding. Every guest byte, including undefined character positions, must survive buffer and file round trips. Automatic selection, multibyte encodings, runtime switching and bidirectional shaping are outside this milestone.
+
+Verify the mapping catalog, session isolation, actual printer and file bytes, Greek screen pixels, host keyboard and console behavior, and integrated execution in all three BAS formats. Retain the complete standard compatibility regression suite.

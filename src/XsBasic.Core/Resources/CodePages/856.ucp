@@ -1,0 +1,112 @@
+#
+#    Name:     cp856_Hebrew_PC to Unicode table
+#    Unicode version: 3.0
+#    Table version: 1.0
+#    Table format:  Format A
+#    Date:          1999 July 27
+#    Authors:       Ken Whistler (kenw@sybase.com)
+#
+#	Copyright (c) 1998 - 1999 Unicode, Inc.  All Rights reserved.
+#
+#	This file is provided as-is by Unicode, Inc. (The Unicode Consortium).
+#	No claims are made as to fitness for any particular purpose.  No
+#	warranties of any kind are expressed or implied.  The recipient
+#	agrees to determine applicability of information provided.  If this
+#	file has been provided on optical media by Unicode, Inc., the sole
+#	remedy for any claim will be exchange of defective media within 90
+#	days of receipt.
+#
+#	Unicode, Inc. hereby grants the right to freely use the information
+#	supplied in this file in the creation of products supporting the
+#	Unicode Standard, and to make copies of this file in any form for
+#	internal or external distribution as long as this notice remains
+#	attached.
+#
+# CP856 high-byte mappings. ASCII bytes are implicit.
+80:05D0
+81:05D1
+82:05D2
+83:05D3
+84:05D4
+85:05D5
+86:05D6
+87:05D7
+88:05D8
+89:05D9
+8A:05DA
+8B:05DB
+8C:05DC
+8D:05DD
+8E:05DE
+8F:05DF
+90:05E0
+91:05E1
+92:05E2
+93:05E3
+94:05E4
+95:05E5
+96:05E6
+97:05E7
+98:05E8
+99:05E9
+9A:05EA
+9C:00A3
+9E:00D7
+A9:00AE
+AA:00AC
+AB:00BD
+AC:00BC
+AE:00AB
+AF:00BB
+B0:2591
+B1:2592
+B2:2593
+B3:2502
+B4:2524
+B8:00A9
+B9:2563
+BA:2551
+BB:2557
+BC:255D
+BD:00A2
+BE:00A5
+BF:2510
+C0:2514
+C1:2534
+C2:252C
+C3:251C
+C4:2500
+C5:253C
+C8:255A
+C9:2554
+CA:2569
+CB:2566
+CC:2560
+CD:2550
+CE:256C
+CF:00A4
+D9:2518
+DA:250C
+DB:2588
+DC:2584
+DD:00A6
+DF:2580
+E6:00B5
+EE:00AF
+EF:00B4
+F0:00AD
+F1:00B1
+F2:2017
+F3:00BE
+F4:00B6
+F5:00A7
+F6:00F7
+F7:00B8
+F8:00B0
+F9:00A8
+FA:00B7
+FB:00B9
+FC:00B3
+FD:00B2
+FE:25A0
+FF:00A0

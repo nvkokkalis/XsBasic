@@ -6,6 +6,8 @@ Phase 16 completes the international code-page extension. The [code-page tests](
 
 Phase 17 completes the desktop source editor extension. Full-program editing preserves exact unchanged records and the session code page, with source validation and transactional replacement on the interpreter worker. All 919 tests pass in Debug and Release with zero build warnings/errors, and the full acceptance runner again passed 494 actual process runs. A standalone desktop editor also ran the edited Greek program with exact printer bytes.
 
+Phase 18 adds a managed original-processor execution core. The [hardware corpus runner](../tests/Verify-Cpu.ps1) passed 1,362,516 8086 cases and 1,362,516 8088 cases from the pinned core and supplemental datasets with zero failures or exclusions. The regular X# tests include the 26,540 bundled offline hardware fixtures. CALL/CALLS, USR and the BIOS/DOS services are being integrated.
+
 | Feature family | Required coverage | Status |
 |---|---|---|
 | Lexing | Keywords, identifiers, literals, comments, DATA, colon boundaries, line numbers and limits | Shared single-byte source scanner and byte-token execution projection, canonical listing, exact MBF payloads, whitespace in numbers and line references, and independent source/expanded-buffer limits tested. Literal bytes are preserved in the selected code page. |

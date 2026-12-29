@@ -36,6 +36,7 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 | IBasicShellService / BasicWindowsShell | Run the configured command interpreter with session environment, shared terminal I/O and cancellation |
 | BasicProgramImage / BasicProgramRelocation | Share linked program records with file codecs and relocate retained execution addresses |
 | BasicGuestMemory | Route wrapping segment/offset addresses to BASIC storage, adapter memory, peripheral BIOS fields and guest RAM |
+| Basic8086 / IBasic8086Bus | Execute original 8086/8088 instructions using a processor-independent byte memory and I/O bus, with architectural registers, flags, stack and interrupt behavior |
 | BasicPortBus | Route guest INP/OUT/WAIT and BIOS device fields to shared session devices and video registers |
 | BasicPitChannel / BasicTimerPorts | Model counter control, latched reads, timer gates and the shared speaker |
 | BasicGamePort | Model resistive-axis pulses and live active-low joystick buttons |

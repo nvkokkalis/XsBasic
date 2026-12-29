@@ -51,7 +51,7 @@ Exact historical behavior still requires comparison with an authentic GW-BASIC 3
 
 ### Compatibility boundaries
 
-- Arbitrary 8086 execution, external DOS binaries and exact physical hardware emulation remain deferred. Parse affected commands and document their behavior.
+- Machine-code subroutines are covered by Milestone 4. External DOS executable loading and exact physical hardware timing remain outside the reference-based baseline.
 - PCjr, Tandy and other OEM variants are tracked separately.
 - Standard IBM-compatible GW-BASIC 3.23 is the baseline. Default to an EGA color profile with 256 KiB video memory.
 
@@ -78,3 +78,13 @@ Provide a separate native source editor for the current numbered BASIC program. 
 ### Milestone status
 
 Phase 17 is complete. The Windows desktop editor opens current source from the ordinary prompt and provides Scintilla-based editing, file operations and Apply/Run. Debug and Release build with zero warnings/errors and pass all 919 tests (875 Core and 44 desktop presentation). The [acceptance runner](tests/Verify-Compatibility.ps1) passed 494 actual interpreter process runs. Native presentation tests verify editor operations and replacement execution, and a standalone desktop process passed the Greek paste-and-Run probe with exact CP737 printer output. The opt-in interactive clipboard check passed. All 339 standard syntax forms retain their tested dispositions, and the [form inventory](docs/compatibility-forms.json) records the five new desktop editor forms.
+
+## Milestone 4 — 8086/8088 machine-code subroutines
+
+Implement an instruction-level 8086/8088 processor in managed X# and connect it to the existing session memory, video, keyboard, clock, peripheral ports and DOS filesystem. Implement CALL, CALLS, DEF USR and USR with the original GW-BASIC stack, variable-pointer and accumulator conventions. Support guest interrupt vectors and the implemented BIOS and DOS services, including console, video, keyboard, printer, clock and binary file operations. Machine execution is enabled by default with a configurable work limit and cancellable execution.
+
+Verify the CPU against the pinned SingleStepTests 8086 and 8088 hardware corpora, including defined flags, architectural register and memory results and I/O transactions. Verify actual BASIC programs in all three formats and both hosts, including direct frame-buffer writes, live variable and string data, interrupt chaining and mounted file access. Retain the existing compatibility acceptance suite. Cycle-exact prefetch and external IRQ timing, the 8087 and external DOS executable loading are later extensions.
+
+### Milestone status
+
+The Phase 18 managed processor increment passes 2,725,032 hardware-generated core and supplemental cases across the pinned 8086 and 8088 corpora. Session machine-code integration and firmware services are in progress.

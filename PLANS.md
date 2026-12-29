@@ -132,7 +132,9 @@ The Phase 17 desktop editor increment passes all 919 Debug tests (875 Core and 4
 
 Phase 17 is complete. Debug and Release build with zero warnings/errors and pass all 919 tests (875 Core and 44 desktop) in each configuration. The acceptance runner passed 494 actual interpreter process runs. The native source editor tests and the standalone desktop process verify source capture, localized editing, file operations, Apply/Run and exact Greek output. The inventory records five desktop source editor extension forms and retains all 339 standard form groups.
 
-**Next action** — Maintain the reference-tested milestones and resolve discrepancies established by the available source and manuals in individually tested increments. Use [docs/authentic-comparison.md](docs/authentic-comparison.md) for precise comparisons requiring the authentic environment.
+Phase 18's processor increment passes the complete pinned core and supplemental hardware datasets for both CPUs, 1,362,516 cases per processor with zero failures or exclusions. The bundled offline fixture archives cover 13,270 cases per processor. The X# processor is independent of the interpreter and includes the original segment wrapping, the unmasked CL shift count, decimal adjustment, PUSH SP, divide exception vector access and captured I/O transactions.
+
+**Next action** — Complete the session machine-code interface and interrupt services, then verify the integrated executable workflows.
 
 ## Implementation phases
 
@@ -308,6 +310,13 @@ Keep the native Windows window as the complete interactive text/graphics termina
 - [x] Coordinate source editor requests and transactional replacements on the interpreter worker at the ordinary prompt, including cancellation and Apply/Run.
 - [x] Integrate the native Scintilla editor, source navigation, editing and file controls, and terminal launch and keyboard isolation.
 - [x] Verify actual desktop editing and execution, complete Debug/Release acceptance, update the inventory and documentation, and commit verified steps.
+
+### Phase 18 — 8086/8088 machine-code execution
+
+- [x] Implement the independent managed processor, original addressing, instruction and flag semantics, and verify the hardware-generated core and supplemental corpora.
+- [ ] Connect the processor to session guest memory and ports, implement the CALL/CALLS and DEF USR/USR interfaces, and verify stack accounting, byte representations and cancellable execution.
+- [ ] Implement writable interrupt vectors, chaining and BIOS/DOS service handlers through the existing devices and filesystem. Verify video, keyboard, printer, clock, console and binary file behavior.
+- [ ] Verify both executable hosts and all program formats with the integrated machine-code fixture, complete Debug/Release acceptance, update the inventory and record remaining compatibility boundaries.
 
 ## Architecture improvement throughout
 

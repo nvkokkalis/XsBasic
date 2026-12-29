@@ -8,10 +8,14 @@ The complete local reference collection belongs in the Git-ignored legacy direct
 | Microsoft GW-BASIC User's Guide and Reference (1989) | legacy/references/GW-BASIC-1989.pdf | [Historical PDF](https://bitsavers.trailing-edge.com/pdf/microsoft/gw-basic/Microsoft_GW-BASIC_Users_Guide_and_Reference_1989.pdf) |
 | PC-BASIC 2.0.7 documentation, CC BY-SA 4.0 | legacy/references/PC-BASIC_documentation.html | [Offline HTML](https://robhagemans.github.io/pcbasic/doc/2.0/PC-BASIC_documentation.html) |
 | PC-BASIC 2.0.7 documentation, CC BY-SA 4.0 | legacy/references/PC-BASIC_documentation.pdf | [Offline PDF](https://robhagemans.github.io/pcbasic/doc/2.0/PC-BASIC_documentation.pdf) |
+| SingleStepTests 8086 v2, MIT, b5cf1e37482db4f185964bca7804ef3c9d7a4c1f | legacy/cpu-tests/8086/ | [Hardware corpus](https://github.com/SingleStepTests/8086/tree/b5cf1e37482db4f185964bca7804ef3c9d7a4c1f/v2) |
+| SingleStepTests 8088 v3, MIT, d9d99b76bad5457042fff1ac946c03901f2dc045 | legacy/cpu-tests/8088/ | [Hardware corpus](https://github.com/SingleStepTests/8088/tree/d9d99b76bad5457042fff1ac946c03901f2dc045/v3) |
 
 The Microsoft source predates the 3.23 target. Use the later original manual and PC-BASIC reference to cross-check language behavior. Preserve upstream license and attribution information.
 
 Useful starting points in the assembly include GWMAIN.ASM, GWEVAL.ASM, GWLIST.ASM, MATH1.ASM, MATH2.ASM, DSKCOM.ASM and SCNEDT.ASM.
+
+For machine-code execution, consult the [Intel 8086 Family User's Manual](https://bitsavers.trailing-edge.com/components/intel/8086/9800722-03_The_8086_Family_Users_Manual_Oct79.pdf), the [MOO 1.2 format specification](https://github.com/dbalsom/moo/blob/main/doc/moo_format_v1.md), and the SingleStepTests captures. The [bundled fixtures](../tests/XsBasic.Tests/Fixtures/Cpu/README.md) include all minimal core and supplemental tests from both pinned revisions. Intel's original processor adjusts invalid BCD inputs according to its ALU correction circuitry, described in [the 8086 flag-circuit analysis](https://www.righto.com/2023/02/silicon-reverse-engineering-intel-8086.html). The source CALL86.ASM and GWEVAL USRFN/DEFUSR, together with [Appendix D of the Microsoft GW-BASIC Interpreter User's Guide (1986)](https://www.bitsavers.org/pdf/microsoft/gw-basic/410130001-320-R01-0686_Microsoft_GW-BASIC_Interpreter_Users_Guide_1986.pdf#page=83), establish the subroutine interfaces.
 
 For compound loop matching, consult GWMAIN NXTSCN/SCNCNT and the local PC-BASIC IF, FOR, NEXT, WHILE and WEND entries. The later IF reference explicitly permits compound statements after either THEN or GOTO.
 

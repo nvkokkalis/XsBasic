@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <None Include="..\..\docs\compatibility-forms.json" Link="CompatibilityForms.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Fixtures\Cpu\*.zip" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\..\src\XsBasic.Core\XsBasic.Core.xsproj" />
     <ProjectReference Include="..\..\src\XsBasic.Cli\XsBasic.Cli.xsproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.2" />

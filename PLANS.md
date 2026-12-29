@@ -140,6 +140,8 @@ The Phase 18 firmware increment passes all 951 Debug tests (907 Core and 44 desk
 
 Phase 18 is complete. Both configurations build with zero warnings/errors and pass all 953 tests (908 Core and 45 desktop), and the full hardware corpus again passes 2,725,032 cases with zero failures/exclusions in each configuration. The integrated acceptance runner passed 518 actual process runs. Phase18Machine.bas verifies DATA/POKE and BLOAD code, CALL/CALLS, USR types, REP framebuffer writes, BIOS pixels, DOS binary files and guest vector installation in all three historical formats. Native presentation verifies the actual CGA/EGA raster and exact files. The final X# review scanned 35 changed X# and project files with zero findings. The inventory includes 339 standard and 358 total forms, with four formerly deferred machine-code forms now modeled and the new startup work-limit option recorded.
 
+Phase 19 has a reproducible Release baseline for 13 CPU and machine-code workloads. The [benchmark runner](tests/Measure-Cpu.ps1) measures three warm-up invocations and seven samples of three invocations each, verifies the guest results, and reports median duration, range, throughput and allocation counts. Two baseline runs on .NET 10.0.14 agreed within 2.1% for the CPU and RAM workloads and within 4.3% for EGA. Ordinary RAM routing and word transfers are next.
+
 **Next action** — Maintain the verified milestones and investigate authentic GW-BASIC, BIOS/DOS and hardware differences recorded in the comparison backlog.
 
 ## Implementation phases
@@ -324,6 +326,14 @@ Keep the native Windows window as the complete interactive text/graphics termina
 - [x] Implement writable interrupt vectors, chaining and BIOS/DOS service handlers through the existing devices and filesystem. Verify video, keyboard, printer, clock, console and binary file behavior.
 - [x] Verify both executable hosts and all program formats with the integrated machine-code fixture, complete Debug/Release acceptance, update the inventory and record remaining compatibility boundaries.
 
+### Phase 19 — 8086/8088 interpreter performance
+
+- [x] Establish reproducible Release measurements with a flat CPU bus and actual BASIC machine-code calls, including allocation counts and final guest result checks.
+- [ ] Short-circuit ordinary RAM routing and optimize word transfers while retaining both address wraps, live BASIC memory notifications and ordered mapped-device accesses.
+- [ ] Consolidate arithmetic flags and replace variable-count shifts and rotations with bounded calculations. Compare against the original per-bit algorithm and pinned hardware fixtures.
+- [ ] Improve repeated string execution and instruction dispatch while preserving work accounting, traps, cancellation, overlap and mapped-memory effects.
+- [ ] Compare Release throughput with the baseline, verify the full Debug/Release hardware corpora and compatibility acceptance, review code and record the results.
+
 ## Architecture improvement throughout
 
 Keep the language core independent of host I/O. Use cohesive components with explicit responsibilities, typed data, central keyword and error handling, and isolated arithmetic, file, terminal and device services. Prefer straightforward code and meaningful abstractions. Review duplication, coupling, testability and component boundaries after each substantial feature group. Refactor under regression tests and update [architecture](docs/architecture.md) as necessary.
@@ -341,6 +351,8 @@ For each independently testable implementation step:
 Keep failing or incomplete steps open with the observed blocker and next action. Record completed work and verification commands below.
 
 ## Progress and decisions
+
+- 2026-12-29 — Phase 19 benchmark baseline. The opt-in Release harness exercises the flat-bus processor and actual CALL operations, including register branches, ModR/M word reads/writes, single- and 255-bit-count rotates, word and byte REP STOS/MOVS, REP CMPS/SCAS, and CGA/EGA apertures. The baseline uses .NET 10.0.14 on AMD64 Family 25 Model 117, with the original 47cf258 processor. Median milliseconds in workload order are 31.108, 59.573, 94.423, 82.447, 107.990, 50.320, 35.086, 48.754, 34.413, 56.171, 71.533, 60.469 and 140.173. The second complete run agreed within 4.3%. The array-bus loop allocates zero bytes and the integrated calls allocate 2,632–2,664 bytes per invocation. Both runs verified final bytes, registers and pixels.
 
 - 2026-12-29 — Phase 18 integrated acceptance complete. Both Debug and Release passed 908 Core and 45 native presentation tests with zero build warnings/errors. The pinned full CPU runner passed 1,362,516 cases for each processor in each configuration, and the bundled offline hardware tests passed 26,540 cases. The new Phase18Machine.bas fixture was verified through both actual hosts in ASCII, FF and FE on CGA and EGA, totaling 24 additional process runs and 518 overall. Verified code memory-image bytes `FD 00 50 40 01 04 00 83 07 05 CB 1A`, binary data bytes `00 1A FF 0D 0A` and the PHASE18 OK printer marker. The native presentation test verifies the REP-filled pixels and the BIOS-drawn pixel in every format. The final X# review reported zero findings across 35 files. The inventory now records four modeled machine-code forms, one additional startup extension form and 358 total forms.
 

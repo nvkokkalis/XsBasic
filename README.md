@@ -179,6 +179,8 @@ The program prints 12. CALL passes the offsets of its argument variables on the 
 
 Both hosts enable machine code by default. Use `--machine-instruction-limit 10000000` to configure the per-call work limit. A limit of zero allows unlimited execution with Ctrl+Break and cancellation still available. Instruction prefixes, repeated string elements and firmware calls participate in the work limit. Unsupported operations and invalid returns report normal BASIC errors with a machine-code diagnostic address.
 
+Run `tests/Measure-Cpu.ps1` to measure Release processor and BASIC machine-code throughput, including direct video transfers. Use `-OutputPath` to save a JSON result and `-BaselinePath` to compare a later run. The benchmark warms up the managed interpreter and checks the guest results for every measured workload.
+
 The guest interrupt vector table is writable through ordinary memory accesses and DOS vector functions. A guest handler can use IRET or chain to the original synthetic firmware entry. The following services use the installed XsBasic devices.
 
 | Interrupt | Functions |

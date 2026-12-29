@@ -327,9 +327,23 @@ PUBLIC CLASS MachineInterruptTests
             Assert.False(opened:Carry)
             Assert.True(fixture:Execute(0x21,InterruptRegisters{AX := 0x4000,BX := opened:AX,CX := 1,DS := MachineInterruptFixture.CodeSegment,DX := 0x400}):Carry)
             Assert.False(fixture:Execute(0x21,InterruptRegisters{AX := 0x3E00,BX := opened:AX}):Carry)
+            fixture:PutString(0x300,"READONLY.DAT")
+            VAR readOnlyFile := fixture:Execute(0x21,InterruptRegisters{AX := 0x3C00,CX := 1,DS := MachineInterruptFixture.CodeSegment,DX := 0x300})
+            Assert.False(readOnlyFile:Carry)
+            Assert.Equal(1,fixture:Execute(0x21,InterruptRegisters{AX := 0x4000,BX := readOnlyFile:AX,CX := 1,DS := MachineInterruptFixture.CodeSegment,DX := 0x400}):AX)
+            Assert.False(fixture:Execute(0x21,InterruptRegisters{AX := 0x3E00,BX := readOnlyFile:AX}):Carry)
+            Assert.True((File.GetAttributes(Path.Combine(folder,"READONLY.DAT")) & FileAttributes.ReadOnly) != 0)
+            VAR cannotWrite := fixture:Execute(0x21,InterruptRegisters{AX := 0x3D01,DS := MachineInterruptFixture.CodeSegment,DX := 0x300})
+            Assert.True(cannotWrite:Carry)
+            Assert.Equal(5,cannotWrite:AX)
         FINALLY
             IF File.Exists(Path.Combine(folder,"MACHINE.DAT"))
                 File.Delete(Path.Combine(folder,"MACHINE.DAT"))
+            ENDIF
+            VAR readOnlyPath := Path.Combine(folder,"READONLY.DAT")
+            IF File.Exists(readOnlyPath)
+                File.SetAttributes(readOnlyPath,FileAttributes.Normal)
+                File.Delete(readOnlyPath)
             ENDIF
             Directory.Delete(folder)
         END TRY

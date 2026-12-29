@@ -1612,6 +1612,8 @@
             "XsBasic.Tests.MachineCodeTests.UsrUsesTheCurrentSegmentAndExactMbfAccumulatorLayout",
             "XsBasic.Tests.MachineCodeTests.UsrStringDescriptorSupportsVariablesAndTemporaryResults",
             "XsBasic.Tests.MachineCodeTests.MemoryImagesCanInstallExecutableUsrRoutines",
+            "XsBasic.Tests.MachineCodeTests.ArrayAndClearReservedBytesCanContainMachineCode",
+            "XsBasic.Desktop.Tests.PresentationTests.MachineCodeAndBiosDrawingRenderInEveryFormat",
             "XsBasic.Tests.GuestMemoryTests.ProtectedDirectModeCannotAccessGuestBytes"
           ],
           "evidence": [
@@ -1926,6 +1928,7 @@
             "XsBasic.Tests.MachineCodeTests.MachineFaultsEnterTheOrdinaryBasicErrorHandler",
             "XsBasic.Tests.MachineInterruptTests.DosVectorsAndGuestHandlersCanChainToSyntheticFirmware",
             "XsBasic.Tests.MachineInterruptTests.DosHandleTransfersShareMountedFilesAndReturnCarryErrors",
+            "XsBasic.Desktop.Tests.PresentationTests.MachineCodeAndBiosDrawingRenderInEveryFormat",
             "XsBasic.Tests.GuestMemoryTests.ProtectedDirectModeCannotAccessGuestBytes"
           ],
           "evidence": [
@@ -1938,7 +1941,8 @@
           "status": "modeled",
           "tests": [
             "XsBasic.Tests.ReferenceStateFormTests.MachineCodeSyntaxAndAddressValidation",
-            "XsBasic.Tests.MachineCodeTests.CallsPassesFarPointersAndRejectsRelocatedArrayAddresses"
+            "XsBasic.Tests.MachineCodeTests.CallsPassesFarPointersAndRejectsRelocatedArrayAddresses",
+            "XsBasic.Desktop.Tests.PresentationTests.MachineCodeAndBiosDrawingRenderInEveryFormat"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #CALL",
@@ -1946,7 +1950,7 @@
           ]
         }
       ],
-      "note": "CALL and CALLS execute managed 8086/8088 code with the live near or far parameter addresses and a borrowed guest stack. The subroutine restores the BASIC registers and cleans up its parameter words."
+      "note": "CALL and CALLS execute managed 8086/8088 code with the live near or far parameter addresses and a borrowed guest stack. The subroutine restores the BASIC segment and stack registers and cleans up its parameter words."
     },
     {
       "kind": "statement",
@@ -7178,6 +7182,29 @@
           "evidence": [
             "The host distinguishes source-edit requests from ordinary BASIC break and input operations",
             "Cancellation retains the installed program and unsubmitted screen command, and shutdown completes pending editor requests"
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "startup",
+      "id": "machine-instruction-limit",
+      "family": "machine-code",
+      "scope": "extension",
+      "reference": "XsBasic managed machine-code execution budget and shared host options",
+      "forms": [
+        {
+          "syntax": "--machine-instruction-limit count",
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.MachineCodeTests.BothHostsShareTheValidatedMachineInstructionLimitOption",
+            "XsBasic.Tests.MachineCodeTests.FaultsAndLimitsReleaseTheBorrowedStack",
+            "XsBasic.Tests.MachineCodeTests.UnlimitedGuestCodeStillObservesCancellation",
+            "XsBasic.Tests.MachineCodeTests.MachineStackExhaustionUsesBasicMemoryErrorAndRecovers"
+          ],
+          "evidence": [
+            "The shared startup parser and per-session options configure a default of ten million machine work steps",
+            "The processor accounts for instruction prefixes, repeated elements and firmware calls, while the BASIC gateway preserves cancellation, error trapping and stack accounting"
           ]
         }
       ]

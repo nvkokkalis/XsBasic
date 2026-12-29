@@ -224,7 +224,7 @@ try {
         $cli = Join-Path $repoRoot "src\XsBasic.Cli\bin\$config\net10.0\XsBasic.Cli.exe"
         $desktop = Join-Path $repoRoot "src\XsBasic.Desktop\bin\$config\net10.0-windows\XsBasic.Desktop.exe"
         $encodings = @{}
-        foreach ($fixture in @('Phase5Language', 'Phase6Files', 'Phase6Next', 'Phase7Devices', 'Phase8Profiles', 'Phase9Corrections', 'Phase10Corrections', 'Phase11Corrections', 'Phase12Corrections', 'Phase13Corrections', 'Phase14Corrections', 'Phase15Corrections')) {
+        foreach ($fixture in @('Phase5Language', 'Phase6Files', 'Phase6Next', 'Phase7Devices', 'Phase8Profiles', 'Phase9Corrections', 'Phase10Corrections', 'Phase11Corrections', 'Phase12Corrections', 'Phase13Corrections', 'Phase14Corrections', 'Phase15Corrections', 'Phase18Machine')) {
             $encodings[$fixture] = Convert-FixtureFormats $cli (Join-Path $fixtureRoot "$fixture.bas") (Join-Path $configRoot $fixture)
         }
 
@@ -313,6 +313,12 @@ try {
                     Assert-FileBytes (Join-Path $recoveryCase 'NUM15.DAT') ([byte[]]([Text.Encoding]::ASCII.GetBytes("-&H10,+&O10,&H10,-16`r`n") + @(26)))
                     Assert-FileBytes (Join-Path $recoveryCase 'REC15.DAT') ([Text.Encoding]::ASCII.GetBytes('ABCD'))
                     $processRuns++
+
+                    $machineCase = Join-Path $configRoot "$casePrefix-phase18-$profileName"
+                    Invoke-Fixture $executable $encodings.Phase18Machine[$format] $machineCase @('--mount', "A=$machineCase", '--drive', 'A', '--video', $profileName) "PHASE18 OK`r`n"
+                    Assert-FileBytes (Join-Path $machineCase 'CODE.BIN') ([byte[]](0xFD,0,0x50,0x40,1,4,0,0x83,0x07,0x05,0xCB,26))
+                    Assert-FileBytes (Join-Path $machineCase 'MACH.DAT') ([byte[]](0,26,255,13,10))
+                    $processRuns++
                 }
 
                 foreach ($profileName in @('mda', 'cga', 'ega', 'ega-mono')) {
@@ -327,7 +333,7 @@ try {
                         $processRuns++
                     }
                 }
-                Write-Host "$config $hostName $format passed language, file, device, Phase 10/11/12/13/14/15 and eight profile runs."
+                Write-Host "$config $hostName $format passed language, file, device, Phase 10/11/12/13/14/15/18 and eight profile runs."
             }
         }
 

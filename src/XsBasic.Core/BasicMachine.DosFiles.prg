@@ -98,7 +98,7 @@ INTERNAL SEALED PARTIAL CLASS BasicMachine
         VAR sharing := BasicFileSharing.Compatibility
         IF createFile
             // Directory and volume-label attributes are not regular files.
-            IF (processor:CX & 0x18) != 0
+            IF (processor:CX & ~0x27) != 0
                 THROW BasicRuntimeException{70}
             ENDIF
         ELSE
@@ -121,6 +121,11 @@ INTERNAL SEALED PARTIAL CLASS BasicMachine
                 // DOS OPEN must never create a missing file, even when
                 // it requests write access. CREATE explicitly truncates.
                 disk := BasicDiskHandle.Open(_runtime:Files,spec:HostPath,mode,requestedAccess,sharing,IIF(createFile,FileMode.Create,FileMode.Open))
+                IF createFile
+                    // DOS and Windows use the same low attribute bits
+                    // for read-only, hidden, system and archive.
+                    File.SetAttributes(spec:HostPath,(FileAttributes)(processor:CX | 0x20))
+                ENDIF
             ELSEIF spec:Device == BasicFileDevice.CustomDevice
                 THROW _runtime:DosErrors:Record(54,1,7,4)
             ENDIF

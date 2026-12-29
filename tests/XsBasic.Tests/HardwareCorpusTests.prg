@@ -74,7 +74,7 @@ INTERNAL SEALED CLASS CpuCorpusResult
         VAR output := StringBuilder{}
         output:AppendLine(i"{Files} files, {Passed} passed, {Failed} failed, {Excluded} excluded")
         FOREACH entry AS KeyValuePair<STRING,INT> IN Exclusions
-            output:AppendLine(i"{entry:Key}: {entry:Value}")
+            output:AppendLine(i"{entry.Key}: {entry.Value}")
         NEXT
         FOREACH failure AS STRING IN Failures
             output:AppendLine(failure)
@@ -408,6 +408,11 @@ PUBLIC CLASS HardwareCorpusTests
             NEXT
         NEXT
         _output:WriteLine(result:Summary())
+        IF fileFilter == "*.MOO.gz"
+            Assert.Equal(334,result:Files)
+            Assert.Equal(IIF(profile == "full",1362516,13270),result:Passed+result:Failed+result:Excluded)
+            Assert.Equal(0,result:Excluded)
+        ENDIF
         Assert.True(result:Passed > 0 .AND. result:Failed == 0,result:Summary())
     END METHOD
 END CLASS

@@ -341,6 +341,54 @@ PUBLIC CLASS PresentationTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD MachineCodeAndBiosDrawingRenderInEveryFormat() AS VOID
+        RunOnSta({ =>
+            VAR program := BasicProgramCodec.Load(Path.Combine(AppContext.BaseDirectory,"Fixtures","Phase18Machine.bas"))
+            USING VAR display := BasicDisplayControl{}
+            FOREACH profile AS BasicVideoProfile IN <BasicVideoProfile>{BasicVideoProfile.Ega,BasicVideoProfile.Cga}
+                FOREACH format AS BasicProgramFormat IN <BasicProgramFormat>{BasicProgramFormat.Ascii,BasicProgramFormat.Tokenized,BasicProgramFormat.@@Protected}
+                    VAR folder := Directory.CreateTempSubdirectory("xsbasic-phase18-"):FullName
+                    VAR filename := Path.Combine(folder,"MAIN.BAS")
+                    TRY
+                        BasicProgramCodec.Save(program,filename,format)
+                        USING VAR spool := MemoryStream{}
+                        VAR publisher := BasicDisplayPublisher{}
+                        VAR terminal := BasicTextTerminal{TextReader.Null,TextWriter.Null,publisher,profile}
+                        VAR driveMap := Dictionary<CHAR,STRING>{}
+                        driveMap:Add('A',folder)
+                        VAR options := BasicSessionOptions{mounts := driveMap,defaultDrive := 'A'}
+                        USING VAR session := BasicSession{terminal,BasicPrinters{spool},FALSE,options}
+                        USING VAR cancellation := CancellationTokenSource{TimeSpan.FromSeconds(5)}
+                        Assert.True(session:RunFile(filename,cancellation:Token),BasicText.Decode(spool:ToArray()))
+                        Assert.True(session:ExitRequested)
+                        Assert.Equal(BasicText.Encode(e"PHASE18 OK\r\n"),spool:ToArray())
+                        Assert.Equal(<BYTE>{0,26,255,13,10},File.ReadAllBytes(Path.Combine(folder,"MACH.DAT")))
+                        Assert.Equal(<BYTE>{0xFD,0,0x50,0x40,1,4,0,0x83,0x07,0x05,0xCB,26},File.ReadAllBytes(Path.Combine(folder,"CODE.BIN")))
+                        VAR frame := Assert.IsType<BasicIndexedSnapshot>(publisher:Latest)
+                        Assert.Equal(1,frame:Mode:ScreenMode)
+                        Assert.Equal((BYTE)2,frame:Pixels[0])
+                        Assert.Equal((BYTE)2,frame:Pixels[31])
+                        Assert.Equal((BYTE)0,frame:Pixels[32])
+                        Assert.Equal((BYTE)3,frame:Pixels[3*320+40])
+                        display:Size := Size{660,500}
+                        display:PresentFrame(frame,TRUE,FALSE)
+                        USING VAR raster := DrawDisplay(display)
+                        Assert.Equal(frame:Palette[2],raster:GetPixel(11,11):ToArgb())
+                        Assert.Equal(frame:Palette[2],raster:GetPixel(73,11):ToArgb())
+                        Assert.Equal(frame:Palette[0],raster:GetPixel(75,11):ToArgb())
+                        Assert.Equal(frame:Palette[3],raster:GetPixel(91,18):ToArgb())
+                    FINALLY
+                        FOREACH fixtureName AS STRING IN <STRING>{"MAIN.BAS","CODE.BIN","MACH.DAT"}
+                            File.Delete(Path.Combine(folder,fixtureName))
+                        NEXT
+                        Directory.Delete(folder)
+                    END TRY
+                NEXT
+            NEXT
+        })
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD EvaluationRecoveryAndCompletedTransfersRenderInEveryFormat() AS VOID
         RunOnSta({ =>
             VAR program := BasicProgramCodec.Load(Path.Combine(AppContext.BaseDirectory,"Fixtures","Phase15Corrections.bas"))

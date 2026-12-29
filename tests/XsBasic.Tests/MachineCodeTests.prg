@@ -88,6 +88,7 @@ PUBLIC CLASS MachineCodeTests
         Install(session,0x5000,0x110,"CB")
         Install(session,0x5000,0x120,"F4")
         Install(session,0x5000,0x130,"8DC0")
+        Install(session,0x5000,0x140,"31C0F6F0CB")
         Submit(session,"T%=&H100")
         Assert.False(session:SubmitLine("CALL T%",CancellationToken.None))
         Assert.Contains("instruction limit",session:LastMachineDiagnostic)
@@ -99,6 +100,8 @@ PUBLIC CLASS MachineCodeTests
         Assert.Contains("HLT",session:LastMachineDiagnostic)
         Assert.False(session:SubmitLine("T%=&H130:CALL T%",CancellationToken.None))
         Assert.Contains("LEA requires a memory operand",session:LastMachineDiagnostic)
+        Assert.False(session:SubmitLine("T%=&H140:CALL T%",CancellationToken.None))
+        Assert.Contains("Division by zero",output:ToString())
         Submit(session,"T%=&H110:CALL T%")
     END METHOD
 
@@ -131,6 +134,15 @@ PUBLIC CLASS MachineCodeTests
         FINALLY
             File.Delete(filename)
         END TRY
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD ArrayAndClearReservedBytesCanContainMachineCode() AS VOID
+        USING VAR session := BasicSession{TextWriter.Null}
+        Submit(session,"DIM M%(1):M%(0)=&H0783:M%(1)=&HCB05:DEF SEG:DEF USR=VARPTR(M%(0))")
+        Submit(session,"IF USR(7)<>12 THEN ERROR 5")
+        Submit(session,"CLEAR ,32768:DEF SEG:POKE 33000,131:POKE 33001,7:POKE 33002,5:POKE 33003,203")
+        Submit(session,"DEF USR=33000:IF USR(9)<>14 THEN ERROR 5")
     END METHOD
 
     [Fact];

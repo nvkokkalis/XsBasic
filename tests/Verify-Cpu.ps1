@@ -116,9 +116,11 @@ if ($DownloadOnly) { return }
 
 $previousPath = $env:XSBASIC_CPU_CORPUS
 $previousProfile = $env:XSBASIC_CPU_PROFILE
+$previousFilter = $env:XSBASIC_CPU_FILTER
 try {
     $env:XSBASIC_CPU_CORPUS = $CorpusPath
     $env:XSBASIC_CPU_PROFILE = $profile
+    $env:XSBASIC_CPU_FILTER = $null
     $xsImports = Join-Path $env:USERPROFILE 'AppData/Local/Microsoft/MSBuild'
     $testProject = Join-Path $projectRoot 'tests\XsBasic.Tests\XsBasic.Tests.xsproj'
     $arguments = @('test', $testProject, '-c', $Configuration,
@@ -136,4 +138,5 @@ try {
 finally {
     $env:XSBASIC_CPU_CORPUS = $previousPath
     $env:XSBASIC_CPU_PROFILE = $previousProfile
+    $env:XSBASIC_CPU_FILTER = $previousFilter
 }

@@ -12,6 +12,8 @@ Phase 16 completes the international code-page extension. Both hosts support 57 
 
 Phase 17 adds the native desktop source editor with complete-program editing, selected-page syntax coloring, ASCII/FF file operations and Apply/Run. Debug and Release build with zero warnings/errors and pass all 919 tests (875 Core and 44 desktop presentation) in each configuration. The full acceptance runner again passed 494 actual interpreter process runs, and the standalone editor passed localized source editing and execution with exact Greek printer bytes.
 
+Phase 18 adds the managed X# 8086/8088 processor, the GW-BASIC CALL/CALLS and USR interfaces and the implemented BIOS/DOS interrupt services. The full hardware corpus passed 2,725,032 cases in both Debug and Release with zero failures or exclusions. Both configurations build with zero warnings/errors and pass all 953 tests (908 Core and 45 desktop presentation). The acceptance runner passed 518 actual interpreter process runs, including machine-code graphics and binary file operations in both hosts and every BASIC program format.
+
 ## Prerequisites and development
 
 Use X# 3.1, the .NET 10 SDK and the Core dialect. The desktop application and presentation tests require Windows and the .NET 10 Desktop Runtime. Build and test with the installed X# imports.

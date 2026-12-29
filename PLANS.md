@@ -138,7 +138,9 @@ Phase 18's BASIC invocation increment passes all 932 Debug tests (888 Core and 4
 
 The Phase 18 firmware increment passes all 951 Debug tests (907 Core and 44 desktop) with zero build warnings/errors. Writable interrupt vectors and chained IRET frames route video, keyboard, printer, clock and DOS calls to the shared session devices. Raw DOS handles preserve independent positions, access and sharing modes, and mounted code-page paths. Tests cover firmware status flags, mode changes, native framebuffer bytes, guest-installed handlers, binary reads/writes/seek/truncate, missing files, sharing conflicts and Greek filenames.
 
-**Next action** — Complete the native presentation fixture, both-executable Debug/Release acceptance and final per-form evidence.
+Phase 18 is complete. Both configurations build with zero warnings/errors and pass all 953 tests (908 Core and 45 desktop), and the full hardware corpus again passes 2,725,032 cases with zero failures/exclusions in each configuration. The integrated acceptance runner passed 518 actual process runs. Phase18Machine.bas verifies DATA/POKE and BLOAD code, CALL/CALLS, USR types, REP framebuffer writes, BIOS pixels, DOS binary files and guest vector installation in all three historical formats. Native presentation verifies the actual CGA/EGA raster and exact files. The final X# review scanned 35 changed X# and project files with zero findings. The inventory includes 339 standard and 358 total forms, with four formerly deferred machine-code forms now modeled and the new startup work-limit option recorded.
+
+**Next action** — Maintain the verified milestones and investigate authentic GW-BASIC, BIOS/DOS and hardware differences recorded in the comparison backlog.
 
 ## Implementation phases
 
@@ -320,7 +322,7 @@ Keep the native Windows window as the complete interactive text/graphics termina
 - [x] Implement the independent managed processor, original addressing, instruction and flag semantics, and verify the hardware-generated core and supplemental corpora.
 - [x] Connect the processor to session guest memory and ports, implement the CALL/CALLS and DEF USR/USR interfaces, and verify stack accounting, byte representations and cancellable execution.
 - [x] Implement writable interrupt vectors, chaining and BIOS/DOS service handlers through the existing devices and filesystem. Verify video, keyboard, printer, clock, console and binary file behavior.
-- [ ] Verify both executable hosts and all program formats with the integrated machine-code fixture, complete Debug/Release acceptance, update the inventory and record remaining compatibility boundaries.
+- [x] Verify both executable hosts and all program formats with the integrated machine-code fixture, complete Debug/Release acceptance, update the inventory and record remaining compatibility boundaries.
 
 ## Architecture improvement throughout
 
@@ -339,6 +341,14 @@ For each independently testable implementation step:
 Keep failing or incomplete steps open with the observed blocker and next action. Record completed work and verification commands below.
 
 ## Progress and decisions
+
+- 2026-12-29 — Phase 18 integrated acceptance complete. Both Debug and Release passed 908 Core and 45 native presentation tests with zero build warnings/errors. The pinned full CPU runner passed 1,362,516 cases for each processor in each configuration, and the bundled offline hardware tests passed 26,540 cases. The new Phase18Machine.bas fixture was verified through both actual hosts in ASCII, FF and FE on CGA and EGA, totaling 24 additional process runs and 518 overall. Verified code memory-image bytes `FD 00 50 40 01 04 00 83 07 05 CB 1A`, binary data bytes `00 1A FF 0D 0A` and the PHASE18 OK printer marker. The native presentation test verifies the REP-filled pixels and the BIOS-drawn pixel in every format. The final X# review reported zero findings across 35 files. The inventory now records four modeled machine-code forms, one additional startup extension form and 358 total forms.
+
+- 2026-12-29 — Phase 18 BIOS/DOS increment (commit 5af70b2). Added writable vectors and synthetic firmware entries, BIOS mode/page/cursor/scroll/character/pixel/palette, keyboard, clock, equipment, memory and printer services. The DOS 3.30 interface includes console, drive, date/time, vectors and session-owned raw file handles with independent positions and shared disk leases. Fourteen firmware cases verify status flags, mounted files, selected Greek paths and chaining to original synthetic handlers. The Debug suite passed 951 tests. The final acceptance increment adds DOS regular creation attributes and the complete native and process fixture.
+
+- 2026-12-29 — Phase 18 invocation increment (commit 80823da). CALL/CALLS pass live near/far pointers in source order using a borrowed stack, and USR uses the current segment and the typed FAC. The tests cover MBF and string bytes, the original array-relocation guard, valid and malformed far returns, direct video/port operations, configured work limits and cancellation. All 932 Debug tests passed.
+
+- 2026-12-29 — Phase 18 processor increment (commit 4599dcc). Implemented the managed original 8086/8088 instruction core, including original address wrapping and unmasked CL shift counts, arithmetic and decimal corrections, historical unsigned and signed multiply/divide behavior, segmented operands and interrupt vector ordering. The MOO 1.2 reader verified 1,362,516 core and supplemental cases per CPU with no failures or exclusions, and the regular tests bundle the pinned minimal and supplemental files with the original MIT notices.
 
 - 2026-12-29 — Phase 17 integrated acceptance complete (919 tests, 875 Core and 44 desktop, passed in Debug and Release with zero warnings/errors). The acceptance runner passed 247 actual process runs per configuration, totaling 494 across both executables and every historical program format. All 124 statement and 67 function headings match the local reference. The inventory has 339 standard forms and 357 total forms, including the five new source editor extension forms. The final X# review scanned 12 changed X# and project files with zero findings. A standalone desktop process opened its actual source editor, received a generated Greek BASIC program through the native clipboard paste path and executed it with Run, producing the exact CP737 bytes `82 E1 AA` followed by CR/LF and exiting through SYSTEM. The separate opt-in control clipboard test also passed with restored preceding clipboard data. Phase 17 is complete.
 

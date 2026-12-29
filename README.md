@@ -14,6 +14,8 @@ Phase 17 adds the native desktop source editor with complete-program editing, se
 
 Phase 18 adds the managed X# 8086/8088 processor, the GW-BASIC CALL/CALLS and USR interfaces and the implemented BIOS/DOS interrupt services. The full hardware corpus passed 2,725,032 cases in both Debug and Release with zero failures or exclusions. Both configurations build with zero warnings/errors and pass all 953 tests (908 Core and 45 desktop presentation). The acceptance runner passed 518 actual interpreter process runs, including machine-code graphics and binary file operations in both hosts and every BASIC program format.
 
+Phase 19 improves the managed processor's memory access, arithmetic, shifts, opcode dispatch and repeated string execution. The [Release benchmark](docs/roadmap.md#phase-19-interpreter-performance) measures 2.18 times the original geometric-mean throughput across 13 workloads. Both configurations build with zero warnings/errors and pass all 972 tests (927 Core and 45 desktop presentation) and all 2,725,032 hardware cases with zero failures/exclusions. The integrated acceptance runner passed 518 actual interpreter process runs across both configurations.
+
 ## Prerequisites and development
 
 Use X# 3.1, the .NET 10 SDK and the Core dialect. The desktop application and presentation tests require Windows and the .NET 10 Desktop Runtime. Build and test with the installed X# imports.

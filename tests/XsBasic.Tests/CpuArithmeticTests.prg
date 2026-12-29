@@ -3,6 +3,13 @@ USING Xunit
 USING XsBasic.Core
 NAMESPACE XsBasic.Tests
 
+// The exhaustive CPU tests and opt-in measurements occupy a worker for
+// extended periods. Run them apart from timing-sensitive host I/O tests.
+[CollectionDefinition("CPU verification",DisableParallelization := TRUE)];
+PUBLIC SEALED CLASS CpuVerificationCollection
+END CLASS
+
+[Collection("CPU verification")];
 PUBLIC CLASS CpuArithmeticTests
     [Fact];
     PUBLIC METHOD ByteShiftsAndRotatesMatchTheOriginalPerBitAlgorithm() AS VOID

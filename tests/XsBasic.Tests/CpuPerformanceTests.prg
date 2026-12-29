@@ -40,6 +40,7 @@ END CLASS
 
 // The ordinary test suite stays independent of wall-clock performance.
 // Measure-Cpu.ps1 runs these workloads in isolation in a Release test host.
+[Collection("CPU verification")];
 PUBLIC CLASS CpuPerformanceTests
     PRIVATE CONST CallsPerSample := 3 AS INT
     PRIVATE INITONLY _output AS ITestOutputHelper

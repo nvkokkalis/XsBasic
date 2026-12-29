@@ -8,6 +8,8 @@ Phase 17 completes the desktop source editor extension. Full-program editing pre
 
 Phase 18 completes the managed 8086/8088 machine-code milestone. The [hardware corpus runner](../tests/Verify-Cpu.ps1) passed 1,362,516 8086 cases and 1,362,516 8088 cases from the pinned core and supplemental datasets with zero failures or exclusions in Debug and Release. CALL/CALLS and USR execute live guest subroutines, and the implemented BIOS/DOS services share the session devices and mounted files. Both configurations pass all 953 tests and the acceptance runner passed 518 actual interpreter runs.
 
+Phase 19 completes the measured processor performance extension. The [13-workload benchmark](#phase-19-interpreter-performance) measures geometric-mean throughput 118.4% higher than the original processor. All pinned hardware cases and all 972 tests pass in Debug and Release, and the integrated acceptance runner again passed 518 actual interpreter runs.
+
 | Feature family | Required coverage | Status |
 |---|---|---|
 | Lexing | Keywords, identifiers, literals, comments, DATA, colon boundaries, line numbers and limits | Shared single-byte source scanner and byte-token execution projection, canonical listing, exact MBF payloads, whitespace in numbers and line references, and independent source/expanded-buffer limits tested. Literal bytes are preserved in the selected code page. |
@@ -253,3 +255,29 @@ Phase 17 integrated acceptance is complete. Debug and Release build with zero wa
 [MachineInterruptTests](../tests/XsBasic.Tests/MachineInterruptTests.prg) verifies synthetic firmware services through actual INT and IRET execution, writable vectors and chain calls, physical CGA/MDA/EGA modes, cursor/page/scroll operations, palette and pixel changes, keyboard scan words, guest clock and printer state, DOS console and time functions, drive selection, file creation attributes, binary handle read/write/seek/truncate, sharing conflicts and selected-page Greek paths. External hardware interrupt timing, exact DOS driver behavior and firmware-internal addresses remain in the comparison backlog.
 
 The [machine-code fixture](../tests/Fixtures/Phase18Machine.bas) runs the same subroutines in every BAS format through both hosts and verifies the exact BLOAD/BSAVE image, DOS binary file, guest vector result, printer marker and resulting pixels. The native presentation test renders the actual REP-written and BIOS-drawn pixels at CGA and EGA geometry. Both configurations pass all 953 tests (908 Core and 45 desktop) with zero build warnings/errors. The full acceptance runner passed 518 actual process runs, including 24 Phase 18 runs. The X# review scanned 35 changed X# and project files and reported zero findings. The form inventory has 339 standard and 358 total forms.
+
+## Phase 19 interpreter performance
+
+The [CPU benchmark runner](../tests/Measure-Cpu.ps1) measures the flat-array processor and actual BASIC machine-code calls. Each Release workload warms up three times and measures seven samples of three invocations, reporting time and allocated bytes per invocation. It verifies register, memory or framebuffer results after every sample. The original processor is available at the benchmark-harness commit `a7d51e8` and the optimized processor at `5e035f6`. The following measurements use .NET 10.0.14 on AMD64 Family 25 Model 117 Stepping 2.
+
+| Workload | Baseline median (ms) | Optimized median (ms) | Throughput improvement |
+|---|---:|---:|---:|
+| Flat CPU register arithmetic and branches | 31.108 | 28.268 | 10.0% |
+| CALL register arithmetic and branches | 59.573 | 44.462 | 34.0% |
+| CALL ModR/M word memory | 94.423 | 60.557 | 55.9% |
+| Rotate by CL=255 | 82.447 | 10.329 | 698.2% |
+| Rotate by one bit | 107.990 | 79.557 | 35.7% |
+| RAM REP STOSW | 50.320 | 14.778 | 240.5% |
+| RAM REP STOSB | 35.086 | 16.187 | 116.8% |
+| RAM REP MOVSW | 48.754 | 10.372 | 370.1% |
+| RAM REP MOVSB | 34.413 | 15.195 | 126.5% |
+| RAM REP CMPSW | 56.171 | 15.593 | 260.2% |
+| RAM REP SCASW | 71.533 | 26.655 | 168.4% |
+| CGA REP STOSW | 60.469 | 45.020 | 34.3% |
+| EGA REP STOSW | 140.173 | 138.447 | 1.2% |
+
+The geometric-mean throughput improvement is 118.4%. Two other runs of the final processor measured 121.9% and 117.5%, with every workload improving in all three runs. The EGA result is within the baseline's repeat variation. The flat CPU workload allocates zero bytes, and the typed execution budget adds 24 bytes per integrated benchmark call.
+
+[CpuMemoryTests](../tests/XsBasic.Tests/CpuMemoryTests.prg) verifies ordered word transfers across segmented offsets, physical wrapping and the BIOS, BASIC and EGA memory boundaries. [CpuArithmeticTests](../tests/XsBasic.Tests/CpuArithmeticTests.prg) compares 1,142,784 shift and rotation combinations with the original per-bit interpreter, including its modeled flag values. [CpuExecutionTests](../tests/XsBasic.Tests/CpuExecutionTests.prg) checks overlapping repeated transfers, early termination, reverse segment overrides, exact prefix/element/firmware work accounting, cancellation, trap restart and fresh instruction fetches.
+
+The final Debug and Release builds have zero warnings/errors. Both configurations pass all 927 Core and 45 desktop presentation tests. The full pinned CPU runner passes 1,362,516 cases per processor and configuration with zero failures/exclusions, using the existing hardware comparisons and masks. The integrated acceptance runner passed all 518 actual interpreter process runs. The per-form inventory retains 339 standard and 358 total forms with the new regression evidence, and the final X# review reported zero findings across ten changed X# files.

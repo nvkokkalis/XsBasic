@@ -372,6 +372,7 @@ INTERNAL SEALED CLASS CpuCorpusReader
     END METHOD
 END CLASS
 
+[Collection("CPU verification")];
 PUBLIC CLASS HardwareCorpusTests
     PRIVATE INITONLY _output AS ITestOutputHelper
 

@@ -50,6 +50,9 @@ PUBLIC PARTIAL CLASS BasicSession
         VAR directSyntax := fault:ReportedLine < 0 .AND. ex:Code == 2
         _runtime:Errors:LeaveHandler(directSyntax)
         ReportError(fault:Exception:Message,fault:ReportedLine)
+        IF ex:Diagnostic != NULL
+            _terminal:WriteDiagnostic(ex:Diagnostic)
+        ENDIF
         IF ex:Code == 2 .AND. fault:ReportedLine > 0 .AND. !_program:IsProtected .AND. !_runtime:GuestMemory:ProgramDirty
             IF _program:FindLine(fault:ReportedLine) != NULL
                 RequestEdit(fault:ReportedLine,fault:SourceOffset,TRUE)

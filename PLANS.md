@@ -134,7 +134,9 @@ Phase 17 is complete. Debug and Release build with zero warnings/errors and pass
 
 Phase 18's processor increment passes the complete pinned core and supplemental hardware datasets for both CPUs, 1,362,516 cases per processor with zero failures or exclusions. The bundled offline fixture archives cover 13,270 cases per processor. The X# processor is independent of the interpreter and includes the original segment wrapping, the unmasked CL shift count, decimal adjustment, PUSH SP, divide exception vector access and captured I/O transactions.
 
-**Next action** — Complete the session machine-code interface and interrupt services, then verify the integrated executable workflows.
+Phase 18's BASIC invocation increment passes all 932 Debug tests (888 Core and 44 desktop) with zero build warnings/errors. CALL and CALLS construct the original guest argument stack, USR uses the current segment and the typed FAC representation, and CPU transfers share video, port and variable storage. The new tests also cover machine diagnostics, budgets, cancellation, array relocation and stack cleanup.
+
+**Next action** — Implement and verify the BIOS/DOS service handlers, then complete integrated executable acceptance.
 
 ## Implementation phases
 
@@ -314,7 +316,7 @@ Keep the native Windows window as the complete interactive text/graphics termina
 ### Phase 18 — 8086/8088 machine-code execution
 
 - [x] Implement the independent managed processor, original addressing, instruction and flag semantics, and verify the hardware-generated core and supplemental corpora.
-- [ ] Connect the processor to session guest memory and ports, implement the CALL/CALLS and DEF USR/USR interfaces, and verify stack accounting, byte representations and cancellable execution.
+- [x] Connect the processor to session guest memory and ports, implement the CALL/CALLS and DEF USR/USR interfaces, and verify stack accounting, byte representations and cancellable execution.
 - [ ] Implement writable interrupt vectors, chaining and BIOS/DOS service handlers through the existing devices and filesystem. Verify video, keyboard, printer, clock, console and binary file behavior.
 - [ ] Verify both executable hosts and all program formats with the integrated machine-code fixture, complete Debug/Release acceptance, update the inventory and record remaining compatibility boundaries.
 

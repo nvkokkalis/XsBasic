@@ -2,14 +2,16 @@
   "referenceSources": [
     "Microsoft GW-BASIC source (1983), edf82c2ebf6bfe099c2054e0ae125c3efe5769c4",
     "Microsoft GW-BASIC User's Guide and Reference (1989)",
-    "PC-BASIC documentation 2.0.7 (CC BY-SA 4.0, https://robhagemans.github.io/pcbasic/doc/2.0/PC-BASIC_documentation.html)"
+    "PC-BASIC documentation 2.0.7 (CC BY-SA 4.0, https://robhagemans.github.io/pcbasic/doc/2.0/PC-BASIC_documentation.html)",
+    "Microsoft GW-BASIC Interpreter User's Guide (1986), Appendix D",
+    "SingleStepTests 8086 v2 and 8088 v3 (MIT), pinned hardware captures"
   ],
   "statusLegend": {
     "pending": "Form identified, verification in progress.",
     "verified": "Reviewed reference evidence and passing tests.",
     "modeled": "Verified functional model or documented host behavior.",
     "awaiting-reference": "Reviewed and tested best available behavior. Authentic executable or hardware evidence is required for the remaining detail.",
-    "deferred": "Existing machine-code or OEM compatibility boundary."
+    "deferred": "Existing OEM compatibility boundary."
   },
   "entries": [
     {
@@ -1604,17 +1606,19 @@
       "forms": [
         {
           "syntax": "value = USR[n](expr)",
-          "status": "deferred",
+          "status": "modeled",
           "tests": [
-            "XsBasic.Tests.ReferenceStateFormTests.DeferredMachineCodeDeclarationsAndCallsAreRecognized"
+            "XsBasic.Tests.ReferenceStateFormTests.MachineCodeSyntaxAndAddressValidation",
+            "XsBasic.Tests.MachineCodeTests.UsrUsesTheCurrentSegmentAndExactMbfAccumulatorLayout",
+            "XsBasic.Tests.MachineCodeTests.UsrStringDescriptorSupportsVariablesAndTemporaryResults"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #USR",
-            "GWEVAL USRFN/SCNUSR; PC-BASIC machine execution boundary"
+            "GWEVAL USRFN/SCNUSR; Microsoft Appendix D.3 FAC and string descriptor calling conventions"
           ]
         }
       ],
-      "note": "Declarations are validated without invoking guest instructions. Valid CALL/CALLS and USR invocations return error 73, with normal syntax and address validation."
+      "note": "USR executes in the active DEF SEG using the original argument type and guest accumulator. The modeled workspace address is supplied in BX. Undefined entries at FFFFh follow GWEVAL FCERR."
     },
     {
       "kind": "function",
@@ -1911,28 +1915,32 @@
       "forms": [
         {
           "syntax": "CALL variable[(variables)]",
-          "status": "deferred",
+          "status": "modeled",
           "tests": [
-            "XsBasic.Tests.ReferenceStateFormTests.DeferredMachineCodeDeclarationsAndCallsAreRecognized"
+            "XsBasic.Tests.ReferenceStateFormTests.MachineCodeSyntaxAndAddressValidation",
+            "XsBasic.Tests.MachineCodeTests.CallPassesLiveNearPointersInSourceOrder",
+            "XsBasic.Tests.MachineCodeTests.CallCanChangeStringBytesThroughTheDescriptor",
+            "XsBasic.Tests.MachineCodeTests.MachineStringOperationsAndWordPortsUpdateSharedVideo"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #CALL",
-            "CALL86.ASM CALLS/CALLSL/GETPAR; machine execution boundary"
+            "CALL86.ASM CALLS/GETPAR and Microsoft Appendix D.2 near variable pointers and far return"
           ]
         },
         {
           "syntax": "CALLS variable[(variables)]",
-          "status": "deferred",
+          "status": "modeled",
           "tests": [
-            "XsBasic.Tests.ReferenceStateFormTests.DeferredMachineCodeDeclarationsAndCallsAreRecognized"
+            "XsBasic.Tests.ReferenceStateFormTests.MachineCodeSyntaxAndAddressValidation",
+            "XsBasic.Tests.MachineCodeTests.CallsPassesFarPointersAndRejectsRelocatedArrayAddresses"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #CALL",
-            "CALL86.ASM CALLS/CALLSL/GETPAR; machine execution boundary"
+            "CALL86.ASM CALLSL/GETPAR pushes DS and the variable address, and rejects relocated array arguments"
           ]
         }
       ],
-      "note": "Declarations are validated without invoking guest instructions. Valid CALL/CALLS and USR invocations return error 73, with normal syntax and address validation."
+      "note": "CALL and CALLS execute managed 8086/8088 code with the live near or far parameter addresses and a borrowed guest stack. The subroutine restores the BASIC registers and cleans up its parameter words."
     },
     {
       "kind": "statement",
@@ -2527,7 +2535,7 @@
           "syntax": "DEF SEG",
           "status": "modeled",
           "tests": [
-            "XsBasic.Tests.ReferenceStateFormTests.DeferredMachineCodeDeclarationsAndCallsAreRecognized",
+            "XsBasic.Tests.ReferenceStateFormTests.MachineCodeSyntaxAndAddressValidation",
             "XsBasic.Tests.GuestMemoryTests.MemoryImagesHaveExactHeaderAndUseSegmentOverrideRules",
             "XsBasic.Tests.GuestMemoryTests.CompletedMemoryAndPortWritesSurviveInvalidTerminators"
           ],
@@ -2541,7 +2549,7 @@
           "syntax": "DEF SEG=address",
           "status": "modeled",
           "tests": [
-            "XsBasic.Tests.ReferenceStateFormTests.DeferredMachineCodeDeclarationsAndCallsAreRecognized",
+            "XsBasic.Tests.ReferenceStateFormTests.MachineCodeSyntaxAndAddressValidation",
             "XsBasic.Tests.GuestMemoryTests.MemoryImagesHaveExactHeaderAndUseSegmentOverrideRules",
             "XsBasic.Tests.GuestMemoryTests.CompletedMemoryAndPortWritesSurviveInvalidTerminators",
             "XsBasic.Desktop.Tests.PresentationTests.EvaluationOrderAndStringCorrectionsRenderInEveryFormat"
@@ -2564,17 +2572,18 @@
       "forms": [
         {
           "syntax": "DEF USR[n] = address",
-          "status": "deferred",
+          "status": "modeled",
           "tests": [
-            "XsBasic.Tests.ReferenceStateFormTests.DeferredMachineCodeDeclarationsAndCallsAreRecognized"
+            "XsBasic.Tests.ReferenceStateFormTests.MachineCodeSyntaxAndAddressValidation",
+            "XsBasic.Tests.MachineCodeTests.UsrUsesTheCurrentSegmentAndExactMbfAccumulatorLayout"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #DEF-USR",
-            "GWEVAL DEFUSR/SCNUSR; PC-BASIC no-op declaration"
+            "GWEVAL DEFUSR/SCNUSR, GWDATA USRTAB initialization, BIMISC CLEARC"
           ]
         }
       ],
-      "note": "Declarations are validated without invoking guest instructions. Valid CALL/CALLS and USR invocations return error 73, with normal syntax and address validation."
+      "note": "Ten offset definitions are session-owned and persist through BASIC language resets. DEF SEG is selected at invocation."
     },
     {
       "kind": "statement",

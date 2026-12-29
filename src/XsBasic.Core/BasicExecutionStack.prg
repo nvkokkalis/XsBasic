@@ -77,6 +77,7 @@ INTERNAL SEALED CLASS BasicExecutionStack
     PRIVATE _persistentBytes AS INT
     PRIVATE _transientBytes AS INT
     INTERNAL PROPERTY Depth AS INT => _frames:Count
+    INTERNAL PROPERTY AvailableBytes AS INT => _memory:StackSize-BasicDataSegment.ReservedStack-_persistentBytes-_transientBytes
     INTERNAL PROPERTY EventFrameRemoved AS Action<INT>? AUTO GET SET
 
     INTERNAL CONSTRUCTOR(memory AS BasicDataSegment)

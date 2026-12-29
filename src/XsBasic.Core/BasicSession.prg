@@ -28,6 +28,7 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
     INTERNAL PROPERTY HostExitCode AS INT AUTO GET PRIVATE SET
     PUBLIC PROPERTY PeripheralInput AS BasicPeripheralInput => _runtime:Peripherals:Input
     PUBLIC PROPERTY CodePage AS BasicCodePage => _runtime:CodePage
+    PUBLIC PROPERTY LastMachineDiagnostic AS STRING? => _runtime:Machine:LastDiagnostic
 
     PUBLIC METHOD CanTrapBreak(modifiers AS BYTE) AS LOGIC
         RETURN !_runtime:DirectMode .AND. _runtime:Events:CanTrapBreak(modifiers)
@@ -529,7 +530,7 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
             CASE "CALL"
             CASE "CALLS"
                 parser:Take()
-                ExecuteMachineCall(parser)
+                ExecuteMachineCall(parser,keyword == "CALLS")
             CASE "POKE"
                 parser:Take()
                 ExecutePoke(parser)

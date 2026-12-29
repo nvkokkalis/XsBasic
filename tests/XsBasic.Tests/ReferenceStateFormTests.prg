@@ -72,15 +72,14 @@ PUBLIC CLASS ReferenceStateFormTests
     END METHOD
 
     [Fact];
-    PUBLIC METHOD DeferredMachineCodeDeclarationsAndCallsAreRecognized() AS VOID
+    PUBLIC METHOD MachineCodeSyntaxAndAddressValidation() AS VOID
         USING VAR output := StringWriter{}
         USING VAR session := BasicSession{output}
-        Submit(session,"DEF USR=0:DEF USR9=&HFFFF:DEF SEG:A%=0:DIM N%(1)")
-        FOREACH source AS STRING IN <STRING>{"CALL A%","CALL A%(N%(0),A%)","CALLS A%","CALLS A%(A%)","PRINT USR(1)","PRINT USR9(2)","PRINT USR0(CHR$(65))"}
-            output:GetStringBuilder():Clear()
-            Assert.False(session:SubmitLine(source,CancellationToken.None),source)
-            Assert.Contains("Advanced Feature",output:ToString())
-        NEXT
+        Submit(session,"DEF USR=0:DEF USR9=&HFFFF:DEF SEG=&H5000:A%=0:DIM N%(1):POKE 0,203")
+        Submit(session,"CALL A%:CALLS A%:IF USR(1)<>1 THEN ERROR 5")
+        output:GetStringBuilder():Clear()
+        Assert.False(session:SubmitLine("PRINT USR9(2)",CancellationToken.None))
+        Assert.Contains("Illegal function call",output:ToString())
         FOREACH source AS STRING IN <STRING>{"CALL 0","CALL A%(1)","CALLS A%()","DEF USR10=1","DEF USR9","PRINT USR10(1)","PRINT USR0(1,2)"}
             output:GetStringBuilder():Clear()
             Assert.False(session:SubmitLine(source,CancellationToken.None),source)

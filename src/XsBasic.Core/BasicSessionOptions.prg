@@ -10,6 +10,7 @@ PUBLIC SEALED CLASS BasicSessionOptions
     PUBLIC CONST DefaultFileCount := 3 AS INT
     PUBLIC CONST DefaultRecordLength := 128 AS INT
     PUBLIC CONST DefaultMemoryLimit := 65534 AS INT
+    PUBLIC CONST DefaultMachineInstructionLimit := 10000000 AS INT64
     INTERNAL CONST WorkspaceSize := 0x0D65 AS INT
     INTERNAL CONST FileHeaderSize := BasicFileControlBlock.FixedSize AS INT
     INTERNAL CONST ModeOffset := BasicFileControlBlock.PrefixSize AS INT
@@ -28,8 +29,9 @@ PUBLIC SEALED CLASS BasicSessionOptions
     PUBLIC PROPERTY ShellService AS IBasicShellService? AUTO GET
     PUBLIC PROPERTY Peripherals AS BasicPeripheralOptions AUTO GET
     PUBLIC PROPERTY CodePage AS BasicCodePage AUTO GET
+    PUBLIC PROPERTY MachineInstructionLimit AS INT64 AUTO GET
 
-    PUBLIC CONSTRUCTOR(maxFiles := DefaultFileCount AS INT, maxRecordLength := DefaultRecordLength AS INT, mounts := NULL AS IReadOnlyDictionary<CHAR,STRING>?, defaultDrive := ' ' AS CHAR, shellService := NULL AS IBasicShellService?, peripherals := NULL AS BasicPeripheralOptions?, maximumMemory := DefaultMemoryLimit AS INT, codePage := NULL AS BasicCodePage?)
+    PUBLIC CONSTRUCTOR(maxFiles := DefaultFileCount AS INT, maxRecordLength := DefaultRecordLength AS INT, mounts := NULL AS IReadOnlyDictionary<CHAR,STRING>?, defaultDrive := ' ' AS CHAR, shellService := NULL AS IBasicShellService?, peripherals := NULL AS BasicPeripheralOptions?, maximumMemory := DefaultMemoryLimit AS INT, codePage := NULL AS BasicCodePage?, machineInstructionLimit := DefaultMachineInstructionLimit AS INT64)
         IF maxFiles < 0 .OR. maxFiles > 255
             THROW ArgumentException{"Maximum file number must be between 0 and 255."}
         ENDIF
@@ -64,6 +66,10 @@ PUBLIC SEALED CLASS BasicSessionOptions
         SELF:ShellService := shellService
         SELF:Peripherals := peripherals ?? BasicPeripheralOptions{}
         SELF:CodePage := codePage ?? BasicCodePage.Default
+        IF machineInstructionLimit < 0
+            THROW ArgumentException{"The machine instruction limit must be nonnegative."}
+        ENDIF
+        SELF:MachineInstructionLimit := machineInstructionLimit
         IF SELF:DefaultDrive != ' ' .AND. (SELF:DefaultDrive < 'A' .OR. SELF:DefaultDrive > 'Z')
             THROW ArgumentException{"The default DOS drive must be a letter A through Z."}
         ENDIF

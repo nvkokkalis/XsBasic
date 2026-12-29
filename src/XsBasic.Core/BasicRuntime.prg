@@ -18,6 +18,7 @@ PUBLIC SEALED PARTIAL CLASS BasicRuntime
     INTERNAL PROPERTY Files AS BasicFileTable AUTO GET
     INTERNAL PROPERTY Peripherals AS BasicPeripheralServices AUTO GET
     INTERNAL PROPERTY Ports AS BasicPortBus AUTO GET
+    INTERNAL PROPERTY Machine AS BasicMachine AUTO GET
     INTERNAL PROPERTY Events AS BasicEventTable AUTO GET
     PUBLIC PROPERTY ErrorCode AS INT => Errors:Code
     PUBLIC PROPERTY ErrorLine AS INT => Errors:Line
@@ -57,6 +58,7 @@ PUBLIC SEALED PARTIAL CLASS BasicRuntime
                 ENDIF
             }
             Files := BasicFileTable{variables:Memory,DosErrors,terminal,printers,Peripherals:Serial}
+            Machine := BasicMachine{SELF}
         CATCH
             terminal:Keyboard:TrapKey := NULL
             Peripherals:Dispose()

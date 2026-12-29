@@ -87,4 +87,4 @@ Verify the CPU against the pinned SingleStepTests 8086 and 8088 hardware corpora
 
 ### Milestone status
 
-The Phase 18 managed processor increment passes 2,725,032 hardware-generated core and supplemental cases across the pinned 8086 and 8088 corpora. Session machine-code integration and firmware services are in progress.
+The Phase 18 managed processor increment passes 2,725,032 hardware-generated core and supplemental cases across the pinned 8086 and 8088 corpora. CALL, CALLS, DEF USR and USR now execute against live BASIC data, guest memory and ports, and the invocation increment passes all 932 Debug tests. Firmware services are in progress.

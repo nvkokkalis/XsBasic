@@ -28,7 +28,11 @@ INTERNAL SEALED CLASS BasicGuestMemory
     END METHOD
 
     PUBLIC METHOD ReadByte(segmentValue AS INT, offset AS INT, cancellation AS CancellationToken) AS BYTE
-        VAR address := PhysicalAddress(segmentValue,offset)
+        RETURN ReadPhysicalByte(PhysicalAddress(segmentValue,offset),cancellation)
+    END METHOD
+
+    INTERNAL METHOD ReadPhysicalByte(address AS INT, cancellation AS CancellationToken) AS BYTE
+        address := address & 0xFFFFF
         VAR dataOffset := address-DataBase
         IF dataOffset >= 0 .AND. dataOffset < 65536
             RETURN _variables:Memory:Bytes[dataOffset]
@@ -40,7 +44,11 @@ INTERNAL SEALED CLASS BasicGuestMemory
     END METHOD
 
     PUBLIC METHOD WriteByte(segmentValue AS INT, offset AS INT, value AS BYTE, cancellation AS CancellationToken) AS VOID
-        VAR address := PhysicalAddress(segmentValue,offset)
+        WritePhysicalByte(PhysicalAddress(segmentValue,offset),value,cancellation)
+    END METHOD
+
+    INTERNAL METHOD WritePhysicalByte(address AS INT, value AS BYTE, cancellation AS CancellationToken) AS VOID
+        address := address & 0xFFFFF
         VAR dataOffset := address-DataBase
         IF dataOffset >= 0 .AND. dataOffset < 65536
             _variables:Memory:Bytes[dataOffset] := value

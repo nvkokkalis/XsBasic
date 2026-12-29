@@ -21,6 +21,8 @@ PUBLIC SEALED CLASS BasicHostOptions
         VAR fileCount := BasicSessionOptions.DefaultFileCount
         VAR recordLength := BasicSessionOptions.DefaultRecordLength
         VAR maximumMemory := BasicSessionOptions.DefaultMemoryLimit
+        VAR machineInstructionLimit := BasicSessionOptions.DefaultMachineInstructionLimit
+        VAR machineLimitSpecified := FALSE
         VAR filesSpecified := FALSE
         VAR lengthSpecified := FALSE
         VAR memorySpecified := FALSE
@@ -188,10 +190,16 @@ PUBLIC SEALED CLASS BasicHostOptions
                 IF index == args:Length .OR. videoMemoryKiB != 0 .OR. !Int32.TryParse(args[index],OUT videoMemoryKiB) .OR. videoMemoryKiB == 0
                     THROW ArgumentException{"Use --video-memory once, followed by 64, 128 or 256 KiB."}
                 ENDIF
+            ELSEIF argument == "--machine-instruction-limit"
+                index++
+                IF index == args:Length .OR. machineLimitSpecified .OR. !Int64.TryParse(args[index],NumberStyles.None,CultureInfo.InvariantCulture,OUT machineInstructionLimit)
+                    THROW ArgumentException{"Use --machine-instruction-limit once, followed by a nonnegative integer."}
+                ENDIF
+                machineLimitSpecified := TRUE
             ELSEIF ProgramPath == NULL .AND. !argument:StartsWith("--",StringComparison.Ordinal)
                 ProgramPath := argument
             ELSE
-                THROW ArgumentException{"Usage: XsBasic [program.bas] [--codepage id | --codepage-file mapping.ucp] [--double] [--video ega|ega-mono|cga|mda] [--video-memory 64|128|256] [--printer spool.prn] [--max-files n] [--max-reclen n] [--max-memory n[,m]] [--mount A=directory] [--drive A] [--shell cmd.exe] [--serial-buffer-size n] [--com1 loopback|port:COMn] [--com2 loopback|port:COMn] [--sound auto|on|off] [--joysticks] or XsBasic --list-codepages"}
+                THROW ArgumentException{"Usage: XsBasic [program.bas] [--codepage id | --codepage-file mapping.ucp] [--double] [--video ega|ega-mono|cga|mda] [--video-memory 64|128|256] [--printer spool.prn] [--max-files n] [--max-reclen n] [--max-memory n[,m]] [--machine-instruction-limit n] [--mount A=directory] [--drive A] [--shell cmd.exe] [--serial-buffer-size n] [--com1 loopback|port:COMn] [--com2 loopback|port:COMn] [--sound auto|on|off] [--joysticks] or XsBasic --list-codepages"}
             ENDIF
             index++
         ENDDO
@@ -207,7 +215,7 @@ PUBLIC SEALED CLASS BasicHostOptions
         IF joysticks
             joystickFactory := { => BasicWindowsJoystickSource{} }
         ENDIF
-        SessionOptions := BasicSessionOptions{fileCount,recordLength,mounts,defaultDrive,shellService,BasicPeripheralOptions{NULL,NULL,serialBufferSize,serialEndpoints,audioFactory,NULL,joystickFactory},maximumMemory,codePage}
+        SessionOptions := BasicSessionOptions{fileCount,recordLength,mounts,defaultDrive,shellService,BasicPeripheralOptions{NULL,NULL,serialBufferSize,serialEndpoints,audioFactory,NULL,joystickFactory},maximumMemory,codePage,machineInstructionLimit}
         IF ProgramPath != NULL .AND. PrinterPath != NULL
             VAR programFile := ProgramPath
             TRY

@@ -1,30 +1,41 @@
 USING System
+USING System.Collections.Generic
 USING System.Threading
 NAMESPACE XsBasic.Core
 
 PUBLIC PARTIAL CLASS BasicSession
     PRIVATE METHOD DefineMachineFunction(parser AS BasicParser) AS VOID
-        parser:ReadUsrIndex()
+        VAR index := parser:ReadUsrIndex()
         parser:Require("=")
-        BasicArithmetic.WordValue(parser:Expression(1))
+        VAR entry := BasicArithmetic.WordValue(parser:Expression(1))
         RequireEnd(parser)
-        // The declaration is syntactically valid. Native machine-code
-        // execution is outside the interpreter's modeled instruction set.
+        _runtime:Machine:DefineUsr(index,entry)
     END METHOD
 
-    PRIVATE METHOD ExecuteMachineCall(parser AS BasicParser) AS VOID
+    PRIVATE METHOD ExecuteMachineCall(parser AS BasicParser, farArguments AS LOGIC) AS VOID
         _runtime:RequireMemoryAccess()
         VAR location := BasicVariableReference{ReadVariableName(parser),Array.Empty<INT>()}
         _variables:EnsureReference(location)
-        BasicArithmetic.IntegerValue(_variables:GetValue(location))
+        VAR entry := BasicArithmetic.IntegerValue(_variables:GetValue(location)) & 0xFFFF
+        // CALL86 GETSTK preflights 32 words before collecting arguments.
+        _runtime:ExecutionStack:Require(64)
+        VAR addresses := List<INT>{}
+        VAR arraySeen := FALSE
         IF parser:Match("(")
             REPEAT
-                _variables:EnsureReference(parser:ReadReference())
+                VAR scalarEnd := _variables:Memory:ScalarEnd
+                VAR reference := parser:ReadReference()
+                _variables:EnsureReference(reference)
+                arraySeen := arraySeen .OR. reference:Indices:Length > 0
+                IF arraySeen .AND. scalarEnd != _variables:Memory:ScalarEnd
+                    THROW BasicRuntimeException{5}
+                ENDIF
+                addresses:Add(_variables:Pointer(reference))
             UNTIL !parser:Match(",")
             parser:Require(")")
         ENDIF
         RequireEnd(parser)
-        THROW BasicRuntimeException{73}
+        _runtime:Machine:Call(entry,addresses,farArguments,parser:Cancellation)
     END METHOD
 
     PRIVATE METHOD DefineFunction(parser AS BasicParser) AS VOID

@@ -333,6 +333,25 @@ PUBLIC PARTIAL CLASS BasicVariables
         RETURN value
     END METHOD
 
+    INTERNAL METHOD MachineStringDescriptor(value AS BasicValue, scratch AS INT) AS INT
+        // USRFN passes the descriptor itself. Keep variable and temporary
+        // descriptors live, and give program literals a stack descriptor.
+        IF value:StringDescriptorAddress >= 0
+            RETURN value:StringDescriptorAddress
+        ENDIF
+        VAR slot := Array.IndexOf(_temporaries,value)
+        IF slot < 0 .AND. value:ProgramStringAddress < 0 .AND. value:Text:Length != 0
+            MaterializeTemporary(value)
+            slot := Array.IndexOf(_temporaries,value)
+        ENDIF
+        IF slot >= 0
+            RETURN TemporaryStart+slot*3
+        ENDIF
+        Memory:Bytes[scratch] := (BYTE)value:Text:Length
+        BasicValueBytes.WriteWord(Memory:Bytes,scratch+1,Math.Max(0,value:ProgramStringAddress))
+        RETURN scratch
+    END METHOD
+
     INTERNAL METHOD FinishResult(value AS BasicValue, arguments AS IReadOnlyList<BasicValue>) AS BasicValue
         IF value:Kind != '$' .OR. value:ProgramStringAddress >= 0 .OR. value:Text:Length == 0 .OR. Array.IndexOf(_temporaries,value) >= 0
             ReleaseArguments(arguments,value)

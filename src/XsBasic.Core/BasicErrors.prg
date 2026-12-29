@@ -23,6 +23,7 @@ END CLASS
 
 PUBLIC SEALED CLASS BasicRuntimeException INHERIT InvalidOperationException
     PUBLIC PROPERTY Code AS INT AUTO GET
+    PUBLIC PROPERTY Diagnostic AS STRING? AUTO GET
     INTERNAL PROPERTY ReportedLine AS INT AUTO GET := -2
     INTERNAL PROPERTY ClearsControlStack AS LOGIC AUTO GET
 
@@ -36,6 +37,11 @@ PUBLIC SEALED CLASS BasicRuntimeException INHERIT InvalidOperationException
         SUPER(BasicErrors.MessageFor(code))
         SELF:Code := code
         ClearsControlStack := code == 7
+    END CONSTRUCTOR
+
+    INTERNAL CONSTRUCTOR(code AS INT, diagnostic AS STRING)
+        SELF(code)
+        SELF:Diagnostic := diagnostic
     END CONSTRUCTOR
 
     INTERNAL CONSTRUCTOR(code AS INT, reportedLine AS INT)

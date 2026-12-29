@@ -7158,7 +7158,7 @@
       "id": "desktop-source-editor",
       "family": "editing",
       "scope": "extension",
-      "reference": "GWMAIN CRUNCH/EDENT, GWLIST LISPRT, DSKCOM LOAD/SAVE and GIODSK PRODIR; Scintilla5.NET 7.1.1 source editing control",
+      "reference": "GWMAIN CRUNCH/EDENT, GWLIST LISPRT, DSKCOM LOAD/SAVE and GIODSK PRODIR; managed X# source buffer and Windows Forms editing control",
       "forms": [
         {
           "syntax": "Edit Source... / Ctrl+Shift+E",
@@ -7209,13 +7209,19 @@
           "status": "modeled",
           "tests": [
             "XsBasic.Tests.SourceDocumentTests.SyntaxSpansMapGuestTokensBackToLocalizedAndEscapedDisplayText",
+            "XsBasic.Desktop.Tests.SourceBufferTests.NormalizesLineBreaksAndNavigatesUnicodeTextElements",
+            "XsBasic.Desktop.Tests.SourceBufferTests.GroupsTypingAndDeletionAndRestoresSavePoints",
+            "XsBasic.Desktop.Tests.SourceBufferTests.PreservesSelectionAndSupportsWordAndLineEdits",
+            "XsBasic.Desktop.Tests.SourceBufferTests.SearchWrapsAndReplaceAllIsOneLiteralEdit",
+            "XsBasic.Desktop.Tests.SourceBufferTests.IndentationAndLargeDraftEditsRemainReversible",
             "XsBasic.Desktop.Tests.SourceEditorPresentationTests.NativeControlStylesLocalizedSourceAndSupportsSearchNavigationAndUndo",
+            "XsBasic.Desktop.Tests.SourceEditorPresentationTests.ManagedControlRendersAndSupportsMouseKeyboardAndScrolling",
             "XsBasic.Desktop.Tests.SourceEditorPresentationTests.DesktopEditButtonOpensTheModalEditorAndRunExecutesTheUpdatedGreekProgram"
           ],
           "evidence": [
-            "Scintilla's native editing operations and character-position styling receive source spans from the existing BASIC lexer",
+            "The X# source buffer preserves Unicode text-element boundaries, CRLF lines and grouped edit history; the custom editor renders and maps positions using source spans from the existing BASIC lexer",
             "Native modal editor tests verify Greek syntax spans, undo/redo, search, tokenized save/reopen and exact output from the replacement program",
-            "An actual desktop process opened the source editor, pasted Greek BASIC source, ran the replacement and emitted the exact CP737 printer bytes before SYSTEM"
+            "Both extracted Windows x64 desktop distributions opened the source editor from its toolbar, accepted Greek Unicode character input, ran the replacement and emitted exact CP737 printer bytes 80 98 E1 AA 0D 0A before SYSTEM"
           ]
         },
         {

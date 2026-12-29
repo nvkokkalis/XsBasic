@@ -2,7 +2,7 @@
 
 ## Prepare the release
 
-Use a Windows x64 development machine with X# 3.1, the .NET 10 SDK and the .NET 10 Desktop Runtime. NuGet supplies the pinned editor package and the runtime packs for self-contained publishing.
+Use a Windows x64 development machine with X# 3.1, the .NET 10 SDK and the .NET 10 Desktop Runtime. NuGet supplies the test dependencies and the runtime packs for self-contained publishing. The application projects use the X# implementation and .NET framework without third-party NuGet package dependencies.
 
 Set the release version once in [Directory.Build.props](../Directory.Build.props). Both hosts derive their version display from the assembly metadata. Update the [changelog](../CHANGELOG.md), README download examples and compatibility verification results for the release. Preserve the MIT license and all third-party notices.
 
@@ -33,7 +33,7 @@ Run the [release packaging script](../scripts/Publish-Release.ps1) from the repo
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\Publish-Release.ps1 -RuntimeVersion 10.0.14
 ```
 
-Use `-Mode SelfContained` or `-Mode FrameworkDependent` to build one package. Omit `-RuntimeVersion` to use the self-contained runtime patch selected by the installed SDK. The script publishes both hosts separately, retains their native dependencies and notices, verifies the version, and writes the archives and SHA-256 manifest to a new build folder under `artifacts/release/<version>/`. The completed folder is printed at the end of the run.
+Use `-Mode SelfContained` or `-Mode FrameworkDependent` to build one package. Omit `-RuntimeVersion` to use the self-contained runtime patch selected by the installed SDK. The script publishes both hosts separately, retains the required runtime files and notices, verifies the version and absence of obsolete editor components, and writes the archives and SHA-256 manifest to a new build folder under `artifacts/release/<version>/`. The completed folder is printed at the end of the run.
 
 | File for 1.0.0 | Contents |
 |---|---|
@@ -49,7 +49,7 @@ Extract each completed ZIP into a fresh folder and run the following commands fr
 .\Desktop\XsBasic.Desktop.exe .\examples\SHOWCASE.BAS
 ```
 
-Check that the version matches the release, the EGA showcase displays its graphics, and the desktop returns to BASIC after a key press. Open **Edit Source...**, edit and run a short program, and test a BASIC file using a selected Greek code page. For the self-contained build, also verify that the package runs on a compatible Windows x64 machine without a separately installed .NET runtime when such a machine is available. Verify the archive checksums with `Get-FileHash -Algorithm SHA256` and confirm that the license files, supplemental code-page tables and editor native libraries are included.
+Check that the version matches the release, the EGA showcase displays its graphics, and the desktop returns to BASIC after a key press. Open **Edit Source...**, edit and run a short program, and test a BASIC file using a selected Greek code page. For the self-contained build, also verify that the package runs on a compatible Windows x64 machine without a separately installed .NET runtime when such a machine is available. Verify the archive checksums with `Get-FileHash -Algorithm SHA256` and confirm that the required license files and supplemental code-page tables are included.
 
 ## Create and publish the release
 

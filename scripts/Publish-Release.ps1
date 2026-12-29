@@ -56,10 +56,6 @@ function Assert-PublishedHost {
         'Fonts\LICENSE-OFL-1.1.txt', 'Fonts\LICENSE-Unifont.txt',
         'CodePages\README.md', 'CodePages\ICU-DATA-LICENSE.txt', 'CodePages\LIBICONV-COPYING.LIB.txt',
         'CodePages\851.ucp', 'CodePages\853.ucp', 'CodePages\856.ucp', 'CodePages\868.ucp')
-    if ($AppName -eq 'XsBasic.Desktop') {
-        $required += @('Scintilla.NET.dll', 'Scintilla.dll', 'Lexilla.dll', 'Editor\README.md',
-            'Editor\LICENSE-Scintilla.NET.txt', 'Editor\LICENSE-Scintilla-Lexilla.txt')
-    }
     if ($SelfContained) {
         $required += @('coreclr.dll', 'hostfxr.dll', 'hostpolicy.dll')
         if ($AppName -eq 'XsBasic.Desktop') {
@@ -71,6 +67,11 @@ function Assert-PublishedHost {
         if (!(Test-Path -LiteralPath $path -PathType Leaf)) {
             throw "Published file missing: $path"
         }
+    }
+    $obsoleteEditorFiles = @(Get-ChildItem -LiteralPath $Directory -File -Recurse | Where-Object Name -Match 'Scintilla|Lexilla')
+    $dependencies = Get-Content -LiteralPath (Join-Path $Directory "$AppName.deps.json") -Raw
+    if ($obsoleteEditorFiles.Count -gt 0 -or $dependencies -match 'Scintilla|Lexilla') {
+        throw "Unexpected third-party editor components in the published $AppName."
     }
     $metadata = [Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $Directory "$AppName.exe"))
     if (($metadata.ProductVersion -split '\+', 2)[0] -cne $version -or $metadata.ProductName -cne 'XsBasic') {

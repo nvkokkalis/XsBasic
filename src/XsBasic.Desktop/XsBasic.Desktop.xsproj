@@ -7,8 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\XsBasic.Core\XsBasic.Core.xsproj" />
-    <PackageReference Include="Scintilla5.NET" Version="7.1.1" />
     <InternalsVisibleTo Include="XsBasic.Desktop.Tests" />
-    <None Update="Resources\Editor\*.txt;Resources\Editor\README.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" TargetPath="Editor\%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

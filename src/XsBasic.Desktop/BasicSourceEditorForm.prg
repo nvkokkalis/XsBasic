@@ -5,7 +5,6 @@ USING System.IO
 USING System.Security.Cryptography
 USING System.Threading.Tasks
 USING System.Windows.Forms
-USING ScintillaNET
 USING XsBasic.Core
 NAMESPACE XsBasic.Desktop
 
@@ -47,7 +46,7 @@ PUBLIC SEALED PARTIAL CLASS BasicSourceEditorForm INHERIT Form
         _source:Name := "SourceText"
         _source:Dock := DockStyle.Fill
         _source:TextChanged += SELF:OnSourceChanged
-        _source:UpdateUI += SELF:OnSourceUpdate
+        _source:CaretChanged += SELF:OnSourceUpdate
         CreateMenus()
         InitializeSearch()
         _actions:Dock := DockStyle.Bottom
@@ -134,7 +133,7 @@ PUBLIC SEALED PARTIAL CLASS BasicSourceEditorForm INHERIT Form
         UpdateLocation()
     END METHOD
 
-    PRIVATE METHOD OnSourceUpdate(sender AS OBJECT?, e AS UpdateUIEventArgs) AS VOID
+    PRIVATE METHOD OnSourceUpdate(sender AS OBJECT?, e AS EventArgs) AS VOID
         UpdateLocation()
     END METHOD
 

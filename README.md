@@ -1,6 +1,6 @@
 # XsBasic
 
-**Version 1.0.0** · A GW-BASIC 3.23 interpreter written in X# 3.1 on .NET 10.
+**Release 1.0.0** · A GW-BASIC 3.23 interpreter written in X# 3.1 on .NET 10.
 
 XsBasic started with a slightly unreasonable experiment. How far could X# development with AI agents go in just a few days?
 
@@ -129,13 +129,15 @@ Use `AUTO 10,10` to enter consecutive numbered lines. An asterisk marks an exist
 
 At the ordinary BASIC prompt, click **Edit Source...** or press Ctrl+Shift+E to open the complete current program in a separate code editor. This includes unsaved numbered lines entered in the terminal.
 
-The editor uses Scintilla with syntax highlighting, line numbers, clipboard editing, undo and redo. Use Ctrl+F to find text, Ctrl+H to replace text, and Ctrl+G to go to a BASIC line number. Ctrl+N, Ctrl+O, Ctrl+S and Ctrl+Shift+S provide New, Open, Save and Save As for editable ASCII and tokenized BASIC files. The initial Save of the current in-memory program prompts for a filename and format.
+The editor in the current source tree is implemented in X# with its own managed text buffer, custom Windows Forms control, syntax highlighting, line numbers, Unicode clipboard editing, undo and redo. Use Ctrl+F to find text, Ctrl+H to replace text, and Ctrl+G to go to a BASIC line number. Ctrl+N, Ctrl+O, Ctrl+S and Ctrl+Shift+S provide New, Open, Save and Save As for editable ASCII and tokenized BASIC files. The initial Save of the current in-memory program prompts for a filename and format.
+
+![The X# source editor displaying syntax-highlighted BASIC with line numbers](docs/images/xsbasic-source-editor.png)
 
 Click **Apply** to install the complete edited program, or **Run (F5)** to install and execute it in the terminal. Changed programs follow the ordinary LOAD state transition. Applying identical stored tokens preserves an existing continuation and open files. Cancel returns to the previous prompt and program. Saving a file and applying it to the interpreter are independent actions.
 
 The editor uses the session's selected code page, including Greek and custom mappings. An escape such as `␛0A` represents a guest byte within a logical source line. Unchanged rows preserve their exact stored tokens. ASCII saves use the historical canonical listing, with a prompt if converting from stored tokens changes their bytes. Tokenized saves preserve the exact records. Protected programs retain their source access restrictions.
 
-The desktop project includes the pinned Scintilla5.NET editor and its native Windows runtimes. See the [editor resource notices](src/XsBasic.Desktop/Resources/Editor/README.md).
+Both application projects in the current source tree use X# and .NET 10 without third-party NuGet package dependencies. The [changelog](CHANGELOG.md) distinguishes development changes from the published release.
 
 The ordinary automated suite can run with a restricted clipboard. To additionally exercise native clipboard copy and paste on an interactive Windows desktop, set `XSBASIC_VERIFY_CLIPBOARD=1` for the focused `NativeControlStylesLocalizedSourceAndSupportsSearchNavigationAndUndo` test. The probe uses generated text and restores the preceding clipboard data.
 

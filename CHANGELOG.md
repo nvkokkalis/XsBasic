@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Replaced the source editing control with an X# text buffer and custom Windows Forms renderer, including syntax highlighting, Unicode clipboard editing, grouped undo and redo, selection, search, replacement and line navigation.
+- Preserved the editor's ASCII and tokenized file operations, localized source handling and Apply/Run workflow.
+- Removed the third-party source editor package and native editor libraries from the application and its portable distributions.
+
 ## 1.0.0 — 2026-12-29
 
 First public release of XsBasic, an X# 3.1 and .NET 10 interpreter targeting standard IBM-compatible GW-BASIC 3.23 behavior.

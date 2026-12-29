@@ -77,7 +77,18 @@ PUBLIC CLASS InteractiveDisplayTests
         VAR runner := BasicInteractiveRunner{BasicTextTerminal{input,output}}
         runner:Run(NULL,CancellationToken.None)
         VAR nl := Environment.NewLine
-        Assert.Equal("XsBasic"+nl+"Ok"+nl+"X"+nl+"Ok"+nl+"10 PRINT 4"+nl+"Ok"+nl+"Syntax error"+nl+"Ok"+nl,output:ToString())
+        Assert.Equal(BasicProductInfo.StartupBanner+nl+"Ok"+nl+"X"+nl+"Ok"+nl+"10 PRINT 4"+nl+"Ok"+nl+"Syntax error"+nl+"Ok"+nl,output:ToString())
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD HostVersionFlagRequiresStandaloneOption() AS VOID
+        VAR options := BasicHostOptions{<STRING>{"--version"}}
+        Assert.True(options:ShowVersion)
+        Assert.False(options:ListCodePages)
+        Assert.False(BasicHostOptions{<STRING>{}}:ShowVersion)
+        Assert.Throws<ArgumentException>({ => BasicHostOptions{<STRING>{"--version","program.bas"}} })
+        Assert.Throws<ArgumentException>({ => BasicHostOptions{<STRING>{"--list-codepages","--version"}} })
+        Assert.Throws<ArgumentException>({ => BasicHostOptions{<STRING>{"--version","--version"}} })
     END METHOD
 
     [Fact];

@@ -7121,6 +7121,39 @@
       ]
     },
     {
+      "kind": "startup",
+      "id": "release-version",
+      "family": "host",
+      "scope": "extension",
+      "reference": "XsBasic release metadata in Directory.Build.props and the shared interactive host interface",
+      "forms": [
+        {
+          "syntax": "interactive startup banner and desktop title",
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.InteractiveDisplayTests.StreamRunnerPrintsReadyOnlyAfterCommandsAndEditErrors",
+            "XsBasic.Tests.AutoEditorTests.StreamAutoPreservesExistingLinesAndRemembersIncrement",
+            "XsBasic.Desktop.Tests.PresentationTests.NativeCodePageCatalogAndGreekKeyboardUseTheSelectedMapping"
+          ],
+          "evidence": [
+            "Both hosts derive their interactive banner from the core assembly's version metadata",
+            "The acceptance runner checks redirected startup bytes and file-mode program output independently"
+          ]
+        },
+        {
+          "syntax": "--version",
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.InteractiveDisplayTests.HostVersionFlagRequiresStandaloneOption"
+          ],
+          "evidence": [
+            "Shared host options require --version as a standalone command",
+            "The acceptance runner compares CLI --version output against the release version in Directory.Build.props"
+          ]
+        }
+      ]
+    },
+    {
       "kind": "host",
       "id": "desktop-source-editor",
       "family": "editing",

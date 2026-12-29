@@ -22,7 +22,7 @@
     <None Update="Resources\Fonts\README.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" TargetPath="Fonts\README.md" />
     <None Update="Resources\Fonts\LICENSE-CC-BY-SA-4.0.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" TargetPath="Fonts\LICENSE-CC-BY-SA-4.0.txt" />
     <None Update="Resources\Fonts\LICENSE-OFL-1.1.txt;Resources\Fonts\LICENSE-Unifont.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" TargetPath="Fonts\%(Filename)%(Extension)" />
-    <None Update="Resources\CodePages\README.md;Resources\CodePages\*.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" TargetPath="CodePages\%(Filename)%(Extension)" />
+    <None Update="Resources\CodePages\README.md;Resources\CodePages\*.txt;Resources\CodePages\*.ucp" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" TargetPath="CodePages\%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

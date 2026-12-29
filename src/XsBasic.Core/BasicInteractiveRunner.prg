@@ -93,7 +93,7 @@ PUBLIC SEALED CLASS BasicInteractiveRunner IMPLEMENTS IDisposable
         IF cancellation:IsCancellationRequested
             RETURN
         ENDIF
-        _terminal:WriteText("XsBasic")
+        _terminal:WriteText(BasicProductInfo.StartupBanner)
         _terminal:NewLine()
         IF filename != NULL
             VAR operation := BeginOperation(cancellation)

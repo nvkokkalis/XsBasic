@@ -62,7 +62,7 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form IMPLEMENTS IMessageFilter
         VAR terminal := BasicTextTerminal{_keyboard,TextWriter.Null,_publisher,profile,_codePage}
         _runner := BasicInteractiveRunner{terminal,printers,doubleMath,options}
         _display:PenInput := _runner:PeripheralInput
-        SELF:Text := "XsBasic"
+        SELF:Text := BasicProductInfo.DisplayName
         SELF:BackColor := Color.Black
         SELF:ClientSize := Size{800,600}
         SELF:MinimumSize := Size{240,200}

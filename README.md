@@ -1,56 +1,85 @@
 # XsBasic
 
-XsBasic is an X# implementation targeting GW-BASIC 3.23 compatibility. The first milestone targets complete standard GW-BASIC 3.23 language, text/graphics and ASCII, tokenized and protected BASIC program compatibility, within the scope defined in GOALS.md.
+**Version 1.0.0** · A GW-BASIC 3.23 interpreter written in X# 3.1 on .NET 10.
 
-## Development status
+XsBasic started with a slightly unreasonable experiment. How far could X# development with AI agents go in just a few days?
 
-Runnable interpreter with CLI and native Windows Forms hosts. The native terminal supports standard text and graphics modes, screen-line editing, function-key macros, `INKEY$`, `INPUT$`, formatted output and a virtual printer. Phases 0–5 implement program editing, all three BAS formats, advanced graphics and guest storage, historical MBF numeric processing, string operations, DATA/INPUT, byte-backed DEF FN parameter scopes, an ordered control stack and error/continuation handling. Phase 6 adds data files, CHAIN/COMMON, DOS services and configurable SHELL. Phase 7 adds clocks, communications, sound, light pen and joystick input, event trapping and modeled guest peripheral ports.
+GW-BASIC 3.23 seemed like a fun challenge. Armed with old manuals, original source code, plenty of tests and human guidance, the agents got to work. A few days later, the 1980s were alive and well on Windows, complete with graphics, Greek code pages and even an 8086 emulator. A fairly productive trip back in time!
 
-Phases 8–15 complete the reference-based compatibility milestone, including successive corrections for CLI redirection and editing, file headers and device transfers, screen output and graphics pages, events, BIOS data, historical ASCII continuations, normalized numbered edits, serial receive errors, compound-loop and macro grammar, shared keyboard controls, CP437 decimal entry, DOS filename and command behavior, simultaneous events, DRAW word literals, assignment and expression evaluation, overlapping string storage, input and DATA field conversion, statement recovery, loop and event registration order, function-key commands and record and sprite transfers. All 339 standard syntax form groups have reference evidence and passing tests, including all 118 in-scope statement and 66 function entries. Debug and Release build with zero warnings/errors, with 865 passing tests (838 Core and 27 desktop presentation) in each configuration. Both hosts passed integrated language, file, device and graphics fixtures in ASCII, tokenized and protected formats, totaling 316 interpreter process runs. Exact historical behavior still requires comparisons with an authentic GW-BASIC 3.23 executable and relevant hardware. See [PLANS.md](PLANS.md), the [coverage roadmap](docs/roadmap.md) and the [comparison backlog](docs/authentic-comparison.md).
+The agents had a little help from the X# Agent Skills collection. The `xsharp` skill guided language, project and .NET development, and `xsharp-review` helped catch subtle X#-specific bugs. The skills are available in the [X# Agent Skills repository](https://github.com/nvkokkalis/XSharpSkills).
 
-Phase 16 completes the international code-page extension. Both hosts support 57 built-in single-byte code pages, custom UCP maps and localized fonts. Debug and Release build with zero warnings/errors and pass all 894 tests (852 Core and 42 desktop presentation) in each configuration. The acceptance runner passed 494 actual process runs, including six Greek pages, CP850, CP866, CP874 and a custom page in every BASIC program format through both hosts. CP437 remains the compatibility default.
+![XsBasic 1.0.0 displaying the original EGA graphics showcase](docs/images/xsbasic-1.0.png)
 
-Phase 17 adds the native desktop source editor with complete-program editing, selected-page syntax coloring, ASCII/FF file operations and Apply/Run. Debug and Release build with zero warnings/errors and pass all 919 tests (875 Core and 44 desktop presentation) in each configuration. The full acceptance runner again passed 494 actual interpreter process runs, and the standalone editor passed localized source editing and execution with exact Greek printer bytes.
+## Features
 
-Phase 18 adds the managed X# 8086/8088 processor, the GW-BASIC CALL/CALLS and USR interfaces and the implemented BIOS/DOS interrupt services. The full hardware corpus passed 2,725,032 cases in both Debug and Release with zero failures or exclusions. Both configurations build with zero warnings/errors and pass all 953 tests (908 Core and 45 desktop presentation). The acceptance runner passed 518 actual interpreter process runs, including machine-code graphics and binary file operations in both hosts and every BASIC program format.
+- Native Windows text and graphics terminal and a console interpreter for interactive use, scripts and headless execution.
+- GW-BASIC language semantics, historical MBF arithmetic, program editing, data files, DOS services and error handling.
+- Automatic recognition of ASCII, tokenized and protected BASIC programs.
+- MDA, CGA and EGA display profiles with palettes, sprites, and direct display-memory and port access through `PEEK`, `POKE`, `INP` and `OUT`.
+- 57 built-in single-byte code pages, including six Greek encodings, localized bitmap fonts and custom mapping files.
+- A native source editor with syntax highlighting, file operations and Apply/Run.
+- A managed 8086/8088 instruction interpreter for `CALL`, `CALLS` and `USR`, sharing BASIC memory, display, ports and implemented BIOS/DOS services.
+- Modeled PC speaker, communications, printer, joystick and light pen devices, with BASIC event trapping.
 
-Phase 19 improves the managed processor's memory access, arithmetic, shifts, opcode dispatch and repeated string execution. The [Release benchmark](docs/roadmap.md#phase-19-interpreter-performance) measures 2.18 times the original geometric-mean throughput across 13 workloads. Both configurations build with zero warnings/errors and pass all 972 tests (927 Core and 45 desktop presentation) and all 2,725,032 hardware cases with zero failures/exclusions. The integrated acceptance runner passed 518 actual interpreter process runs across both configurations.
+## Getting started
 
-## Prerequisites and development
+### Download and run
 
-Use X# 3.1, the .NET 10 SDK and the Core dialect. The desktop application and presentation tests require Windows and the .NET 10 Desktop Runtime. Build and test with the installed X# imports.
+Download a Windows x64 ZIP from the repository's [Releases page](../../releases).
+
+- `XsBasic-1.0.0-win-x64-self-contained.zip` includes the .NET runtime.
+- `XsBasic-1.0.0-win-x64-framework-dependent.zip` is a smaller download for computers with the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) installed.
+
+Extract the ZIP to a folder. Double-click `Desktop\XsBasic.Desktop.exe` to start the native terminal, or open a PowerShell prompt in the extracted folder.
+
+```powershell
+.\Desktop\XsBasic.Desktop.exe
+.\CLI\XsBasic.Cli.exe
+.\CLI\XsBasic.Cli.exe --version
+```
+
+At the BASIC prompt, enter a short program, then run it.
+
+```basic
+10 PRINT "HELLO FROM XSBASIC!"
+20 FOR I=1 TO 5:PRINT I;I*I:NEXT I
+RUN
+```
+
+Use `LIST` to inspect your program, `SAVE "HELLO",A` to save it as ASCII BASIC, and `SYSTEM` to exit. In the desktop terminal, click **Edit Source...** or press Ctrl+Shift+E to edit the entire program in a separate source editor.
+
+### Run an existing program
+
+Both hosts automatically recognize ASCII, tokenized and protected BAS files. Pass the file path at startup, or use `LOAD` and `RUN` at the BASIC prompt. The desktop returns to the interactive prompt when a program finishes. The CLI exits with a success or error status.
+
+```powershell
+.\Desktop\XsBasic.Desktop.exe .\program.bas
+.\CLI\XsBasic.Cli.exe .\program.bas
+.\Desktop\XsBasic.Desktop.exe .\examples\SHOWCASE.BAS
+```
+
+The last command runs the original [EGA graphics showcase](examples/SHOWCASE.BAS) shown in the screenshot. Press a key when the drawing is complete to return to BASIC.
+
+### Build from source
+
+Install X# 3.1, the .NET 10 SDK and the Windows desktop runtime. From the repository root, build the SDK-style solution using the installed X# imports.
 
 ```powershell
 $xsImports = Join-Path $env:USERPROFILE 'AppData/Local/Microsoft/MSBuild'
-dotnet build XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 -p:UseSharedCompilation=false
-dotnet test XsBasic.sln "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 --no-build --no-restore
+dotnet build XsBasic.sln -c Release "-p:MSBuildUserExtensionsPath=$xsImports" -m:1 -p:UseSharedCompilation=false
+.\src\XsBasic.Desktop\bin\Release\net10.0-windows\XsBasic.Desktop.exe
+.\src\XsBasic.Cli\bin\Release\net10.0\XsBasic.Cli.exe
 ```
 
-Run the end-to-end [compatibility acceptance script](tests/Verify-Compatibility.ps1) to build and test in both configurations, generate FF and FE program files from the ASCII fixtures, reconcile headings against the local reference when present, and verify exact printer, data-file and redirected code-page bytes through both executables.
+## Using XsBasic
 
-```powershell
-powershell -NoProfile -File .\tests\Verify-Compatibility.ps1
-```
+The command examples below assume the extracted release folder. The source-built executables accept the same arguments.
 
-Use `-Configuration Release` or `-Configuration Debug` to run a single configuration, and `-NoRestore` when the required NuGet packages are already restored. The script runs the language, DOS/file, device, adapter profile and second-pass correction fixtures in isolated working directories and retains those ignored directories on a failure for inspection. See [the authentic comparison backlog](docs/authentic-comparison.md) for reproduction probes requiring an actual GW-BASIC 3.23 executable or historical hardware.
+### Terminal controls
 
-### Run the interpreter
-
-After building the solution, open the desktop terminal or the CLI from the repository root.
-
-```powershell
-.\src\XsBasic.Desktop\bin\Debug\net10.0-windows\XsBasic.Desktop.exe
-.\src\XsBasic.Cli\bin\Debug\net10.0\XsBasic.Cli.exe
-```
-
-Enter BASIC commands or numbered program lines in the desktop window. Use arrow keys, Home, End, Insert, Delete and Backspace to edit logical screen lines. Use Ctrl+Enter to continue the logical line, and Tab in insert mode to insert blanks through the next tab stop. Enter submits the logical line under the cursor. `EDIT 100` edits a stored line, `KEY ON` displays the function-key shortcuts, and `KEY LIST` lists their definitions. The CLI's physical console editor also supports continued line bodies and prefilled multi-line EDIT. Use Pause to suspend execution, Ctrl+Break or Ctrl+C to interrupt it, and SYSTEM to exit. You can also pass an ASCII, tokenized or protected BAS path when launching either executable. The desktop runs it and returns to the interactive prompt when the program finishes. The CLI runs the file and exits with a success or error status. Pass `/D` or `--double` to either host to enable double-precision transcendental functions and exponentiation. The default uses the original single-precision routines.
+Use arrow keys, Home, End, Insert, Delete and Backspace to edit logical screen lines. Use Ctrl+Enter to continue the logical line, and Tab in insert mode to insert blanks through the next tab stop. Enter submits the logical line under the cursor. `EDIT 100` edits a stored line, `KEY ON` displays the function-key shortcuts, and `KEY LIST` lists their definitions. The CLI's physical console editor also supports continued line bodies and prefilled multi-line EDIT. Use Pause to suspend execution, Ctrl+Break or Ctrl+C to interrupt it, and `SYSTEM` to exit. Pass `/D` or `--double` to either host to enable double-precision transcendental functions and exponentiation. The default uses the original single-precision routines.
 
 Hold Alt and enter a decimal code from the selected code page on the numeric keypad, then release Alt to enter the character. For example, Alt+130 enters é with the default CP437, and Alt+128 enters Α with CP737. Both Windows hosts support Ctrl+NumLock for pause, Ctrl+PrintScreen to toggle printer echo and Shift+PrintScreen to copy the visible screen to the virtual printer.
-
-```powershell
-.\src\XsBasic.Desktop\bin\Debug\net10.0-windows\XsBasic.Desktop.exe .\program.bas
-.\src\XsBasic.Cli\bin\Debug\net10.0\XsBasic.Cli.exe .\program.bas
-```
 
 ### International code pages
 
@@ -68,10 +97,10 @@ Both hosts accept `--codepage <id-or-name>` (also `--codepage=<id-or-name>`). Th
 Use the shared catalog to discover all supported identifiers, encoding names and aliases. The CLI writes the list to stdout, and the desktop displays a scrollable native dialog.
 
 ```powershell
-.\src\XsBasic.Cli\bin\Debug\net10.0\XsBasic.Cli.exe --list-codepages
-.\src\XsBasic.Desktop\bin\Debug\net10.0-windows\XsBasic.Desktop.exe --list-codepages
-.\src\XsBasic.Cli\bin\Debug\net10.0\XsBasic.Cli.exe --codepage 737 .\greek.bas
-.\src\XsBasic.Desktop\bin\Debug\net10.0-windows\XsBasic.Desktop.exe --codepage 869
+.\CLI\XsBasic.Cli.exe --list-codepages
+.\Desktop\XsBasic.Desktop.exe --list-codepages
+.\CLI\XsBasic.Cli.exe --codepage 737 .\greek.bas
+.\Desktop\XsBasic.Desktop.exe --codepage 869
 ```
 
 For a custom single-byte encoding, use `--codepage-file mapping.ucp`. The mapping is a text file with entries such as `80:0391` and `81:03B1` (a two-digit hexadecimal byte and a four-digit, non-surrogate BMP Unicode value). Blank lines and `#` comments are accepted. ASCII bytes are implicit and standard IBM control glyph entries are accepted. U+E080 through U+E0FF are reserved for preserving the identities of unmapped and noncanonical duplicate bytes in strings and files.
@@ -115,8 +144,8 @@ The ordinary automated suite can run with a restricted clipboard. To additionall
 `LPRINT`, `LLIST` and `LPOS` use a virtual printer. Supply `--printer` to append LPT1 output in the selected code page to an explicit spool file.
 
 ```powershell
-.\src\XsBasic.Desktop\bin\Debug\net10.0-windows\XsBasic.Desktop.exe .\program.bas --printer .\output.prn
-.\src\XsBasic.Cli\bin\Debug\net10.0\XsBasic.Cli.exe .\program.bas --printer .\output.prn
+.\Desktop\XsBasic.Desktop.exe .\program.bas --printer .\output.prn
+.\CLI\XsBasic.Cli.exe .\program.bas --printer .\output.prn
 ```
 
 Both hosts accept `--video` to select the adapter profile. The desktop displays the resulting raster and the CLI executes the same graphics commands headlessly with text output.
@@ -164,7 +193,7 @@ PAINT (320,175),2,10
 PALETTE 2,42
 ```
 
-The guest data and display memory supports `DEF SEG`, `PEEK`, `POKE`, `VARPTR`, `VARPTR$`, `FRE`, `CLEAR`, `BLOAD` and `BSAVE`. `INP`, `OUT` and `WAIT` access the modeled video ports and peripheral registers, including the keyboard at 60h, programmable counters and speaker at 40h–43h and 61h–62h, game port at 201h, COM registers and LPT data/status/control registers. BIOS keyboard and clock fields share session state with BASIC services. The writable BIOS configuration and video-data bytes expose the installed devices, modeled 640 KiB conventional memory and video state. UART data accesses share an open communications file, and parallel strobe writes reach the virtual printer. The language core supports ordinary `MID$` assignment, `LSET` and `RSET`, `DEF FN`, `ON ERROR`, `RESUME`, `STOP` and `CONT`. Authentic timing and historical compatibility checks are tracked in the plan.
+The guest data and display memory supports `DEF SEG`, `PEEK`, `POKE`, `VARPTR`, `VARPTR$`, `FRE`, `CLEAR`, `BLOAD` and `BSAVE`. `INP`, `OUT` and `WAIT` access the modeled video ports and peripheral registers, including the keyboard at 60h, programmable counters and speaker at 40h–43h and 61h–62h, game port at 201h, COM registers and LPT data/status/control registers. BIOS keyboard and clock fields share session state with BASIC services. The writable BIOS configuration and video-data bytes expose the installed devices, modeled 640 KiB conventional memory and video state. UART data accesses share an open communications file, and parallel strobe writes reach the virtual printer. The language core supports ordinary `MID$` assignment, `LSET` and `RSET`, `DEF FN`, `ON ERROR`, `RESUME`, `STOP` and `CONT`. Authentic timing and historical compatibility checks are tracked in the [comparison backlog](docs/authentic-comparison.md).
 
 ### 8086/8088 machine-code subroutines
 
@@ -198,6 +227,22 @@ DOS file handles use the configured drive mappings, selected code page, BASIC di
 
 The regular xUnit tests include 26,540 actual hardware-generated CPU cases. Use `tests/Verify-Cpu.ps1 -Download -Full` to validate the pinned full 8086 and 8088 core and supplemental corpora. The [fixture notices](tests/XsBasic.Tests/Fixtures/Cpu/README.md) identify their origin and versions.
 
+## Compatibility and verification
+
+XsBasic targets standard IBM-compatible GW-BASIC 3.23 with an EGA color profile and CP437 by default. All 339 standard syntax form groups have reference evidence and passing tests, covering 118 in-scope statements and 66 functions. The original source, manuals and PC-BASIC reference establish the compatibility baseline.
+
+Version 1.0.0 builds in Debug and Release with zero warnings or errors and passes 973 xUnit tests in each configuration (928 Core and 45 desktop). The integrated acceptance suite passed 520 actual interpreter process runs. The full pinned 8086 and 8088 hardware corpus passed all 2,725,032 cases per configuration with zero failures or exclusions. The [coverage roadmap](docs/roadmap.md) records detailed verification, including the measured 2.18× geometric-mean CPU throughput improvement.
+
+Exact historical comparisons with a GW-BASIC 3.23 executable and physical hardware remain in the [comparison backlog](docs/authentic-comparison.md). PCjr, Tandy and other OEM variants, cycle-exact processor and device timing, and external DOS program loading are further emulation work.
+
+Run the end-to-end [compatibility acceptance script](tests/Verify-Compatibility.ps1) to build and test in both configurations, generate FF and FE program files from the ASCII fixtures, reconcile headings against the local reference when present, and verify exact printer, data-file and redirected code-page bytes through both executables.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\Verify-Compatibility.ps1
+```
+
+Use `-Configuration Release` or `-Configuration Debug` to run a single configuration, and `-NoRestore` when the required NuGet packages are already restored. The runner uses isolated working directories and retains them on a failure for inspection. See [release instructions](docs/releasing.md) for the full verification, packaging and publishing procedure.
+
 ## Project layout
 
 - `src/XsBasic.Core` — language engine
@@ -205,14 +250,23 @@ The regular xUnit tests include 26,540 actual hardware-generated CPU cases. Use 
 - `src/XsBasic.Desktop` — native Windows Forms terminal
 - `tests/XsBasic.Tests` — compatibility tests
 - `tests/XsBasic.Desktop.Tests` — Windows Forms presentation tests
+- `examples` — runnable BASIC demonstrations
+- `scripts` — release packaging
 - `docs` — project documentation
 - `legacy` — local historical source and manuals, ignored by Git
 
 ## Documentation
 
-- [Milestone goals](GOALS.md)
-- [Living implementation plan](PLANS.md)
+- [Changelog](CHANGELOG.md)
 - [Architecture](docs/architecture.md)
 - [Compatibility checklist](docs/roadmap.md)
+- [Authentic GW-BASIC comparison backlog](docs/authentic-comparison.md)
 - [Historical references and offline lookup](docs/references.md)
+- [Release instructions](docs/releasing.md)
 - [Development guidance for agents](AGENTS.md)
+
+## License
+
+XsBasic's original code and documentation are released under the [MIT License](LICENSE), copyright © 2026 Nikos Kokkalis.
+
+Bundled fonts, supplemental code-page tables, editor libraries and hardware test fixtures retain their respective licenses and attribution notices. See [third-party notices](THIRD-PARTY-NOTICES.md).

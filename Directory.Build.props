@@ -2,4 +2,11 @@
 <PropertyGroup>
 <Dialect>Core</Dialect><AZ>true</AZ><AllowDot>true</AllowDot><ModernSyntax>true</ModernSyntax><NamedArgs>true</NamedArgs><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><EnforceOverride>true</EnforceOverride>
 </PropertyGroup>
+<PropertyGroup>
+  <Version>1.0.0</Version>
+  <Product>XsBasic</Product>
+  <Authors>Nikos Kokkalis</Authors>
+  <Copyright>Copyright (c) 2026 Nikos Kokkalis</Copyright>
+  <Description>GW-BASIC 3.23 compatible interpreter written in X#</Description>
+</PropertyGroup>
 </Project>

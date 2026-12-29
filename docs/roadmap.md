@@ -1,6 +1,18 @@
 # Compatibility coverage
 
-[GOALS.md](../GOALS.md) defines scope. [PLANS.md](../PLANS.md) is the implementation roadmap. Phases 0–6 implement the language, terminal, graphics, program formats, guest storage, data files and DOS services in both hosts. Phase 7 adds clocks, devices, sound, physical input, event trapping and modeled peripheral ports. Phases 8–15 complete the reference-based form audit and successive compatibility corrections. All 339 standard syntax forms retain their tested dispositions. The [per-form inventory](compatibility-forms.json) links the reference evidence and executable test methods. Questions requiring authentic hardware or an executable are recorded in the [comparison backlog](authentic-comparison.md).
+The compatibility baseline is standard IBM-compatible GW-BASIC 3.23, including its language, numeric and byte-string behavior, native text and graphics terminal, ASCII/tokenized/protected program formats, file operations and modeled DOS and peripheral services. XsBasic defaults to CP437 and an EGA color profile with 256 KiB video memory. PCjr, Tandy and other OEM variants, cycle-exact hardware timing and external DOS program loading are further emulation work. The [per-form inventory](compatibility-forms.json) links reference evidence and executable test methods. Questions requiring authentic hardware or an executable are recorded in the [comparison backlog](authentic-comparison.md).
+
+## Version 1.0.0 verification
+
+The shared assembly version supplies the interactive startup banner, desktop window title and standalone `--version` option. The acceptance runner compares the CLI version and startup bytes against the release metadata and continues to verify file-mode output independently. The inventory includes 339 standard forms and 360 total forms.
+
+Debug and Release build with zero warnings or errors and pass all 973 xUnit tests (928 Core and 45 desktop) in each configuration. The integrated acceptance runner passed 520 actual interpreter process runs. The pinned full hardware corpus passed 1,362,516 8086 cases and 1,362,516 8088 cases per configuration with zero failures or exclusions.
+
+Both extracted Windows x64 ZIP variants passed checksum, licensing, CLI version, code-page catalog, Greek stdout/printer, demo and desktop smoke checks. The native source editor opened the EGA showcase, accepted edited Greek source and ran it with exact CP737 printer bytes. The self-contained desktop loaded its packaged .NET 10.0.14 CLR, while the framework-dependent desktop loaded the installed .NET 10.0.14 CLR. The release includes the original [showcase program](../examples/SHOWCASE.BAS) and [desktop screenshot](images/xsbasic-1.0.png).
+
+## Implementation history
+
+Phases 0–6 implement the language, terminal, graphics, program formats, guest storage, data files and DOS services in both hosts. Phase 7 adds clocks, devices, sound, physical input, event trapping and modeled peripheral ports. Phases 8–15 complete the reference-based form audit and successive compatibility corrections. All 339 standard syntax forms retain their tested dispositions.
 
 Phase 16 completes the international code-page extension. The [code-page tests](../tests/XsBasic.Tests/CodePageTests.prg) verify all 256 bytes for 57 built-in pages, published Greek character positions, custom mapping validation, byte functions and string descriptors, Greek program files in every format, concurrent sessions, localized DOS filenames and file-header bytes, and exact sequential/random file contents. All 57 pages preserve the original ASCII raster masks, and Greek glyphs are tested in text and graphics on every adapter. Both hosts expose selection and listing and share the selected input encoding. All 894 tests pass in Debug and Release with zero build warnings/errors. The integrated acceptance runner passed 494 actual process runs.
 
@@ -93,7 +105,7 @@ Remaining work includes:
 - The Phase 5 language implementation integrates the guest scalar table, string descriptors, DATA cursor, DEF FN parameter blocks and ordered execution stack. Phase 6 adds the static file workspace, /F and /S capacity, file-number VARPTR, session-dependent program origins and FIELD aliases into record buffers. Confirm exact interpreter work-area and closed-slot offsets, garbage-collection ordering, stack-space boundaries and file-control-block counters against an authentic executable.
 - Confirm authentic odd-width EGA sprite strides, cross-mode transfers and extreme coordinate/array-boundary effects. The implementation uses byte-aligned sprite rows and preserves the encoded horizontal bit count when reading SCREEN 1 sprites.
 - Confirm BIOS video-data effects on firmware behavior, mode-clearing boundaries, CGA palette defaults, uncommon register configurations and physical retrace/blink timing. Phase 10 supplies writable BIOS video-data bytes refreshed by modeled BASIC video operations. Actual mode geometry follows SCREEN and the documented profiles.
-- Phase 7 implements keyboard, timer, sound and other standard peripheral port models. Authentic register timing, BIOS side effects and arbitrary machine execution have the boundaries described in GOALS.md.
+- Phase 7 implements keyboard, timer, sound and other standard peripheral port models. Phase 18 adds 8086/8088 subroutine execution and modeled BIOS/DOS services. Authentic register timing, firmware internals and external DOS program loading remain in the comparison backlog.
 
 Authentic 3.23 differential verification remains follow-up work because the local reference collection contains the 1983 source and later manuals. See the [authentic comparison backlog](authentic-comparison.md) for reproduction probes.
 

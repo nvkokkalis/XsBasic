@@ -11,6 +11,10 @@ FUNCTION Start(args AS STRING[]) AS INT
     Application.SetCompatibleTextRenderingDefault(FALSE)
     TRY
         VAR options := BasicHostOptions{args,TRUE}
+        IF options:ShowVersion
+            MessageBox.Show(BasicProductInfo.StartupBanner,"XsBasic",MessageBoxButtons.OK,MessageBoxIcon.Information)
+            RETURN 0
+        ENDIF
         IF options:ListCodePages
             USING VAR catalog := BasicCodePageCatalogForm{}
             catalog:ShowDialog()

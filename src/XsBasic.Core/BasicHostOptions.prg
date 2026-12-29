@@ -12,6 +12,7 @@ PUBLIC SEALED CLASS BasicHostOptions
     PUBLIC PROPERTY VideoProfile AS BasicVideoProfile AUTO GET PRIVATE SET := BasicVideoProfile.Ega
     PUBLIC PROPERTY DoubleMath AS LOGIC AUTO GET PRIVATE SET
     PUBLIC PROPERTY ListCodePages AS LOGIC AUTO GET PRIVATE SET
+    PUBLIC PROPERTY ShowVersion AS LOGIC AUTO GET PRIVATE SET
     PUBLIC PROPERTY SessionOptions AS BasicSessionOptions AUTO GET PRIVATE SET
 
     PUBLIC CONSTRUCTOR(args AS STRING[], autoSound := FALSE AS LOGIC)
@@ -45,6 +46,11 @@ PUBLIC SEALED CLASS BasicHostOptions
                     THROW ArgumentException{"Use --list-codepages by itself."}
                 ENDIF
                 ListCodePages := TRUE
+            ELSEIF argument == "--version"
+                IF args:Length != 1
+                    THROW ArgumentException{"Use --version by itself."}
+                ENDIF
+                ShowVersion := TRUE
             ELSEIF argument == "--codepage" .OR. argument:StartsWith("--codepage=",StringComparison.Ordinal) .OR. ;
                 argument == "--codepage-file" .OR. argument:StartsWith("--codepage-file=",StringComparison.Ordinal)
                 IF codePageSpecified
@@ -199,7 +205,7 @@ PUBLIC SEALED CLASS BasicHostOptions
             ELSEIF ProgramPath == NULL .AND. !argument:StartsWith("--",StringComparison.Ordinal)
                 ProgramPath := argument
             ELSE
-                THROW ArgumentException{"Usage: XsBasic [program.bas] [--codepage id | --codepage-file mapping.ucp] [--double] [--video ega|ega-mono|cga|mda] [--video-memory 64|128|256] [--printer spool.prn] [--max-files n] [--max-reclen n] [--max-memory n[,m]] [--machine-instruction-limit n] [--mount A=directory] [--drive A] [--shell cmd.exe] [--serial-buffer-size n] [--com1 loopback|port:COMn] [--com2 loopback|port:COMn] [--sound auto|on|off] [--joysticks] or XsBasic --list-codepages"}
+                THROW ArgumentException{"Usage: XsBasic [program.bas] [--codepage id | --codepage-file mapping.ucp] [--double] [--video ega|ega-mono|cga|mda] [--video-memory 64|128|256] [--printer spool.prn] [--max-files n] [--max-reclen n] [--max-memory n[,m]] [--machine-instruction-limit n] [--mount A=directory] [--drive A] [--shell cmd.exe] [--serial-buffer-size n] [--com1 loopback|port:COMn] [--com2 loopback|port:COMn] [--sound auto|on|off] [--joysticks] or XsBasic --list-codepages or XsBasic --version"}
             ENDIF
             index++
         ENDDO

@@ -8,3 +8,4 @@ TestResults/
 *.ppo
 /legacy/
 /.compatibility-verify-*/
+/artifacts/

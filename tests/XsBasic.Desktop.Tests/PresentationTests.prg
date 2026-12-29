@@ -44,6 +44,7 @@ PUBLIC CLASS PresentationTests
             Assert.Equal(BasicCodePage.CatalogText(),catalog:CatalogText)
             VAR page := BasicCodePage.Get(737)
             USING VAR form := BasicDesktopForm{NULL,BasicPrinters{NULL,page},BasicVideoProfile.Ega}
+            Assert.Equal(BasicProductInfo.DisplayName,form:Text)
             VAR handle := form:Handle
             VAR keypressHandler := typeof(BasicDesktopForm):GetMethod("OnKeyPress",BindingFlags.Instance | BindingFlags.NonPublic)
             Assert.NotNull(keypressHandler)

@@ -7,6 +7,10 @@ USING XsBasic.Cli
 FUNCTION Start(args AS STRING[]) AS INT
     TRY
         VAR options := BasicHostOptions{args,!Console.IsInputRedirected .AND. !Console.IsOutputRedirected}
+        IF options:ShowVersion
+            Console.Out:WriteLine(BasicProductInfo.DisplayName)
+            RETURN 0
+        ENDIF
         IF options:ListCodePages
             Console.Out:Write(BasicCodePage.CatalogText())
             RETURN 0

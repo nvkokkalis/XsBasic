@@ -10,6 +10,9 @@ $repoRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $fixtureRoot = Join-Path $PSScriptRoot 'Fixtures'
 $xsImports = Join-Path $env:USERPROFILE 'AppData\Local\Microsoft\MSBuild'
 $configurations = if ($Configuration -eq 'Both') { @('Debug', 'Release') } else { @($Configuration) }
+$releaseVersion = ([xml](Get-Content -LiteralPath (Join-Path $repoRoot 'Directory.Build.props') -Raw)).SelectSingleNode('/Project/PropertyGroup/Version').InnerText
+$displayName = "XsBasic $releaseVersion"
+$startupBanner = "$displayName - GW-BASIC 3.23 compatible"
 # Keep the historical LF-CR-LF, CP437 edit and DOS EOF bytes independent
 # of the interpreter's own ASCII serializer and Git text conversion.
 $continuationHex = (Get-Content -LiteralPath (Join-Path $fixtureRoot 'Phase11Continuation.hex') -Raw) -replace '\s', ''
@@ -223,6 +226,8 @@ try {
         [IO.Directory]::CreateDirectory($configRoot) | Out-Null
         $cli = Join-Path $repoRoot "src\XsBasic.Cli\bin\$config\net10.0\XsBasic.Cli.exe"
         $desktop = Join-Path $repoRoot "src\XsBasic.Desktop\bin\$config\net10.0-windows\XsBasic.Desktop.exe"
+        Invoke-Interpreter $cli @('--version') $configRoot -ExpectedOutputBytes ([Text.Encoding]::ASCII.GetBytes("$displayName`r`n")) | Out-Null
+        $processRuns++
         $encodings = @{}
         foreach ($fixture in @('Phase5Language', 'Phase6Files', 'Phase6Next', 'Phase7Devices', 'Phase8Profiles', 'Phase9Corrections', 'Phase10Corrections', 'Phase11Corrections', 'Phase12Corrections', 'Phase13Corrections', 'Phase14Corrections', 'Phase15Corrections', 'Phase18Machine')) {
             $encodings[$fixture] = Convert-FixtureFormats $cli (Join-Path $fixtureRoot "$fixture.bas") (Join-Path $configRoot $fixture)
@@ -445,9 +450,9 @@ EA:0386
 RUN
 '@
         $commands += "`r`n" + [char]26
-        Invoke-Interpreter $cli @('--sound', 'off') $redirectCase -InputText $commands -ExpectedExitCode 1 -ExpectedOutputBytes ([Text.Encoding]::ASCII.GetBytes("XsBasic`r`nOk`r`nBEFORE")) | Out-Null
+        Invoke-Interpreter $cli @('--sound', 'off') $redirectCase -InputText $commands -ExpectedExitCode 1 -ExpectedOutputBytes ([Text.Encoding]::ASCII.GetBytes("$startupBanner`r`nOk`r`nBEFORE")) | Out-Null
         $processRuns++
-        Invoke-Interpreter $cli @('--sound', 'off') $redirectCase -InputText "PRINT 1`r`n" -ExpectedOutputBytes ([Text.Encoding]::ASCII.GetBytes("XsBasic`r`nOk`r`n 1 `r`nOk`r`n")) | Out-Null
+        Invoke-Interpreter $cli @('--sound', 'off') $redirectCase -InputText "PRINT 1`r`n" -ExpectedOutputBytes ([Text.Encoding]::ASCII.GetBytes("$startupBanner`r`nOk`r`n 1 `r`nOk`r`n")) | Out-Null
         $processRuns++
         $inputCommands = @'
 LINE INPUT "N";A%
@@ -460,7 +465,7 @@ THIS IS INPUT
 WRITE C$
 SYSTEM
 '@
-        $inputExpected = "XsBasic`r`nOk`r`nN`r`nType mismatch`r`nOk`r`nSTILL`r`nOk`r`nOk`r`nARR`r`nSubscript out of range`r`nOk`r`nALSO STILL`r`nOk`r`n`r`nSyntax error`r`nOk`r`n`"THIS IS INPUT`"`r`nOk`r`n"
+        $inputExpected = "$startupBanner`r`nOk`r`nN`r`nType mismatch`r`nOk`r`nSTILL`r`nOk`r`nOk`r`nARR`r`nSubscript out of range`r`nOk`r`nALSO STILL`r`nOk`r`n`r`nSyntax error`r`nOk`r`n`"THIS IS INPUT`"`r`nOk`r`n"
         Invoke-Interpreter $cli @('--sound', 'off') $redirectCase -InputText ($inputCommands + "`r`n") -ExpectedOutputBytes ([Text.Encoding]::ASCII.GetBytes($inputExpected)) | Out-Null
         $processRuns++
         $radixCommands = @'
@@ -472,7 +477,7 @@ RUN
 3,+&O10
 &H10,&O10
 '@
-        $radixExpected = "XsBasic`r`nOk`r`n? `r`n?Redo from start`r`n? `r`n?Redo from start`r`n? `r`n16,8`r`n"
+        $radixExpected = "$startupBanner`r`nOk`r`n? `r`n?Redo from start`r`n? `r`n?Redo from start`r`n? `r`n16,8`r`n"
         Invoke-Interpreter $cli @('--sound', 'off') $redirectCase -InputText ($radixCommands + "`r`n") -ExpectedOutputBytes ([Text.Encoding]::ASCII.GetBytes($radixExpected)) | Out-Null
         $processRuns++
         Write-Host "$config CP437 pipes, independent screen state and forced EOF exit passed."

@@ -48,7 +48,7 @@ PUBLIC CLASS AutoEditorTests
         VAR runner := BasicInteractiveRunner{BasicTextTerminal{input,output}}
         runner:Run(NULL,CancellationToken.None)
         VAR nl := Environment.NewLine
-        VAR expected := <STRING>{"XsBasic","Ok","10*","15 ","20 ","Ok",e"10 PRINT \"KEEP\"",e"15 PRINT \"NEW\"","Ok","15*","20 ","25 ","Ok","KEEP","NEW","THIRD","Ok"}
+        VAR expected := <STRING>{BasicProductInfo.StartupBanner,"Ok","10*","15 ","20 ","Ok",e"10 PRINT \"KEEP\"",e"15 PRINT \"NEW\"","Ok","15*","20 ","25 ","Ok","KEEP","NEW","THIRD","Ok"}
         Assert.Equal(String.Join(nl,expected)+nl,output:ToString())
     END METHOD
 

@@ -13,6 +13,29 @@ INTERNAL ENUM BasicProgramTransition
 END ENUM
 
 PUBLIC PARTIAL CLASS BasicSession
+    INTERNAL METHOD CaptureSourceDocument() AS BasicSourceDocument
+        ObjectDisposedException.ThrowIf(_disposed,SELF)
+        RefreshProgram(NULL)
+        RETURN BasicSourceDocument{_program}
+    END METHOD
+
+    INTERNAL METHOD ApplySourceDraft(draft AS BasicSourceDraft) AS LOGIC
+        ObjectDisposedException.ThrowIf(_disposed,SELF)
+        RefreshProgram(NULL)
+        _program:RequireReadable()
+        IF !Object.ReferenceEquals(draft:CodePage,CodePage)
+            THROW ArgumentException{"The source document uses a different code page."}
+        ENDIF
+        IF BasicSourceDraft.SameTokens(_program,draft:Program)
+            // Merely opening and applying an unchanged listing must retain
+            // variables, open files and a stopped program's continuation.
+            RETURN FALSE
+        ENDIF
+        ApplyProgramTransition(draft:Program:CopyProgram(),BasicProgramTransition.LoadProgram)
+        _pendingEdit := NULL
+        RETURN TRUE
+    END METHOD
+
     PRIVATE METHOD ExecuteProgramCommand(keyword AS STRING, parser AS BasicParser, cancellation AS CancellationToken) AS VOID
         TRY
             SWITCH keyword

@@ -126,7 +126,9 @@ Phase 16 is complete. Both hosts support the shared catalog of 57 single-byte co
 
 The Phase 17 source document increment passes all 868 Debug Core tests with zero build warnings/errors. The document retains unchanged token records, including noncanonical MBF bytes, and validates numbered replacements, selected-page source bytes and ASCII/FF file saves. Visible byte escapes retain logical LF and otherwise hidden byte identities. The Scintilla5.NET 7.1.1 package is available from NuGet.
 
-**Next action** — Coordinate the source editor with the interpreter worker at the ordinary command prompt.
+The Phase 17 interpreter handoff increment passes all 875 Debug Core tests with zero build warnings/errors. An ordinary prompt can suspend its input read for a detached source editing session. The worker applies validated complete replacements through the regular program transition and can return directly to RUN after the editor closes. Unchanged drafts and canceled editing preserve the stopped program and its terminal input. Failed memory validation preserves the installed program and open files. The tests also cover protected capture, guest program writes, busy INPUT/AUTO and shutdown.
+
+**Next action** — Integrate the native Scintilla editor window and its editing, search, file and Apply/Run controls.
 
 ## Implementation phases
 
@@ -299,7 +301,7 @@ Keep the native Windows window as the complete interactive text/graphics termina
 ### Phase 17 — Integrated BASIC source editor
 
 - [x] Add a reversible source document, full-file validation, unchanged-token preservation, selected-page syntax spans and ASCII/FF file operations.
-- [ ] Coordinate source editor requests and transactional replacements on the interpreter worker at the ordinary prompt, including cancellation and Apply/Run.
+- [x] Coordinate source editor requests and transactional replacements on the interpreter worker at the ordinary prompt, including cancellation and Apply/Run.
 - [ ] Integrate the native Scintilla editor, source navigation, editing and file controls, and terminal launch and keyboard isolation.
 - [ ] Verify actual desktop editing and execution, complete Debug/Release acceptance, update the inventory and documentation, and commit verified steps.
 
@@ -320,6 +322,8 @@ For each independently testable implementation step:
 Keep failing or incomplete steps open with the observed blocker and next action. Record completed work and verification commands below.
 
 ## Progress and decisions
+
+- 2026-12-29 — Phase 17 interpreter handoff increment. BasicInteractiveRunner advertises availability only at ordinary command input and distinguishes a source request's prompt-read interruption from a BASIC break. BasicSourceEditSession transfers immutable source data and validated drafts using asynchronous responses while the worker remains the sole owner of the runtime. The installed program uses the normal replacement path and checks its guest allocation before closing files. A byte-identical draft preserves variables, files and CONT. The worker starts RUN with a new operation after the host closes the editor. Seven regression cases verify stopped continuation, memory rejection, open-file retention, guest POKE projection, protection, source-request exclusivity, Apply retry, pending-key isolation, busy INPUT/AUTO, preservation of a partial prompt command and shutdown. All 875 Core tests pass and Debug builds with zero warnings/errors. The native editor is next.
 
 - 2026-12-29 — Phase 17 source document increment. The detached document projects existing numbered lines, reuses their original token records when the display row is unchanged, and tokenizes modifications with the existing edit path. Visible byte escapes preserve source-internal LF, controls and undefined-byte identities. Duplicate and unnumbered rows, source terminators, unrepresentable characters and source-buffer overflow provide row-specific diagnostics. The ASCII writer verifies that the listing can be reloaded and detects changes to stored numeric tokens before writing, while FF saves retain exact bytes. Protected source is rejected. Sixteen regression cases cover these behaviors, selected Greek/custom pages, file fingerprints and lexer-to-editor span mapping. The Debug Core projects build with zero warnings/errors and all 868 Core tests pass. Interpreter-thread coordination is next.
 

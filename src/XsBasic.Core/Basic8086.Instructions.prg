@@ -322,7 +322,9 @@ INTERNAL SEALED PARTIAL CLASS Basic8086
             VAR operand := DecodeOperand(OUT VAR operation)
             VAR count := IIF((opcode & 2) != 0,CL,1)
             VAR operandValue := ReadOperand(operand,wide)
-            IF count != 0
+            IF count == 1
+                WriteOperand(operand,wide,ShiftRotateOne(operation,operandValue,wide))
+            ELSEIF count != 0
                 WriteOperand(operand,wide,ShiftRotate(operation,operandValue,count,wide))
             ENDIF
         CASE 0xD4

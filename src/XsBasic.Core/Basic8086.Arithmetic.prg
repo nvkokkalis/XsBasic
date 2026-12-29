@@ -211,10 +211,58 @@ INTERNAL SEALED PARTIAL CLASS Basic8086
         ENDIF
     END METHOD
 
-    PRIVATE METHOD ShiftRotate(operation AS INT, operandValue AS INT, count AS INT, wide AS LOGIC) AS INT
-        IF count == 0
-            RETURN operandValue
+    PRIVATE METHOD ShiftRotateOne(operation AS INT, operandValue AS INT, wide AS LOGIC) AS INT
+        VAR mask := OperandMask(wide)
+        VAR sign := SignMask(wide)
+        LOCAL result AS INT
+        LOCAL carry AS LOGIC
+        LOCAL overflow AS LOGIC
+        // The fixed-count opcodes and CL=1 need only a single bit step.
+        // They also define OF, unlike larger counts in this processor model.
+        SWITCH operation
+        CASE 0 // ROL
+            carry := (operandValue & sign) != 0
+            result := ((operandValue << 1) | IIF(carry,1,0)) & mask
+            overflow := ((result & sign) != 0) != carry
+        CASE 1 // ROR
+            carry := (operandValue & 1) != 0
+            result := (operandValue >> 1) | IIF(carry,sign,0)
+            overflow := ((result & sign) != 0) != ((result & (sign >> 1)) != 0)
+        CASE 2 // RCL
+            carry := (operandValue & sign) != 0
+            result := ((operandValue << 1) | (_flags & CarryFlag)) & mask
+            overflow := ((result & sign) != 0) != carry
+        CASE 3 // RCR
+            carry := (operandValue & 1) != 0
+            result := (operandValue >> 1) | IIF(HasFlag(CarryFlag),sign,0)
+            overflow := ((result & sign) != 0) != ((result & (sign >> 1)) != 0)
+        CASE 4 // SHL/SAL
+            carry := (operandValue & sign) != 0
+            result := (operandValue << 1) & mask
+            overflow := ((result & sign) != 0) != carry
+        CASE 5 // SHR
+            carry := (operandValue & 1) != 0
+            result := operandValue >> 1
+            overflow := (operandValue & sign) != 0
+        CASE 6 // SETMO
+            RETURN LogicalValue(mask,wide)
+        OTHERWISE // SAR
+            carry := (operandValue & 1) != 0
+            result := (operandValue >> 1) | (operandValue & sign)
+            overflow := FALSE
+        END SWITCH
+        VAR changedFlags := CarryFlag | OverflowFlag
+        VAR status := IIF(carry,CarryFlag,0) | IIF(overflow,OverflowFlag,0)
+        IF operation >= 4
+            changedFlags := changedFlags | ResultFlagMask
+            status := status | CalculateResultFlags(result,wide)
         ENDIF
+        _flags := (_flags & ~changedFlags) | status
+        RETURN result
+    END METHOD
+
+    // The decoder handles a zero count and the fixed single-bit operations.
+    PRIVATE METHOD ShiftRotate(operation AS INT, operandValue AS INT, count AS INT, wide AS LOGIC) AS INT
         IF operation == 6
             // SETMO/SETMOC are aliases in the original group decoder.
             RETURN LogicalValue(OperandMask(wide),wide)
@@ -226,8 +274,8 @@ INTERNAL SEALED PARTIAL CLASS Basic8086
         LOCAL carry AS LOGIC
         // CL is an eight-bit count on the original processor. Rotates use
         // the appropriate ring length, while shifts saturate at the width.
-        // A nonzero full rotation still updates CF (and a zero count
-        // leaves every flag alone).
+        // A nonzero full rotation still updates CF. The existing model
+        // preserves OF for these larger counts.
         SWITCH operation
         CASE 0 // ROL
             VAR rotation := count & (width-1)
@@ -275,24 +323,6 @@ INTERNAL SEALED PARTIAL CLASS Basic8086
         END SWITCH
         VAR changedFlags := CarryFlag
         VAR status := IIF(carry,CarryFlag,0)
-        IF count == 1
-            LOCAL overflow AS LOGIC
-            SWITCH operation
-            CASE 0
-            CASE 2
-            CASE 4
-                overflow := ((result & sign) != 0) != carry
-            CASE 1
-            CASE 3
-                overflow := ((result & sign) != 0) != ((result & (sign >> 1)) != 0)
-            CASE 5
-                overflow := (operandValue & sign) != 0
-            OTHERWISE
-                overflow := FALSE
-            END SWITCH
-            changedFlags := changedFlags | OverflowFlag
-            status := status | IIF(overflow,OverflowFlag,0)
-        ENDIF
         IF operation >= 4
             changedFlags := changedFlags | ResultFlagMask
             status := status | CalculateResultFlags(result,wide)

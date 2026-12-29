@@ -10,6 +10,8 @@ Phases 8–15 complete the reference-based compatibility milestone, including su
 
 Phase 16 completes the international code-page extension. Both hosts support 57 built-in single-byte code pages, custom UCP maps and localized fonts. Debug and Release build with zero warnings/errors and pass all 894 tests (852 Core and 42 desktop presentation) in each configuration. The acceptance runner passed 494 actual process runs, including six Greek pages, CP850, CP866, CP874 and a custom page in every BASIC program format through both hosts. CP437 remains the compatibility default.
 
+Phase 17 adds the native desktop source editor with complete-program editing, selected-page syntax coloring, ASCII/FF file operations and Apply/Run. Debug and Release build with zero warnings/errors and pass all 919 tests (875 Core and 44 desktop presentation) in each configuration. The full acceptance runner again passed 494 actual interpreter process runs, and the standalone editor passed localized source editing and execution with exact Greek printer bytes.
+
 ## Prerequisites and development
 
 Use X# 3.1, the .NET 10 SDK and the Core dialect. The desktop application and presentation tests require Windows and the .NET 10 Desktop Runtime. Build and test with the installed X# imports.

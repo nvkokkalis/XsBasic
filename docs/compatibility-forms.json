@@ -7085,6 +7085,87 @@
           ]
         }
       ]
+    },
+    {
+      "kind": "host",
+      "id": "desktop-source-editor",
+      "family": "editing",
+      "scope": "extension",
+      "reference": "GWMAIN CRUNCH/EDENT, GWLIST LISPRT, DSKCOM LOAD/SAVE and GIODSK PRODIR; Scintilla5.NET 7.1.1 source editing control",
+      "forms": [
+        {
+          "syntax": "Edit Source... / Ctrl+Shift+E",
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.SourceEditorSessionTests.SourceCaptureProjectsGuestProgramWritesAndRespectsProtection",
+            "XsBasic.Tests.SourceEditorSessionTests.PromptHandoffRetriesAnInvalidApplyRunsTheDraftAndIsolatesProgramInputAndAuto",
+            "XsBasic.Desktop.Tests.SourceEditorPresentationTests.DesktopEditButtonOpensTheModalEditorAndRunExecutesTheUpdatedGreekProgram"
+          ],
+          "evidence": [
+            "Hosted source capture runs exclusively at ordinary command input on the interpreter worker",
+            "GWLIST LISPRT establishes the canonical numbered source projection"
+          ]
+        },
+        {
+          "syntax": "full-document editing and Apply",
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.SourceDocumentTests.FullDocumentEditsReplaceLinesAndRetainUnchangedBinaryConstants",
+            "XsBasic.Tests.SourceDocumentTests.InvalidSourceIdentifiesThePhysicalRowAndRetainsTheOriginalProgram",
+            "XsBasic.Tests.SourceDocumentTests.SourceLimitsCountDecodedBytesInsteadOfVisibleEscapeCharacters",
+            "XsBasic.Tests.SourceEditorSessionTests.InvalidReplacementPreservesVariablesAndOpenFilesBeforeAValidApply",
+            "XsBasic.Tests.SourceEditorSessionTests.UnchangedApplyPreservesTheStoppedContinuationAndChangedApplyReplacesTheProgram"
+          ],
+          "evidence": [
+            "GWMAIN CRUNCH/EDENT establishes byte-based numbered-line tokenization",
+            "The editor preserves the stored token records of unchanged rows and uses the existing complete program transition after validation"
+          ]
+        },
+        {
+          "syntax": "editor Open, Save and Save As for editable BASIC formats",
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.SourceDocumentTests.LocalizedFilesOpenEditAndSaveBothReadableFormats",
+            "XsBasic.Tests.SourceDocumentTests.VariableCodePageAndControlEscapesPreserveLogicalSourceBytes",
+            "XsBasic.Tests.SourceDocumentTests.TokenizedSaveRetainsNumericPayloadAndAsciiRequiresExplicitCanonicalization",
+            "XsBasic.Tests.SourceDocumentTests.UnchangedBinaryControlLiteralIsPreservedAndCannotBeTruncatedByAnAsciiSave",
+            "XsBasic.Tests.SourceDocumentTests.ProtectedSourceCannotBeCapturedOrOpened",
+            "XsBasic.Desktop.Tests.SourceEditorPresentationTests.DesktopEditButtonOpensTheModalEditorAndRunExecutesTheUpdatedGreekProgram"
+          ],
+          "evidence": [
+            "DSKCOM LOAD/SAVE and GIODSK PRODIR support the historical program formats and source protection",
+            "The desktop uses the shared program codec, selected code page, exact token records and explicit canonical ASCII conversion"
+          ]
+        },
+        {
+          "syntax": "editor syntax highlighting, search, replacement, line navigation and Run (F5)",
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.SourceDocumentTests.SyntaxSpansMapGuestTokensBackToLocalizedAndEscapedDisplayText",
+            "XsBasic.Desktop.Tests.SourceEditorPresentationTests.NativeControlStylesLocalizedSourceAndSupportsSearchNavigationAndUndo",
+            "XsBasic.Desktop.Tests.SourceEditorPresentationTests.DesktopEditButtonOpensTheModalEditorAndRunExecutesTheUpdatedGreekProgram"
+          ],
+          "evidence": [
+            "Scintilla's native editing operations and character-position styling receive source spans from the existing BASIC lexer",
+            "Native modal editor tests verify Greek syntax spans, undo/redo, search, tokenized save/reopen and exact output from the replacement program",
+            "An actual desktop process opened the source editor, pasted Greek BASIC source, ran the replacement and emitted the exact CP737 printer bytes before SYSTEM"
+          ]
+        },
+        {
+          "syntax": "editor Cancel and host shutdown",
+          "status": "modeled",
+          "tests": [
+            "XsBasic.Tests.SourceEditorSessionTests.CancelReturnsToTheUnsubmittedTerminalCommand",
+            "XsBasic.Tests.SourceEditorSessionTests.ShutdownReleasesAnOpenEditorAndRejectsLateApplyRequests",
+            "XsBasic.Tests.SourceEditorSessionTests.ProtectedOpeningFailureReturnsToAnOrdinaryPrompt",
+            "XsBasic.Desktop.Tests.SourceEditorPresentationTests.DesktopEditButtonOpensTheModalEditorAndRunExecutesTheUpdatedGreekProgram"
+          ],
+          "evidence": [
+            "The host distinguishes source-edit requests from ordinary BASIC break and input operations",
+            "Cancellation retains the installed program and unsubmitted screen command, and shutdown completes pending editor requests"
+          ]
+        }
+      ]
     }
   ],
   "tokens": [

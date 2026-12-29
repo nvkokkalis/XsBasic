@@ -130,7 +130,9 @@ The Phase 17 interpreter handoff increment passes all 875 Debug Core tests with 
 
 The Phase 17 desktop editor increment passes all 919 Debug tests (875 Core and 44 desktop) with zero build warnings/errors. The source toolbar and modal Scintilla window provide full editing, syntax styles, search and navigation, ASCII/FF file operations, Apply and F5 Run. Native tests verify localized text, live styling, grouped undo and redo, source selection, actual modal launch/cancel, tokenized save/reopen and program execution. The separate interactive clipboard probe passed with Greek text, using `XSBASIC_VERIFY_CLIPBOARD=1` to avoid requiring clipboard access in the ordinary suite.
 
-**Next action** — Complete both-configuration integrated acceptance and record the desktop editor extension in the compatibility inventory.
+Phase 17 is complete. Debug and Release build with zero warnings/errors and pass all 919 tests (875 Core and 44 desktop) in each configuration. The acceptance runner passed 494 actual interpreter process runs. The native source editor tests and the standalone desktop process verify source capture, localized editing, file operations, Apply/Run and exact Greek output. The inventory records five desktop source editor extension forms and retains all 339 standard form groups.
+
+**Next action** — Maintain the reference-tested milestones and resolve discrepancies established by the available source and manuals in individually tested increments. Use [docs/authentic-comparison.md](docs/authentic-comparison.md) for precise comparisons requiring the authentic environment.
 
 ## Implementation phases
 
@@ -305,7 +307,7 @@ Keep the native Windows window as the complete interactive text/graphics termina
 - [x] Add a reversible source document, full-file validation, unchanged-token preservation, selected-page syntax spans and ASCII/FF file operations.
 - [x] Coordinate source editor requests and transactional replacements on the interpreter worker at the ordinary prompt, including cancellation and Apply/Run.
 - [x] Integrate the native Scintilla editor, source navigation, editing and file controls, and terminal launch and keyboard isolation.
-- [ ] Verify actual desktop editing and execution, complete Debug/Release acceptance, update the inventory and documentation, and commit verified steps.
+- [x] Verify actual desktop editing and execution, complete Debug/Release acceptance, update the inventory and documentation, and commit verified steps.
 
 ## Architecture improvement throughout
 
@@ -324,6 +326,8 @@ For each independently testable implementation step:
 Keep failing or incomplete steps open with the observed blocker and next action. Record completed work and verification commands below.
 
 ## Progress and decisions
+
+- 2026-12-29 — Phase 17 integrated acceptance complete (919 tests, 875 Core and 44 desktop, passed in Debug and Release with zero warnings/errors). The acceptance runner passed 247 actual process runs per configuration, totaling 494 across both executables and every historical program format. All 124 statement and 67 function headings match the local reference. The inventory has 339 standard forms and 357 total forms, including the five new source editor extension forms. The final X# review scanned 12 changed X# and project files with zero findings. A standalone desktop process opened its actual source editor, received a generated Greek BASIC program through the native clipboard paste path and executed it with Run, producing the exact CP737 bytes `82 E1 AA` followed by CR/LF and exiting through SYSTEM. The separate opt-in control clipboard test also passed with restored preceding clipboard data. Phase 17 is complete.
 
 - 2026-12-29 — Phase 17 native editor increment. Pinned Scintilla5.NET 7.1.1 in the desktop project, including its Windows native libraries and upstream license notices. BasicSourceTextControl uses the shared lexer and character positions for localized syntax styling, with native text editing, find and replace, grouped undo and line navigation. BasicSourceEditorForm provides native file dialogs and independent save/apply state, disk-change detection, row diagnostics and asynchronous Apply/Run. The desktop toolbar and Ctrl+Shift+E invoke the modal editor only at the ordinary prompt and isolate terminal key input. Native presentation tests verify styles after edits, searches, undo/redo, navigation, modal cancel, FF save/reopen and the exact Greek printer bytes from the replacement program. The sandboxed clipboard access fails at the operating-system boundary, so the interactive test is opt-in. The explicit local Greek copy/paste probe passed and restored the preceding clipboard data. All 919 Debug tests pass (875 Core and 44 desktop), with zero build warnings/errors. The X# reviewer found no risks in the seven changed X# and project files. Final integrated acceptance is next.
 

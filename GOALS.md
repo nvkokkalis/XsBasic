@@ -74,3 +74,7 @@ Phase 16 is complete. Both hosts select and list the 57 built-in pages, support 
 ## Milestone 3 — Desktop BASIC source editor
 
 Provide a separate native source editor for the current numbered BASIC program. Support syntax highlighting, full-file editing, undo and redo, clipboard operations, find and replace, line navigation, ASCII and tokenized file operations, and applying or running the program. Preserve the selected single-byte code page, the stored bytes of unchanged program lines and the existing protection restrictions. Coordinate editing at the interpreter's ordinary command prompt, validate complete replacements before installation, and retain the standard terminal and CLI workflows. Verify actual editor interaction and the complete compatibility regression suite.
+
+### Milestone status
+
+Phase 17 is complete. The Windows desktop editor opens current source from the ordinary prompt and provides Scintilla-based editing, file operations and Apply/Run. Debug and Release build with zero warnings/errors and pass all 919 tests (875 Core and 44 desktop presentation). The [acceptance runner](tests/Verify-Compatibility.ps1) passed 494 actual interpreter process runs. Native presentation tests verify editor operations and replacement execution, and a standalone desktop process passed the Greek paste-and-Run probe with exact CP737 printer output. The opt-in interactive clipboard check passed. All 339 standard syntax forms retain their tested dispositions, and the [form inventory](docs/compatibility-forms.json) records the five new desktop editor forms.

@@ -170,19 +170,13 @@ INTERNAL SEALED PARTIAL CLASS BasicMachine IMPLEMENTS IDisposable
 
     PRIVATE METHOD Execute(processor AS Basic8086, returnSp AS INT, cancellation AS CancellationToken) AS VOID
         VAR limit := _runtime:Variables:Memory:Options:MachineInstructionLimit
-        LOCAL work := 0 AS INT64
-        LOCAL checkpoint AS Action
-        checkpoint := { =>
-            cancellation.ThrowIfCancellationRequested()
-            IF limit != 0 .AND. work >= limit
-                RaiseFault(processor,73,"Machine instruction limit exceeded")
-            ENDIF
-            work++
-            IF (work & 255) == 0
-                _runtime:Terminal:WaitUntilReady(cancellation)
-                _runtime:Terminal:PublishSnapshot(FALSE)
-            ENDIF
+        VAR terminal := _runtime:Terminal
+        LOCAL periodic AS Action<CancellationToken>
+        periodic := { token =>
+            terminal:WaitUntilReady(token)
+            terminal:PublishSnapshot(FALSE)
         }
+        VAR budget := Basic8086ExecutionBudget{limit,cancellation,periodic}
         TRY
             DO WHILE processor:CS != FirmwareSegment .OR. processor:IP != ReturnOffset
                 IF processor:Halted
@@ -190,11 +184,11 @@ INTERNAL SEALED PARTIAL CLASS BasicMachine IMPLEMENTS IDisposable
                 ENDIF
                 IF processor:CS == FirmwareSegment .AND. processor:IP >= InterruptOffset .AND. ;
                     processor:IP < InterruptOffset+256*InterruptStride .AND. (processor:IP-InterruptOffset)%InterruptStride == 0
-                    checkpoint:Invoke()
+                    budget:Advance(processor)
                     DispatchInterrupt(processor,(processor:IP-InterruptOffset)/InterruptStride,cancellation)
                     processor:InterruptReturn()
                 ELSE
-                    processor:Step(checkpoint)
+                    processor:Step(budget)
                 ENDIF
             ENDDO
         CATCH ex AS Basic8086Exception

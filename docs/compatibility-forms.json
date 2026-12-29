@@ -1932,6 +1932,12 @@
             "XsBasic.Tests.CpuArithmeticTests.ByteShiftsAndRotatesMatchTheOriginalPerBitAlgorithm",
             "XsBasic.Tests.CpuArithmeticTests.WordShiftsAndRotatesCoverEveryCountAndBoundaryOperand",
             "XsBasic.Tests.CpuArithmeticTests.ArithmeticUpdatesPreserveControlFlagsAndIncDecCarry",
+            "XsBasic.Tests.CpuExecutionTests.OverlappingRepeatedByteMovesObserveEachPreviousWrite",
+            "XsBasic.Tests.CpuExecutionTests.OverlappingUnalignedWordMovesReadBeforeWritingEachWord",
+            "XsBasic.Tests.CpuExecutionTests.RepeatComparisonsStopAtTheCorrectElementAndZeroCountDoesNothing",
+            "XsBasic.Tests.CpuExecutionTests.RepeatedLoadsUseTheOverriddenSegmentAndWrapInReverse",
+            "XsBasic.Tests.CpuExecutionTests.TrapRestartsTheRepeatAtItsPrefixWithPartialState",
+            "XsBasic.Tests.CpuExecutionTests.FetchUsesChangedCodeSegmentAndCurrentGuestInstructionBytes",
             "XsBasic.Tests.MachineCodeTests.MachineFaultsEnterTheOrdinaryBasicErrorHandler",
             "XsBasic.Tests.MachineInterruptTests.DosVectorsAndGuestHandlersCanChainToSyntheticFirmware",
             "XsBasic.Tests.MachineInterruptTests.DosHandleTransfersShareMountedFilesAndReturnCarryErrors",
@@ -7209,7 +7215,10 @@
             "XsBasic.Tests.MachineCodeTests.BothHostsShareTheValidatedMachineInstructionLimitOption",
             "XsBasic.Tests.MachineCodeTests.FaultsAndLimitsReleaseTheBorrowedStack",
             "XsBasic.Tests.MachineCodeTests.UnlimitedGuestCodeStillObservesCancellation",
-            "XsBasic.Tests.MachineCodeTests.MachineStackExhaustionUsesBasicMemoryErrorAndRecovers"
+            "XsBasic.Tests.MachineCodeTests.MachineStackExhaustionUsesBasicMemoryErrorAndRecovers",
+            "XsBasic.Tests.CpuExecutionTests.PrefixAndRepeatBudgetsStopBeforeUnchargedWork",
+            "XsBasic.Tests.CpuExecutionTests.CancellationAtPeriodicCheckpointRetainsCompletedElements",
+            "XsBasic.Tests.CpuExecutionTests.SyntheticFirmwareConsumesOneWorkUnit"
           ],
           "evidence": [
             "The shared startup parser and per-session options configure a default of ten million machine work steps",

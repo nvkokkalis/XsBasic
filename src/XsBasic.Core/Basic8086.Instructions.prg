@@ -1,50 +1,180 @@
 USING System
+USING System.Runtime.CompilerServices
 NAMESPACE XsBasic.Core
 
 INTERNAL SEALED PARTIAL CLASS Basic8086
-    PRIVATE METHOD ExecuteInstruction(opcode AS INT, checkpoint AS Action?, singleStep AS LOGIC) AS VOID
-        IF opcode < 0x40 .AND. (opcode & 7) <= 5
+    PRIVATE METHOD ExecuteInstruction(opcode AS INT, budget AS Basic8086ExecutionBudget?, singleStep AS LOGIC) AS VOID
+        // All opcode families share a single decoder. The original alias
+        // encodings are listed alongside their regular instruction forms.
+        SWITCH opcode
+        CASE 0x00
+        CASE 0x01
+        CASE 0x02
+        CASE 0x03
+        CASE 0x04
+        CASE 0x05
+        CASE 0x08
+        CASE 0x09
+        CASE 0x0A
+        CASE 0x0B
+        CASE 0x0C
+        CASE 0x0D
+        CASE 0x10
+        CASE 0x11
+        CASE 0x12
+        CASE 0x13
+        CASE 0x14
+        CASE 0x15
+        CASE 0x18
+        CASE 0x19
+        CASE 0x1A
+        CASE 0x1B
+        CASE 0x1C
+        CASE 0x1D
+        CASE 0x20
+        CASE 0x21
+        CASE 0x22
+        CASE 0x23
+        CASE 0x24
+        CASE 0x25
+        CASE 0x28
+        CASE 0x29
+        CASE 0x2A
+        CASE 0x2B
+        CASE 0x2C
+        CASE 0x2D
+        CASE 0x30
+        CASE 0x31
+        CASE 0x32
+        CASE 0x33
+        CASE 0x34
+        CASE 0x35
+        CASE 0x38
+        CASE 0x39
+        CASE 0x3A
+        CASE 0x3B
+        CASE 0x3C
+        CASE 0x3D
             ExecuteArithmetic(opcode)
-            RETURN
-        ELSEIF opcode >= 0x40 .AND. opcode <= 0x4F
+        CASE 0x40
+        CASE 0x41
+        CASE 0x42
+        CASE 0x43
+        CASE 0x44
+        CASE 0x45
+        CASE 0x46
+        CASE 0x47
+        CASE 0x48
+        CASE 0x49
+        CASE 0x4A
+        CASE 0x4B
+        CASE 0x4C
+        CASE 0x4D
+        CASE 0x4E
+        CASE 0x4F
             VAR index := opcode & 7
             WriteRegister(index,TRUE,Increment(ReadRegister(index,TRUE),(opcode & 8) != 0,TRUE))
-            RETURN
-        ELSEIF opcode >= 0x50 .AND. opcode <= 0x57
+        CASE 0x50
+        CASE 0x51
+        CASE 0x52
+        CASE 0x53
+        CASE 0x54
+        CASE 0x55
+        CASE 0x56
+        CASE 0x57
             VAR index := opcode & 7
             // PUSH SP on the 8086 stores the already decremented SP.
             Push(IIF(index == 4,SP-2,ReadRegister(index,TRUE)))
-            RETURN
-        ELSEIF opcode >= 0x58 .AND. opcode <= 0x5F
+        CASE 0x58
+        CASE 0x59
+        CASE 0x5A
+        CASE 0x5B
+        CASE 0x5C
+        CASE 0x5D
+        CASE 0x5E
+        CASE 0x5F
             WriteRegister(opcode & 7,TRUE,Pop())
-            RETURN
-        ELSEIF opcode >= 0x60 .AND. opcode <= 0x7F
+        CASE 0x60
+        CASE 0x61
+        CASE 0x62
+        CASE 0x63
+        CASE 0x64
+        CASE 0x65
+        CASE 0x66
+        CASE 0x67
+        CASE 0x68
+        CASE 0x69
+        CASE 0x6A
+        CASE 0x6B
+        CASE 0x6C
+        CASE 0x6D
+        CASE 0x6E
+        CASE 0x6F
+        CASE 0x70
+        CASE 0x71
+        CASE 0x72
+        CASE 0x73
+        CASE 0x74
+        CASE 0x75
+        CASE 0x76
+        CASE 0x77
+        CASE 0x78
+        CASE 0x79
+        CASE 0x7A
+        CASE 0x7B
+        CASE 0x7C
+        CASE 0x7D
+        CASE 0x7E
+        CASE 0x7F
             // Before the 80186 these encodings share the Jcc decoder.
             VAR displacement := SignedByte(FetchByte())
             IF Condition(opcode & 15)
                 IP += displacement
             ENDIF
-            RETURN
-        ELSEIF opcode >= 0x90 .AND. opcode <= 0x97
+        CASE 0x90
+        CASE 0x91
+        CASE 0x92
+        CASE 0x93
+        CASE 0x94
+        CASE 0x95
+        CASE 0x96
+        CASE 0x97
             VAR index := opcode & 7
             VAR saved := AX
             AX := ReadRegister(index,TRUE)
             WriteRegister(index,TRUE,saved)
-            RETURN
-        ELSEIF opcode >= 0xB0 .AND. opcode <= 0xBF
+        CASE 0xB0
+        CASE 0xB1
+        CASE 0xB2
+        CASE 0xB3
+        CASE 0xB4
+        CASE 0xB5
+        CASE 0xB6
+        CASE 0xB7
+        CASE 0xB8
+        CASE 0xB9
+        CASE 0xBA
+        CASE 0xBB
+        CASE 0xBC
+        CASE 0xBD
+        CASE 0xBE
+        CASE 0xBF
             VAR wide := (opcode & 8) != 0
             WriteRegister(opcode & 7,wide,FetchImmediate(wide))
-            RETURN
-        ELSEIF opcode >= 0xD8 .AND. opcode <= 0xDF
+        CASE 0xD8
+        CASE 0xD9
+        CASE 0xDA
+        CASE 0xDB
+        CASE 0xDC
+        CASE 0xDD
+        CASE 0xDE
+        CASE 0xDF
             // ESC performs an address calculation and, for a memory
             // operand, a word read. There is no attached 8087.
             VAR operand := DecodeOperand(OUT NULL)
             IF !operand:IsRegister
                 ReadOperand(operand,TRUE)
             ENDIF
-            RETURN
-        ENDIF
-        SWITCH opcode
         CASE 0x06
         CASE 0x0E
         CASE 0x16
@@ -138,7 +268,7 @@ INTERNAL SEALED PARTIAL CLASS Basic8086
         CASE 0xAD
         CASE 0xAE
         CASE 0xAF
-            ExecuteString(opcode,checkpoint,singleStep)
+            ExecuteString(opcode,budget,singleStep)
         CASE 0xA8
         CASE 0xA9
             VAR wide := (opcode & 1) != 0
@@ -462,30 +592,90 @@ INTERNAL SEALED PARTIAL CLASS Basic8086
         END SWITCH
     END METHOD
 
-    PRIVATE METHOD ExecuteString(opcode AS INT, checkpoint AS Action?, singleStep AS LOGIC) AS VOID
+    PRIVATE METHOD ExecuteString(opcode AS INT, budget AS Basic8086ExecutionBudget?, singleStep AS LOGIC) AS VOID
         VAR wide := (opcode & 1) != 0
         VAR repeating := _repeatPrefix != 0
-        VAR comparing := (opcode & 0xFE) == 0xA6 .OR. (opcode & 0xFE) == 0xAE
         IF repeating .AND. CX == 0
             RETURN
         ENDIF
         VAR increment := IIF(wide,2,1)*IIF(HasFlag(DirectionFlag),-1,1)
-        DO WHILE TRUE
-            ExecuteStringElement(opcode,wide,increment)
-            IF !repeating
-                EXIT
-            ENDIF
-            CX--
-            IF CX == 0 .OR. (comparing .AND. HasFlag(ZeroFlag) != (_repeatPrefix == 0xF3))
-                EXIT
-            ENDIF
-            IF singleStep
-                // IRET from the trap can resume the remaining iterations.
-                IP := _instructionIp
-                EXIT
-            ENDIF
-            checkpoint?:Invoke()
-        ENDDO
+        // Segment selection, width, direction and operation are constant
+        // throughout the instruction. Commit each element's indices before
+        // the next checkpoint, preserving overlap and device byte ordering.
+        SWITCH opcode & 0xFE
+        CASE 0xA4
+            VAR sourceSegment := SegmentFor(3)
+            VAR destinationSegment := ES
+            DO WHILE TRUE
+                VAR element := ReadStringElement(sourceSegment,SI,wide)
+                WriteStringElement(destinationSegment,DI,wide,element)
+                SI += increment
+                DI += increment
+                IF !ContinueString(repeating,FALSE,budget,singleStep)
+                    EXIT
+                ENDIF
+            ENDDO
+        CASE 0xA6
+            VAR sourceSegment := SegmentFor(3)
+            VAR destinationSegment := ES
+            DO WHILE TRUE
+                VAR sourceValue := ReadStringElement(sourceSegment,SI,wide)
+                VAR destinationValue := ReadStringElement(destinationSegment,DI,wide)
+                SubtractValue(sourceValue,destinationValue,0,wide)
+                SI += increment
+                DI += increment
+                IF !ContinueString(repeating,TRUE,budget,singleStep)
+                    EXIT
+                ENDIF
+            ENDDO
+        CASE 0xAA
+            VAR destinationSegment := ES
+            VAR element := ReadRegister(0,wide)
+            DO WHILE TRUE
+                WriteStringElement(destinationSegment,DI,wide,element)
+                DI += increment
+                IF !ContinueString(repeating,FALSE,budget,singleStep)
+                    EXIT
+                ENDIF
+            ENDDO
+        CASE 0xAC
+            VAR sourceSegment := SegmentFor(3)
+            DO WHILE TRUE
+                WriteRegister(0,wide,ReadStringElement(sourceSegment,SI,wide))
+                SI += increment
+                IF !ContinueString(repeating,FALSE,budget,singleStep)
+                    EXIT
+                ENDIF
+            ENDDO
+        CASE 0xAE
+            VAR destinationSegment := ES
+            VAR element := ReadRegister(0,wide)
+            DO WHILE TRUE
+                SubtractValue(element,ReadStringElement(destinationSegment,DI,wide),0,wide)
+                DI += increment
+                IF !ContinueString(repeating,TRUE,budget,singleStep)
+                    EXIT
+                ENDIF
+            ENDDO
+        END SWITCH
+    END METHOD
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)];
+    PRIVATE METHOD ContinueString(repeating AS LOGIC, comparing AS LOGIC, budget AS Basic8086ExecutionBudget?, singleStep AS LOGIC) AS LOGIC
+        IF !repeating
+            RETURN FALSE
+        ENDIF
+        CX--
+        IF CX == 0 .OR. (comparing .AND. HasFlag(ZeroFlag) != (_repeatPrefix == 0xF3))
+            RETURN FALSE
+        ENDIF
+        IF singleStep
+            // IRET from the trap can resume the remaining iterations.
+            IP := _instructionIp
+            RETURN FALSE
+        ENDIF
+        budget?:Advance(SELF)
+        RETURN TRUE
     END METHOD
 
     PRIVATE METHOD ReadStringElement(segmentValue AS INT, offsetValue AS INT, wide AS LOGIC) AS INT
@@ -503,28 +693,4 @@ INTERNAL SEALED PARTIAL CLASS Basic8086
         ENDIF
     END METHOD
 
-    PRIVATE METHOD ExecuteStringElement(opcode AS INT, wide AS LOGIC, increment AS INT) AS VOID
-        SWITCH opcode & 0xFE
-        CASE 0xA4
-            VAR element := ReadStringElement(SegmentFor(3),SI,wide)
-            WriteStringElement(ES,DI,wide,element)
-            SI += increment
-            DI += increment
-        CASE 0xA6
-            VAR sourceValue := ReadStringElement(SegmentFor(3),SI,wide)
-            VAR destinationValue := ReadStringElement(ES,DI,wide)
-            SubtractValue(sourceValue,destinationValue,0,wide)
-            SI += increment
-            DI += increment
-        CASE 0xAA
-            WriteStringElement(ES,DI,wide,ReadRegister(0,wide))
-            DI += increment
-        CASE 0xAC
-            WriteRegister(0,wide,ReadStringElement(SegmentFor(3),SI,wide))
-            SI += increment
-        CASE 0xAE
-            SubtractValue(ReadRegister(0,wide),ReadStringElement(ES,DI,wide),0,wide)
-            DI += increment
-        END SWITCH
-    END METHOD
 END CLASS

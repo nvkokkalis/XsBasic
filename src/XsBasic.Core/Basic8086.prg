@@ -1,5 +1,7 @@
 USING System
 USING System.Globalization
+USING System.Runtime.CompilerServices
+USING System.Threading
 NAMESPACE XsBasic.Core
 
 // The processor has no dependency on the BASIC runtime or host devices.
@@ -26,6 +28,40 @@ INTERNAL SEALED CLASS Basic8086Exception INHERIT InvalidOperationException
     END CONSTRUCTOR
 END CLASS
 
+// Each instruction, prefix, additional string element and synthetic
+// firmware entry consumes one work unit. The ordinary checkpoint is
+// a typed call; only the periodic host work uses a delegate.
+INTERNAL SEALED CLASS Basic8086ExecutionBudget
+    PRIVATE INITONLY _limit AS INT64
+    PRIVATE INITONLY _cancellation AS CancellationToken
+    PRIVATE INITONLY _periodic AS Action<CancellationToken>?
+    PRIVATE _work AS INT64
+
+    INTERNAL PROPERTY Work AS INT64 => _work
+
+    INTERNAL CONSTRUCTOR(limit AS INT64, cancellation AS CancellationToken, periodic := NULL AS Action<CancellationToken>?)
+        _limit := limit
+        _cancellation := cancellation
+        _periodic := periodic
+    END CONSTRUCTOR
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)];
+    INTERNAL METHOD Advance(processor AS Basic8086) AS VOID
+        _cancellation.ThrowIfCancellationRequested()
+        IF _limit != 0 .AND. _work >= _limit
+            LimitExceeded(processor)
+        ENDIF
+        _work++
+        IF (_work & 255) == 0
+            _periodic?:Invoke(_cancellation)
+        ENDIF
+    END METHOD
+
+    PRIVATE STATIC METHOD LimitExceeded(processor AS Basic8086) AS VOID
+        THROW Basic8086Exception{processor:CS,processor:IP,processor:LastOpcode,"Machine instruction limit exceeded"}
+    END METHOD
+END CLASS
+
 // A decoded ModR/M operand retains its effective address, including the
 // default or overridden segment, until the instruction has completed.
 INTERNAL STRUCT Basic8086Operand
@@ -50,6 +86,7 @@ INTERNAL SEALED PARTIAL CLASS Basic8086
     PRIVATE INITONLY _bus AS IBasic8086Bus
     PRIVATE INITONLY _registers := INT[]{8} AS INT[]
     PRIVATE INITONLY _segments := INT[]{4} AS INT[]
+    PRIVATE _codeBase AS INT
     PRIVATE _ip AS INT
     PRIVATE _flags := 0xF002 AS INT
     PRIVATE _segmentOverride AS INT
@@ -155,7 +192,7 @@ INTERNAL SEALED PARTIAL CLASS Basic8086
             RETURN _segments[1]
         END GET
         SET
-            _segments[1] := VALUE & 0xFFFF
+            WriteSegment(1,VALUE)
         END SET
     END PROPERTY
 
@@ -292,6 +329,9 @@ INTERNAL SEALED PARTIAL CLASS Basic8086
 
     INTERNAL METHOD WriteSegment(index AS INT, segmentValue AS INT) AS VOID
         _segments[index] := segmentValue & 0xFFFF
+        IF index == 1
+            _codeBase := _segments[index] << 4
+        ENDIF
     END METHOD
 
     INTERNAL METHOD HasFlag(mask AS INT) AS LOGIC
@@ -333,8 +373,8 @@ INTERNAL SEALED PARTIAL CLASS Basic8086
     END METHOD
 
     PRIVATE METHOD FetchByte() AS INT
-        VAR result := ReadByte(CS,IP)
-        IP++
+        VAR result := (INT)_bus:ReadMemory((_codeBase+_ip) & 0xFFFFF)
+        _ip := (_ip+1) & 0xFFFF
         RETURN result
     END METHOD
 
@@ -464,11 +504,11 @@ INTERNAL SEALED PARTIAL CLASS Basic8086
         Flags := Pop()
     END METHOD
 
-    INTERNAL METHOD Step(checkpoint := NULL AS Action?) AS VOID
+    INTERNAL METHOD Step(budget := NULL AS Basic8086ExecutionBudget?) AS VOID
         IF Halted
             RETURN
         ENDIF
-        checkpoint?:Invoke()
+        budget?:Advance(SELF)
         _instructionCs := CS
         _instructionIp := IP
         _segmentOverride := -1
@@ -478,34 +518,19 @@ INTERNAL SEALED PARTIAL CLASS Basic8086
         VAR singleStep := HasFlag(TrapFlag)
         // Prefixes are processed in byte order. Charge even a stream
         // consisting entirely of prefixes against the host work budget.
-        DO WHILE TRUE
-            LastOpcode := FetchByte()
-            VAR prefix := TRUE
-            SWITCH LastOpcode
-            CASE 0x26
-                _segmentOverride := 0
-            CASE 0x2E
-                _segmentOverride := 1
-            CASE 0x36
-                _segmentOverride := 2
-            CASE 0x3E
-                _segmentOverride := 3
-            CASE 0xF2
-            CASE 0xF3
+        LastOpcode := FetchByte()
+        DO WHILE (LastOpcode & 0xE7) == 0x26 .OR. (LastOpcode & 0xFC) == 0xF0
+            IF LastOpcode < 0xF0
+                // Bits 3 and 4 select ES, CS, SS or DS.
+                _segmentOverride := (LastOpcode >> 3) & 3
+            ELSEIF LastOpcode >= 0xF2
                 _repeatPrefix := LastOpcode
-            CASE 0xF0
-            CASE 0xF1
-                // The bus is single-threaded, so LOCK has no timing effect.
-                NOP
-            OTHERWISE
-                prefix := FALSE
-            END SWITCH
-            IF !prefix
-                EXIT
             ENDIF
-            checkpoint?:Invoke()
+            // The single-threaded bus also accepts the original LOCK aliases.
+            budget?:Advance(SELF)
+            LastOpcode := FetchByte()
         ENDDO
-        ExecuteInstruction(LastOpcode,checkpoint,singleStep)
+        ExecuteInstruction(LastOpcode,budget,singleStep)
         IF singleStep .AND. !_interruptTaken .AND. !_inhibitTrap
             Interrupt(1)
         ENDIF

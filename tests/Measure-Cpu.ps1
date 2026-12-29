@@ -75,6 +75,7 @@ if ($results.Count -eq 0) {
 
 $report = [pscustomobject]@{
     Commit = (& git -C $repoRoot rev-parse --short HEAD)
+    WorkingTreeModified = [bool](& git -C $repoRoot status --porcelain)
     Processor = $env:PROCESSOR_IDENTIFIER
     Runtime = $runtime
     Configuration = 'Release'
@@ -86,10 +87,10 @@ $report = [pscustomobject]@{
 if ($OutputPath) {
     $report | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $OutputPath -Encoding UTF8
 }
-$report | Select-Object Commit, Processor, Runtime, Configuration, Warmup, Samples, CallsPerSample | Format-List
+$report | Select-Object Commit, WorkingTreeModified, Processor, Runtime, Configuration, Warmup, Samples, CallsPerSample | Format-List
 if ($BaselinePath) {
     $baseline = Get-Content -LiteralPath $BaselinePath -Raw | ConvertFrom-Json
-    $comparison = foreach ($result in $results) {
+    $comparison = @(foreach ($result in $results) {
         $prior = @($baseline.Results | Where-Object { $_.Workload -eq $result.Workload })
         if ($prior.Count -ne 1 -or $prior[0].Work -ne $result.Work) {
             throw "Baseline workload differs: $($result.Workload)"
@@ -101,8 +102,15 @@ if ($BaselinePath) {
             SpeedupPercent = [Math]::Round(($prior[0].MedianMs / $result.MedianMs - 1) * 100, 1)
             AllocatedBytes = $result.AllocatedBytes
         }
-    }
+    })
     $comparison | Format-Table -AutoSize
+    $meanLogSpeedup = ($comparison | ForEach-Object {
+        [Math]::Log($_.BaselineMs / $_.MedianMs)
+    } | Measure-Object -Average).Average
+    [pscustomobject]@{
+        GeometricMeanSpeedupPercent = [Math]::Round(([Math]::Exp($meanLogSpeedup) - 1) * 100, 1)
+        LowestSpeedupPercent = ($comparison | Measure-Object SpeedupPercent -Minimum).Minimum
+    } | Format-List
 }
 else {
     $results | Format-Table -AutoSize

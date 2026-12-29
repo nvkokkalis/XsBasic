@@ -270,7 +270,7 @@ The [machine-code fixture](../tests/Fixtures/Phase18Machine.bas) runs the same s
 
 ## Phase 19 interpreter performance
 
-The [CPU benchmark runner](../tests/Measure-Cpu.ps1) measures the flat-array processor and actual BASIC machine-code calls. Each Release workload warms up three times and measures seven samples of three invocations, reporting time and allocated bytes per invocation. It verifies register, memory or framebuffer results after every sample. The original processor is available at the benchmark-harness commit `a7d51e8` and the optimized processor at `5e035f6`. The following measurements use .NET 10.0.14 on AMD64 Family 25 Model 117 Stepping 2.
+The [CPU benchmark runner](../tests/Measure-Cpu.ps1) measures the flat-array processor and actual BASIC machine-code calls. Each Release workload warms up three times and measures seven samples of three invocations, reporting time and allocated bytes per invocation. It verifies register, memory or framebuffer results after every sample. The original processor is available at the benchmark-harness commit `d48e2d5` and the optimized processor at `e42fc10`. The following measurements use .NET 10.0.14 on AMD64 Family 25 Model 117 Stepping 2.
 
 | Workload | Baseline median (ms) | Optimized median (ms) | Throughput improvement |
 |---|---:|---:|---:|

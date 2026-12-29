@@ -253,7 +253,6 @@ Use `-Configuration Release` or `-Configuration Debug` to run a single configura
 - `examples` — runnable BASIC demonstrations
 - `scripts` — release packaging
 - `docs` — project documentation
-- `legacy` — local historical source and manuals, ignored by Git
 
 ## Documentation
 

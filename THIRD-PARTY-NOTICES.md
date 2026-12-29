@@ -12,4 +12,4 @@ XsBasic's original code and documentation are available under the MIT license. T
 
 In the Windows binary distribution, the `Desktop/Fonts`, `CLI/Fonts`, `Desktop/CodePages`, `CLI/CodePages` and `Desktop/Editor` directories contain the corresponding notices. The `CodePages` directories also contain the supplemental `.ucp` mapping files with their original attribution. Both packages contain .NET application-host license and third-party notices under `DotNet`. The self-contained package also includes the notices from its exact restored .NET runtime packs.
 
-Microsoft's original GW-BASIC source and historical manuals are development references. Their locations and provenance are documented in [the reference index](docs/references.md). The local `legacy/` reference collection is excluded from Git and the portable distributions.
+Microsoft's original GW-BASIC source and historical manuals are development references. Their locations and provenance are documented in [the reference index](docs/references.md).

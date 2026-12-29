@@ -23,6 +23,14 @@ INTERNAL SEALED CLASS BasicMachineBus IMPLEMENTS IBasic8086Bus
         _memory:WritePhysicalByte(address,value,_cancellation)
     END METHOD
 
+    PUBLIC METHOD ReadMemoryWord(firstAddress AS INT, secondAddress AS INT) AS INT
+        RETURN _memory:ReadPhysicalWord(firstAddress,secondAddress,_cancellation)
+    END METHOD
+
+    PUBLIC METHOD WriteMemoryWord(firstAddress AS INT, secondAddress AS INT, value AS INT) AS VOID
+        _memory:WritePhysicalWord(firstAddress,secondAddress,value,_cancellation)
+    END METHOD
+
     PUBLIC METHOD ReadPort(port AS INT) AS BYTE
         RETURN (BYTE)_ports:Read(port,_cancellation)
     END METHOD

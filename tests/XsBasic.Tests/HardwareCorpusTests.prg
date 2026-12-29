@@ -35,6 +35,15 @@ INTERNAL SEALED CLASS CpuTestBus IMPLEMENTS IBasic8086Bus
         Writes:Add(address)
     END METHOD
 
+    PUBLIC METHOD ReadMemoryWord(firstAddress AS INT, secondAddress AS INT) AS INT
+        RETURN (INT)ReadMemory(firstAddress) | ((INT)ReadMemory(secondAddress) << 8)
+    END METHOD
+
+    PUBLIC METHOD WriteMemoryWord(firstAddress AS INT, secondAddress AS INT, value AS INT) AS VOID
+        WriteMemory(firstAddress,(BYTE)(value & 255))
+        WriteMemory(secondAddress,(BYTE)((value >> 8) & 255))
+    END METHOD
+
     PUBLIC METHOD ReadPort(port AS INT) AS BYTE
         Ports:Add(PortEvent(port,255,FALSE))
         RETURN 255

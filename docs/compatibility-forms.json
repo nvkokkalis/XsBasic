@@ -1925,6 +1925,10 @@
             "XsBasic.Tests.MachineCodeTests.CallPassesLiveNearPointersInSourceOrder",
             "XsBasic.Tests.MachineCodeTests.CallCanChangeStringBytesThroughTheDescriptor",
             "XsBasic.Tests.MachineCodeTests.MachineStringOperationsAndWordPortsUpdateSharedVideo",
+            "XsBasic.Tests.CpuMemoryTests.WordAndInstructionFetchesWrapSegmentOffsetsAndPhysicalAddresses",
+            "XsBasic.Tests.CpuMemoryTests.WordTransfersRetainDeviceAndBasicMemoryBoundaries",
+            "XsBasic.Tests.CpuMemoryTests.WordWritesInvalidateLiveVariableMetadata",
+            "XsBasic.Tests.CpuMemoryTests.EgaWordReadsLoadTheSecondBytesLatchesBeforeWordWrites",
             "XsBasic.Tests.MachineCodeTests.MachineFaultsEnterTheOrdinaryBasicErrorHandler",
             "XsBasic.Tests.MachineInterruptTests.DosVectorsAndGuestHandlersCanChainToSyntheticFirmware",
             "XsBasic.Tests.MachineInterruptTests.DosHandleTransfersShareMountedFilesAndReturnCarryErrors",
@@ -1933,7 +1937,8 @@
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #CALL",
-            "CALL86.ASM CALLS/GETPAR and Microsoft Appendix D.2 near variable pointers and far return"
+            "CALL86.ASM CALLS/GETPAR and Microsoft Appendix D.2 near variable pointers and far return",
+            "Pinned SingleStepTests 8086/8088 word transfers and directed segment, BASIC-data and EGA latch boundary checks"
           ]
         },
         {

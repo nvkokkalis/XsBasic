@@ -20,6 +20,15 @@ INTERNAL SEALED CLASS FlatCpuTestBus IMPLEMENTS IBasic8086Bus
         _memory[address] := value
     END METHOD
 
+    PUBLIC METHOD ReadMemoryWord(firstAddress AS INT, secondAddress AS INT) AS INT
+        RETURN (INT)_memory[firstAddress] | ((INT)_memory[secondAddress] << 8)
+    END METHOD
+
+    PUBLIC METHOD WriteMemoryWord(firstAddress AS INT, secondAddress AS INT, value AS INT) AS VOID
+        _memory[firstAddress] := (BYTE)(value & 255)
+        _memory[secondAddress] := (BYTE)((value >> 8) & 255)
+    END METHOD
+
     PUBLIC METHOD ReadPort(port AS INT) AS BYTE
         RETURN 255
     END METHOD

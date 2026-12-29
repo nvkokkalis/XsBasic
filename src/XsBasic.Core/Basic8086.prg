@@ -6,6 +6,9 @@ NAMESPACE XsBasic.Core
 INTERNAL INTERFACE IBasic8086Bus
     METHOD ReadMemory(address AS INT) AS BYTE
     METHOD WriteMemory(address AS INT, value AS BYTE) AS VOID
+    // The CPU supplies both wrapped physical addresses in transfer order.
+    METHOD ReadMemoryWord(firstAddress AS INT, secondAddress AS INT) AS INT
+    METHOD WriteMemoryWord(firstAddress AS INT, secondAddress AS INT, value AS INT) AS VOID
     METHOD ReadPort(port AS INT) AS BYTE
     METHOD WritePort(port AS INT, value AS BYTE) AS VOID
 END INTERFACE
@@ -316,18 +319,17 @@ INTERNAL SEALED PARTIAL CLASS Basic8086
     END METHOD
 
     PRIVATE METHOD ReadPhysicalWord(address AS INT) AS INT
-        RETURN (INT)_bus:ReadMemory(address & 0xFFFFF) | ((INT)_bus:ReadMemory((address+1) & 0xFFFFF) << 8)
+        RETURN _bus:ReadMemoryWord(address & 0xFFFFF,(address+1) & 0xFFFFF)
     END METHOD
 
     INTERNAL METHOD ReadWord(segmentValue AS INT, offsetValue AS INT) AS INT
         // The second byte wraps the 16-bit offset independently of
         // the 20-bit physical address adder on both original CPUs.
-        RETURN ReadByte(segmentValue,offsetValue) | (ReadByte(segmentValue,offsetValue+1) << 8)
+        RETURN _bus:ReadMemoryWord(PhysicalAddress(segmentValue,offsetValue),PhysicalAddress(segmentValue,offsetValue+1))
     END METHOD
 
     INTERNAL METHOD WriteWord(segmentValue AS INT, offsetValue AS INT, wordValue AS INT) AS VOID
-        WriteByte(segmentValue,offsetValue,wordValue)
-        WriteByte(segmentValue,offsetValue+1,wordValue >> 8)
+        _bus:WriteMemoryWord(PhysicalAddress(segmentValue,offsetValue),PhysicalAddress(segmentValue,offsetValue+1),wordValue)
     END METHOD
 
     PRIVATE METHOD FetchByte() AS INT

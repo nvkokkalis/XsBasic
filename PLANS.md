@@ -140,7 +140,7 @@ The Phase 18 firmware increment passes all 951 Debug tests (907 Core and 44 desk
 
 Phase 18 is complete. Both configurations build with zero warnings/errors and pass all 953 tests (908 Core and 45 desktop), and the full hardware corpus again passes 2,725,032 cases with zero failures/exclusions in each configuration. The integrated acceptance runner passed 518 actual process runs. Phase18Machine.bas verifies DATA/POKE and BLOAD code, CALL/CALLS, USR types, REP framebuffer writes, BIOS pixels, DOS binary files and guest vector installation in all three historical formats. Native presentation verifies the actual CGA/EGA raster and exact files. The final X# review scanned 35 changed X# and project files with zero findings. The inventory includes 339 standard and 358 total forms, with four formerly deferred machine-code forms now modeled and the new startup work-limit option recorded.
 
-Phase 19 has a reproducible Release baseline for 13 CPU and machine-code workloads. The [benchmark runner](tests/Measure-Cpu.ps1) measures three warm-up invocations and seven samples of three invocations each, verifies the guest results, and reports median duration, range, throughput and allocation counts. Two baseline runs on .NET 10.0.14 agreed within 2.1% for the CPU and RAM workloads and within 4.3% for EGA. Ordinary RAM routing and word transfers are next.
+Phase 19 has a reproducible Release baseline for 13 CPU and machine-code workloads. The [benchmark runner](tests/Measure-Cpu.ps1) measures three warm-up invocations and seven samples of three invocations each, verifies the guest results, and reports median duration, range, throughput and allocation counts. Two baseline runs on .NET 10.0.14 agreed within 2.1% for the CPU and RAM workloads and within 4.3% for EGA. The memory increment passed all 913 Debug Core tests and the complete Release hardware corpus. Word fills and copies improved by 155% and 137% in throughput. Arithmetic and shift optimization is next, followed by dispatch work to address the observed 6.8% flat-bus register-loop slowdown.
 
 **Next action** — Maintain the verified milestones and investigate authentic GW-BASIC, BIOS/DOS and hardware differences recorded in the comparison backlog.
 
@@ -329,7 +329,7 @@ Keep the native Windows window as the complete interactive text/graphics termina
 ### Phase 19 — 8086/8088 interpreter performance
 
 - [x] Establish reproducible Release measurements with a flat CPU bus and actual BASIC machine-code calls, including allocation counts and final guest result checks.
-- [ ] Short-circuit ordinary RAM routing and optimize word transfers while retaining both address wraps, live BASIC memory notifications and ordered mapped-device accesses.
+- [x] Short-circuit ordinary RAM routing and optimize word transfers while retaining both address wraps, live BASIC memory notifications and ordered mapped-device accesses.
 - [ ] Consolidate arithmetic flags and replace variable-count shifts and rotations with bounded calculations. Compare against the original per-bit algorithm and pinned hardware fixtures.
 - [ ] Improve repeated string execution and instruction dispatch while preserving work accounting, traps, cancellation, overlap and mapped-memory effects.
 - [ ] Compare Release throughput with the baseline, verify the full Debug/Release hardware corpora and compatibility acceptance, review code and record the results.
@@ -351,6 +351,8 @@ For each independently testable implementation step:
 Keep failing or incomplete steps open with the observed blocker and next action. Record completed work and verification commands below.
 
 ## Progress and decisions
+
+- 2026-12-29 — Phase 19 memory increment. Added ordinary RAM dispatch and adjacent word access with both independently wrapped physical addresses. Directed tests verify offset/physical wraps, an EGA aperture boundary and second-byte latches, BIOS keyboard bytes, dirty program memory and variable metadata. All 913 Debug Core tests and all 2,725,032 Release hardware cases passed with zero failures/exclusions. Release throughput increased 44.6% for word-memory instructions, 154.9% for RAM word fills, 137.1% for RAM word copies, 118.4% for word compares, 20.0% for CGA fills and 9.3% for CALL register arithmetic. The flat-bus register loop measured 6.8% slower and EGA 0.9% slower, to be reassessed after arithmetic and dispatch changes. The X# review reported zero findings.
 
 - 2026-12-29 — Phase 19 benchmark baseline. The opt-in Release harness exercises the flat-bus processor and actual CALL operations, including register branches, ModR/M word reads/writes, single- and 255-bit-count rotates, word and byte REP STOS/MOVS, REP CMPS/SCAS, and CGA/EGA apertures. The baseline uses .NET 10.0.14 on AMD64 Family 25 Model 117, with the original 47cf258 processor. Median milliseconds in workload order are 31.108, 59.573, 94.423, 82.447, 107.990, 50.320, 35.086, 48.754, 34.413, 56.171, 71.533, 60.469 and 140.173. The second complete run agreed within 4.3%. The array-bus loop allocates zero bytes and the integrated calls allocate 2,632–2,664 bytes per invocation. Both runs verified final bytes, registers and pixels.
 

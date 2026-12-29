@@ -4,13 +4,17 @@ NAMESPACE XsBasic.Core
 // The guest address space is session-owned. Segment arithmetic wraps at the
 // 8086's 20-bit physical address and block offsets wrap at sixteen bits.
 INTERNAL SEALED CLASS BasicGuestMemory
+    PRIVATE CONST RamEnd := 0xA0000 AS INT
+    PRIVATE CONST BiosDataStart := 0x400 AS INT
+    PRIVATE CONST BiosDataEnd := 0x500 AS INT
+    PRIVATE CONST DataBase := BasicDataSegment.DefaultSegment*16 AS INT
+    PRIVATE CONST DataEnd := DataBase+65536 AS INT
     PRIVATE INITONLY _variables AS BasicVariables
     PRIVATE INITONLY _video AS BasicVideoState
     PRIVATE INITONLY _ports AS BasicPortBus
-    PRIVATE INITONLY _ram := BYTE[]{0xA0000} AS BYTE[]
+    PRIVATE INITONLY _ram := BYTE[]{RamEnd} AS BYTE[]
     PUBLIC PROPERTY Segment AS INT AUTO GET SET := BasicDataSegment.DefaultSegment
     PUBLIC PROPERTY ProgramDirty AS LOGIC AUTO GET PRIVATE SET
-    PRIVATE CONST DataBase := BasicDataSegment.DefaultSegment*16 AS INT
 
     PUBLIC CONSTRUCTOR(variables AS BasicVariables, video AS BasicVideoState, ports AS BasicPortBus)
         _variables := variables
@@ -37,7 +41,14 @@ INTERNAL SEALED CLASS BasicGuestMemory
         IF dataOffset >= 0 .AND. dataOffset < 65536
             RETURN _variables:Memory:Bytes[dataOffset]
         ENDIF
-        IF _ports:TryReadBiosByte(address,cancellation,OUT VAR value) .OR. _video:TryReadGuestByte(address,OUT value)
+        // All device-owned conventional-memory bytes are in the BIOS
+        // data area. The video apertures and font ROM start above RAM.
+        IF address < RamEnd .AND. (address < BiosDataStart .OR. address >= BiosDataEnd)
+            RETURN _ram[address]
+        ENDIF
+        LOCAL value AS BYTE
+        IF (address < BiosDataEnd .AND. _ports:TryReadBiosByte(address,cancellation,OUT value)) .OR. ;
+            _video:TryReadGuestByte(address,OUT value)
             RETURN value
         ENDIF
         RETURN IIF(address < _ram:Length,_ram[address],(BYTE)0)
@@ -56,11 +67,50 @@ INTERNAL SEALED CLASS BasicGuestMemory
                 ProgramDirty := TRUE
             ENDIF
             _variables:MemoryWritten(dataOffset)
-        ELSEIF _ports:TryWriteBiosByte(address,value,cancellation) .OR. _video:TryWriteGuestByte(address,value)
+        ELSEIF address < RamEnd .AND. (address < BiosDataStart .OR. address >= BiosDataEnd)
+            _ram[address] := value
+        ELSEIF (address < BiosDataEnd .AND. _ports:TryWriteBiosByte(address,value,cancellation)) .OR. ;
+            _video:TryWriteGuestByte(address,value)
             RETURN
         ELSEIF address < _ram:Length
             _ram[address] := value
         ENDIF
+    END METHOD
+
+    // The CPU supplies two already-wrapped physical addresses.
+    // Both endpoints of an adjacent word must lie in the same ordinary
+    // RAM range. A data-segment write must still notify the BASIC tables,
+    // and device accesses must retain their individual byte side effects.
+    PRIVATE STATIC METHOD IsPlainRamWord(address AS INT) AS LOGIC
+        RETURN address < BiosDataStart-1 .OR. ;
+            (address >= BiosDataEnd .AND. address < DataBase-1) .OR. ;
+            (address >= DataEnd .AND. address < RamEnd-1)
+    END METHOD
+
+    INTERNAL METHOD ReadPhysicalWord(firstAddress AS INT, secondAddress AS INT, cancellation AS CancellationToken) AS INT
+        IF secondAddress == firstAddress+1
+            VAR dataOffset := firstAddress-DataBase
+            IF dataOffset >= 0 .AND. dataOffset < 65535
+                VAR bytes := _variables:Memory:Bytes
+                RETURN (INT)bytes[dataOffset] | ((INT)bytes[dataOffset+1] << 8)
+            ENDIF
+            IF IsPlainRamWord(firstAddress)
+                RETURN (INT)_ram[firstAddress] | ((INT)_ram[secondAddress] << 8)
+            ENDIF
+        ENDIF
+        RETURN (INT)ReadPhysicalByte(firstAddress,cancellation) | ((INT)ReadPhysicalByte(secondAddress,cancellation) << 8)
+    END METHOD
+
+    INTERNAL METHOD WritePhysicalWord(firstAddress AS INT, secondAddress AS INT, value AS INT, cancellation AS CancellationToken) AS VOID
+        VAR lowByte := (BYTE)(value & 255)
+        VAR highByte := (BYTE)((value >> 8) & 255)
+        IF secondAddress == firstAddress+1 .AND. IsPlainRamWord(firstAddress)
+            _ram[firstAddress] := lowByte
+            _ram[secondAddress] := highByte
+            RETURN
+        ENDIF
+        WritePhysicalByte(firstAddress,lowByte,cancellation)
+        WritePhysicalByte(secondAddress,highByte,cancellation)
     END METHOD
 
     PUBLIC METHOD ReadBlock(segmentValue AS INT, offset AS INT, count AS INT, cancellation AS CancellationToken) AS BYTE[]

@@ -1,8 +1,12 @@
 USING System
 USING System.Numerics
+USING System.Runtime.CompilerServices
 NAMESPACE XsBasic.Core
 
 INTERNAL SEALED PARTIAL CLASS Basic8086
+    PRIVATE CONST ResultFlagMask := ZeroFlag | SignFlag | ParityFlag AS INT
+    PRIVATE CONST ArithmeticFlagMask := ResultFlagMask | CarryFlag | AuxiliaryFlag | OverflowFlag AS INT
+
     PRIVATE STATIC METHOD OperandMask(wide AS LOGIC) AS INT
         RETURN IIF(wide,0xFFFF,0xFF)
     END METHOD
@@ -11,38 +15,42 @@ INTERNAL SEALED PARTIAL CLASS Basic8086
         RETURN IIF(wide,0x8000,0x80)
     END METHOD
 
+    // The caller has already reduced the result to the operand width.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)];
+    PRIVATE STATIC METHOD CalculateResultFlags(result AS INT, wide AS LOGIC) AS INT
+        VAR sign := (result >> IIF(wide,8,0)) & SignFlag
+        VAR parity := (1-(BitOperations.PopCount((DWORD)(result & 255)) & 1)) << 2
+        RETURN sign | parity | IIF(result == 0,ZeroFlag,0)
+    END METHOD
+
     PRIVATE METHOD ResultFlags(result AS INT, wide AS LOGIC) AS VOID
-        SetFlag(ZeroFlag,(result & OperandMask(wide)) == 0)
-        SetFlag(SignFlag,(result & SignMask(wide)) != 0)
-        SetFlag(ParityFlag,(BitOperations.PopCount((DWORD)(result & 255)) & 1) == 0)
+        _flags := (_flags & ~ResultFlagMask) | CalculateResultFlags(result,wide)
     END METHOD
 
     PRIVATE METHOD AddValue(left AS INT, right AS INT, carry AS INT, wide AS LOGIC) AS INT
+        VAR mask := OperandMask(wide)
         VAR total := left+right+carry
-        VAR result := total & OperandMask(wide)
-        SetFlag(CarryFlag,total > OperandMask(wide))
-        SetFlag(AuxiliaryFlag,((left ~ right ~ result) & 16) != 0)
-        SetFlag(OverflowFlag,((~(left ~ right) & (left ~ result)) & SignMask(wide)) != 0)
-        ResultFlags(result,wide)
+        VAR result := total & mask
+        VAR status := CalculateResultFlags(result,wide) | ((left ~ right ~ result) & AuxiliaryFlag)
+        status := status | IIF(total > mask,CarryFlag,0)
+        status := status | IIF((~(left ~ right) & (left ~ result) & SignMask(wide)) != 0,OverflowFlag,0)
+        _flags := (_flags & ~ArithmeticFlagMask) | status
         RETURN result
     END METHOD
 
     PRIVATE METHOD SubtractValue(left AS INT, right AS INT, borrow AS INT, wide AS LOGIC) AS INT
         VAR total := left-right-borrow
         VAR result := total & OperandMask(wide)
-        SetFlag(CarryFlag,total < 0)
-        SetFlag(AuxiliaryFlag,((left ~ right ~ result) & 16) != 0)
-        SetFlag(OverflowFlag,(((left ~ right) & (left ~ result)) & SignMask(wide)) != 0)
-        ResultFlags(result,wide)
+        VAR status := CalculateResultFlags(result,wide) | ((left ~ right ~ result) & AuxiliaryFlag)
+        status := status | IIF(total < 0,CarryFlag,0)
+        status := status | IIF(((left ~ right) & (left ~ result) & SignMask(wide)) != 0,OverflowFlag,0)
+        _flags := (_flags & ~ArithmeticFlagMask) | status
         RETURN result
     END METHOD
 
     PRIVATE METHOD LogicalValue(result AS INT, wide AS LOGIC) AS INT
         result := result & OperandMask(wide)
-        SetFlag(CarryFlag,FALSE)
-        SetFlag(OverflowFlag,FALSE)
-        SetFlag(AuxiliaryFlag,FALSE)
-        ResultFlags(result,wide)
+        _flags := (_flags & ~ArithmeticFlagMask) | CalculateResultFlags(result,wide)
         RETURN result
     END METHOD
 
@@ -68,14 +76,12 @@ INTERNAL SEALED PARTIAL CLASS Basic8086
     END METHOD
 
     PRIVATE METHOD Increment(operandValue AS INT, decrement AS LOGIC, wide AS LOGIC) AS INT
-        VAR savedCarry := HasFlag(CarryFlag)
-        LOCAL result AS INT
-        IF decrement
-            result := SubtractValue(operandValue,1,0,wide)
-        ELSE
-            result := AddValue(operandValue,1,0,wide)
-        ENDIF
-        SetFlag(CarryFlag,savedCarry)
+        VAR result := (operandValue+IIF(decrement,-1,1)) & OperandMask(wide)
+        VAR overflow := IIF(decrement,operandValue == SignMask(wide),result == SignMask(wide))
+        VAR status := CalculateResultFlags(result,wide) | ((operandValue ~ result) & AuxiliaryFlag)
+        status := status | IIF(overflow,OverflowFlag,0)
+        // INC and DEC update the other arithmetic flags while retaining CF.
+        _flags := (_flags & ~(ArithmeticFlagMask & ~CarryFlag)) | status
         RETURN result
     END METHOD
 
@@ -213,40 +219,62 @@ INTERNAL SEALED PARTIAL CLASS Basic8086
             // SETMO/SETMOC are aliases in the original group decoder.
             RETURN LogicalValue(OperandMask(wide),wide)
         ENDIF
+        VAR width := IIF(wide,16,8)
         VAR mask := OperandMask(wide)
         VAR sign := SignMask(wide)
-        VAR originalSign := (operandValue & sign) != 0
-        VAR result := operandValue
-        VAR carry := HasFlag(CarryFlag)
-        // The 8086 uses all eight bits of CL, unlike later processors.
-        FOR VAR index := 1 UPTO count
-            LOCAL nextCarry AS LOGIC
-            SWITCH operation
-            CASE 0 // ROL
-                nextCarry := (result & sign) != 0
-                result := ((result << 1) | IIF(nextCarry,1,0)) & mask
-            CASE 1 // ROR
-                nextCarry := (result & 1) != 0
-                result := (result >> 1) | IIF(nextCarry,sign,0)
-            CASE 2 // RCL
-                nextCarry := (result & sign) != 0
-                result := ((result << 1) | IIF(carry,1,0)) & mask
-            CASE 3 // RCR
-                nextCarry := (result & 1) != 0
-                result := (result >> 1) | IIF(carry,sign,0)
-            CASE 4 // SHL/SAL
-                nextCarry := (result & sign) != 0
-                result := (result << 1) & mask
-            CASE 5 // SHR
-                nextCarry := (result & 1) != 0
-                result := result >> 1
-            OTHERWISE // SAR
-                nextCarry := (result & 1) != 0
-                result := (result >> 1) | (result & sign)
-            END SWITCH
-            carry := nextCarry
-        NEXT
-        SetFlag(CarryFlag,carry)
+        LOCAL result AS INT
+        LOCAL carry AS LOGIC
+        // CL is an eight-bit count on the original processor. Rotates use
+        // the appropriate ring length, while shifts saturate at the width.
+        // A nonzero full rotation still updates CF (and a zero count
+        // leaves every flag alone).
+        SWITCH operation
+        CASE 0 // ROL
+            VAR rotation := count & (width-1)
+            result := ((operandValue << rotation) | (operandValue >> (width-rotation))) & mask
+            carry := (result & 1) != 0
+        CASE 1 // ROR
+            VAR rotation := count & (width-1)
+            result := ((operandValue >> rotation) | (operandValue << (width-rotation))) & mask
+            carry := (result & sign) != 0
+        CASE 2 // RCL
+        CASE 3 // RCR
+            VAR ringWidth := width+1
+            VAR rotation := IIF(wide,count%17,count%9)
+            VAR extended := (operandValue << 1) | (_flags & CarryFlag)
+            VAR ringMask := (mask << 1) | 1
+            LOCAL rotated AS INT
+            IF operation == 2
+                rotated := ((extended << rotation) | (extended >> (ringWidth-rotation))) & ringMask
+            ELSE
+                rotated := ((extended >> rotation) | (extended << (ringWidth-rotation))) & ringMask
+            ENDIF
+            result := rotated >> 1
+            carry := (rotated & 1) != 0
+        CASE 4 // SHL/SAL
+            IF count <= width
+                carry := ((operandValue >> (width-count)) & 1) != 0
+                result := (operandValue << count) & mask
+            ELSE
+                carry := FALSE
+                result := 0
+            ENDIF
+        CASE 5 // SHR
+            IF count <= width
+                carry := ((operandValue >> (count-1)) & 1) != 0
+                result := operandValue >> count
+            ELSE
+                carry := FALSE
+                result := 0
+            ENDIF
+        OTHERWISE // SAR
+            VAR shift := Math.Min(count,width)
+            VAR extended := IIF((operandValue & sign) != 0,operandValue-(mask+1),operandValue)
+            carry := ((operandValue >> (shift-1)) & 1) != 0
+            result := (extended >> shift) & mask
+        END SWITCH
+        VAR changedFlags := CarryFlag
+        VAR status := IIF(carry,CarryFlag,0)
         IF count == 1
             LOCAL overflow AS LOGIC
             SWITCH operation
@@ -258,15 +286,18 @@ INTERNAL SEALED PARTIAL CLASS Basic8086
             CASE 3
                 overflow := ((result & sign) != 0) != ((result & (sign >> 1)) != 0)
             CASE 5
-                overflow := originalSign
+                overflow := (operandValue & sign) != 0
             OTHERWISE
                 overflow := FALSE
             END SWITCH
-            SetFlag(OverflowFlag,overflow)
+            changedFlags := changedFlags | OverflowFlag
+            status := status | IIF(overflow,OverflowFlag,0)
         ENDIF
         IF operation >= 4
-            ResultFlags(result,wide)
+            changedFlags := changedFlags | ResultFlagMask
+            status := status | CalculateResultFlags(result,wide)
         ENDIF
+        _flags := (_flags & ~changedFlags) | status
         RETURN result
     END METHOD
 END CLASS

@@ -1929,6 +1929,9 @@
             "XsBasic.Tests.CpuMemoryTests.WordTransfersRetainDeviceAndBasicMemoryBoundaries",
             "XsBasic.Tests.CpuMemoryTests.WordWritesInvalidateLiveVariableMetadata",
             "XsBasic.Tests.CpuMemoryTests.EgaWordReadsLoadTheSecondBytesLatchesBeforeWordWrites",
+            "XsBasic.Tests.CpuArithmeticTests.ByteShiftsAndRotatesMatchTheOriginalPerBitAlgorithm",
+            "XsBasic.Tests.CpuArithmeticTests.WordShiftsAndRotatesCoverEveryCountAndBoundaryOperand",
+            "XsBasic.Tests.CpuArithmeticTests.ArithmeticUpdatesPreserveControlFlagsAndIncDecCarry",
             "XsBasic.Tests.MachineCodeTests.MachineFaultsEnterTheOrdinaryBasicErrorHandler",
             "XsBasic.Tests.MachineInterruptTests.DosVectorsAndGuestHandlersCanChainToSyntheticFirmware",
             "XsBasic.Tests.MachineInterruptTests.DosHandleTransfersShareMountedFilesAndReturnCarryErrors",
@@ -1938,7 +1941,8 @@
           "evidence": [
             "PC-BASIC 2.0.7 #CALL",
             "CALL86.ASM CALLS/GETPAR and Microsoft Appendix D.2 near variable pointers and far return",
-            "Pinned SingleStepTests 8086/8088 word transfers and directed segment, BASIC-data and EGA latch boundary checks"
+            "Pinned SingleStepTests 8086/8088 word transfers and directed segment, BASIC-data and EGA latch boundary checks",
+            "Original interpreter per-bit shift reference across the complete CL range and hardware-defined flags"
           ]
         },
         {

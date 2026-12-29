@@ -54,7 +54,7 @@ END CLASS
 // host process's current directory is only read at construction time.
 INTERNAL SEALED PARTIAL CLASS BasicDosFileSystem
     PRIVATE INITONLY _drives := Dictionary<CHAR,BasicDosDrive>{} AS Dictionary<CHAR,BasicDosDrive>
-    PRIVATE INITONLY _defaultDrive AS CHAR
+    PRIVATE _defaultDrive AS CHAR
     PRIVATE INITONLY _errors AS BasicDosErrors
     PRIVATE INITONLY _options AS BasicPeripheralOptions
     PRIVATE INITONLY _codePage AS BasicCodePage
@@ -83,6 +83,25 @@ INTERNAL SEALED PARTIAL CLASS BasicDosFileSystem
 
     INTERNAL PROPERTY CurrentDirectory AS STRING => GetDrive(_defaultDrive):Current
     INTERNAL PROPERTY DefaultDrive AS CHAR => _defaultDrive
+
+    INTERNAL METHOD SelectDrive(driveNumber AS INT) AS INT
+        IF driveNumber >= 0 .AND. driveNumber < 26
+            VAR letter := (CHAR)((INT)'A'+driveNumber)
+            TRY
+                GetDrive(letter)
+                _defaultDrive := letter
+            CATCH AS BasicRuntimeException
+                // DOS function 0Eh leaves an unavailable default drive
+                // unchanged and still returns the logical drive count.
+                _errors:Clear()
+            END TRY
+        ENDIF
+        LOCAL count := 3 AS INT
+        FOREACH letter AS CHAR IN _drives:Keys
+            count := Math.Max(count,(INT)letter-(INT)'A'+1)
+        NEXT
+        RETURN count
+    END METHOD
 
     PRIVATE METHOD GetDrive(letter AS CHAR) AS BasicDosDrive
         IF _drives:TryGetValue(letter,OUT VAR mapped)

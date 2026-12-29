@@ -46,11 +46,15 @@ PUBLIC PARTIAL CLASS BasicSession IMPLEMENTS IDisposable
         TRY
             _runtime:Files:CloseAll()
         FINALLY
-            IF _ownsBellHandler
-                _terminal:BellHandler := NULL
-            ENDIF
-            _terminal:Keyboard:TrapKey := NULL
-            _runtime:Peripherals:Dispose()
+            TRY
+                _runtime:Machine:Dispose()
+            FINALLY
+                IF _ownsBellHandler
+                    _terminal:BellHandler := NULL
+                ENDIF
+                _terminal:Keyboard:TrapKey := NULL
+                _runtime:Peripherals:Dispose()
+            END TRY
         END TRY
     END METHOD
 

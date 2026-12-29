@@ -113,6 +113,21 @@ INTERNAL SEALED CLASS BasicKeyboardBuffer
         END TRY
     END METHOD
 
+    INTERNAL METHOD TryPeek(key OUT BasicKeyStroke?) AS LOGIC
+        Monitor.Enter(_gate)
+        TRY
+            FillRing()
+            IF _head == _tail
+                key := NULL
+                RETURN FALSE
+            ENDIF
+            key := _keys[_head] ?? BasicKeyStroke{(BYTE)0}
+            RETURN TRUE
+        FINALLY
+            Monitor.Exit(_gate)
+        END TRY
+    END METHOD
+
     INTERNAL METHOD Clear() AS VOID
         Monitor.Enter(_gate)
         TRY

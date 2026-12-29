@@ -1610,7 +1610,9 @@
           "tests": [
             "XsBasic.Tests.ReferenceStateFormTests.MachineCodeSyntaxAndAddressValidation",
             "XsBasic.Tests.MachineCodeTests.UsrUsesTheCurrentSegmentAndExactMbfAccumulatorLayout",
-            "XsBasic.Tests.MachineCodeTests.UsrStringDescriptorSupportsVariablesAndTemporaryResults"
+            "XsBasic.Tests.MachineCodeTests.UsrStringDescriptorSupportsVariablesAndTemporaryResults",
+            "XsBasic.Tests.MachineCodeTests.MemoryImagesCanInstallExecutableUsrRoutines",
+            "XsBasic.Tests.GuestMemoryTests.ProtectedDirectModeCannotAccessGuestBytes"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #USR",
@@ -1920,7 +1922,11 @@
             "XsBasic.Tests.ReferenceStateFormTests.MachineCodeSyntaxAndAddressValidation",
             "XsBasic.Tests.MachineCodeTests.CallPassesLiveNearPointersInSourceOrder",
             "XsBasic.Tests.MachineCodeTests.CallCanChangeStringBytesThroughTheDescriptor",
-            "XsBasic.Tests.MachineCodeTests.MachineStringOperationsAndWordPortsUpdateSharedVideo"
+            "XsBasic.Tests.MachineCodeTests.MachineStringOperationsAndWordPortsUpdateSharedVideo",
+            "XsBasic.Tests.MachineCodeTests.MachineFaultsEnterTheOrdinaryBasicErrorHandler",
+            "XsBasic.Tests.MachineInterruptTests.DosVectorsAndGuestHandlersCanChainToSyntheticFirmware",
+            "XsBasic.Tests.MachineInterruptTests.DosHandleTransfersShareMountedFilesAndReturnCarryErrors",
+            "XsBasic.Tests.GuestMemoryTests.ProtectedDirectModeCannotAccessGuestBytes"
           ],
           "evidence": [
             "PC-BASIC 2.0.7 #CALL",

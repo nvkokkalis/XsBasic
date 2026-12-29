@@ -117,6 +117,49 @@ PUBLIC CLASS MachineCodeTests
     END METHOD
 
     [Fact];
+    PUBLIC METHOD MemoryImagesCanInstallExecutableUsrRoutines() AS VOID
+        VAR filename := Path.Combine(Path.GetTempPath(),"xsbasic-code-"+Guid.NewGuid():ToString("N")+".bin")
+        TRY
+            // FD image at 5000:0100, ADD WORD PTR [BX],5; RETF.
+            File.WriteAllBytes(filename,<BYTE>{0xFD,0,0x50,0,1,4,0,0x83,0x07,0x05,0xCB})
+            USING VAR session := BasicSession{TextWriter.Null}
+            VAR quoted := e"\""+filename+e"\""
+            Submit(session,"DEF SEG=&H5000:BLOAD "+quoted)
+            Submit(session,"DEF USR=&H100:IF USR(7)<>12 THEN ERROR 5")
+            Submit(session,"DEF SEG=&H5100:BLOAD "+quoted+",256")
+            Submit(session,"IF USR(7)<>12 THEN ERROR 5")
+        FINALLY
+            File.Delete(filename)
+        END TRY
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD MachineFaultsEnterTheOrdinaryBasicErrorHandler() AS VOID
+        USING VAR session := BasicSession{TextWriter.Null}
+        Install(session,0x5000,0x100,"F4")
+        Install(session,0x5000,0x110,"CB")
+        Submit(session,"10 ON ERROR GOTO 100")
+        Submit(session,"20 DEF SEG=&H5000:T%=&H100:CALL T%")
+        Submit(session,"30 T%=&H110:CALL T%:END")
+        Submit(session,"100 E%=ERR:L%=ERL:RESUME NEXT")
+        Submit(session,"RUN")
+        Submit(session,"ON ERROR GOTO 0:IF E%<>73 OR L%<>20 THEN ERROR 5")
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD MachineStackExhaustionUsesBasicMemoryErrorAndRecovers() AS VOID
+        USING VAR output := StringWriter{}
+        USING VAR session := BasicSession{output}
+        Install(session,0x5000,0x100,"50EBFD")
+        Install(session,0x5000,0x110,"CB")
+        Submit(session,"T%=&H100")
+        Assert.False(session:SubmitLine("CALL T%",CancellationToken.None))
+        Assert.Contains("Out of memory",output:ToString())
+        Assert.Contains("stack exhausted",session:LastMachineDiagnostic)
+        Submit(session,"T%=&H110:CALL T%")
+    END METHOD
+
+    [Fact];
     PUBLIC METHOD BothHostsShareTheValidatedMachineInstructionLimitOption() AS VOID
         Assert.Equal(10000000L,BasicHostOptions{Array.Empty<STRING>()}:SessionOptions:MachineInstructionLimit)
         Assert.Equal(0L,BasicHostOptions{<STRING>{"--machine-instruction-limit","0"}}:SessionOptions:MachineInstructionLimit)

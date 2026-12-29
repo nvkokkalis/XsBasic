@@ -145,6 +145,8 @@ PUBLIC CLASS GuestMemoryTests
             Assert.False(session:SubmitLine("POKE &H126D,1",cancel))
             Assert.False(session:SubmitLine("BLOAD "+quoted,cancel))
             Assert.False(session:SubmitLine("BSAVE "+quoted+",0,1",cancel))
+            Assert.False(session:SubmitLine("CALL A%",cancel))
+            Assert.False(session:SubmitLine("PRINT USR(1)",cancel))
             Assert.True(session:SubmitLine("RUN",cancel))
         FINALLY
             File.Delete(filename)

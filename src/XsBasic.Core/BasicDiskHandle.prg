@@ -62,7 +62,7 @@ INTERNAL SEALED CLASS BasicDiskHandle IMPLEMENTS IDisposable
         lease:Users++
     END CONSTRUCTOR
 
-    INTERNAL STATIC METHOD Open(owner AS OBJECT, filename AS STRING, mode AS BasicFileMode, requestedAccess AS FileAccess, sharing AS BasicFileSharing) AS BasicDiskHandle
+    INTERNAL STATIC METHOD Open(owner AS OBJECT, filename AS STRING, mode AS BasicFileMode, requestedAccess AS FileAccess, sharing AS BasicFileSharing, creationOverride := NULL AS FileMode?) AS BasicDiskHandle
         filename := BasicWindowsFileNames.Canonical(filename)
         Monitor.Enter(_gate)
         TRY
@@ -87,7 +87,7 @@ INTERNAL SEALED CLASS BasicDiskHandle IMPLEMENTS IDisposable
                 ENDIF
             NEXT
             IF lease == NULL
-                lease := OpenLease(filename,mode,requestedAccess,sharing)
+                lease := OpenLease(filename,mode,requestedAccess,sharing,creationOverride)
             ENDIF
             VAR result := BasicDiskHandle{owner,filename,mode,requestedAccess,sharing,lease}
             _open:Add(result)
@@ -101,13 +101,14 @@ INTERNAL SEALED CLASS BasicDiskHandle IMPLEMENTS IDisposable
         RETURN mode == BasicFileMode.@@Input .OR. mode == BasicFileMode.Random
     END METHOD
 
-    PRIVATE STATIC METHOD OpenLease(filename AS STRING, mode AS BasicFileMode, requestedAccess AS FileAccess, sharing AS BasicFileSharing) AS BasicDiskLease
+    PRIVATE STATIC METHOD OpenLease(filename AS STRING, mode AS BasicFileMode, requestedAccess AS FileAccess, sharing AS BasicFileSharing, creationOverride AS FileMode?) AS BasicDiskLease
         VAR creation := FileMode.Open
         IF mode == BasicFileMode.Output
             creation := FileMode.Create
         ELSEIF mode == BasicFileMode.Append .OR. (mode == BasicFileMode.Random .AND. ((INT)requestedAccess & (INT)FileAccess.Write) != 0)
             creation := FileMode.OpenOrCreate
         ENDIF
+        creation := creationOverride ?? creation
         VAR flags := IIF(sharing == BasicFileSharing.Compatibility,FileShare.None,(FileShare)(INT)sharing)
         IF sharing == BasicFileSharing.Compatibility .AND. CompatibleMode(mode) .AND. requestedAccess != FileAccess.ReadWrite
             TRY

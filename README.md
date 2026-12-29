@@ -119,7 +119,7 @@ Both hosts accept `--video` to select the adapter profile. The desktop displays 
 
 Use `--max-files 3` or `/F:3` to configure the number of BASIC file slots and `--max-reclen 128` or `/S:128` to configure the maximum record length. Both hosts reserve the static file workspace at startup, and `/I` is accepted for compatibility. The configured workspace determines the program origin, available memory and file-number `VARPTR` addresses. `/M:32768` or `--max-memory 32768` limits the guest data segment. The optional paragraph limit in `/M:32768,4096` or `/M:,2048` also bounds available BASIC memory. CLEAR can change its memory and stack sizes within the startup ceiling.
 
-Startup accepts existing native program paths and resolves DOS paths using the configured drive mounts. The `.BAS` extension is optional. DEF USR declarations are validated, and CALL, CALLS and USR report Advanced Feature (error 73) for valid invocation syntax.
+Startup accepts existing native program paths and resolves DOS paths using the configured drive mounts. The `.BAS` extension is optional.
 
 Both hosts accept `--mount A=C:\data` (repeat for additional drives) and `--drive A` to select the initial DOS drive. Native Windows drives are available by default. BASIC paths use the session's drive mapping and DOS filename lookup. `OPEN`, `CLOSE` and `RESET` manage numbered files with historical access and sharing modes. Sequential and append files support `PRINT#`, `WRITE#`, `INPUT#`, `LINE INPUT#`, `INPUT$`, `WIDTH #`, `EOF`, `LOC` and `LOF`, including bytes in the selected code page and DOS end markers. Screen, keyboard, printer, raw console and null devices are available as numbered files.
 
@@ -161,6 +161,36 @@ PALETTE 2,42
 ```
 
 The guest data and display memory supports `DEF SEG`, `PEEK`, `POKE`, `VARPTR`, `VARPTR$`, `FRE`, `CLEAR`, `BLOAD` and `BSAVE`. `INP`, `OUT` and `WAIT` access the modeled video ports and peripheral registers, including the keyboard at 60h, programmable counters and speaker at 40h–43h and 61h–62h, game port at 201h, COM registers and LPT data/status/control registers. BIOS keyboard and clock fields share session state with BASIC services. The writable BIOS configuration and video-data bytes expose the installed devices, modeled 640 KiB conventional memory and video state. UART data accesses share an open communications file, and parallel strobe writes reach the virtual printer. The language core supports ordinary `MID$` assignment, `LSET` and `RSET`, `DEF FN`, `ON ERROR`, `RESUME`, `STOP` and `CONT`. Authentic timing and historical compatibility checks are tracked in the plan.
+
+### 8086/8088 machine-code subroutines
+
+`CALL`, `CALLS`, `DEF USR` and `USR` execute real-mode 8086/8088 instruction bytes using a managed X# processor. Machine code shares BASIC's live variable, string, array, conventional and video memory, and the same I/O port bus. A routine can be installed using `POKE`, `BLOAD` or BASIC's reserved memory. For example, the bytes below implement an integer USR function that adds five to the argument in its accumulator and returns to BASIC.
+
+```basic
+10 DEF SEG=&H5000
+20 POKE 256,&H83:POKE 257,&H07:POKE 258,5:POKE 259,&HCB
+30 DEF USR=256
+40 PRINT USR(7)
+```
+
+The program prints 12. CALL passes the offsets of its argument variables on the guest stack, and CALLS passes their segment/offset pairs. Subroutines restore DS, ES, SS and SP and use a far return that removes the parameter words. USR uses the GW-BASIC type flag, accumulator and string descriptor conventions. The active DEF SEG at the time of invocation supplies the code segment.
+
+Both hosts enable machine code by default. Use `--machine-instruction-limit 10000000` to configure the per-call work limit. A limit of zero allows unlimited execution with Ctrl+Break and cancellation still available. Instruction prefixes, repeated string elements and firmware calls participate in the work limit. Unsupported operations and invalid returns report normal BASIC errors with a machine-code diagnostic address.
+
+The guest interrupt vector table is writable through ordinary memory accesses and DOS vector functions. A guest handler can use IRET or chain to the original synthetic firmware entry. The following services use the installed XsBasic devices.
+
+| Interrupt | Functions |
+|---|---|
+| 10h | AH=00h–03h, 05h–0Fh, 10h/AL=00h–03h (supported adapter modes, cursor, scroll, characters, pixels and EGA palette) |
+| 11h, 12h | Equipment and conventional memory |
+| 16h | AH=00h–02h (keyboard word, nonconsuming check and modifier flags) |
+| 17h | AH=00h–02h (virtual printer write, initialize and status) |
+| 1Ah | AH=00h–01h (guest BIOS ticks and midnight flag) |
+| 21h | AH=01h–0Ch, 0Eh, 19h, 25h, 2Ah–2Dh, 30h, 35h, 3Ch–40h, 42h and 59h (console, drive, clock, vectors, DOS 3.30 version, raw file handles and extended errors) |
+
+DOS file handles use the configured drive mappings, selected code page, BASIC disk leases and binary I/O. Their lifetime belongs to the session. The firmware entry addresses and accumulator storage are modeled locations. Cycle-exact prefetch, asynchronous hardware interrupts, 8087 instructions executed by a coprocessor and external DOS program loading require additional emulation.
+
+The regular xUnit tests include 26,540 actual hardware-generated CPU cases. Use `tests/Verify-Cpu.ps1 -Download -Full` to validate the pinned full 8086 and 8088 core and supplemental corpora. The [fixture notices](tests/XsBasic.Tests/Fixtures/Cpu/README.md) identify their origin and versions.
 
 ## Project layout
 

@@ -136,7 +136,9 @@ Phase 18's processor increment passes the complete pinned core and supplemental 
 
 Phase 18's BASIC invocation increment passes all 932 Debug tests (888 Core and 44 desktop) with zero build warnings/errors. CALL and CALLS construct the original guest argument stack, USR uses the current segment and the typed FAC representation, and CPU transfers share video, port and variable storage. The new tests also cover machine diagnostics, budgets, cancellation, array relocation and stack cleanup.
 
-**Next action** — Implement and verify the BIOS/DOS service handlers, then complete integrated executable acceptance.
+The Phase 18 firmware increment passes all 951 Debug tests (907 Core and 44 desktop) with zero build warnings/errors. Writable interrupt vectors and chained IRET frames route video, keyboard, printer, clock and DOS calls to the shared session devices. Raw DOS handles preserve independent positions, access and sharing modes, and mounted code-page paths. Tests cover firmware status flags, mode changes, native framebuffer bytes, guest-installed handlers, binary reads/writes/seek/truncate, missing files, sharing conflicts and Greek filenames.
+
+**Next action** — Complete the native presentation fixture, both-executable Debug/Release acceptance and final per-form evidence.
 
 ## Implementation phases
 
@@ -317,7 +319,7 @@ Keep the native Windows window as the complete interactive text/graphics termina
 
 - [x] Implement the independent managed processor, original addressing, instruction and flag semantics, and verify the hardware-generated core and supplemental corpora.
 - [x] Connect the processor to session guest memory and ports, implement the CALL/CALLS and DEF USR/USR interfaces, and verify stack accounting, byte representations and cancellable execution.
-- [ ] Implement writable interrupt vectors, chaining and BIOS/DOS service handlers through the existing devices and filesystem. Verify video, keyboard, printer, clock, console and binary file behavior.
+- [x] Implement writable interrupt vectors, chaining and BIOS/DOS service handlers through the existing devices and filesystem. Verify video, keyboard, printer, clock, console and binary file behavior.
 - [ ] Verify both executable hosts and all program formats with the integrated machine-code fixture, complete Debug/Release acceptance, update the inventory and record remaining compatibility boundaries.
 
 ## Architecture improvement throughout

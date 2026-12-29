@@ -38,6 +38,8 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 | BasicGuestMemory | Route wrapping segment/offset addresses to BASIC storage, adapter memory, peripheral BIOS fields and guest RAM |
 | Basic8086 / IBasic8086Bus | Execute original 8086/8088 instructions using a processor-independent byte memory and I/O bus, with architectural registers, flags, stack and interrupt behavior |
 | BasicMachine / BasicMachineBus | Bind machine-code entry points and USR offsets to the session, lend the BASIC guest stack, exchange live variable and accumulator bytes, dispatch synthetic firmware entry points and enforce cancellable execution budgets |
+| BasicMachineHandle / BasicMachine.DosFiles | Own session-local DOS binary handle positions and standard streams, reuse BASIC disk leases, resolve mounted filenames and release open handles on close or disposal |
+| BasicMachine.Interrupts / BasicMachine.Dos / BasicVideoState.Bios | Dispatch BIOS and DOS register interfaces through the guest interrupt stack, physical video pages, raw keyboard ring, guest clock, printer ports and DOS filesystem |
 | BasicPortBus | Route guest INP/OUT/WAIT and BIOS device fields to shared session devices and video registers |
 | BasicPitChannel / BasicTimerPorts | Model counter control, latched reads, timer gates and the shared speaker |
 | BasicGamePort | Model resistive-axis pulses and live active-low joystick buttons |

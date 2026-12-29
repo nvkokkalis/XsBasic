@@ -413,11 +413,11 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         Revision++
     END METHOD
 
-    PRIVATE METHOD ResetPages(active AS INT, visible AS INT, initializeAll AS LOGIC) AS VOID
+    PRIVATE METHOD ResetPages(active AS INT, visible AS INT, initializeAll AS LOGIC, preserveMemory := FALSE AS LOGIC, redrawKeys := TRUE AS LOGIC) AS VOID
         _memory:SelectMode(_mode)
         _pages := BasicVideoPage[]{_mode:PageCount}
         FOR VAR index := 0 UPTO _pages:Length-1
-            _pages[index] := BasicVideoPage{_memory,_mode,index,AttributeByte,initializeAll .OR. index == active}
+            _pages[index] := BasicVideoPage{_memory,_mode,index,AttributeByte,!preserveMemory .AND. (initializeAll .OR. index == active)}
             _pages[index]:Row := TopRow
         NEXT
         ActivePage := active
@@ -426,7 +426,7 @@ INTERNAL SEALED PARTIAL CLASS BasicVideoState
         _row := TopRow
         _column := 0
         _keyLabelBank := 0
-        IF KeyDisplayVisible
+        IF redrawKeys .AND. KeyDisplayVisible
             DrawKeyLabels()
         ENDIF
         RefreshBiosMode()

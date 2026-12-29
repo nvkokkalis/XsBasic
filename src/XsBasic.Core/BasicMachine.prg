@@ -34,7 +34,7 @@ END CLASS
 
 // The synthetic firmware segment is distinct from the existing ROM font
 // at F000:FA6E. Each IVT entry is ordinary guest RAM and may be replaced.
-INTERNAL SEALED PARTIAL CLASS BasicMachine
+INTERNAL SEALED PARTIAL CLASS BasicMachine IMPLEMENTS IDisposable
     INTERNAL CONST FirmwareSegment := 0xF000 AS INT
     PRIVATE CONST ReturnOffset := 0x0100 AS INT
     PRIVATE CONST InterruptOffset := 0x0200 AS INT
@@ -55,6 +55,7 @@ INTERNAL SEALED PARTIAL CLASS BasicMachine
             _runtime:GuestMemory:WriteByte(0,address+2,(BYTE)(FirmwareSegment & 255),CancellationToken.None)
             _runtime:GuestMemory:WriteByte(0,address+3,(BYTE)(FirmwareSegment >> 8),CancellationToken.None)
         NEXT
+        InitializeDosHandles()
     END CONSTRUCTOR
 
     INTERNAL METHOD DefineUsr(index AS INT, address AS INT) AS VOID
@@ -198,13 +199,6 @@ INTERNAL SEALED PARTIAL CLASS BasicMachine
             processor:SS != BasicDataSegment.DefaultSegment .OR. processor:DS != processor:SS .OR. processor:ES != processor:SS .OR. processor:SP != returnSp
             RaiseFault(processor,5,"Machine-code routine did not restore the BASIC call frame")
         ENDIF
-    END METHOD
-
-    PRIVATE METHOD DispatchInterrupt(processor AS Basic8086, vector AS INT, cancellation AS CancellationToken) AS VOID
-        IF vector == 0
-            RaiseFault(processor,11,"8086 divide exception")
-        ENDIF
-        RaiseFault(processor,73,"Unsupported interrupt "+vector:ToString("X2")+"h")
     END METHOD
 
     PRIVATE METHOD RaiseFault(processor AS Basic8086, code AS INT, reason AS STRING) AS VOID

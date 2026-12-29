@@ -131,7 +131,7 @@ INTERNAL SEALED CLASS BasicKeyboardDevice
         _pending:TrapGuestKeys(TrapKey)
     END METHOD
 
-    INTERNAL METHOD PollPhysicalKeys(cancellation AS CancellationToken) AS VOID
+    INTERNAL METHOD PollPhysicalKeys(cancellation AS CancellationToken, applyTrap := TRUE AS LOGIC) AS VOID
         // Redirected BASIC input is also the command/INPUT stream. Leave
         // those bytes to their normal consumer.
         IF _source IS BasicStreamKeySource
@@ -144,12 +144,51 @@ INTERNAL SEALED CLASS BasicKeyboardDevice
             IF raw == NULL
                 RETURN
             ENDIF
-            VAR key := Observe(raw)
+            VAR key := Observe(raw,applyTrap)
             IF key != NULL
                 cancellation.ThrowIfCancellationRequested()
                 _pending:Enqueue(key)
             ENDIF
         ENDDO
+    END METHOD
+
+    INTERNAL METHOD ReadBiosKey(blocking AS LOGIC, consume AS LOGIC, cancellation AS CancellationToken) AS BasicKeyStroke?
+        // Firmware reads scan/character words directly from the ring.
+        // Function-key macros and BASIC KEY traps belong to the language.
+        DO WHILE TRUE
+            WaitUntilReady(cancellation)
+            PollPhysicalKeys(cancellation,FALSE)
+            LOCAL key AS BasicKeyStroke?
+            IF consume
+                IF _pending:TryDequeue(OUT key)
+                    RETURN key
+                ENDIF
+            ELSEIF _pending:TryPeek(OUT key)
+                RETURN key
+            ENDIF
+            LOCAL raw AS BasicKeyStroke?
+            IF blocking
+                raw := _source:Read(cancellation)
+            ELSE
+                raw := _source:TryRead()
+            ENDIF
+            IF raw == NULL
+                RETURN NULL
+            ENDIF
+            key := Observe(raw,FALSE)
+            IF key == NULL
+                LOOP
+            ENDIF
+            IF !consume
+                _pending:Enqueue(key)
+            ENDIF
+            RETURN key
+        ENDDO
+    END METHOD
+
+    INTERNAL METHOD ReadBiosModifiers(cancellation AS CancellationToken) AS BYTE
+        PollPhysicalKeys(cancellation,FALSE)
+        RETURN _biosFlags
     END METHOD
 
     PRIVATE METHOD TakeObserved(raw AS BasicKeyStroke) AS BasicKeyStroke?
@@ -198,7 +237,7 @@ INTERNAL SEALED CLASS BasicKeyboardDevice
         RETURN TRUE
     END METHOD
 
-    PRIVATE METHOD Observe(key AS BasicKeyStroke) AS BasicKeyStroke?
+    PRIVATE METHOD Observe(key AS BasicKeyStroke, applyTrap := TRUE AS LOGIC) AS BasicKeyStroke?
         IF key:IsWakeup
             RETURN NULL
         ENDIF
@@ -209,7 +248,7 @@ INTERNAL SEALED CLASS BasicKeyboardDevice
         IF key:IsRelease
             RETURN NULL
         ENDIF
-        IF TrapKey != NULL .AND. TrapKey:Invoke(key)
+        IF applyTrap .AND. TrapKey != NULL .AND. TrapKey:Invoke(key)
             RETURN NULL
         ENDIF
         RETURN IIF(key:IsPhysicalOnly,NULL,key)

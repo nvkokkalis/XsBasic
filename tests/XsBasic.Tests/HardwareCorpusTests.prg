@@ -411,3 +411,59 @@ PUBLIC CLASS HardwareCorpusTests
         Assert.True(result:Passed > 0 .AND. result:Failed == 0,result:Summary())
     END METHOD
 END CLASS
+
+PUBLIC CLASS CpuControlTests
+    [Fact];
+    PUBLIC METHOD SingleStepTrapsUseTheGuestStackAndIretRestoresFlags() AS VOID
+        VAR processor := Basic8086{CpuTestBus{}}
+        processor:CS := 0x1000
+        processor:SS := 0x2000
+        processor:SP := 0x8000
+        processor:AX := 0x2000
+        processor:Flags := Basic8086.TrapFlag | Basic8086.InterruptFlag
+        processor:WriteWord(processor:CS,0,0xD08E) // MOV SS,AX.
+        processor:WriteByte(processor:CS,2,0x90)
+        processor:WriteWord(0,4,0x100)
+        processor:WriteWord(0,6,0x3000)
+        processor:WriteByte(0x3000,0x100,0xCF)
+        processor:Step()
+        Assert.Equal(0x1000,processor:CS)
+        Assert.Equal(2,processor:IP)
+        processor:Step()
+        Assert.Equal(0x3000,processor:CS)
+        Assert.Equal(0x100,processor:IP)
+        Assert.Equal(0x7FFA,processor:SP)
+        Assert.Equal(3,processor:ReadWord(processor:SS,processor:SP))
+        Assert.False(processor:HasFlag(Basic8086.TrapFlag | Basic8086.InterruptFlag))
+        processor:Step()
+        Assert.Equal(0x1000,processor:CS)
+        Assert.Equal(3,processor:IP)
+        Assert.Equal(0x8000,processor:SP)
+        Assert.True(processor:HasFlag(Basic8086.TrapFlag))
+    END METHOD
+
+    [Fact];
+    PUBLIC METHOD WaitCompletesWithoutACoprocessorAndHaltResumesAtTheNextInstruction() AS VOID
+        VAR processor := Basic8086{CpuTestBus{}}
+        processor:CS := 0x1000
+        processor:SS := 0x2000
+        processor:SP := 0x8000
+        processor:Flags := Basic8086.InterruptFlag
+        processor:WriteWord(processor:CS,0,0xF49B) // WAIT and HLT.
+        processor:WriteWord(0,0x80,0)
+        processor:WriteWord(0,0x82,0x3000)
+        processor:WriteByte(0x3000,0,0xCF)
+        processor:Step()
+        Assert.Equal(1,processor:IP)
+        processor:Step()
+        Assert.True(processor:Halted)
+        processor:Step()
+        Assert.Equal(2,processor:IP)
+        processor:Interrupt(0x20)
+        Assert.False(processor:Halted)
+        processor:Step()
+        Assert.Equal(0x1000,processor:CS)
+        Assert.Equal(2,processor:IP)
+        Assert.Equal(0x8000,processor:SP)
+    END METHOD
+END CLASS

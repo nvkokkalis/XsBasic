@@ -37,6 +37,26 @@ INTERNAL SEALED CLASS BasicClock
         RETURN value.TimeOfDay.Ticks*BiosTicksPerDay/TimeSpan.TicksPerDay
     END METHOD
 
+    INTERNAL METHOD ReadBiosTicks(midnight OUT BYTE) AS INT64
+        VAR count := BiosTicks()
+        midnight := _midnightFlag
+        _midnightFlag := 0
+        RETURN count
+    END METHOD
+
+    INTERNAL METHOD SetBiosTicks(count AS INT64) AS VOID
+        IF count < 0 .OR. count >= BiosTicksPerDay
+            THROW BasicRuntimeException{5}
+        ENDIF
+        UpdateBiosTicks(count)
+        _midnightFlag := 0
+    END METHOD
+
+    PRIVATE METHOD UpdateBiosTicks(count AS INT64) AS VOID
+        VAR ticks := (count*TimeSpan.TicksPerDay+BiosTicksPerDay-1)/BiosTicksPerDay
+        SetClock(Now.Date.AddTicks(ticks))
+    END METHOD
+
     INTERNAL METHOD TryReadBiosByte(address AS INT, value OUT BYTE) AS LOGIC
         value := 0
         IF address >= 0x46C .AND. address <= 0x46F
@@ -57,8 +77,7 @@ INTERNAL SEALED CLASS BasicClock
             VAR mask := (INT64)255 << shift
             VAR count := (BiosTicks() & ~mask) | ((INT64)value << shift)
             IF count < BiosTicksPerDay
-                VAR ticks := (count*TimeSpan.TicksPerDay+BiosTicksPerDay-1)/BiosTicksPerDay
-                SetClock(Now.Date.AddTicks(ticks))
+                UpdateBiosTicks(count)
             ENDIF
         ELSEIF address == 0x470
             ObserveDate(Now)

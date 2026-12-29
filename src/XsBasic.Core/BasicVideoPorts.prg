@@ -82,6 +82,16 @@ INTERNAL SEALED CLASS BasicVideoPorts
         _borderOverride := -1
     END METHOD
 
+    INTERNAL METHOD BiosAttribute(index AS INT, attribute AS BYTE) AS VOID
+        _attributeIndex := index
+        _paletteEnabled := FALSE
+        _attributeDataNext := TRUE
+        WriteAttribute(attribute)
+        _paletteEnabled := TRUE
+        _attributeDataNext := FALSE
+        _video:MarkChanged()
+    END METHOD
+
     PUBLIC METHOD BorderColor(defaultColor AS INT) AS INT
         RETURN IIF(_borderOverride < 0,defaultColor,_borderOverride)
     END METHOD

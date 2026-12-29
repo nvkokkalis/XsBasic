@@ -398,6 +398,15 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
         RETURN _keyboard:Read(cancellation)
     END METHOD
 
+    INTERNAL METHOD ReadMachineKey(blocking AS LOGIC, consume AS LOGIC, standardInput AS LOGIC, cancellation AS CancellationToken) AS BasicKeyStroke?
+        IF blocking
+            _output:Flush()
+            _screenOutput:Flush()
+            PublishSnapshot(TRUE)
+        ENDIF
+        RETURN IIF(standardInput,_inputKeyboard,_keyboard):ReadBiosKey(blocking,consume,cancellation)
+    END METHOD
+
     PUBLIC METHOD DefineKey(number AS INT, definition AS STRING) AS VOID
         _keyboard:FunctionKeys:Define(number,definition)
         IF KeyDisplayVisible
@@ -461,6 +470,22 @@ PUBLIC SEALED CLASS BasicTextTerminal IMPLEMENTS IBasicOutputDevice
     INTERNAL METHOD WriteRawConsole(bytes AS BYTE[]) AS VOID
         _screenOutput:Write(CodePage:DecodeDisplay(bytes))
         _video:WriteRawConsole(bytes)
+        PublishSnapshot(FALSE)
+    END METHOD
+
+    INTERNAL METHOD WriteMachineConsole(bytes AS BYTE[]) AS VOID
+        IF HasRedirectedOutput
+            _redirectedOutput:WriteText(CodePage:Decode(bytes))
+        ELSE
+            WriteRawConsole(bytes)
+        ENDIF
+    END METHOD
+
+    INTERNAL METHOD WriteBiosTeletype(pageNumber AS INT, character AS BYTE, color AS BYTE, cancellation AS CancellationToken) AS VOID
+        IF pageNumber == _video:VisiblePage
+            _screenOutput:Write(CodePage:DecodeDisplay(<BYTE>{character}))
+        ENDIF
+        _video:BiosTeletype(pageNumber,character,color,cancellation)
         PublishSnapshot(FALSE)
     END METHOD
 

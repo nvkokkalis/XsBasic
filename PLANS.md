@@ -124,7 +124,9 @@ Phase 15 is complete. Debug and Release build with zero warnings/errors and all 
 
 Phase 16 is complete. Both hosts support the shared catalog of 57 single-byte code pages and custom UCP mappings. Debug and Release build with zero warnings/errors and pass all 894 tests (852 Core and 42 desktop) in each configuration. The acceptance runner passed 494 actual process runs, including six Greek code pages, CP850, CP866, CP874 and a custom mapping through both hosts in all three BAS formats. The native presentation tests also verify all six Greek pages in CGA and EGA graphics. The catalog preserves CP437 as the default and every byte position in every supported page. All 339 standard form groups and the five new code-page extension forms have passing tests and recorded evidence.
 
-**Next action** — Maintain the reference-tested milestones. Continue resolving discrepancies established through manual inspection of the local source and manuals in tested, individually committed increments. Use [docs/authentic-comparison.md](docs/authentic-comparison.md) for precise comparisons requiring authentic GW-BASIC 3.23, DOS country and filesystem behavior, or historical hardware.
+The Phase 17 source document increment passes all 868 Debug Core tests with zero build warnings/errors. The document retains unchanged token records, including noncanonical MBF bytes, and validates numbered replacements, selected-page source bytes and ASCII/FF file saves. Visible byte escapes retain logical LF and otherwise hidden byte identities. The Scintilla5.NET 7.1.1 package is available from NuGet.
+
+**Next action** — Coordinate the source editor with the interpreter worker at the ordinary command prompt.
 
 ## Implementation phases
 
@@ -294,6 +296,13 @@ Keep the native Windows window as the complete interactive text/graphics termina
 - [x] Select localized bitmap fonts for every adapter and mode, integrate both hosts' keyboard and console paths, and expose `--codepage`, `--codepage-file` and `--list-codepages`.
 - [x] Verify and commit each increment. Extend Debug/Release integrated acceptance with Greek and representative international program files, byte-exact I/O and native glyph presentation. Update the compatibility inventory and reference evidence.
 
+### Phase 17 — Integrated BASIC source editor
+
+- [x] Add a reversible source document, full-file validation, unchanged-token preservation, selected-page syntax spans and ASCII/FF file operations.
+- [ ] Coordinate source editor requests and transactional replacements on the interpreter worker at the ordinary prompt, including cancellation and Apply/Run.
+- [ ] Integrate the native Scintilla editor, source navigation, editing and file controls, and terminal launch and keyboard isolation.
+- [ ] Verify actual desktop editing and execution, complete Debug/Release acceptance, update the inventory and documentation, and commit verified steps.
+
 ## Architecture improvement throughout
 
 Keep the language core independent of host I/O. Use cohesive components with explicit responsibilities, typed data, central keyword and error handling, and isolated arithmetic, file, terminal and device services. Prefer straightforward code and meaningful abstractions. Review duplication, coupling, testability and component boundaries after each substantial feature group. Refactor under regression tests and update [architecture](docs/architecture.md) as necessary.
@@ -311,6 +320,8 @@ For each independently testable implementation step:
 Keep failing or incomplete steps open with the observed blocker and next action. Record completed work and verification commands below.
 
 ## Progress and decisions
+
+- 2026-12-29 — Phase 17 source document increment. The detached document projects existing numbered lines, reuses their original token records when the display row is unchanged, and tokenizes modifications with the existing edit path. Visible byte escapes preserve source-internal LF, controls and undefined-byte identities. Duplicate and unnumbered rows, source terminators, unrepresentable characters and source-buffer overflow provide row-specific diagnostics. The ASCII writer verifies that the listing can be reloaded and detects changes to stored numeric tokens before writing, while FF saves retain exact bytes. Protected source is rejected. Sixteen regression cases cover these behaviors, selected Greek/custom pages, file fingerprints and lexer-to-editor span mapping. The Debug Core projects build with zero warnings/errors and all 868 Core tests pass. Interpreter-thread coordination is next.
 
 - 2026-12-29 — Phase 16 integrated acceptance complete (894 tests, 852 Core and 42 desktop, passed in Debug and Release with zero warnings/errors). Added Phase16CodePages.bas with independently specified localized bytes. Both executables passed 78 international program runs per configuration across ASCII, FF and FE, with CGA/EGA for DOS Greek and EGA for the remaining seven cases. Ten redirected CLI tests per configuration verified exact high bytes, NUL, FF and Ctrl+Z EOF, and the CLI catalog check verified the 57 listed pages and default. The native fixture checks six Greek pages in both CGA and EGA and all three BAS formats, including filename and FCB case bytes, exact file and printer output and the rendered bitmap. The full acceptance runner passed 247 actual process runs per configuration, totaling 494. All 124 statement and 67 function headings match the local reference. The inventory retains the 339 standard forms and records five new extension forms. The X# review scanned 63 changed X# files. Its one index-base finding matches the zero-based BasicLexer.At helper and was confirmed to be a false positive. Phase 16 is complete, with authentic national ROM glyphs and DOS country case tables recorded in the comparison backlog.
 

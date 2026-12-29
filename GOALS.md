@@ -70,3 +70,7 @@ Verify the mapping catalog, session isolation, actual printer and file bytes, Gr
 ### Milestone status
 
 Phase 16 is complete. Both hosts select and list the 57 built-in pages, support custom UCP mappings and retain CP437 as the default. Debug and Release pass all 894 tests (852 Core and 42 desktop) with zero build warnings/errors. The [acceptance runner](tests/Verify-Compatibility.ps1) passed 494 actual process runs, including all six Greek code pages and four representative additional mappings in both hosts and all three program formats. Native presentation tests verify localized text and graphics glyphs. The [form inventory](docs/compatibility-forms.json) records the extension forms and their evidence, and the [comparison backlog](docs/authentic-comparison.md) records the remaining authentic national ROM and DOS country-table questions.
+
+## Milestone 3 — Desktop BASIC source editor
+
+Provide a separate native source editor for the current numbered BASIC program. Support syntax highlighting, full-file editing, undo and redo, clipboard operations, find and replace, line navigation, ASCII and tokenized file operations, and applying or running the program. Preserve the selected single-byte code page, the stored bytes of unchanged program lines and the existing protection restrictions. Coordinate editing at the interpreter's ordinary command prompt, validate complete replacements before installation, and retain the standard terminal and CLI workflows. Verify actual editor interaction and the complete compatibility regression suite.

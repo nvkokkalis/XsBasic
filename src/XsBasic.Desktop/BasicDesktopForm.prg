@@ -18,12 +18,16 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form IMPLEMENTS IMessageFilter
     PRIVATE INITONLY _shutdown := CancellationTokenSource{} AS CancellationTokenSource
     PRIVATE INITONLY _runner AS BasicInteractiveRunner
     PRIVATE INITONLY _display := BasicDisplayControl{} AS BasicDisplayControl
+    PRIVATE INITONLY _sourceButton := ToolStripButton{"Edit Source..."} AS ToolStripButton
     PRIVATE INITONLY _timer := System.Windows.Forms.Timer{} AS System.Windows.Forms.Timer
     PRIVATE INITONLY _blinkClock := Stopwatch.StartNew() AS Stopwatch
     PRIVATE _worker AS Task?
     PRIVATE _shutdownRequested AS LOGIC
     PRIVATE _disposing AS LOGIC
     PRIVATE _inputFilterAttached AS LOGIC
+    PRIVATE _sourceRequest AS BasicSourceEditSession?
+    PRIVATE _sourceWindow AS BasicSourceEditorForm?
+    PRIVATE _showingSourceEditor AS LOGIC
     PRIVATE _lastScanCode AS BYTE
     PRIVATE _lastModifiers AS BYTE
     PRIVATE _lastTrapModifiers AS BYTE
@@ -64,7 +68,17 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form IMPLEMENTS IMessageFilter
         SELF:MinimumSize := Size{240,200}
         SELF:KeyPreview := TRUE
         _display:Dock := DockStyle.Fill
+        VAR toolbar := ToolStrip{}
+        toolbar:Dock := DockStyle.Top
+        toolbar:GripStyle := ToolStripGripStyle.Hidden
+        toolbar:TabStop := FALSE
+        _sourceButton:Name := "EditSourceButton"
+        _sourceButton:Enabled := FALSE
+        _sourceButton:ToolTipText := "Edit the current BASIC program (Ctrl+Shift+E)"
+        _sourceButton:Click += SELF:OnEditSource
+        toolbar:Items:Add(_sourceButton)
         SELF:Controls:Add(_display)
+        SELF:Controls:Add(toolbar)
         _timer:Interval := 33
         _timer:Tick += SELF:OnDisplayTick
     END CONSTRUCTOR
@@ -91,6 +105,9 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form IMPLEMENTS IMessageFilter
         ENDIF
         IF !SELF:IsHandleCreated .OR. (msg:HWnd != SELF:Handle .AND. (!_display:IsHandleCreated .OR. msg:HWnd != _display:Handle))
             RETURN FALSE
+        ENDIF
+        IF _sourceRequest != NULL
+            RETURN TRUE
         ENDIF
         VAR virtualKey := (INT)msg:WParam:ToInt64()
         VAR details := msg:LParam:ToInt64()
@@ -132,15 +149,76 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form IMPLEMENTS IMessageFilter
         VAR task := _worker
         IF task != NULL .AND. task:IsCompleted
             _timer:Stop()
+            _sourceWindow?:Abort()
             IF task:IsFaulted
                 ExitCode := 1
                 MessageBox.Show(SELF,task:Exception:GetBaseException():Message,"XsBasic",MessageBoxButtons.OK,MessageBoxIcon.Error)
             ENDIF
             SELF:Close()
+            RETURN
+        ENDIF
+        _sourceButton:Enabled := !_shutdownRequested .AND. _sourceRequest == NULL .AND. _runner:CanEditSource
+        VAR request := _sourceRequest
+        IF request != NULL .AND. !_showingSourceEditor .AND. request:Snapshot:IsCompleted
+            ShowSourceEditor(request)
         ENDIF
     END METHOD
 
+    PRIVATE METHOD OnEditSource(sender AS OBJECT?, e AS EventArgs) AS VOID
+        OpenSourceEditor()
+    END METHOD
+
+    INTERNAL METHOD OpenSourceEditor() AS VOID
+        IF _sourceRequest != NULL .OR. _shutdownRequested
+            RETURN
+        ENDIF
+        VAR request := _runner:TryOpenSourceEditor()
+        IF request != NULL
+            _sourceRequest := request
+            _sourceButton:Enabled := FALSE
+            _physicalKeyboard:Reset()
+        ENDIF
+    END METHOD
+
+    PRIVATE METHOD ShowSourceEditor(request AS BasicSourceEditSession) AS VOID
+        _showingSourceEditor := TRUE
+        LOCAL runProgram := FALSE AS LOGIC
+        TRY
+            VAR document := request:Snapshot:GetAwaiter():GetResult()
+            IF !_shutdownRequested
+                USING VAR editor := BasicSourceEditorForm{request,document}
+                _sourceWindow := editor
+                editor:ShowDialog(SELF)
+                runProgram := editor:RunRequested
+            ENDIF
+        CATCH ex AS BasicRuntimeException
+            IF !_shutdownRequested
+                VAR message := IIF(ex:Code == 5,"The current BASIC program is protected. Load an editable program first.",ex:Message)
+                MessageBox.Show(SELF,message,"BASIC source",MessageBoxButtons.OK,MessageBoxIcon.Error)
+            ENDIF
+        CATCH ex AS Exception
+            IF !_shutdownRequested
+                MessageBox.Show(SELF,ex:Message,"BASIC source",MessageBoxButtons.OK,MessageBoxIcon.Error)
+            ENDIF
+        FINALLY
+            _sourceWindow := NULL
+            request:Close(runProgram .AND. !_shutdownRequested)
+            _sourceRequest := NULL
+            _showingSourceEditor := FALSE
+            IF !_shutdownRequested
+                _display:Focus()
+            ENDIF
+        END TRY
+    END METHOD
+
     PROTECTED OVERRIDE METHOD ProcessCmdKey(msg REF Message, keyData AS Keys) AS LOGIC
+        IF _sourceRequest != NULL
+            RETURN TRUE
+        ENDIF
+        IF keyData == (Keys.Control | Keys.Shift | Keys.E) .AND. _runner:CanEditSource
+            OpenSourceEditor()
+            RETURN TRUE
+        ENDIF
         VAR code := keyData & Keys.KeyCode
         VAR controlPressed := (keyData & Keys.Control) != Keys.None
         _lastModifiers := ModifierFlags(keyData)
@@ -189,6 +267,9 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form IMPLEMENTS IMessageFilter
 
     PROTECTED OVERRIDE METHOD OnKeyUp(e AS KeyEventArgs) AS VOID
         SUPER:OnKeyUp(e)
+        IF _sourceRequest != NULL
+            RETURN
+        ENDIF
         VAR scan := BasicKeyMap.PhysicalScanCode((INT)e:KeyCode)
         IF scan == 0
             scan := (BYTE)(MapVirtualKey((DWORD)e:KeyCode,0) & 255)
@@ -205,7 +286,8 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form IMPLEMENTS IMessageFilter
 
     PROTECTED OVERRIDE METHOD OnKeyPress(e AS KeyPressEventArgs) AS VOID
         SUPER:OnKeyPress(e)
-        IF e:Handled
+        IF e:Handled .OR. _sourceRequest != NULL
+            e:Handled := TRUE
             RETURN
         ENDIF
         VAR translated := BasicKeyMap.CharacterKey(e:KeyChar,_lastScanCode,_lastModifiers,_codePage)
@@ -229,6 +311,8 @@ PUBLIC SEALED CLASS BasicDesktopForm INHERIT Form IMPLEMENTS IMessageFilter
             _shutdownRequested := TRUE
             _shutdown:Cancel()
             _keyboard:Complete()
+            _sourceWindow?:Abort()
+            _sourceRequest?:Close()
         ENDIF
     END METHOD
 

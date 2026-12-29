@@ -128,7 +128,9 @@ The Phase 17 source document increment passes all 868 Debug Core tests with zero
 
 The Phase 17 interpreter handoff increment passes all 875 Debug Core tests with zero build warnings/errors. An ordinary prompt can suspend its input read for a detached source editing session. The worker applies validated complete replacements through the regular program transition and can return directly to RUN after the editor closes. Unchanged drafts and canceled editing preserve the stopped program and its terminal input. Failed memory validation preserves the installed program and open files. The tests also cover protected capture, guest program writes, busy INPUT/AUTO and shutdown.
 
-**Next action** — Integrate the native Scintilla editor window and its editing, search, file and Apply/Run controls.
+The Phase 17 desktop editor increment passes all 919 Debug tests (875 Core and 44 desktop) with zero build warnings/errors. The source toolbar and modal Scintilla window provide full editing, syntax styles, search and navigation, ASCII/FF file operations, Apply and F5 Run. Native tests verify localized text, live styling, grouped undo and redo, source selection, actual modal launch/cancel, tokenized save/reopen and program execution. The separate interactive clipboard probe passed with Greek text, using `XSBASIC_VERIFY_CLIPBOARD=1` to avoid requiring clipboard access in the ordinary suite.
+
+**Next action** — Complete both-configuration integrated acceptance and record the desktop editor extension in the compatibility inventory.
 
 ## Implementation phases
 
@@ -302,7 +304,7 @@ Keep the native Windows window as the complete interactive text/graphics termina
 
 - [x] Add a reversible source document, full-file validation, unchanged-token preservation, selected-page syntax spans and ASCII/FF file operations.
 - [x] Coordinate source editor requests and transactional replacements on the interpreter worker at the ordinary prompt, including cancellation and Apply/Run.
-- [ ] Integrate the native Scintilla editor, source navigation, editing and file controls, and terminal launch and keyboard isolation.
+- [x] Integrate the native Scintilla editor, source navigation, editing and file controls, and terminal launch and keyboard isolation.
 - [ ] Verify actual desktop editing and execution, complete Debug/Release acceptance, update the inventory and documentation, and commit verified steps.
 
 ## Architecture improvement throughout
@@ -322,6 +324,8 @@ For each independently testable implementation step:
 Keep failing or incomplete steps open with the observed blocker and next action. Record completed work and verification commands below.
 
 ## Progress and decisions
+
+- 2026-12-29 — Phase 17 native editor increment. Pinned Scintilla5.NET 7.1.1 in the desktop project, including its Windows native libraries and upstream license notices. BasicSourceTextControl uses the shared lexer and character positions for localized syntax styling, with native text editing, find and replace, grouped undo and line navigation. BasicSourceEditorForm provides native file dialogs and independent save/apply state, disk-change detection, row diagnostics and asynchronous Apply/Run. The desktop toolbar and Ctrl+Shift+E invoke the modal editor only at the ordinary prompt and isolate terminal key input. Native presentation tests verify styles after edits, searches, undo/redo, navigation, modal cancel, FF save/reopen and the exact Greek printer bytes from the replacement program. The sandboxed clipboard access fails at the operating-system boundary, so the interactive test is opt-in. The explicit local Greek copy/paste probe passed and restored the preceding clipboard data. All 919 Debug tests pass (875 Core and 44 desktop), with zero build warnings/errors. The X# reviewer found no risks in the seven changed X# and project files. Final integrated acceptance is next.
 
 - 2026-12-29 — Phase 17 interpreter handoff increment. BasicInteractiveRunner advertises availability only at ordinary command input and distinguishes a source request's prompt-read interruption from a BASIC break. BasicSourceEditSession transfers immutable source data and validated drafts using asynchronous responses while the worker remains the sole owner of the runtime. The installed program uses the normal replacement path and checks its guest allocation before closing files. A byte-identical draft preserves variables, files and CONT. The worker starts RUN with a new operation after the host closes the editor. Seven regression cases verify stopped continuation, memory rejection, open-file retention, guest POKE projection, protection, source-request exclusivity, Apply retry, pending-key isolation, busy INPUT/AUTO, preservation of a partial prompt command and shutdown. All 875 Core tests pass and Debug builds with zero warnings/errors. The native editor is next.
 

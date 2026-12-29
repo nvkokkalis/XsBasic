@@ -76,10 +76,13 @@ The reusable XsBasic.Core library is independent of the CLI, Windows Forms deskt
 | BasicUsingFormatter | Scan PRINT USING fields, format values and preserve literal output before errors |
 | BasicPrinters / BasicPrinterSpool | Maintain virtual printer widths and columns, byte output and ready-state flushing |
 | BasicInteractiveRunner | Share the command prompt, session lifecycle and break handling between hosts |
+| BasicSourceDocument / BasicSourceDraft | Project and validate detached source while retaining unchanged tokens and selected-page byte identities |
+| BasicSourceEditSession | Coordinate source capture, replacement and dismissal on the interpreter worker |
 | BasicConsoleScreen / BasicConsoleKeySource (CLI) | Own attached-console output, cursor position, physical keyboard and editable line bodies |
 | BasicDisplayControl (Desktop) | Own the reusable GDI bitmap and present frames at the display aspect ratio |
 | BasicDesktopForm (Desktop) | Own the interpreter worker, input events, UI refresh timer and shutdown lifecycle |
 | BasicCodePageCatalogForm (Desktop) | Present the shared startup code-page catalog in a scrollable dialog |
+| BasicSourceTextControl / BasicSourceEditorForm (Desktop) | Present editable BASIC source, real code-editor commands, file dialogs and Apply/Run |
 | BasicProgramCodec | Validate and read/write ASCII, FF tokenized and FE protected programs |
 | BasicProtectedProgram | Implement the historical protected-file transformation within the codec |
 
@@ -96,6 +99,8 @@ The ASCII codec scans historical DOS logical lines before tokenization and treat
 BasicSourceDocument projects an editable program into a detached Unicode source listing while retaining the original token records. A visible escape for embedded control bytes and private-use byte identities keeps each numbered BASIC record on one editor row. Unchanged rows reuse their stored tokens. Changed rows use the normal numbered-edit lexer with exact selected-page validation and row-specific diagnostics. BasicSourceDraft owns the validated program and writes ASCII or tokenized files through the shared codec and atomic writer. ASCII saves check whether the canonical listing can be loaded again and detect stored-token changes before writing.
 
 BasicInteractiveRunner accepts a host source request only during an ordinary command read. It interrupts that read, captures the program on the interpreter thread and services BasicSourceEditSession actions until the host dismisses the editor. A draft replacement follows the existing program-transition memory validation and reset semantics. Identical records preserve the active program state. Apply responses return asynchronously, and Run starts through the usual command path with a fresh operation token after editor dismissal. Cancellation and shutdown complete outstanding source requests without transferring live interpreter ownership to the UI thread.
+
+The desktop owns the modal BasicSourceEditorForm and its Scintilla control exclusively on the UI thread. The text control styles visible source with BasicLexer spans mapped back from guest bytes, and delegates editing, clipboard commands and grouped undo to Scintilla. File dialogs operate on detached source documents. The form retains the explicitly selected disk path, format and file fingerprint during editing, reports validation failures at their physical row and submits an opaque draft to the worker. The terminal's host toolbar opens the editor at the ordinary prompt and isolates keyboard routing while it is active. The pinned control and native libraries are packaged only with the Windows desktop project.
 
 BasicProgram determines numbered-edit emptiness from the same tokenized body used for stored execution. Ordinary edits and ASCII imports delete empty entries, while AUTO advances its line number and DOT with the installed program image preserved. A nonempty AUTO edit uses the normal transactional program replacement path.
 

@@ -162,6 +162,20 @@ PUBLIC SEALED CLASS BasicSourceDocument
         ENDIF
     END METHOD
 
+    PUBLIC METHOD GetLineNumber(row AS STRING) AS INT
+        TRY
+            VAR source := DecodeRow(row,0,OUT NULL)
+            IF BasicProgram.TryReadNumberedLine(source,OUT VAR number,OUT NULL,CodePage)
+                RETURN number
+            ENDIF
+        CATCH AS BasicSourceException
+            NOP
+        CATCH AS BasicRuntimeException
+            NOP
+        END TRY
+        RETURN -1
+    END METHOD
+
     // The lexer works in guest-byte positions. Decode the editor's visible
     // byte escapes and map every token back to the displayed text range.
     PUBLIC METHOD SyntaxSpans(row AS STRING) AS List<BasicSourceSpan>
